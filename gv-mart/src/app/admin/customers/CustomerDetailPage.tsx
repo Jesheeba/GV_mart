@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
-import { BatteryCharging, ChevronLeft, Droplet, FlaskConical, MapPin, MessageCircle, Package, Pencil, Phone, ReceiptText, Trash2, UserPlus, Users, Wind, Wrench, Zap } from "lucide-react"
+import { BatteryCharging, ChevronLeft, Cog, Droplet, FlaskConical, History, MapPin, MessageCircle, Package, Pencil, Phone, ShieldCheck, Star, Trash2, UserPlus, Users, Wind, Wrench, Zap } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -15,10 +15,10 @@ import { useToast } from "@/components/ui/toast-context"
 import {
   useCustomer,
   useCustomerExemptionWindows,
-  useCustomerInvoices,
   useCustomerLifetimeSummary,
   useCustomerMeasuredWaterReading,
   useCustomerProducts,
+  useCustomerSpares,
   useCustomerTdsSuggestion,
   useCustomerTimeline,
   useSetCustomerPreferredLanguage,
@@ -35,7 +35,8 @@ import { formatCurrency } from "@/lib/sale-calc"
 import { formatDurationMinutes } from "@/lib/visit-duration"
 import { cn } from "@/lib/utils"
 import type { Enums } from "@/types/database"
-import { canEditWaterHousehold } from "@/lib/validation/customer"
+import type { CustomerTimelineEntry } from "@/services/customers"
+import { canEditCustomerRecord, canEditWaterHousehold, familyRatio } from "@/lib/validation/customer"
 import { ExemptionWindowsPanel } from "./ExemptionWindowsPanel"
 import { FamilyMembersPanel } from "./FamilyMembersPanel"
 import { GoogleAccountLinkPanel } from "./GoogleAccountLinkPanel"
@@ -113,7 +114,7 @@ export function CustomerDetailPage() {
   // alongside useCustomer above instead of waiting for it to resolve first.
   const products = useCustomerProducts(orgId, id)
   const timeline = useCustomerTimeline(orgId, id)
-  const invoices = useCustomerInvoices(orgId, id)
+  const spares = useCustomerSpares(orgId, id)
   const lifetime = useCustomerLifetimeSummary(orgId, id)
   const exemptionWindows = useCustomerExemptionWindows(id)
   const rentals = useCustomerRentalContracts(id)
@@ -244,17 +245,18 @@ export function CustomerDetailPage() {
     )
   }
 
-  function renderServiceHistory() {
+  // History = every timeline kind; Service / AMC = the same list filtered to one kind.
+  function renderTimeline(kind: CustomerTimelineEntry["kind"] | null, emptyIcon: typeof Package, emptyKey: string) {
+    const entries = (timeline.data ?? []).filter((e) => kind == null || e.kind === kind)
     return (
       <div className="rounded-card border border-border bg-surface p-5.5 shadow-[0_1px_2px_rgba(26,26,26,.04),0_14px_30px_-22px_rgba(26,26,26,.16)]">
-        <h3 className="mb-4.5 text-base font-bold tracking-tight text-text">{t("customers.detail.serviceHistoryTitle")}</h3>
         {timeline.isLoading ? (
           <Skeleton className="h-24 w-full" />
-        ) : (timeline.data ?? []).length === 0 ? (
-          <EmptyTab icon={Wrench} label={t("customers.detail.emptyTabs.service")} />
+        ) : entries.length === 0 ? (
+          <EmptyTab icon={emptyIcon} label={t(emptyKey)} />
         ) : (
           <div className="flex flex-col">
-            {(timeline.data ?? []).map((entry, i, arr) => {
+            {entries.map((entry, i, arr) => {
               // Dot is "lit" (success) for a completed ticket, an active AMC
               // contract, or any invoice (invoices are always a completed event).
               const dotOn = entry.kind === "ticket" ? entry.status === "completed" : entry.kind === "amc" ? entry.status === "active" : true
@@ -297,6 +299,32 @@ export function CustomerDetailPage() {
               )
             })}
           </div>
+        )}
+      </div>
+    )
+  }
+
+  function renderSpares() {
+    return (
+      <div className="overflow-hidden rounded-card border border-border bg-surface shadow-[0_1px_2px_rgba(26,26,26,.04),0_14px_30px_-22px_rgba(26,26,26,.16)]">
+        {spares.isLoading ? (
+          <div className="p-5.5">
+            <Skeleton className="h-4 w-full" />
+          </div>
+        ) : (spares.data ?? []).length === 0 ? (
+          <EmptyTab icon={Cog} label={t("customers.detail.emptyTabs.spares")} />
+        ) : (
+          (spares.data ?? []).map((sp, i, arr) => (
+            <div key={sp.id} className={cn("flex items-center gap-3 px-5.5 py-3.25", i < arr.length - 1 && "border-b border-border")}>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold text-text">{sp.name}</div>
+                <div className="text-[11px] font-medium text-text-muted">
+                  {t("customers.detail.spareQty", { qty: sp.qty })} · {formatDate(sp.date)}
+                </div>
+              </div>
+              <span className="gv-tnum shrink-0 text-sm font-bold text-text">{formatCurrency(sp.amount)}</span>
+            </div>
+          ))
         )}
       </div>
     )
@@ -419,15 +447,24 @@ export function CustomerDetailPage() {
                       {t("customers.detail.referredBy", { name: referrerCustomerName.data, source: t("referrer.kind.customer") })}
                     </button>
                   ) : null}
-                  {customer.customer_members.length > 0 ? (
-                    <span className="flex items-center gap-1 rounded-full border border-border bg-surface-alt px-2.75 py-1 text-[11px] font-semibold text-text">
-                      <Users className="size-3" />
-                      {t("customers.detail.familyChip", {
-                        count: customer.customer_members.length,
-                        names: customer.customer_members.map((m) => m.name).join(", "),
-                      })}
-                    </span>
-                  ) : null}
+                  {/* Members on record / total family; Google reviews logged / total family. No total -> "Not set". */}
+                  <span
+                    title={customer.customer_members.map((m) => m.name).join(", ") || undefined}
+                    className="flex items-center gap-1 rounded-full border border-border bg-surface-alt px-2.75 py-1 text-[11px] font-semibold text-text"
+                  >
+                    <Users className="size-3" />
+                    {t("customers.detail.familyCounter", {
+                      value: familyRatio(customer.customer_members.length, customer.family_size) ?? t("common.notSet"),
+                    })}
+                  </span>
+                  <span className="flex items-center gap-1 rounded-full border border-border bg-surface-alt px-2.75 py-1 text-[11px] font-semibold text-text">
+                    <Star className="size-3" />
+                    {t("customers.detail.reviewCounter", {
+                      value:
+                        familyRatio(customer.customer_members.filter((m) => m.google_review_stars != null).length, customer.family_size) ??
+                        t("common.notSet"),
+                    })}
+                  </span>
                 </div>
               </div>
             </div>
@@ -566,13 +603,15 @@ export function CustomerDetailPage() {
       <DeleteCustomerDialog customer={customer} open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)} />
       {tds || measured ? <TdsSuggestionDialog tds={tds ?? null} measured={measured} open={tdsDialogOpen} onClose={() => setTdsDialogOpen(false)} /> : null}
 
-      <Tabs defaultValue="products">
+      <Tabs defaultValue="history">
         <TabsList className="border border-border bg-surface p-1.25">
+          <TabsTrigger value="history">{t("customers.detail.tabs.history")}</TabsTrigger>
           <TabsTrigger value="products">
             {t("customers.detail.tabs.products")}{products.isLoading ? "" : ` (${products.data?.length ?? 0})`}
           </TabsTrigger>
+          <TabsTrigger value="spares">{t("customers.detail.tabs.spares")}</TabsTrigger>
           <TabsTrigger value="service">{t("customers.detail.tabs.service")}</TabsTrigger>
-          <TabsTrigger value="invoices">{t("customers.detail.tabs.invoices")}</TabsTrigger>
+          <TabsTrigger value="amc">{t("customers.detail.tabs.amc")}</TabsTrigger>
           <TabsTrigger value="water">{t("customers.detail.tabs.water")}</TabsTrigger>
           <TabsTrigger value="family">
             {t("customers.detail.tabs.family")} ({customer.customer_members.length})
@@ -587,38 +626,20 @@ export function CustomerDetailPage() {
           {profile?.role === "master" ? <TabsTrigger value="googleLink">{t("customers.detail.tabs.googleLink")}</TabsTrigger> : null}
         </TabsList>
 
+        <TabsContent value="history" className="mt-3.5">
+          {renderTimeline(null, History, "customers.detail.emptyTabs.history")}
+        </TabsContent>
         <TabsContent value="products" className="mt-3.5">
           {renderProducts()}
         </TabsContent>
-        <TabsContent value="service" className="mt-3.5">
-          {renderServiceHistory()}
+        <TabsContent value="spares" className="mt-3.5">
+          {renderSpares()}
         </TabsContent>
-
-        <TabsContent value="invoices" className="mt-3.5">
-          <div className="overflow-hidden rounded-card border border-border bg-surface shadow-[0_1px_2px_rgba(26,26,26,.04),0_14px_30px_-22px_rgba(26,26,26,.16)]">
-            <div className="grid grid-cols-[1fr_2fr_1fr_1fr] border-b border-border bg-surface-alt px-5.5 py-2.75">
-              <span className="text-[11px] font-semibold tracking-wide text-text-muted uppercase">{t("customers.detail.invoicesTable.invoice")}</span>
-              <span className="text-[11px] font-semibold tracking-wide text-text-muted uppercase">{t("customers.detail.invoicesTable.items")}</span>
-              <span className="text-[11px] font-semibold tracking-wide text-text-muted uppercase">{t("customers.detail.invoicesTable.amount")}</span>
-              <span className="text-[11px] font-semibold tracking-wide text-text-muted uppercase">{t("customers.detail.invoicesTable.date")}</span>
-            </div>
-            {invoices.isLoading ? (
-              <div className="p-5.5">
-                <Skeleton className="h-4 w-full" />
-              </div>
-            ) : (invoices.data ?? []).length === 0 ? (
-              <EmptyTab icon={ReceiptText} label={t("customers.detail.emptyTabs.invoices")} />
-            ) : (
-              (invoices.data ?? []).map((inv, i, arr) => (
-                <div key={inv.id} className={cn("grid grid-cols-[1fr_2fr_1fr_1fr] items-center px-5.5 py-3.25", i < arr.length - 1 && "border-b border-border")}>
-                  <span className="gv-tnum text-xs font-bold text-text">#{inv.id.slice(0, 8).toUpperCase()}</span>
-                  <span className="truncate pr-2 text-sm font-medium text-[#3A3A36]">{inv.itemsLabel}</span>
-                  <span className="gv-tnum text-sm font-bold text-text">{formatCurrency(inv.total)}</span>
-                  <span className="text-xs font-medium text-text-muted">{formatDate(inv.createdAt)}</span>
-                </div>
-              ))
-            )}
-          </div>
+        <TabsContent value="service" className="mt-3.5">
+          {renderTimeline("ticket", Wrench, "customers.detail.emptyTabs.service")}
+        </TabsContent>
+        <TabsContent value="amc" className="mt-3.5">
+          {renderTimeline("amc", ShieldCheck, "customers.detail.emptyTabs.amc")}
         </TabsContent>
 
         <TabsContent value="water" className="mt-3.5">
@@ -634,7 +655,14 @@ export function CustomerDetailPage() {
 
         <TabsContent value="family" className="mt-3.5">
           <Card size="default">
-            <FamilyMembersPanel orgId={orgId} customerId={customer.id} members={customer.customer_members} customerProfession={customer.profession} />
+            <FamilyMembersPanel
+              orgId={orgId}
+              customerId={customer.id}
+              members={customer.customer_members}
+              customerProfession={customer.profession}
+              familySize={customer.family_size}
+              canEditFamilySize={canEditCustomerRecord(profile?.role)}
+            />
           </Card>
         </TabsContent>
 

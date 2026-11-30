@@ -631,6 +631,7 @@ export type Database = {
           // customer_auto_onboard() (20261130100001) — the account-holder's own Google email,
           // matched against on auto-onboard; never customer_members.email.
           email: string | null
+          family_size: number | null
           // Set when auto-onboarding had to create a new customer instead of linking, because
           // the email match was ambiguous or already claimed by a different sign-in.
           needs_review: boolean
@@ -671,6 +672,7 @@ export type Database = {
           notes?: string | null
           needs_setup?: boolean
           email?: string | null
+          family_size?: number | null
           needs_review?: boolean
           needs_review_reason?: string | null
           auto_link_blocked_at?: string | null
@@ -702,6 +704,7 @@ export type Database = {
           notes?: string | null
           needs_setup?: boolean
           email?: string | null
+          family_size?: number | null
           needs_review?: boolean
           needs_review_reason?: string | null
           auto_link_blocked_at?: string | null

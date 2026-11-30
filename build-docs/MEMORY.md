@@ -135,3 +135,10 @@
 - A direct quotation always creates a new lead (owner's choice; this can duplicate a customer's existing open lead).
 - Convert-to-sale bills the quoted prices, not today's master price.
 - The discount stays under the same cap as sales (settings.discount_admin_max). Spec: features/quotation-edit-discount.md.
+
+## Customer detail tabs (2026-11-30)
+- Owner: tabs History/Product/Spare/Service/AMC, Invoices removed, other tabs kept after AMC; header name/address unchanged.
+- Family + Google-review counters use `customers.family_size` as denominator; no total → "Not set" for both (owner chose this over falling back to recorded members).
+- Family total may exceed the 5-member cap; must be ≥ members on record (client check only — DB can't enforce cross-table).
+- Direct `customers` UPDATE works only for master/sales_admin (RLS) → family-total editor hidden for other roles.
+- getCustomerTimeline no longer applies a final merged cap (only caller is this page; Service/AMC tabs filter it).

@@ -54,10 +54,40 @@ export const peopleStepSchema = z.object({
   // design). Same optional-uuid-or-empty-string idiom as poId (lib/validation/automation.ts)
   // / brandId/modelId (lib/validation/service.ts) — a native <select> placeholder submits "".
   referredByUserId: z.string().uuid().optional().or(z.literal("")),
+  // Total family members (customers.family_size); "" = not set. Checked against members below.
+  familySize: z.string().optional(),
+}).superRefine((v, ctx) => {
+  const parsed = parseFamilySize(v.familySize, v.members.length)
+  if ("error" in parsed) ctx.addIssue({ code: "custom", path: ["familySize"], message: parsed.error })
 })
 // Same reasoning as MemberInput above: this schema embeds memberSchema
 // (which transforms relation), so useForm needs the input shape.
 export type PeopleStepInput = z.input<typeof peopleStepSchema>
+
+/** DB check customers_family_size_range (20270110100000). */
+export const MAX_FAMILY_SIZE = 30
+
+/**
+ * customers.family_size from a text input: "" = not set (null). Returns an i18n error key instead of a
+ * value when it isn't a whole number 1..30, or is smaller than the members already on record.
+ */
+export function parseFamilySize(raw: string | undefined, membersOnRecord: number): { value: number | null } | { error: string } {
+  const v = (raw ?? "").trim()
+  if (v === "") return { value: null }
+  if (!/^\d+$/.test(v) || Number(v) < 1 || Number(v) > MAX_FAMILY_SIZE) return { error: "customers.errors.familySizeRange" }
+  if (Number(v) < membersOnRecord) return { error: "customers.errors.familySizeBelowMembers" }
+  return { value: Number(v) }
+}
+
+/** "count/total" for the family and Google-review counters; null (→ "Not set") when no total was entered. */
+export function familyRatio(count: number, total: number | null | undefined): string | null {
+  return total == null ? null : `${count}/${total}`
+}
+
+/** customers write policy (RLS) covers master and sales_admin only — UI gate for direct customers UPDATEs. */
+export function canEditCustomerRecord(role: string | null | undefined): boolean {
+  return role === "master" || role === "sales_admin"
+}
 
 // Mirrors the public.water_source_type Postgres enum (reused from ro_checklists —
 // 20260915180000_ro_water_quality_readings.sql, not redefined for this feature).

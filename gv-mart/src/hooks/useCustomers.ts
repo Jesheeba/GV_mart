@@ -164,11 +164,21 @@ export function useCustomerTimeline(orgId: string | undefined, customerId: strin
   })
 }
 
-export function useCustomerInvoices(orgId: string | undefined, customerId: string | undefined) {
+export function useCustomerSpares(orgId: string | undefined, customerId: string | undefined) {
   return useQuery({
-    queryKey: ["customers", "invoices", customerId],
-    queryFn: () => customers.getCustomerInvoices(orgId!, customerId!),
+    queryKey: ["customers", "spares", customerId],
+    queryFn: () => customers.getCustomerSpares(orgId!, customerId!),
     enabled: !!orgId && !!customerId,
+  })
+}
+
+export function useSetCustomerFamilySize(customerId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (familySize: number | null) => customers.updateCustomerFamilySize(customerId, familySize),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["customers", "detail", customerId] })
+    },
   })
 }
 

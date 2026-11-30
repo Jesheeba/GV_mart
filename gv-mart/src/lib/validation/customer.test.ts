@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest"
-import { MAX_HOUSEHOLD_PROBLEMS, canEditWaterHousehold, canSkipAddressPin, cleanHouseholdProblems, memberSchema, waterProfileSchema } from "./customer"
+import {
+  MAX_HOUSEHOLD_PROBLEMS,
+  canEditCustomerRecord,
+  canEditWaterHousehold,
+  canSkipAddressPin,
+  cleanHouseholdProblems,
+  familyRatio,
+  memberSchema,
+  parseFamilySize,
+  peopleStepSchema,
+  waterProfileSchema,
+} from "./customer"
 import { customerMemberSchema } from "./customerApp"
 
 const base = { name: "Asha Rao", mobile: "9876543210" }
@@ -134,5 +145,70 @@ describe("canEditWaterHousehold (UI gate — DB is the real authority, see 20261
     expect(canEditWaterHousehold("customer")).toBe(false)
     expect(canEditWaterHousehold(undefined)).toBe(false)
     expect(canEditWaterHousehold(null)).toBe(false)
+  })
+})
+
+// build-docs/features/customer-detail-tabs.md — family total + counters
+describe("parseFamilySize (AC3/AC6 family total input)", () => {
+  it("blank = not set (null)", () => {
+    expect(parseFamilySize("", 1)).toEqual({ value: null })
+    expect(parseFamilySize("  ", 1)).toEqual({ value: null })
+    expect(parseFamilySize(undefined, 0)).toEqual({ value: null })
+  })
+  it("accepts whole numbers 1..30, at least the members on record", () => {
+    expect(parseFamilySize("5", 1)).toEqual({ value: 5 })
+    expect(parseFamilySize("1", 1)).toEqual({ value: 1 })
+    expect(parseFamilySize("30", 5)).toEqual({ value: 30 })
+    expect(parseFamilySize("7", 5)).toEqual({ value: 7 }) // total may exceed the 5-member cap
+  })
+  it.each(["0", "-2", "31", "2.5", "abc", "1e1"])("rejects %s as out of range", (raw) => {
+    expect(parseFamilySize(raw, 0)).toEqual({ error: "customers.errors.familySizeRange" })
+  })
+  it("rejects a total smaller than the members already added", () => {
+    expect(parseFamilySize("3", 4)).toEqual({ error: "customers.errors.familySizeBelowMembers" })
+  })
+})
+
+describe("familyRatio (AC4/AC5 header counters)", () => {
+  it("count/total when a total is set", () => {
+    expect(familyRatio(1, 5)).toBe("1/5")
+    expect(familyRatio(2, 5)).toBe("2/5")
+    expect(familyRatio(0, 3)).toBe("0/3")
+  })
+  it("null (rendered as Not set) when no total", () => {
+    expect(familyRatio(2, null)).toBeNull()
+    expect(familyRatio(2, undefined)).toBeNull()
+  })
+})
+
+describe("peopleStepSchema familySize (AC3 create form)", () => {
+  const base = { members: [{ name: "Ravi Kumar", mobile: "9876543210" }, { name: "Priya Kumar", mobile: "9876543211" }], primaryIndex: 0 }
+  it("optional: blank or missing passes", () => {
+    expect(peopleStepSchema.safeParse({ ...base, familySize: "" }).success).toBe(true)
+    expect(peopleStepSchema.safeParse(base).success).toBe(true)
+  })
+  it("valid total passes", () => {
+    expect(peopleStepSchema.safeParse({ ...base, familySize: "4" }).success).toBe(true)
+  })
+  it("total below members entered fails on the familySize field", () => {
+    const r = peopleStepSchema.safeParse({ ...base, familySize: "1" })
+    expect(r.success).toBe(false)
+    expect(r.error?.issues[0]).toMatchObject({ path: ["familySize"], message: "customers.errors.familySizeBelowMembers" })
+  })
+  it("out-of-range total fails", () => {
+    const r = peopleStepSchema.safeParse({ ...base, familySize: "40" })
+    expect(r.error?.issues[0]).toMatchObject({ path: ["familySize"], message: "customers.errors.familySizeRange" })
+  })
+})
+
+describe("canEditCustomerRecord (AC6 Family tab editor gate — mirrors customers write RLS)", () => {
+  it.each([
+    ["master", true],
+    ["sales_admin", true],
+    ["operation_admin", false],
+    ["technician", false],
+    [undefined, false],
+  ] as const)("%s -> %s", (role, ok) => {
+    expect(canEditCustomerRecord(role)).toBe(ok)
   })
 })

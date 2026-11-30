@@ -1,5 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
+## customer-detail-tabs (2026-11-30)
+- `src/services/customerDetailTabs.test.ts` 9/9: AC2 timeline keeps AMC when 20 newer tickets exist (merged cap removed), renewal flag; Spare query filters (spare/customer/org), line amount qty×price−discount, deleted spare → "—", empty, error surfaces; AC3/6 family_size write payload, null clear, failed/RLS-blocked write throws.
+- `src/lib/validation/customer.test.ts` (+ family block): parseFamilySize blank/range/non-integer/below-members, familyRatio n/total + Not set, peopleStepSchema familySize, canEditCustomerRecord roles. Feature + i18n parity/keys: 119/119.
+- `tsc -p tsconfig.app.json` clean, oxlint clean on changed files, `npm run build` ok.
+- Full vitest: 1502 passed, 2 failed — waOutboxSentGuard (20261204220000 migration) and wa-event-context segment fallback; both fail identically on clean origin/main (checked with changes stashed). Unrelated.
+- Not browser-checked: dev server ran, but the Chrome tab had no signed-in session. Migration 20270110100000 NOT applied → saving a family total fails until it is; reads are safe (`select *` just has no family_size → "Not set").
+
 ## no-gst-bill (2026-11-26)
 - SQL rehearsal (migration + `supabase/tests/no_gst_bill.test.sql`, rolled back): 21/21. Covers AC1 every RPC with GST 0, AC2 old call shapes unchanged, AC3 monthly rent bill, AC4 quotation flag, AC5 ACLs/defaults/columns/existing rows. A no-trace check afterwards: nothing left behind.
 - Rollback rehearsal: all 8 functions return to their live md5 + ACL.

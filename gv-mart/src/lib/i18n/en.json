@@ -510,7 +510,11 @@
       "referrerSourceLegacy": "from earlier lead",
       "needsSetup": "Needs setup",
       "needsSetupHint": "Auto-created from a won lead — address/family details are incomplete.",
-      "familyChip": "{{count}} family: {{names}}",
+      "familyCounter": "Family: {{value}}",
+      "reviewCounter": "Google review: {{value}}",
+      "familySize": "Total family members",
+      "familySizeHint": "Everyone in the household, including the primary member. Leave blank if not asked yet.",
+      "familySizeSaved": "Family total saved",
       "noMembersYet": "No family members added yet.",
       "membersTitle": "Family Members ({{count}}/5)",
       "addMember": "Add member",
@@ -526,7 +530,6 @@
       "confirm": "Confirm",
       "confirmRemove": "Remove member?",
       "confirmMoveOut": "Move out to a new customer?",
-      "serviceHistoryTitle": "Service history",
       "timeline": {
         "amcSold": "AMC sold — {{plan}}",
         "amcRenewed": "AMC renewed — {{plan}}",
@@ -534,9 +537,11 @@
         "wasLate": "Late"
       },
       "tabs": {
-        "products": "Products",
-        "service": "Service History",
-        "invoices": "Invoices",
+        "history": "History",
+        "products": "Product",
+        "spares": "Spare",
+        "service": "Service",
+        "amc": "AMC",
         "water": "Water & Household",
         "family": "Family",
         "exemptions": "Exemptions",
@@ -646,8 +651,10 @@
       },
       "emptyTabs": {
         "products": "No products yet — appears once a sale is made.",
-        "service": "No service history yet — appears once a job is completed.",
-        "invoices": "No invoices yet — appears once a sale is billed.",
+        "history": "No history yet — appears once a job, AMC or bill is recorded.",
+        "spares": "No spares billed to this customer yet.",
+        "service": "No service jobs yet — appears once a complaint is booked.",
+        "amc": "No AMC yet — appears once an AMC is sold.",
         "rentals": "No rentals yet.",
         "whatsapp": "No WhatsApp messages with this customer yet."
       },
@@ -658,12 +665,7 @@
         "warrantyTo": "Warranty to {{date}}",
         "warrantyExpired": "Warranty expired"
       },
-      "invoicesTable": {
-        "invoice": "Invoice",
-        "items": "Items",
-        "amount": "Amount",
-        "date": "Date"
-      },
+      "spareQty": "Qty {{qty}}",
       "actions": {
         "newSale": "New Sale",
         "newTicket": "New Service",
@@ -781,6 +783,8 @@
       "emailInvalid": "Enter a valid email address",
       "memberRequired": "Add at least one member",
       "memberMax": "A customer can have at most 5 members",
+      "familySizeRange": "Enter a whole number from 1 to 30",
+      "familySizeBelowMembers": "Can't be fewer than the family members already added",
       "doorNoRequired": "Door/Flat number is required",
       "areaRequired": "Area is required",
       "pincodeInvalid": "Enter a valid 6-digit PIN code",

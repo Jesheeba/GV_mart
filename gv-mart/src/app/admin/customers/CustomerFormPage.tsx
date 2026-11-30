@@ -33,7 +33,10 @@ import {
   addressStepSchema,
   peopleStepSchema,
   canSkipAddressPin,
+  canEditCustomerRecord,
   FAMILY_RELATIONS,
+  MAX_FAMILY_SIZE,
+  parseFamilySize,
   waterProfileSchema,
   type WaterProfileInput,
   hasAddressDetails,
@@ -50,6 +53,7 @@ import {
   setAddressZone,
   setCustomerPreferredLanguage,
   updateCustomerEmail,
+  updateCustomerFamilySize,
   saveWaterHousehold,
 } from "@/services/customers"
 import { resolveFullAddress, splitAddressForForm, type StructuredAddressFields } from "@/lib/address"
@@ -227,7 +231,7 @@ export function CustomerFormPage() {
   const peopleForm = useForm<PeopleStepInput>({
     resolver: zodResolver(peopleStepSchema),
     mode: "onChange",
-    defaultValues: { members: [{ name: "", mobile: "" }], primaryIndex: 0, profession: "", referredByUserId: "" },
+    defaultValues: { members: [{ name: "", mobile: "" }], primaryIndex: 0, profession: "", referredByUserId: "", familySize: "" },
   })
   const { fields, append, remove } = useFieldArray({ control: peopleForm.control, name: "members" })
   const primaryIndex = peopleForm.watch("primaryIndex")
@@ -552,6 +556,15 @@ export function CustomerFormPage() {
       // used for Google sign-in matching) -- set it from the primary member, same follow-up write shape
       // as the language field above (updateCustomerEmail normalizes trim+lowercase). From then on the
       // DB keeps the two in step (20261216120000_primary_member_sync.sql).
+      // Total family members: same follow-up write shape (the create RPC has no slot). Already validated by peopleStepSchema.
+      const familySize = parseFamilySize(peopleValues.familySize, peopleValues.members.length)
+      if ("value" in familySize && familySize.value != null) {
+        try {
+          await updateCustomerFamilySize(newId, familySize.value)
+        } catch {
+          toast.error(t("common.actionFailed"))
+        }
+      }
       const primaryEmail = peopleValues.members[peopleValues.primaryIndex]?.email?.trim()
       if (primaryEmail) {
         try {
@@ -691,6 +704,30 @@ export function CustomerFormPage() {
               {peopleForm.formState.errors.members?.message ? (
                 <p className="text-xs text-danger">{t(peopleForm.formState.errors.members.message)}</p>
               ) : null}
+              {/* customers.family_size: written after create, and the customers write policy only covers these roles. */}
+              {canEditCustomerRecord(profile?.role) ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="new-customer-family-size">{t("customers.detail.familySize")}</Label>
+                  <Input
+                    id="new-customer-family-size"
+                    type="number"
+                    inputMode="numeric"
+                    min={Math.max(1, fields.length)}
+                    max={MAX_FAMILY_SIZE}
+                    className="w-24"
+                    placeholder={t("common.notSet")}
+                    aria-invalid={!!peopleForm.formState.errors.familySize}
+                    aria-describedby="new-customer-family-size-hint"
+                    {...peopleForm.register("familySize")}
+                  />
+                  <p
+                    id="new-customer-family-size-hint"
+                    className={cn("text-xs", peopleForm.formState.errors.familySize ? "text-danger" : "text-text-muted")}
+                  >
+                    {t(peopleForm.formState.errors.familySize?.message ?? "customers.detail.familySizeHint")}
+                  </p>
+                </div>
+              ) : null}
               <DuplicateContactWarning
                 matches={dupWarning.data}
                 isLoading={dupWarning.isFetching}
@@ -718,7 +755,14 @@ export function CustomerFormPage() {
               />
             </div>
           ) : (
-            <FamilyMembersPanel orgId={orgId} customerId={id!} members={existing.data!.customer_members} customerProfession={existing.data!.profession} />
+            <FamilyMembersPanel
+              orgId={orgId}
+              customerId={id!}
+              members={existing.data!.customer_members}
+              customerProfession={existing.data!.profession}
+              familySize={existing.data!.family_size}
+              canEditFamilySize={canEditCustomerRecord(profile?.role)}
+            />
           )}
         </Card>
       ) : step === 1 ? (

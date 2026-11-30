@@ -6,12 +6,86 @@ import { Controller, useForm } from "react-hook-form"
 import { Loader2, Pencil, Plus, Star, Trash2, UserMinus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { useToast } from "@/components/ui/toast-context"
 import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
-import { memberSchema, FAMILY_RELATIONS, type MemberInput } from "@/lib/validation/customer"
-import { useAddMember, useLogMemberGoogleReview, useMoveMemberOut, useRemoveMember, useSetPrimaryMember, useUpdateMember } from "@/hooks/useCustomers"
+import { memberSchema, FAMILY_RELATIONS, MAX_FAMILY_SIZE, familyRatio, parseFamilySize, type MemberInput } from "@/lib/validation/customer"
+import {
+  useAddMember,
+  useLogMemberGoogleReview,
+  useMoveMemberOut,
+  useRemoveMember,
+  useSetCustomerFamilySize,
+  useSetPrimaryMember,
+  useUpdateMember,
+} from "@/hooks/useCustomers"
 import type { MemberRow } from "@/services/customers"
 import { FIELD_W } from "@/lib/fieldWidth"
 import { cn } from "@/lib/utils"
+
+/** customers.family_size — total people in the household (members on record are capped at 5, this isn't).
+ * Read-only for roles the customers write policy doesn't cover. */
+function FamilySizeField({
+  customerId,
+  familySize,
+  membersOnRecord,
+  canEdit,
+}: {
+  customerId: string
+  familySize: number | null
+  membersOnRecord: number
+  canEdit: boolean
+}) {
+  const { t } = useTranslation()
+  const { toast } = useToast()
+  const setFamilySize = useSetCustomerFamilySize(customerId)
+  const [raw, setRaw] = useState(familySize == null ? "" : String(familySize))
+  const parsed = parseFamilySize(raw, membersOnRecord)
+  const error = "error" in parsed ? parsed.error : null
+  const dirty = !error && "value" in parsed && parsed.value !== familySize
+  const ratio = familyRatio(membersOnRecord, familySize) ?? t("common.notSet")
+
+  if (!canEdit) {
+    return <p className="px-1 text-sm text-text-muted">{t("customers.detail.familyCounter", { value: ratio })}</p>
+  }
+  return (
+    <form
+      className="space-y-1.5 px-1"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!dirty || "error" in parsed) return
+        setFamilySize.mutate(parsed.value, {
+          onSuccess: () => toast.success(t("customers.detail.familySizeSaved")),
+          onError: () => toast.error(t("common.actionFailed")),
+        })
+      }}
+    >
+      <Label htmlFor={`family-size-${customerId}`}>{t("customers.detail.familySize")}</Label>
+      <div className="flex items-center gap-2">
+        <Input
+          id={`family-size-${customerId}`}
+          type="number"
+          inputMode="numeric"
+          min={Math.max(1, membersOnRecord)}
+          max={MAX_FAMILY_SIZE}
+          className="w-24"
+          placeholder={t("common.notSet")}
+          aria-invalid={!!error}
+          aria-describedby={`family-size-${customerId}-hint`}
+          value={raw}
+          onChange={(e) => setRaw(e.target.value)}
+        />
+        <Button type="submit" size="sm" variant="outline" disabled={!dirty || setFamilySize.isPending}>
+          {setFamilySize.isPending ? <Loader2 className="size-3.5 animate-spin" /> : t("common.save")}
+        </Button>
+        <span className="text-sm font-semibold text-text">{t("customers.detail.familyCounter", { value: ratio })}</span>
+      </div>
+      <p id={`family-size-${customerId}-hint`} className={cn("text-xs", error ? "text-danger" : "text-text-muted")}>
+        {t(error ?? "customers.detail.familySizeHint")}
+      </p>
+    </form>
+  )
+}
 
 /** Inline edit form for ONE existing member — own useForm instance seeded
  * from that member's current values, mounted only while editing them.
@@ -118,12 +192,17 @@ export function FamilyMembersPanel({
   customerId,
   members,
   customerProfession,
+  familySize = null,
+  canEditFamilySize = false,
 }: {
   orgId: string | undefined
   customerId: string
   members: MemberRow[]
   /** customers.profession — shown as the primary member's profession until they have their own. */
   customerProfession?: string | null
+  /** customers.family_size (null = not set). */
+  familySize?: number | null
+  canEditFamilySize?: boolean
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -185,6 +264,8 @@ export function FamilyMembersPanel({
       </div>
 
       {atCap ? <p className="px-1 text-xs text-text-muted">{t("customers.form.maxMembersReached")}</p> : null}
+
+      <FamilySizeField customerId={customerId} familySize={familySize} membersOnRecord={members.length} canEdit={canEditFamilySize} />
 
       <div className="grid grid-cols-1 gap-3.5 px-1 sm:grid-cols-2">
         {members.map((member) => {
