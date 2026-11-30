@@ -1,8 +1,8 @@
 # Rework (complaint redone for the same problem)
 
-Status: **COMPLETE and LIVE (2026-11-30)** — app on main, DB `20270102100000` + `20270102100100` live. Only the salary
-deduction (`20270102100200`, fully rehearsed + reviewed) waits for the owner's typed APPROVED; until then reworks are
-counted and reported but no deduction is taken. Low-rating shortcut dropped by owner.
+Status: **COMPLETE and LIVE (2026-11-30).** App on main. DB live: `20270102100000` enums, `…100100` core,
+`…100200` salary deduction (owner APPROVED), `20270111100000` integrity guards (security-review gaps F2 + F4).
+Low-rating shortcut dropped by owner.
 
 ## As built (differences from the plan below, and why)
 - **Renumbered again to `20270102…` and regenerated from LIVE bodies (2026-11-26, at "go apply" pre-check):** a parallel
@@ -28,6 +28,10 @@ counted and reported but no deduction is taken. Low-rating shortcut dropped by o
 - **"Every deduction can be added or omitted by master"** (owner, 2026-11-26): `monthly_adjustments` gains targets
   `late_deduction` and `rework_deduction`; Exclude = omit, Top up = add; master-only insert + delete (undo) by RLS.
 - **Unassigned rework → notification** to operation_admin (not a task). **Rework priority = urgent.**
+- **Integrity guards (20270111100000, owner "fix both gaps too"):** a completed rework's status / invoice / customer
+  can't be changed and it can't be deleted outside the RPCs; its invoice can't be re-dated or deleted; a finished visit's
+  times / technician / job can't be changed or the visit deleted, and a visit can only be finished by completing it.
+  Photos, arrival data and identical offline replays still work; all RPC flows unchanged (they run as owner).
 - **Not built, by owner decision (2026-11-26: "low rating shortcuts no needed"):** "Mark as rework" shortcut on the low-rating task.
 - Precondition guard: `rework_core` refuses to run unless the 12-argument (gst_everywhere) `create_service_invoice` exists.
 

@@ -148,3 +148,4 @@
 ## Complaint product-first (2026-11-30, owner)
 - New Complaint "New" tab: product search first, Brand/Model auto-filled read-only (owner chose this over a plain reorder). Reason: every product has exactly one brand + model.
 - Referrer search hides the form's own customer by design; UI now says so (owner's "number not found" report was this).
+- 2026-11-30: owner approved the salary migration (applied) and asked to fix both review gaps → 20270111100000 guards (direct API writes only; RPCs unaffected). Ops invoice DELETE is already blocked by RLS (0 rows), not by the guard.

@@ -251,3 +251,4 @@
 ## 2026-11-30 feat(complaint-product-first): New Complaint picks product first, brand/model auto-fill; referrer search explains hidden own customer
 - No DB change. Branch feat/complaint-product-first.
 - 2026-11-30: rework marked COMPLETE; review fixes (e550bcf) merged to main. Salary deduction migration 20270102100200 rehearsed 18/18 + rollback 14/14 + 2 reviews, awaiting typed APPROVED.
+- 2026-11-30: salary deduction 20270102100200 LIVE (deductions apply when X/Y set). Integrity guards 20270111100000 LIVE: completed reworks, their invoices and finished visits can no longer be edited out of the count or re-attributed by direct API writes.

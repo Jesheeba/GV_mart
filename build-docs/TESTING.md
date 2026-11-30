@@ -273,3 +273,8 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
   - Exercised rollback (snapshot → migration → anon diff → rollback → exact-restore check): 11/11, then 14/14 after review fixes. Anon surface unchanged; compute_salary md5, check constraint, policies, delete grant, columns, real data restored exactly.
   - Independent string-literal review: no blocking findings. Independent security review: F1 (latent UPDATE), F5 (rollback md5 guard), F6 (lock during swap), F7 (rollback must not drop live deduction data) FIXED; F2 (ops/sales can edit a completed rework ticket/invoice out of the count), F4 (technician can edit own visit times on a finished job → shifts responsibility) = owner follow-ups; F3 = owner-accepted rework-paid loophole.
   - Residue checks after every rehearsal: clean.
+- 2026-11-30: `20270102100200` salary deduction APPLIED live (owner "approved" after the pipeline); in-request checks + read-only post-check: compute_salary md5 41b72a64… (= rehearsed), 3 restrictive policies, UPDATE denied, no anon access, 0 salary rows touched.
+- 2026-11-30 integrity guards `20270111100000` (security review F2 + F4, owner "fix both gaps too"):
+  - `supabase/tests/rework_integrity.test.sql` rehearsal 1: 24/25 — FAIL was the test assuming ops' invoice DELETE raises; RLS silently filters it (0 rows, invoice intact). Assertion fixed to prove the invoice still exists. Rehearsal 2: 25/25.
+  - Exercised rollback: 5/5 (guard body, triggers, functions, anon exposure 0→0, data restored exactly).
+  - APPLIED live; post-check: 4 versions registered, 7 rework triggers, 0 test residue, compute_salary unchanged.
