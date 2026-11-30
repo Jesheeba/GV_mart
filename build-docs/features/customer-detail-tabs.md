@@ -46,6 +46,6 @@ Owner's handwritten note: customer detail page should read History · Product ·
 2. History shows tickets, AMC and invoices; Service only tickets; AMC only AMC events; Spare only spare line items.
 3. Family total input in Add and Edit customer form; saved value shows on detail page.
 4. Header shows "Family 1/5" style chip; "Family: Not set" with no total.
-5. Header shows "Google review 2/5"; "Not set" with no total.
+5. Header shows "Google review 2/5"; "Not set" with no total. Both counters also shown at the top of the History tab (owner, 2026-11-30).
 6. Family tab can set/clear the total; invalid values blocked with a message.
 7. tsc, vitest (incl. i18n parity/keys) pass.

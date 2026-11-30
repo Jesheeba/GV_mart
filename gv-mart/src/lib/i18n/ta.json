@@ -5294,7 +5294,8 @@
     "invoiceType": {
       "product": "பொருள்",
       "spare": "உதிரிபாகம்",
-      "amc": "AMC"
+      "amc": "AMC",
+      "rent": "வாடகை"
     },
     "salesService": {
       "salesCalls": "விற்பனை அழைப்புகள்",

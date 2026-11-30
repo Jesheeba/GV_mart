@@ -245,3 +245,4 @@
 - Migrations 20270102100000 (enums), 20270102100100 (core), 20270102100200 (salary) + rollbacks + SQL tests.
 - 2026-11-26: 20270102100000 (enums) + 20270102100100 (core) LIVE. Salary migration 20270102100200 not applied. Branch not merged: merge feat/no-gst-bill first.
 - 2026-11-26 merge to main: deduction add/omit options (Adjustments) stay hidden and Settings shows "not switched on yet" until 20270102100200 is live (runtime check on salaries.rework_deduction), so nothing offered fails against the DB.
+- 2026-11-30 customer-detail-tabs follow-up: Family x/y + Google review x/y counters also shown at the top of the History tab (owner). Fixed History invoice title showing raw key "invoiceType.product" → uses `reports.invoiceType.*`, added missing `rent` label (en/ta).
