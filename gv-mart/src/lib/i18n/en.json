@@ -5295,7 +5295,8 @@
     "invoiceType": {
       "product": "Product",
       "spare": "Spare",
-      "amc": "AMC"
+      "amc": "AMC",
+      "rent": "Rental"
     },
     "salesService": {
       "salesCalls": "Sales Calls",
