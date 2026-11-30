@@ -142,3 +142,4 @@
 - Family total may exceed the 5-member cap; must be ≥ members on record (client check only — DB can't enforce cross-table).
 - Direct `customers` UPDATE works only for master/sales_admin (RLS) → family-total editor hidden for other roles.
 - getCustomerTimeline no longer applies a final merged cap (only caller is this page; Service/AMC tabs filter it).
+- 2026-11-30 customer detail counters: show family + Google-review ratio ONCE, in the Family tab label (owner rejected header + History duplicates; review count kept off the master-only Google Account tab so every role sees it).

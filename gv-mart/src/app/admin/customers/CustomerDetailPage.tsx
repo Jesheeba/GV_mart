@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
-import { BatteryCharging, ChevronLeft, Cog, Droplet, FlaskConical, History, MapPin, MessageCircle, Package, Pencil, Phone, ShieldCheck, Star, Trash2, UserPlus, Users, Wind, Wrench, Zap } from "lucide-react"
+import { BatteryCharging, ChevronLeft, Cog, Droplet, FlaskConical, History, MapPin, MessageCircle, Package, Pencil, Phone, ShieldCheck, Trash2, UserPlus, Wind, Wrench, Zap } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -245,34 +245,11 @@ export function CustomerDetailPage() {
     )
   }
 
-  // Members on record / total family; Google reviews logged / total family. No total -> "Not set".
-  // Shown in the header and at the top of the History tab.
-  function renderFamilyCounters(c: NonNullable<typeof customer>) {
-    const chip = "flex items-center gap-1 rounded-full border border-border bg-surface-alt px-2.75 py-1 text-[11px] font-semibold text-text"
-    return (
-      <>
-        <span title={c.customer_members.map((m) => m.name).join(", ") || undefined} className={chip}>
-          <Users className="size-3" />
-          {t("customers.detail.familyCounter", {
-            value: familyRatio(c.customer_members.length, c.family_size) ?? t("common.notSet"),
-          })}
-        </span>
-        <span className={chip}>
-          <Star className="size-3" />
-          {t("customers.detail.reviewCounter", {
-            value: familyRatio(c.customer_members.filter((m) => m.google_review_stars != null).length, c.family_size) ?? t("common.notSet"),
-          })}
-        </span>
-      </>
-    )
-  }
-
-  // History = every timeline kind (plus the family counters); Service / AMC = the same list filtered to one kind.
+  // History = every timeline kind; Service / AMC = the same list filtered to one kind.
   function renderTimeline(kind: CustomerTimelineEntry["kind"] | null, emptyIcon: typeof Package, emptyKey: string) {
     const entries = (timeline.data ?? []).filter((e) => kind == null || e.kind === kind)
     return (
       <div className="rounded-card border border-border bg-surface p-5.5 shadow-[0_1px_2px_rgba(26,26,26,.04),0_14px_30px_-22px_rgba(26,26,26,.16)]">
-        {kind == null && customer ? <div className="mb-4.5 flex flex-wrap items-center gap-2">{renderFamilyCounters(customer)}</div> : null}
         {timeline.isLoading ? (
           <Skeleton className="h-24 w-full" />
         ) : entries.length === 0 ? (
@@ -470,7 +447,6 @@ export function CustomerDetailPage() {
                       {t("customers.detail.referredBy", { name: referrerCustomerName.data, source: t("referrer.kind.customer") })}
                     </button>
                   ) : null}
-                  {renderFamilyCounters(customer)}
                 </div>
               </div>
             </div>
@@ -619,8 +595,14 @@ export function CustomerDetailPage() {
           <TabsTrigger value="service">{t("customers.detail.tabs.service")}</TabsTrigger>
           <TabsTrigger value="amc">{t("customers.detail.tabs.amc")}</TabsTrigger>
           <TabsTrigger value="water">{t("customers.detail.tabs.water")}</TabsTrigger>
-          <TabsTrigger value="family">
-            {t("customers.detail.tabs.family")} ({customer.customer_members.length})
+          {/* Members on record / family total and Google reviews logged / family total; no total -> "Not set". */}
+          <TabsTrigger value="family" title={customer.customer_members.map((m) => m.name).join(", ") || undefined}>
+            {customer.family_size == null
+              ? `${t("customers.detail.tabs.family")} (${t("common.notSet")})`
+              : t("customers.detail.tabs.familyCounts", {
+                  family: familyRatio(customer.customer_members.length, customer.family_size),
+                  reviews: familyRatio(customer.customer_members.filter((m) => m.google_review_stars != null).length, customer.family_size),
+                })}
           </TabsTrigger>
           <TabsTrigger value="exemptions">
             {t("customers.detail.tabs.exemptions")} ({(exemptionWindows.data ?? []).length})
