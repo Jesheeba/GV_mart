@@ -19,13 +19,15 @@ import type { AmcContractListItem, WarrantyListItem } from "@/services/amc"
 import type { AmcPlanRow } from "@/services/masters"
 
 // Tier swatch colors by plan-name group, cheapest group first (design line 1078-1090:
-// Silver=#8A8A82, Gold=#F5612C, Platinum=#1A1A1A) — a presentational mapping
-// keyed to real plan order, not a hardcoded plan name. Groups past the third stay dark.
-const TIER_COLORS = ["#8A8A82", "#F5612C", "#1A1A1A"]
+// Silver=#8A8A82, Gold=#F5612C, Platinum=#1A1A1A) plus an indigo 4th slot
+// (Platinum Plus) — a presentational mapping keyed to real plan order, not a
+// hardcoded plan name. Groups past the fourth stay indigo.
+const TIER_COLORS = ["#8A8A82", "#F5612C", "#1A1A1A", "#4B3C99"]
 const TIER_STYLES = [
   { card: "border border-border bg-surface-alt text-text", muted: "text-text-muted", swatch: "bg-gradient-to-br from-[#C9C4BA] to-[#A8A299]" },
   { card: "bg-gradient-to-br from-accent to-[#FF7E47] text-white", muted: "text-white/85", swatch: "bg-gradient-to-br from-accent to-[#FF7E47]" },
   { card: "bg-gradient-to-br from-ink to-[#33302C] text-white", muted: "text-white/75", swatch: "bg-gradient-to-br from-ink to-[#33302C]" },
+  { card: "bg-gradient-to-br from-[#2E2566] to-[#5B4BB5] text-white", muted: "text-white/75", swatch: "bg-gradient-to-br from-[#2E2566] to-[#5B4BB5]" },
 ]
 
 // Matches the design's AMC table grid (design-template-decoded.html line 1098):
