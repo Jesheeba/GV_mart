@@ -192,7 +192,6 @@
     "notifications": "Notifications",
     "approvals": "Approvals",
     "campaigns": "Campaigns",
-    "complaints": "Complaints",
     "returns": "Returns",
     "auditLog": "Audit Log",
     "myDay": "Daily Follow Up",
@@ -5940,25 +5939,6 @@
       "pending": "Pending",
       "approved": "Approved",
       "rejected": "Rejected"
-    }
-  },
-  "complaints": {
-    "subtitle": "Overdue-SLA and repeat complaints needing attention.",
-    "loadFailed": "Could not load complaints.",
-    "tabs": {
-      "overdueSla": "Overdue SLA",
-      "repeat": "Repeat Complaints"
-    },
-    "noOverdue": "Nothing overdue right now.",
-    "noRepeat": "No repeat complaints in the last 90 days.",
-    "table": {
-      "customer": "Customer",
-      "mobile": "Mobile",
-      "product": "Product",
-      "complaint": "Complaint",
-      "priority": "Priority",
-      "status": "Status",
-      "slaDue": "SLA Due"
     }
   },
   "campaigns": {

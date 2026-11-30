@@ -130,13 +130,6 @@ export function useOverdueSlaTickets(orgId: string | undefined) {
   })
 }
 
-export function useRepeatComplaintTickets(orgId: string | undefined) {
-  return useQuery({
-    queryKey: ["complaints", "repeat", orgId],
-    queryFn: () => sys.listRepeatComplaintTickets(orgId!),
-    enabled: !!orgId,
-  })
-}
 
 // ── Campaign Manager ───────────────────────────────────────────────────────
 export function useCampaigns(orgId: string | undefined) {

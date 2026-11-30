@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## remove-complaints-page (2026-11-30)
+- router.test.ts: /admin/complaints is a Navigate to /admin/service; ComplaintsPage no longer in router. nav.test.ts: no complaints item; role-parity baseline drops "complaints" for all roles. i18n parity/keys pass. Targeted: 105/105.
+- tsc clean. Full vitest: 26 failed in 5 WA/OTA files (waOutboxSentGuard, otaManager, wa-event-context, wa-milestone-dispatch-core x2) — same 26 fail on clean origin/main (changes stashed). Unrelated.
+- Not browser-checked.
+
 ## customer-detail-tabs (2026-11-30)
 - `src/services/customerDetailTabs.test.ts` 9/9: AC2 timeline keeps AMC when 20 newer tickets exist (merged cap removed), renewal flag; Spare query filters (spare/customer/org), line amount qty×price−discount, deleted spare → "—", empty, error surfaces; AC3/6 family_size write payload, null clear, failed/RLS-blocked write throws.
 - `src/lib/validation/customer.test.ts` (+ family block): parseFamilySize blank/range/non-integer/below-members, familyRatio n/total + Not set, peopleStepSchema familySize, canEditCustomerRecord roles. Feature + i18n parity/keys: 119/119.

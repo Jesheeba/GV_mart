@@ -148,3 +148,7 @@
 ## Complaint product-first (2026-11-30, owner)
 - New Complaint "New" tab: product search first, Brand/Model auto-filled read-only (owner chose this over a plain reorder). Reason: every product has exactly one brand + model.
 - Referrer search hides the form's own customer by design; UI now says so (owner's "number not found" report was this).
+
+## Complaints page removed (2026-11-30, owner)
+- Owner asked to remove the whole Complaints section. Overrides the 2026-10-28 nav decision (tests said "not removed, not redirected"); tests updated to the new rule.
+- Old URL redirects to /admin/service (same pattern as Workspace). Overdue-SLA top 3 still on the Dashboard Escalations card; the full overdue list and the repeat-complaint list are no longer shown anywhere.

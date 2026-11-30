@@ -1,5 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## remove-complaints-page (2026-11-30)
+- Owner: Complaints page (Overdue SLA / Repeat Complaints tabs) removed — sidebar item, ComplaintsPage, listRepeatComplaintTickets + useRepeatComplaintTickets, complaints.* and nav.complaints i18n (en + ta).
+- /admin/complaints now redirects to /admin/service (old bookmarks don't 404).
+- Kept: listOverdueSlaTickets/useOverdueSlaTickets (Dashboard "Escalations" card, top 3). No DB change.
+
 ## customer-detail-tabs (2026-11-30)
 - Customer detail tabs: History · Product · Spare · Service · AMC, then Water/Family/Exemptions/Rentals/WhatsApp/Google link. Invoices tab + getCustomerInvoices/useCustomerInvoices removed. New Spare tab = every spare line billed (incl. service bills).
 - Header chips "Family: 1/5" and "Google review: 2/5" (members / reviews logged vs customers.family_size); "Not set" with no total.
