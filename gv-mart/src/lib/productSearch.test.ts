@@ -72,3 +72,19 @@ describe("picker-search A3: cart card subtitle (productExtraParts)", () => {
     expect(productExtraParts("Loose item", "—", "—")).toEqual([])
   })
 })
+
+// complaint-product-first (build-docs/features/complaint-product-first.md): the New Complaint
+// "New" tab searches products directly, so a brand name or a model name alone must find them.
+describe("complaint-product-first search", () => {
+  it("AC1 a model name alone finds the product", () => {
+    expect(productMatchesQuery(ropDolphin, "dolphin")).toBe(true)
+    expect(productMatchesQuery(rop2090Blue, "2090")).toBe(true)
+  })
+  it("AC1 a real brand name alone finds its products", () => {
+    expect(productMatchesQuery(kent, "kent")).toBe(true)
+    expect(productMatchesQuery(ropDolphin, "kent")).toBe(false)
+  })
+  it("AC1 empty query lists everything (open-on-focus shows the full list)", () => {
+    expect([rop2090Blue, ropRomaBlue, ropDolphin, kent].filter((p) => productMatchesQuery(p, "  "))).toHaveLength(4)
+  })
+})

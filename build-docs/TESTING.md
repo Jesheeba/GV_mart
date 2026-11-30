@@ -263,3 +263,8 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 
 ## spare-stock-limits (2026-11-27)
 - Vitest `src/lib/stockLimits.test.ts` 5 cases (none / set / one missing / non-whole / max < min). i18n parity + keys + crudForm 88 pass. tsc clean, build OK. No DB change (inventory RLS inventory_write_ops already allows master). Not hand-checked in the browser.
+
+## complaint-product-first (2026-11-30)
+- Vitest: `productSearch.test.ts` "complaint-product-first search" (AC1: model-only, brand-only, empty query) + `referrer.test.ts` `isOwnCustomerHidden` (AC5: match, no match, no exclude id). Related suites 115/115. tsc -b clean, oxlint clean.
+- Full suite: 1484 pass; 26 fail in the 5 known pre-existing files only (waOutboxSentGuard, otaManager, wa-event-context, wa-milestone-dispatch-core ×2). None touch this change.
+- NOT browser-checked: AC2–AC4 (no DOM test env; agent sign-in to local dev was blocked). Needs a hand check.

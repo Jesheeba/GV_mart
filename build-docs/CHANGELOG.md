@@ -247,3 +247,6 @@
 - 2026-11-26 merge to main: deduction add/omit options (Adjustments) stay hidden and Settings shows "not switched on yet" until 20270102100200 is live (runtime check on salaries.rework_deduction), so nothing offered fails against the DB.
 - 2026-11-30 customer-detail-tabs follow-up: Family x/y + Google review x/y counters also shown at the top of the History tab (owner). Fixed History invoice title showing raw key "invoiceType.product" → uses `reports.invoiceType.*`, added missing `rent` label (en/ta).
 - 2026-11-30 follow-up 2 (owner: "same data shown 3 times"): removed Family/Google-review chips from header and History tab; counts now live only in the Family tab label "Family (1/5 · ★ 0/5)", or "Family (Not set)" with no total. Owner chose Family tab over Google Account tab (that tab is Google-login linking, master-only).
+
+## 2026-11-30 feat(complaint-product-first): New Complaint picks product first, brand/model auto-fill; referrer search explains hidden own customer
+- No DB change. Branch feat/complaint-product-first.

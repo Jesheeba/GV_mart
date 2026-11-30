@@ -143,3 +143,7 @@
 - Direct `customers` UPDATE works only for master/sales_admin (RLS) → family-total editor hidden for other roles.
 - getCustomerTimeline no longer applies a final merged cap (only caller is this page; Service/AMC tabs filter it).
 - 2026-11-30 customer detail counters: show family + Google-review ratio ONCE, in the Family tab label (owner rejected header + History duplicates; review count kept off the master-only Google Account tab so every role sees it).
+
+## Complaint product-first (2026-11-30, owner)
+- New Complaint "New" tab: product search first, Brand/Model auto-filled read-only (owner chose this over a plain reorder). Reason: every product has exactly one brand + model.
+- Referrer search hides the form's own customer by design; UI now says so (owner's "number not found" report was this).
