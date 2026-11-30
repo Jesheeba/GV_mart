@@ -683,6 +683,12 @@ export async function updateCustomerEmail(id: string, email: string) {
   return data
 }
 
+/** customers.family_size (null = not set). Direct UPDATE: master/sales_admin only by RLS — `.single()` turns a silent 0-row update into an error. */
+export async function updateCustomerFamilySize(id: string, familySize: number | null) {
+  const { error } = await supabase.from("customers").update({ family_size: familySize }).eq("id", id).select("id").single()
+  if (error) throw error
+}
+
 export type CustomerDeleteImpact = {
   tickets: number
   amc_contracts: number
@@ -1236,39 +1242,40 @@ export async function getCustomerTimeline(orgId: string, customerId: string, lim
     amount: Number(r.total),
   }))
 
-  return [...ticketEntries, ...amcEntries, ...invoiceEntries]
-    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
-    .slice(0, limit)
+  // No final cap: the detail page filters this list into Service / AMC tabs, and a merged cap would
+  // let one busy kind push the other out. Each source above is already capped at `limit`.
+  return [...ticketEntries, ...amcEntries, ...invoiceEntries].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
 }
 
-export type CustomerInvoiceRow = {
-  id: string
-  itemsLabel: string
-  total: number
-  createdAt: string
-  type: Enums<"invoice_type">
-}
+export type CustomerSpareRow = { id: string; name: string; qty: number; amount: number; date: string }
 
-export async function getCustomerInvoices(orgId: string, customerId: string, limit = 12): Promise<CustomerInvoiceRow[]> {
+/** Every spare line billed to the customer — standalone spare sales and spares on service-visit bills alike. */
+export async function getCustomerSpares(orgId: string, customerId: string, limit = 50): Promise<CustomerSpareRow[]> {
   const { data, error } = await supabase
-    .from("invoices")
-    .select("id, type, total, created_at, invoice_items(item_type, item_id)")
-    .eq("org_id", orgId)
-    .eq("customer_id", customerId)
+    .from("invoice_items")
+    .select("id, item_type, item_id, qty, price, discount, invoices!inner(customer_id, org_id, created_at)")
+    .eq("invoices.customer_id", customerId)
+    .eq("invoices.org_id", orgId)
+    .eq("item_type", "spare")
     .order("created_at", { ascending: false })
     .limit(limit)
   if (error) throw error
-  const rows = data ?? []
-  const names = await itemNameLookup(
-    orgId,
-    rows.flatMap((r) => r.invoice_items)
-  )
+  const rows = (data ?? []) as unknown as {
+    id: string
+    item_type: Enums<"item_type">
+    item_id: string
+    qty: number
+    price: number
+    discount: number
+    invoices: { created_at: string }
+  }[]
+  const names = await itemNameLookup(orgId, rows)
   return rows.map((r) => ({
     id: r.id,
-    itemsLabel: r.invoice_items.map((i) => names.get(i.item_id) ?? "—").join(" + ") || "—",
-    total: Number(r.total),
-    createdAt: r.created_at,
-    type: r.type,
+    name: names.get(r.item_id) ?? "—",
+    qty: Number(r.qty),
+    amount: Number(r.qty) * Number(r.price) - Number(r.discount),
+    date: r.invoices.created_at,
   }))
 }
 

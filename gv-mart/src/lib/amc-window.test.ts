@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { amcPlanSummary, isAmcRenewalOpen, pricePerYearOf } from "./amc-window"
+import { amcPlanSummary, groupPlansByName, isAmcRenewalOpen, planTotalOf, pricePerYearOf } from "./amc-window"
 
 const NOW = new Date("2026-07-10T00:00:00.000Z")
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -90,5 +90,46 @@ describe("amcPlanSummary", () => {
   })
   it("no start date: counts still work, no expiry", () => {
     expect(amcPlanSummary({ years: 2, visits_per_year: 3 }, "")).toEqual({ years: 2, visits: 6, expiryDate: null, expiryLabel: null })
+  })
+})
+
+describe("groupPlansByName (AMC page plan columns, 2026-11-27)", () => {
+  it("one group per name, groups and members keep price order", () => {
+    const plans = [
+      { id: "s1", name: "Silver" },
+      { id: "s2", name: "Silver" },
+      { id: "g1", name: "Gold" },
+      { id: "s3", name: "Silver" },
+      { id: "p1", name: "Platinum" },
+    ]
+    expect(groupPlansByName(plans).map((g) => [g.name, g.plans.map((p) => p.id)])).toEqual([
+      ["Silver", ["s1", "s2", "s3"]],
+      ["Gold", ["g1"]],
+      ["Platinum", ["p1"]],
+    ])
+  })
+  it("names differing only by case or spaces land in the same group", () => {
+    const groups = groupPlansByName([{ name: "Gold " }, { name: "gold" }, { name: "Platinum Plus" }])
+    expect(groups.map((g) => [g.name, g.plans.length])).toEqual([
+      ["Gold", 2],
+      ["Platinum Plus", 1],
+    ])
+  })
+  it("empty list → no groups", () => {
+    expect(groupPlansByName([])).toEqual([])
+  })
+})
+
+describe("planTotalOf (AMC card per-year × years = total, 2026-11-27)", () => {
+  it("per-year rate set → per-year × years", () => {
+    expect(planTotalOf({ price: 0, years: 3, price_per_year: 999 })).toBe(2997)
+    expect(planTotalOf({ price: 1199, years: 1, price_per_year: 1199 })).toBe(1199)
+  })
+  it("old plan with no per-year rate → flat price", () => {
+    expect(planTotalOf({ price: 2500, years: 2, price_per_year: null })).toBe(2500)
+    expect(planTotalOf({ price: 2500, years: 2 })).toBe(2500)
+  })
+  it("no float noise on paise", () => {
+    expect(planTotalOf({ price: 0, years: 3, price_per_year: 333.33 })).toBe(999.99)
   })
 })

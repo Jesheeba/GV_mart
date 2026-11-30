@@ -7,7 +7,7 @@ import { Autocomplete } from "@/components/shared/Autocomplete"
 import { ReferrerPicker } from "@/components/shared/ReferrerPicker"
 import { QuickAddCustomerDialog } from "@/components/shared/QuickAddCustomerDialog"
 import { useCustomerAutocomplete } from "@/hooks/useCustomers"
-import { REFERRER_KINDS, switchReferrerKind, type ReferrerKind, type ReferrerValue } from "@/lib/referrer"
+import { REFERRER_KINDS, isOwnCustomerHidden, switchReferrerKind, type ReferrerKind, type ReferrerValue } from "@/lib/referrer"
 
 /**
  * Referral sources everywhere (build-docs/features/referral-sources.md):
@@ -54,6 +54,7 @@ export function ReferrerField({
   const kind = kinds.includes(value.kind) ? value.kind : kinds[0]
   const customerResults = useCustomerAutocomplete(kind === "customer" ? orgId : undefined, search)
   const suggestions = (customerResults.data ?? []).filter((c) => c.id !== excludeCustomerId)
+  const ownCustomerHidden = search.trim() !== "" && isOwnCustomerHidden(customerResults.data ?? [], excludeCustomerId)
   const showChooser = kinds.length > 1
 
   return (
@@ -137,7 +138,7 @@ export function ReferrerField({
               loading={customerResults.isFetching}
               placeholder={t("leads.referredBy.searchCustomerPlaceholder")}
               icon={<Search className="size-4" />}
-              emptyMessage={t("common.noData")}
+              emptyMessage={t(ownCustomerHidden ? "referrer.ownCustomerHidden" : "common.noData")}
               getKey={(c) => c.id}
               getLabel={(c) => (
                 <span>
@@ -151,6 +152,11 @@ export function ReferrerField({
               onCreate={allowQuickAdd ? () => setQuickAddOpen(true) : undefined}
               createLabel={t("referrer.addNewCustomer")}
             />
+            {ownCustomerHidden ? (
+              <p role="status" className="text-xs text-text-muted">
+                {t("referrer.ownCustomerHidden")}
+              </p>
+            ) : null}
             {allowQuickAdd ? (
               <Button type="button" variant="outline" size="xs" onClick={() => setQuickAddOpen(true)}>
                 <UserPlus data-icon="inline-start" />

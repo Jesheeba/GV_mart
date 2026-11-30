@@ -1,7 +1,8 @@
 # Rework (complaint redone for the same problem)
 
-Status: **BUILT; enums + core LIVE (2026-11-26); salary migration NOT applied; branch pushed, NOT merged.** Worktree `_local_only/worktrees/rework`,
-branch `feat/rework`, rebased on origin/main 7c5bc56.
+Status: **COMPLETE and LIVE (2026-11-30)** — app on main, DB `20270102100000` + `20270102100100` live. Only the salary
+deduction (`20270102100200`, fully rehearsed + reviewed) waits for the owner's typed APPROVED; until then reworks are
+counted and reported but no deduction is taken. Low-rating shortcut dropped by owner.
 
 ## As built (differences from the plan below, and why)
 - **Renumbered again to `20270102…` and regenerated from LIVE bodies (2026-11-26, at "go apply" pre-check):** a parallel

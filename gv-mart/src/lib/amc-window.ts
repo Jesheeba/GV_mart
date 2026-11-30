@@ -31,6 +31,12 @@ export function pricePerYearOf(plan: { price: number; years: number; price_per_y
   return plan.price_per_year ?? Math.round((plan.price / Math.max(plan.years, 1)) * 100) / 100
 }
 
+/** What a sale of this plan charges in total: per-year × years, or the flat `price` for an old plan
+ * with no per-year rate (same rule as the technician Sell AMC screen). */
+export function planTotalOf(plan: { price: number; years: number; price_per_year?: number | null }): number {
+  return plan.price_per_year != null ? Math.round(plan.price_per_year * plan.years * 100) / 100 : plan.price
+}
+
 const SUMMARY_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 /**
@@ -52,4 +58,21 @@ export function amcPlanSummary(
   const d = Math.min(Number(m[3]), lastDay)
   const expiryDate = `${String(y).padStart(4, "0")}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`
   return { years, visits, expiryDate, expiryLabel: `${d} ${SUMMARY_MONTHS[mo - 1]} ${y}` }
+}
+
+/**
+ * AMC page plan columns (2026-11-27): groups plans by name (trimmed,
+ * case-insensitive), keeping the input order inside each group and ordering
+ * groups by where their first plan appears — pass plans sorted by price and the
+ * cheapest tier comes first.
+ */
+export function groupPlansByName<P extends { name: string }>(plans: P[]): { name: string; plans: P[] }[] {
+  const groups = new Map<string, { name: string; plans: P[] }>()
+  for (const p of plans) {
+    const key = p.name.trim().toLowerCase()
+    const g = groups.get(key)
+    if (g) g.plans.push(p)
+    else groups.set(key, { name: p.name.trim(), plans: [p] })
+  }
+  return [...groups.values()]
 }

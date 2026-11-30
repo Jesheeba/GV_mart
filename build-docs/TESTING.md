@@ -1,5 +1,13 @@
 # TESTING — Leads Dashboard Enhancement
 
+## customer-detail-tabs (2026-11-30)
+- `src/services/customerDetailTabs.test.ts` 9/9: AC2 timeline keeps AMC when 20 newer tickets exist (merged cap removed), renewal flag; Spare query filters (spare/customer/org), line amount qty×price−discount, deleted spare → "—", empty, error surfaces; AC3/6 family_size write payload, null clear, failed/RLS-blocked write throws.
+- `src/lib/validation/customer.test.ts` (+ family block): parseFamilySize blank/range/non-integer/below-members, familyRatio n/total + Not set, peopleStepSchema familySize, canEditCustomerRecord roles. Feature + i18n parity/keys: 119/119.
+- `tsc -p tsconfig.app.json` clean, oxlint clean on changed files, `npm run build` ok.
+- Full vitest: 1502 passed, 2 failed — waOutboxSentGuard (20261204220000 migration) and wa-event-context segment fallback; both fail identically on clean origin/main (checked with changes stashed). Unrelated.
+- Not browser-checked: dev server ran, but the Chrome tab had no signed-in session.
+- Migration 20270110100000 APPLIED live 2026-11-30 on owner's "go apply" (one transaction via Management API, version registered by hand). Verified: smallint nullable, check 1..30, registered, 0 non-null rows; PostgREST resolves `family_size` (bogus column → 42703).
+
 ## no-gst-bill (2026-11-26)
 - SQL rehearsal (migration + `supabase/tests/no_gst_bill.test.sql`, rolled back): 21/21. Covers AC1 every RPC with GST 0, AC2 old call shapes unchanged, AC3 monthly rent bill, AC4 quotation flag, AC5 ACLs/defaults/columns/existing rows. A no-trace check afterwards: nothing left behind.
 - Rollback rehearsal: all 8 functions return to their live md5 + ACL.
@@ -238,6 +246,28 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Core rehearsal 1 (begin; migration + test; RAISE): 57/58 — FAIL "AC2 assigned to the original technician" = test fixture (window check's rework held tech1's 09:00 slot → technicianBusy, correct behaviour). Fixed in 156e0d5. Residue check: nothing persisted.
 - Core rehearsal 2: 58/58 PASS. `20270102100100_rework_core` APPLIED live (owner: "re-test, apply if all pass"); in-request checks + independent read-only post-check clean (1 invoice overload, no anon EXECUTE, 0 test residue, compute_salary md5 unchanged).
 - `20270102100200_rework_penalty_salary` NOT applied (payroll: needs typed APPROVED after its own rehearsal).
+
+## quotation-edit-discount (2026-11-27)
+- Vitest: `src/lib/quotationDiscount.test.ts` (AC4 cap/reason/negative, ₹→% for the sale step) 7/7. Related suites (quotations, sales, i18n parity/keys, services) 277 pass / 17 skipped. tsc clean, oxlint clean, `npm run build` OK.
+- SQL `supabase/tests/quotation_edit_discount.test.sql`, 21 checks. 2026-11-27, owner chose "apply DB first, then merge":
+  - Precheck (read-only): live create_sale / create_quotation / _sale_create_line_invoice identical to the repo bodies.
+  - Rehearsal 1 (migration + test, rolled back by RAISE) FAILED: `leads_owner_id_fkey`. leads.owner_id references technicians, not staff. Fix: owner_id dropped; lead assigned to the creator via assign_lead (best-effort) + new test check.
+  - Rehearsal 2: **21/21 PASS**. Leak check: nothing persisted.
+  - APPLIED live as one guarded DO block (md5 guards, version row, grants/columns/triggers checks, existing quotation + invoice fingerprints unchanged): APPLY_OK. Post-check matches.
+- Not covered by automation: the Edit popup UI and sale prefill (no DOM test env). Check by hand after apply.
+
+## exact-rupee-discount (2026-11-27)
+- Vitest: `saleDiscountPercent` (₹2000 on ₹31000 → bill discount exactly 2000, product+spare split adds up, cap edge, junk input) + floored quotation cap (333.35 → 33.33). Related suites pass. The only failures are pre-existing and unrelated: waOutboxSentGuard (flags old 20261204220000) and otaManager (fails standalone too). tsc clean, build OK.
+- SQL `supabase/tests/exact_rupee_discount.test.sql` 7 checks. Precheck: live create_sale md5 552c6566… matched. Rehearsal 1: 5/5. It surfaced the quotation cap round-up edge, fixed with trunc. Rehearsal 2: **7/7 PASS**. Leak check clean.
+- APPLIED live (guarded DO block, APPLY_OK). New create_sale md5 6df514a55841a52b99337f6689f84d7e.
+
+## spare-stock-limits (2026-11-27)
+- Vitest `src/lib/stockLimits.test.ts` 5 cases (none / set / one missing / non-whole / max < min). i18n parity + keys + crudForm 88 pass. tsc clean, build OK. No DB change (inventory RLS inventory_write_ops already allows master). Not hand-checked in the browser.
+
+## complaint-product-first (2026-11-30)
+- Vitest: `productSearch.test.ts` "complaint-product-first search" (AC1: model-only, brand-only, empty query) + `referrer.test.ts` `isOwnCustomerHidden` (AC5: match, no match, no exclude id). Related suites 115/115. tsc -b clean, oxlint clean.
+- Full suite: 1484 pass; 26 fail in the 5 known pre-existing files only (waOutboxSentGuard, otaManager, wa-event-context, wa-milestone-dispatch-core ×2). None touch this change.
+- NOT browser-checked: AC2–AC4 (no DOM test env; agent sign-in to local dev was blocked). Needs a hand check.
 - Salary migration 20270102100200 pipeline (owner "approved" = run the pipeline; final typed APPROVED still pending):
   - Rehearsal (migration + rework_penalty_salary.test.sql): 18/18 PASS (before and after review fixes).
   - Exercised rollback (snapshot → migration → anon diff → rollback → exact-restore check): 11/11, then 14/14 after review fixes. Anon surface unchanged; compute_salary md5, check constraint, policies, delete grant, columns, real data restored exactly.

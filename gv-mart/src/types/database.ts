@@ -631,6 +631,7 @@ export type Database = {
           // customer_auto_onboard() (20261130100001) — the account-holder's own Google email,
           // matched against on auto-onboard; never customer_members.email.
           email: string | null
+          family_size: number | null
           // Set when auto-onboarding had to create a new customer instead of linking, because
           // the email match was ambiguous or already claimed by a different sign-in.
           needs_review: boolean
@@ -671,6 +672,7 @@ export type Database = {
           notes?: string | null
           needs_setup?: boolean
           email?: string | null
+          family_size?: number | null
           needs_review?: boolean
           needs_review_reason?: string | null
           auto_link_blocked_at?: string | null
@@ -702,6 +704,7 @@ export type Database = {
           notes?: string | null
           needs_setup?: boolean
           email?: string | null
+          family_size?: number | null
           needs_review?: boolean
           needs_review_reason?: string | null
           auto_link_blocked_at?: string | null
@@ -3151,6 +3154,9 @@ export type Database = {
           total: number
           gst_inclusive: boolean | null
           no_gst: boolean
+          // Hand-patched, 20270103100000_quotation_edit_discount: total is NET of discount_amount.
+          discount_amount: number
+          discount_reason: string | null
           lost_reason: string | null
           lead_id: string | null
           created_at: string
@@ -3165,6 +3171,8 @@ export type Database = {
           total?: number
           gst_inclusive?: boolean | null
           no_gst?: boolean
+          discount_amount?: number
+          discount_reason?: string | null
           lost_reason?: string | null
           lead_id?: string | null
           created_at?: string
@@ -3179,6 +3187,8 @@ export type Database = {
           total?: number
           gst_inclusive?: boolean | null
           no_gst?: boolean
+          discount_amount?: number
+          discount_reason?: string | null
           lost_reason?: string | null
           lead_id?: string | null
           created_at?: string
@@ -3207,6 +3217,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      quotation_revisions: {
+        // Hand-patched, 20270103100000_quotation_edit_discount. Written only by update_quotation.
+        Row: {
+          id: string
+          org_id: string
+          quotation_id: string
+          edited_by: string | null
+          edited_at: string
+          reason: string
+          old_total: number
+          new_total: number
+          old_discount: number
+          new_discount: number
+          old_valid_until: string | null
+          new_valid_until: string | null
+          items_before: Json
+          items_after: Json
+        }
+        Insert: never
+        Update: never
+        Relationships: []
       }
       quotation_items: {
         Row: {
@@ -7995,6 +8027,8 @@ export type Database = {
           p_lead_id?: string | null
           p_gst_inclusive?: boolean | null
           p_no_gst?: boolean | null
+          p_discount_amount?: number
+          p_discount_reason?: string | null
         }
         Returns: string
       }
@@ -8837,6 +8871,17 @@ export type Database = {
       move_lead_to_customer: {
         Args: { p_lead_id: string }
         Returns: string
+      }
+      update_quotation: {
+        Args: {
+          p_quotation_id: string
+          p_items: Json
+          p_discount_amount: number
+          p_discount_reason: string | null
+          p_valid_until: string | null
+          p_reason: string
+        }
+        Returns: undefined
       }
       update_lead_status: {
         Args: { p_lead_id: string; p_status: Database["public"]["Enums"]["lead_status"]; p_reason?: string | null }

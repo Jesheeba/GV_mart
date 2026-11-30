@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import en from "@/lib/i18n/en.json"
 import ta from "@/lib/i18n/ta.json"
-import { EMPTY_REFERRER, REFERRER_KINDS, existingCustomerMatch, isReferrerComplete, nonTechnicianReferrerArgs, quickAddCustomerSchema, switchReferrerKind } from "./referrer"
+import { EMPTY_REFERRER, REFERRER_KINDS, existingCustomerMatch, isOwnCustomerHidden, isReferrerComplete, nonTechnicianReferrerArgs, quickAddCustomerSchema, switchReferrerKind } from "./referrer"
 import { customerReferralPointsValid, settingsSchema } from "./validation/settings"
 import type { DuplicateContactMatch } from "./duplicateContactWarning"
 
@@ -142,5 +142,23 @@ describe("AC7 points setting (master toggle, OFF by default)", () => {
       expect(en.settings.errors[k]).toBeTruthy()
       expect(ta.settings.errors[k]).toBeTruthy()
     }
+  })
+})
+
+// complaint-product-first (2026-11-30): the referrer search hides the form's own customer; the UI must say so.
+describe("isOwnCustomerHidden", () => {
+  const results = [{ id: "c-self" }, { id: "c-other" }]
+  it("AC5 true when the search matched the form's own customer", () => {
+    expect(isOwnCustomerHidden([{ id: "c-self" }], "c-self")).toBe(true)
+    expect(isOwnCustomerHidden(results, "c-self")).toBe(true)
+  })
+  it("AC5 false when the own customer is not among the results", () => {
+    expect(isOwnCustomerHidden([{ id: "c-other" }], "c-self")).toBe(false)
+    expect(isOwnCustomerHidden([], "c-self")).toBe(false)
+  })
+  it("AC5 false when the screen has no customer to exclude yet", () => {
+    expect(isOwnCustomerHidden(results, null)).toBe(false)
+    expect(isOwnCustomerHidden(results, undefined)).toBe(false)
+    expect(isOwnCustomerHidden(results, "")).toBe(false)
   })
 })

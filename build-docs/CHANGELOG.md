@@ -1,5 +1,47 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## customer-detail-tabs (2026-11-30)
+- Customer detail tabs: History · Product · Spare · Service · AMC, then Water/Family/Exemptions/Rentals/WhatsApp/Google link. Invoices tab + getCustomerInvoices/useCustomerInvoices removed. New Spare tab = every spare line billed (incl. service bills).
+- Header chips "Family: 1/5" and "Google review: 2/5" (members / reviews logged vs customers.family_size); "Not set" with no total.
+- Family total: input in create form, editor in Family panel (detail tab + edit form), master/sales_admin only (customers write RLS).
+- Migration 20270110100000_customer_family_size (+rollback) APPLIED live 2026-11-30; merged to main.
+
+## remove-spare-sku (2026-11-27)
+- Owner: SKU removed from the Add/Edit spare popup, the Spares table column and the Spares search. The spares.sku column and existing values are kept (bulk import + technician spare screens still read them). Create/update no longer send sku, so editing a spare never wipes a stored SKU.
+
+## spare-stock-limits + productivity time (2026-11-27)
+- Add/Edit spare popup: Min stock (reorder at) + Max stock (refill to) = the warehouse inventory.min_stock / max_stock the auto purchase order uses. Saving upserts the warehouse row (stock untouched; created with stock 0 if none). Both or neither; whole numbers; max >= min. Also still editable on Inventory.
+- "Standard time" renamed "Productivity time" everywhere (en + ta, 8 strings). Label only, column unchanged.
+- SKU field gets a placeholder ("Your item code, e.g. FLT-100").
+
+## exact-rupee-discount (2026-11-27), migration 20270104100000 APPLIED LIVE
+- New Sale: a discount typed in ₹ is sent as the exact % (8 decimals). create_sale keeps full precision (was numeric(5,2)), so the bill's discount equals the ₹ typed (was up to ~₹1.5 off). Quotation → sale carries the ₹ this way.
+- Quotation ₹ cap now rounds DOWN to the paisa (DB trunc + screen), so a quote can't exceed the sale's % cap by a fraction.
+
+## quotation-edit-discount (2026-11-27), migration 20270103100000 APPLIED LIVE 2026-11-27
+- Open quotations: Edit popup for items, qty, ₹ discount (Yes/No switch + reason), valid-until + a required change reason; edit history on the quote. Converted/Lost locked (RPC + table trigger).
+- A direct quotation creates a new lead (source "Direct quotation", status Quoted, follow-up call booked 2 days out).
+- Convert to sale bills the quoted prices; the quote's ₹ discount is carried into the sale's discount step.
+- `quotations.total` is now NET of the discount. Migration 20270103100000 (+ rollback) applied after a 21/21 rehearsal. The direct-quote lead is assigned to the quote's creator (best-effort, assign_lead).
+
+## quotation-kpi-compact (2026-11-27)
+- Quotations KPI cards are smaller (KpiCard `compact`) and show a corner pill: Open/Converted/Lost = % of all quotations; Conversion rate = converted/decided. Logic in lib/quotationStats.ts. KpiCard gains optional `corner` + `compact`; other 8 users unchanged.
+
+## amc-card-total (2026-11-27)
+- AMC plan cards show "₹per-year × N yr = ₹total". Total = price_per_year × years, or flat price when no per-year rate (same as technician Sell AMC). Helper `planTotalOf` in lib/amc-window.ts.
+
+## edit-in-popup (2026-11-27)
+- Shared EntityCrudTable (all Masters tabs, Suppliers, Automation tabs: 32 screens): Add/Edit form now opens in a popup Dialog instead of inline above the table. Esc/backdrop/X go through the same discard-confirm for edits. Delete errors still show above the table. Bespoke edit flows (customer detail, inventory, tickets, technicians) unchanged.
+
+## amc-plan-cards-compact (2026-11-27)
+- AMC & Warranty plan cards: one column per plan name (Silver / Gold / Platinum / ...), cheapest group first, price options stacked small inside it. One colour per column (was cycling by index, so one name showed in 3 colours); the table swatch follows the same colour. Cards show years + services + active count. Helper `groupPlansByName` in lib/amc-window.ts.
+
+## sales-search-mobile (2026-11-27)
+- Sales > Recent Invoices search now matches mobile numbers typed with +91, 0, spaces or dashes (was raw substring only). New `mobileSearchDigits` in lib/mobile.ts; text containing letters stays a name/item search. Placeholder now says "customer, mobile, items".
+
+## sales-product-stock (2026-11-27)
+- New Sale > Items > Product search: each suggestion now shows "(N in stock)" like the Spares picker; 0 stock shown in red. Display only, no DB change. Stock = warehouse qty from useInventoryList(org, "product").
+
 ## no-gst-bill (2026-11-26), migration APPLIED LIVE 2026-11-26
 - The GST switch is now 3-way: GST extra | GST included | No GST. Screens: New Sale, Quotation (carried into the sale), Rent Out (+ monthly bills), Admin Sell AMC, technician on-site invoice + AMC.
 - `20270101100000_no_gst_bill.sql` (+ rollback): `quotations.no_gst` and `rental_contracts.no_gst`, plus `p_no_gst` on 6 RPCs and `cart.no_gst` on create_sale. No GST = rate 0.
@@ -203,3 +245,9 @@
 - Migrations 20270102100000 (enums), 20270102100100 (core), 20270102100200 (salary) + rollbacks + SQL tests.
 - 2026-11-26: 20270102100000 (enums) + 20270102100100 (core) LIVE. Salary migration 20270102100200 not applied. Branch not merged: merge feat/no-gst-bill first.
 - 2026-11-26 merge to main: deduction add/omit options (Adjustments) stay hidden and Settings shows "not switched on yet" until 20270102100200 is live (runtime check on salaries.rework_deduction), so nothing offered fails against the DB.
+- 2026-11-30 customer-detail-tabs follow-up: Family x/y + Google review x/y counters also shown at the top of the History tab (owner). Fixed History invoice title showing raw key "invoiceType.product" → uses `reports.invoiceType.*`, added missing `rent` label (en/ta).
+- 2026-11-30 follow-up 2 (owner: "same data shown 3 times"): removed Family/Google-review chips from header and History tab; counts now live only in the Family tab label "Family (1/5 · ★ 0/5)", or "Family (Not set)" with no total. Owner chose Family tab over Google Account tab (that tab is Google-login linking, master-only).
+
+## 2026-11-30 feat(complaint-product-first): New Complaint picks product first, brand/model auto-fill; referrer search explains hidden own customer
+- No DB change. Branch feat/complaint-product-first.
+- 2026-11-30: rework marked COMPLETE; review fixes (e550bcf) merged to main. Salary deduction migration 20270102100200 rehearsed 18/18 + rollback 14/14 + 2 reviews, awaiting typed APPROVED.

@@ -143,3 +143,12 @@ Each phase gets: tsc -b + vite build, vitest (validation schemas, formatDate hel
 - Goal: a completed complaint with the same problem returning is redone free, by the same technician by default, tracked against them; technician can choose Paid (new problem) or dispute "not a rework"; master decides.
 - Out of scope: incentive deductions (`compute_salary` owned by the incentive stream), new WhatsApp templates, automatic refunds.
 - Design, impact map, edge cases, acceptance criteria, build order R1–R5, open Q1–Q6: [features/rework.md](features/rework.md).
+
+---
+# Customer detail tabs + family/review counters (2026-11-30) — DONE
+- Goal: tabs History · Product · Spare · Service · AMC (Invoices removed, other tabs kept after AMC); header shows family completeness (1/5) and Google reviews (2/5) against a new family-total field.
+- Out of scope: header name/address changes, members cap (stays 5), any RPC change.
+- Status: APPROVED 2026-11-30, built, migration applied live, merged to main.
+- Needs DB: `customers.family_size` (migration built, applied only on owner's named go-ahead).
+- Design, impact map, edge cases, acceptance: [features/customer-detail-tabs.md](features/customer-detail-tabs.md).
+- Build order: migration file → types/services/hooks → detail page tabs → counters → form + Family tab input → tests → apply (on go-ahead) → live check → commit.

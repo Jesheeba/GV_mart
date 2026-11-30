@@ -510,7 +510,10 @@
       "referrerSourceLegacy": "from earlier lead",
       "needsSetup": "Needs setup",
       "needsSetupHint": "Auto-created from a won lead — address/family details are incomplete.",
-      "familyChip": "{{count}} family: {{names}}",
+      "familyCounter": "Family: {{value}}",
+      "familySize": "Total family members",
+      "familySizeHint": "Everyone in the household, including the primary member. Leave blank if not asked yet.",
+      "familySizeSaved": "Family total saved",
       "noMembersYet": "No family members added yet.",
       "membersTitle": "Family Members ({{count}}/5)",
       "addMember": "Add member",
@@ -526,7 +529,6 @@
       "confirm": "Confirm",
       "confirmRemove": "Remove member?",
       "confirmMoveOut": "Move out to a new customer?",
-      "serviceHistoryTitle": "Service history",
       "timeline": {
         "amcSold": "AMC sold — {{plan}}",
         "amcRenewed": "AMC renewed — {{plan}}",
@@ -534,11 +536,14 @@
         "wasLate": "Late"
       },
       "tabs": {
-        "products": "Products",
-        "service": "Service History",
-        "invoices": "Invoices",
+        "history": "History",
+        "products": "Product",
+        "spares": "Spare",
+        "service": "Service",
+        "amc": "AMC",
         "water": "Water & Household",
         "family": "Family",
+        "familyCounts": "Family ({{family}} · ★ {{reviews}})",
         "exemptions": "Exemptions",
         "rentals": "Rentals",
         "whatsapp": "WhatsApp",
@@ -646,8 +651,10 @@
       },
       "emptyTabs": {
         "products": "No products yet — appears once a sale is made.",
-        "service": "No service history yet — appears once a job is completed.",
-        "invoices": "No invoices yet — appears once a sale is billed.",
+        "history": "No history yet — appears once a job, AMC or bill is recorded.",
+        "spares": "No spares billed to this customer yet.",
+        "service": "No service jobs yet — appears once a complaint is booked.",
+        "amc": "No AMC yet — appears once an AMC is sold.",
         "rentals": "No rentals yet.",
         "whatsapp": "No WhatsApp messages with this customer yet."
       },
@@ -658,12 +665,7 @@
         "warrantyTo": "Warranty to {{date}}",
         "warrantyExpired": "Warranty expired"
       },
-      "invoicesTable": {
-        "invoice": "Invoice",
-        "items": "Items",
-        "amount": "Amount",
-        "date": "Date"
-      },
+      "spareQty": "Qty {{qty}}",
       "actions": {
         "newSale": "New Sale",
         "newTicket": "New Service",
@@ -781,6 +783,8 @@
       "emailInvalid": "Enter a valid email address",
       "memberRequired": "Add at least one member",
       "memberMax": "A customer can have at most 5 members",
+      "familySizeRange": "Enter a whole number from 1 to 30",
+      "familySizeBelowMembers": "Can't be fewer than the family members already added",
       "doorNoRequired": "Door/Flat number is required",
       "areaRequired": "Area is required",
       "pincodeInvalid": "Enter a valid 6-digit PIN code",
@@ -904,7 +908,7 @@
       "hsn": "HSN code",
       "itemCode": "Item code",
       "warrantyMonths": "Warranty (months)",
-      "standardTime": "Standard time (min)",
+      "standardTime": "Productivity time (min)",
       "installationCharge": "Installation charge (technician incentive per unit)",
       "installationChargeHint": "Not billed to the customer",
       "description": "Description",
@@ -923,13 +927,20 @@
       "price": "Price",
       "costPrice": "Cost price",
       "hsn": "HSN code",
-      "standardTime": "Standard time (min)",
+      "standardTime": "Productivity time (min)",
       "standardTimeValue": "{{minutes}} min",
+      "minStock": "Min stock (reorder at)",
+      "maxStock": "Max stock (refill to)",
+      "minStockPlaceholder": "e.g. 5",
+      "maxStockPlaceholder": "e.g. 20",
+      "stockLimitsBoth": "Set both min and max stock, or leave both empty.",
+      "stockLimitsWhole": "Min and max stock must be whole numbers, 0 or more.",
+      "stockLimitsOrder": "Max stock can't be less than min stock.",
       "add": "Add spare",
       "empty": "No spares yet — add your first one.",
       "status": "Status",
       "search": "Search",
-      "searchPlaceholder": "Search by name or SKU",
+      "searchPlaceholder": "Search by name",
       "filterStatus": "Status",
       "filterAll": "All",
       "filterActive": "Active only",
@@ -944,7 +955,7 @@
       "clearSelection": "Clear selection",
       "bulkImport": "Bulk import",
       "bulkImportTitle": "Bulk import spares",
-      "bulkImportHint": "One spare per line: name, SKU, price, HSN code (optional), standard time in minutes (optional). Example: Filter cartridge, FLT-100, 250, 8421, 10",
+      "bulkImportHint": "One spare per line: name, SKU, price, HSN code (optional), productivity time in minutes (optional). Example: Filter cartridge, FLT-100, 250, 8421, 10",
       "bulkImportPlaceholder": "Filter cartridge, FLT-100, 250, 8421, 10\nMembrane, MEM-50, 900, 8421, 20",
       "bulkImportSubmit": "Import",
       "bulkImportSuccess_one": "{{count}} spare imported.",
@@ -1201,7 +1212,7 @@
       "category": "Category (applies to all its products)",
       "label": "Complaint type",
       "labelPlaceholder": "e.g. Not Cooling, No Water",
-      "standardMinutes": "Standard time (min)",
+      "standardMinutes": "Productivity time (min)",
       "standardMinutesHint": "Expected minutes for this complaint type",
       "add": "Add complaint type",
       "empty": "No category defaults yet — add your first one."
@@ -1670,8 +1681,8 @@
     "thresholds": "Min / Max",
     "adjustStock": "Adjust stock",
     "standardTimePlaceholder": "min",
-    "standardTimeValue": "{{minutes}} min standard time",
-    "standardTimeNotSet": "Set standard time",
+    "standardTimeValue": "{{minutes}} min productivity time",
+    "standardTimeNotSet": "Set productivity time",
     "installationCharge": "Installation charge",
     "status": {
       "label": "Status",
@@ -1849,7 +1860,7 @@
       "stats": "{{amount}} this month · {{count}} invoices · {{quotationsOpen}} quotations open",
       "newQuotationButton": "New Quotation",
       "newSaleButton": "New Sale",
-      "search": "Search customer, items...",
+      "search": "Search customer, mobile, items...",
       "kpi": {
         "todaySales": "Today's Sales",
         "vsYesterday": "vs yesterday",
@@ -1976,6 +1987,31 @@
     "lostReasonLabel": "Lost reason",
     "lostReasonPlaceholder": "Why was this quotation lost?",
     "editButton": "Edit",
+    "discount": {
+      "label": "Discount",
+      "amountLabel": "Discount (₹)",
+      "reasonLabel": "Reason for discount",
+      "reasonPlaceholder": "e.g. bulk order, festival offer",
+      "maxHint": "Up to {{percent}}% ({{max}})",
+      "subtotal": "Subtotal",
+      "errorNegative": "Discount can't be negative.",
+      "errorOverCap": "Discount can be at most {{percent}}% of the subtotal ({{max}}).",
+      "errorReason": "Add a reason for the discount."
+    },
+    "edit": {
+      "title": "Edit quotation",
+      "reasonLabel": "Reason for this change",
+      "reasonPlaceholder": "e.g. customer wants 3 units",
+      "reasonRequired": "Add a reason for this change."
+    },
+    "history": {
+      "title": "Edit history",
+      "discountChange": "discount {{from}} → {{to}}",
+      "unknownEditor": "Staff"
+    },
+    "lines": {
+      "qtyFor": "Quantity for {{name}}"
+    },
     "print": "Print",
     "shareWhatsapp": "Share on WhatsApp",
     "whatsappMessage": "GV Mart quotation {{id}} — total {{total}}. Thank you for your interest!",
@@ -2183,6 +2219,7 @@
       "brand": "Brand",
       "model": "Model",
       "product": "Product",
+      "productSearchPlaceholder": "Search product name or model…",
       "notInInventoryPopup": {
         "title": "Product not in inventory",
         "label": "Product name",
@@ -2437,6 +2474,8 @@
       "servicesPerYear": "{{count}} services / year",
       "perYear": "/yr",
       "activeCount": "{{count}} active",
+      "years": "{{count}} yr",
+      "totalCalc": "{{perYear}} × {{years}} =",
       "mostPopular": "Most popular"
     },
     "status": {
@@ -3516,7 +3555,7 @@
         "hint": "Tap the circle above to mark it done and unlock the after-photo upload."
       },
       "sopTitle": "Activities Checklist",
-      "sopHint": "Built from the spares you selected, each with its admin-set standard time. Pick an extra step below for anything not covered by a spare.",
+      "sopHint": "Built from the spares you selected, each with its admin-set productivity time. Pick an extra step below for anything not covered by a spare.",
       "sopEmpty": "Select spares in the previous step to build this checklist, or pick an activity below.",
       "sopExpected": "Expected {{minutes}} min",
       "sopBrandStickerStep": "Pasted the brand sticker on the product after service",
@@ -3533,7 +3572,7 @@
         "searchPlaceholder": "Search spares…",
         "empty": "No spares found.",
         "noneSelected": "No spares selected.",
-        "standardTime": "{{minutes}} min standard time",
+        "standardTime": "{{minutes}} min productivity time",
         "suggestedTitle": "Suggested for this issue"
       },
       "installations": {
@@ -5256,7 +5295,8 @@
     "invoiceType": {
       "product": "Product",
       "spare": "Spare",
-      "amc": "AMC"
+      "amc": "AMC",
+      "rent": "Rental"
     },
     "salesService": {
       "salesCalls": "Sales Calls",
@@ -6431,6 +6471,7 @@
     "pickStaff": "Pick sales person / staff",
     "addNewCustomer": "Add new customer",
     "clearCustomer": "Remove referrer",
+    "ownCustomerHidden": "The customer on this form can't be their own referrer, so they're hidden from this search.",
     "kind": {
       "none": "No one",
       "technician": "Technician",

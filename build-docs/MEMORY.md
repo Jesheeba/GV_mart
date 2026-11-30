@@ -130,3 +130,21 @@
 - Owner chose a real no-GST bill (GST 0 on the invoice) on every staff GST switch, after being told that a GST-registered shop may only do this for exempt goods (audit risk accepted by the owner).
 - Control: a 3-way switch, GST extra | GST included | No GST. Never the default. Everyone who bills may choose it, technicians included.
 - Customer-app AMC renewal is out of scope (the customer doesn't choose).
+
+## Quotation edit + ₹ discount (2026-11-27, owner decisions, design only)
+- Reverses the 2026-09-16 "valid-until only" edit scope: Open quotes can now edit items, qty and a ₹ discount (on/off switch + reason). Converted/Lost are locked. Every edit is kept in quotation_revisions.
+- A direct quotation always creates a new lead (owner's choice; this can duplicate a customer's existing open lead).
+- Convert-to-sale bills the quoted prices, not today's master price.
+- The discount stays under the same cap as sales (settings.discount_admin_max). Spec: features/quotation-edit-discount.md.
+
+## Customer detail tabs (2026-11-30)
+- Owner: tabs History/Product/Spare/Service/AMC, Invoices removed, other tabs kept after AMC; header name/address unchanged.
+- Family + Google-review counters use `customers.family_size` as denominator; no total → "Not set" for both (owner chose this over falling back to recorded members).
+- Family total may exceed the 5-member cap; must be ≥ members on record (client check only — DB can't enforce cross-table).
+- Direct `customers` UPDATE works only for master/sales_admin (RLS) → family-total editor hidden for other roles.
+- getCustomerTimeline no longer applies a final merged cap (only caller is this page; Service/AMC tabs filter it).
+- 2026-11-30 customer detail counters: show family + Google-review ratio ONCE, in the Family tab label (owner rejected header + History duplicates; review count kept off the master-only Google Account tab so every role sees it).
+
+## Complaint product-first (2026-11-30, owner)
+- New Complaint "New" tab: product search first, Brand/Model auto-filled read-only (owner chose this over a plain reorder). Reason: every product has exactly one brand + model.
+- Referrer search hides the form's own customer by design; UI now says so (owner's "number not found" report was this).
