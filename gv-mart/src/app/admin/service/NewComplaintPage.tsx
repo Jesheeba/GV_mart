@@ -22,7 +22,7 @@ import { addressLine } from "@/lib/address"
 import type { TimeWindow } from "@/lib/booking-window"
 import { useProfile } from "@/hooks/useProfile"
 import { useCustomer, useCustomerAutocomplete, useCustomerExemptionWindows } from "@/hooks/useCustomers"
-import { brandsHooks, complaintTypesHooks, modelsHooks, productsHooks, useQuickAddComplaintType, useSettings } from "@/hooks/useMasters"
+import { complaintTypesHooks, productsHooks, useQuickAddComplaintType, useSettings } from "@/hooks/useMasters"
 import { quickAddText } from "@/lib/quickAdd"
 import { useLocalDraft } from "@/hooks/useLocalDraft"
 import {
@@ -45,7 +45,7 @@ import { formatDateTime } from "@/lib/formatDate"
 import { useToast } from "@/components/ui/toast-context"
 import { getConflictAppointmentInfo } from "@/services/service"
 import { TicketTypeBadge } from "./TicketBadges"
-import { productExtraParts } from "@/lib/productSearch"
+import { productExtraParts, productMatchesQuery, productSearchLabel } from "@/lib/productSearch"
 import { useReworkCandidate } from "@/hooks/useRework"
 
 function todayInput() {
@@ -68,8 +68,6 @@ type NewComplaintDraftData = {
   addressId: string
   equipmentMode: "owned" | "new" | "notInInventory"
   selectedOwnedProductId: string
-  newBrandId: string
-  newModelId: string
   newProductId: string
   unlistedProductName: string
   // Drafts saved before 2026-11-26 carry the old "normal" default; restored as saved.
@@ -115,13 +113,10 @@ export function NewComplaintPage() {
   const [addressId, setAddressId] = useState("")
   const [equipmentMode, setEquipmentMode] = useState<"owned" | "new" | "notInInventory">("owned")
   const [selectedOwnedProductId, setSelectedOwnedProductId] = useState("")
-  const [newBrandId, setNewBrandId] = useState("")
-  const [newModelId, setNewModelId] = useState("")
   const [newProductId, setNewProductId] = useState("")
+  const [newProductSearch, setNewProductSearch] = useState("")
   const [unlistedProductName, setUnlistedProductName] = useState("")
   const [notInInventoryDialogOpen, setNotInInventoryDialogOpen] = useState(false)
-  const { data: brands } = brandsHooks.useList(orgId)
-  const { data: models } = modelsHooks.useList(orgId)
   const { data: products } = productsHooks.useList(orgId)
 
   useEffect(() => {
@@ -148,17 +143,18 @@ export function NewComplaintPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [addresses.data])
 
-  const filteredModels = useMemo(() => (models ?? []).filter((m) => !newBrandId || m.brand_id === newBrandId), [models, newBrandId])
-  // Skip/Revoke (20260923) — new complaint = new ticket, so active-only.
-  const filteredProducts = useMemo(
-    () => (products ?? []).filter((p) => p.is_active && (!newBrandId || p.brand_id === newBrandId) && (!newModelId || p.model_id === newModelId)),
-    [products, newBrandId, newModelId]
+  // Product first (2026-11-30, owner): every product row has exactly one brand + model, so they
+  // follow from the product instead of being picked by hand. Skip/Revoke (20260923): active-only.
+  const productSuggestions = useMemo(
+    () => (products ?? []).filter((p) => p.is_active && productMatchesQuery(p, newProductSearch)),
+    [products, newProductSearch]
   )
+  const newProduct = (products ?? []).find((p) => p.id === newProductId)
 
   const resolvedProductId = equipmentMode === "owned" ? selectedOwnedProductId : newProductId
   const resolvedProduct = (owned.data ?? []).find((o) => o.productId === resolvedProductId)
-  const resolvedBrandId = equipmentMode === "owned" ? (resolvedProduct?.brandId ?? "") : newBrandId
-  const resolvedModelId = equipmentMode === "owned" ? (resolvedProduct?.modelId ?? "") : newModelId
+  const resolvedBrandId = equipmentMode === "owned" ? (resolvedProduct?.brandId ?? "") : (newProduct?.brand_id ?? "")
+  const resolvedModelId = equipmentMode === "owned" ? (resolvedProduct?.modelId ?? "") : (newProduct?.model_id ?? "")
   // category comes from the products master (owned-equipment rows don't carry it).
   const resolvedProductCategory = (products ?? []).find((p) => p.id === resolvedProductId)?.category
 
@@ -263,8 +259,6 @@ export function NewComplaintPage() {
     addressId,
     equipmentMode,
     selectedOwnedProductId,
-    newBrandId,
-    newModelId,
     newProductId,
     unlistedProductName,
     details: detailsForm.watch(),
@@ -287,8 +281,6 @@ export function NewComplaintPage() {
     if (restoredDraft.addressId) setAddressId(restoredDraft.addressId)
     if (restoredDraft.equipmentMode) setEquipmentMode(restoredDraft.equipmentMode)
     if (restoredDraft.selectedOwnedProductId) setSelectedOwnedProductId(restoredDraft.selectedOwnedProductId)
-    if (restoredDraft.newBrandId) setNewBrandId(restoredDraft.newBrandId)
-    if (restoredDraft.newModelId) setNewModelId(restoredDraft.newModelId)
     if (restoredDraft.newProductId) setNewProductId(restoredDraft.newProductId)
     if (restoredDraft.unlistedProductName) setUnlistedProductName(restoredDraft.unlistedProductName)
     if (restoredDraft.details) detailsForm.reset(restoredDraft.details)
@@ -309,9 +301,8 @@ export function NewComplaintPage() {
     setAddressId("")
     setEquipmentMode("owned")
     setSelectedOwnedProductId("")
-    setNewBrandId("")
-    setNewModelId("")
     setNewProductId("")
+    setNewProductSearch("")
     setUnlistedProductName("")
     detailsForm.reset(EMPTY_COMPLAINT_DETAILS)
     appointmentForm.reset({ scheduledDate: "", unavailableWindows: [], autoAssign: true, technicianId: "" })
@@ -567,58 +558,39 @@ export function NewComplaintPage() {
               </div>
             )
           ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="space-y-3">
               <div className="space-y-1.5">
-                <Label>{t("service.newComplaint.brand")}</Label>
-                <select
-                  value={newBrandId}
-                  onChange={(e) => {
-                    setNewBrandId(e.target.value)
-                    setNewModelId("")
+                <Label htmlFor="new-complaint-product">{t("service.newComplaint.product")}</Label>
+                <Autocomplete
+                  id="new-complaint-product"
+                  value={newProduct ? productSearchLabel(newProduct) : newProductSearch}
+                  onChange={(v) => {
+                    setNewProductSearch(v)
                     setNewProductId("")
                   }}
-                  className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
-                >
-                  <option value="">{t("common.notSet")}</option>
-                  {(brands ?? []).map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>{t("service.newComplaint.model")}</Label>
-                <select
-                  value={newModelId}
-                  onChange={(e) => {
-                    setNewModelId(e.target.value)
-                    setNewProductId("")
+                  onSelect={(p) => {
+                    setNewProductId(p.id)
+                    setNewProductSearch("")
                   }}
-                  className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
-                >
-                  <option value="">{t("common.notSet")}</option>
-                  {filteredModels.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
+                  suggestions={productSuggestions}
+                  openOnFocus
+                  placeholder={t("service.newComplaint.productSearchPlaceholder")}
+                  icon={<Search className="size-4" />}
+                  emptyMessage={t("common.noData")}
+                  getKey={(p) => p.id}
+                  getLabel={(p) => productSearchLabel(p)}
+                  inputClassName="h-10"
+                />
               </div>
-              <div className="space-y-1.5">
-                <Label>{t("service.newComplaint.product")}</Label>
-                <select
-                  value={newProductId}
-                  onChange={(e) => setNewProductId(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
-                >
-                  <option value="">{t("common.notSet")}</option>
-                  {filteredProducts.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="new-complaint-brand">{t("service.newComplaint.brand")}</Label>
+                  <Input id="new-complaint-brand" readOnly tabIndex={-1} value={newProduct?.brands?.name ?? ""} placeholder={t("common.notSet")} className="h-10 bg-surface-alt" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="new-complaint-model">{t("service.newComplaint.model")}</Label>
+                  <Input id="new-complaint-model" readOnly tabIndex={-1} value={newProduct?.models?.name ?? ""} placeholder={t("common.notSet")} className="h-10 bg-surface-alt" />
+                </div>
               </div>
             </div>
           )}

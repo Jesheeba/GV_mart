@@ -142,3 +142,7 @@
 - Family total may exceed the 5-member cap; must be ≥ members on record (client check only — DB can't enforce cross-table).
 - Direct `customers` UPDATE works only for master/sales_admin (RLS) → family-total editor hidden for other roles.
 - getCustomerTimeline no longer applies a final merged cap (only caller is this page; Service/AMC tabs filter it).
+
+## Complaint product-first (2026-11-30, owner)
+- New Complaint "New" tab: product search first, Brand/Model auto-filled read-only (owner chose this over a plain reorder). Reason: every product has exactly one brand + model.
+- Referrer search hides the form's own customer by design; UI now says so (owner's "number not found" report was this).

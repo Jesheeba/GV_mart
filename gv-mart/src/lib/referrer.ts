@@ -31,6 +31,11 @@ export function switchReferrerKind(current: ReferrerValue, kind: ReferrerKind): 
   return { ...EMPTY_REFERRER, kind }
 }
 
+/** True when the search matched the form's own customer, which the picker hides (nobody refers themselves) — the UI then says why. */
+export function isOwnCustomerHidden(results: readonly { id: string }[], excludeCustomerId?: string | null): boolean {
+  return !!excludeCustomerId && results.some((c) => c.id === excludeCustomerId)
+}
+
 /** A referrer is only "set" once the chosen kind has its required field. */
 export function isReferrerComplete(v: ReferrerValue): boolean {
   switch (v.kind) {
