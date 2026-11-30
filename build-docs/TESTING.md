@@ -5,7 +5,8 @@
 - `src/lib/validation/customer.test.ts` (+ family block): parseFamilySize blank/range/non-integer/below-members, familyRatio n/total + Not set, peopleStepSchema familySize, canEditCustomerRecord roles. Feature + i18n parity/keys: 119/119.
 - `tsc -p tsconfig.app.json` clean, oxlint clean on changed files, `npm run build` ok.
 - Full vitest: 1502 passed, 2 failed — waOutboxSentGuard (20261204220000 migration) and wa-event-context segment fallback; both fail identically on clean origin/main (checked with changes stashed). Unrelated.
-- Not browser-checked: dev server ran, but the Chrome tab had no signed-in session. Migration 20270110100000 NOT applied → saving a family total fails until it is; reads are safe (`select *` just has no family_size → "Not set").
+- Not browser-checked: dev server ran, but the Chrome tab had no signed-in session.
+- Migration 20270110100000 APPLIED live 2026-11-30 on owner's "go apply" (one transaction via Management API, version registered by hand). Verified: smallint nullable, check 1..30, registered, 0 non-null rows; PostgREST resolves `family_size` (bogus column → 42703).
 
 ## no-gst-bill (2026-11-26)
 - SQL rehearsal (migration + `supabase/tests/no_gst_bill.test.sql`, rolled back): 21/21. Covers AC1 every RPC with GST 0, AC2 old call shapes unchanged, AC3 monthly rent bill, AC4 quotation flag, AC5 ACLs/defaults/columns/existing rows. A no-trace check afterwards: nothing left behind.

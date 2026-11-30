@@ -4,7 +4,7 @@
 - Customer detail tabs: History · Product · Spare · Service · AMC, then Water/Family/Exemptions/Rentals/WhatsApp/Google link. Invoices tab + getCustomerInvoices/useCustomerInvoices removed. New Spare tab = every spare line billed (incl. service bills).
 - Header chips "Family: 1/5" and "Google review: 2/5" (members / reviews logged vs customers.family_size); "Not set" with no total.
 - Family total: input in create form, editor in Family panel (detail tab + edit form), master/sales_admin only (customers write RLS).
-- Migration 20270110100000_customer_family_size (+rollback) built, NOT applied.
+- Migration 20270110100000_customer_family_size (+rollback) APPLIED live 2026-11-30; merged to main.
 
 ## remove-spare-sku (2026-11-27)
 - Owner: SKU removed from the Add/Edit spare popup, the Spares table column and the Spares search. The spares.sku column and existing values are kept (bulk import + technician spare screens still read them). Create/update no longer send sku, so editing a spare never wipes a stored SKU.
