@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## referrer-search-width (2026-12-01)
+- Owner: "Referred by" → Customer search box is a quarter of the row on wider screens (min 12rem so "Search name, mobile…" fits); full width on phones. Lead section untouched.
+
 ## sale-warranty-amc-confirm (2026-12-01)
 - Owner: New Sale asks once per sale "Did you discuss the warranty?" (any product) and "Did you discuss an AMC plan?" (RO sale with no plan added). Yes continues; No needs a reason. Screen check only, not saved. No DB change.
 

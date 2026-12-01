@@ -204,6 +204,8 @@ export function ReferrerField({
           <div className="space-y-1">
             <Autocomplete
               id={`${idPrefix}-customer`}
+              // Owner 2026-12-01: a quarter of the row on wider screens (min 12rem so the placeholder fits); lead section untouched.
+              className={legacyChooser ? undefined : "sm:w-1/4 sm:min-w-48"}
               value={search}
               onChange={setSearch}
               suggestions={suggestions}
