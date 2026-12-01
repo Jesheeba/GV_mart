@@ -23,7 +23,8 @@ type ViewMode = "list" | "calendar" | "myDay"
 // Team time totals are an operations view (person_minute_totals is security_invoker; others would see only their own).
 const OPS_ROLES = new Set(["master", "operation_admin"])
 
-export function TasksPage() {
+/** Master/office Tasks page; the technician app renders the same page (calendar, My Day, tabs), opening on its own tasks. */
+export function TasksPage({ initialTab = "active" }: { initialTab?: TaskTab } = {}) {
   const { t } = useTranslation()
   const { data: profile } = useProfile()
   const orgId = profile?.org_id
@@ -35,7 +36,7 @@ export function TasksPage() {
   // one place, not two. The query param only sets the initial tab; switching tabs afterwards doesn't rewrite it.
   const [searchParams] = useSearchParams()
   const initialView: ViewMode = searchParams.get("view") === "myDay" ? "myDay" : "list"
-  const [tab, setTab] = useState<TaskTab>("active")
+  const [tab, setTab] = useState<TaskTab>(initialTab)
   const [completedFilter, setCompletedFilter] = useState<CompletedFilter>("all")
   const [view, setView] = useState<ViewMode>(initialView)
   const [assignDialogOpen, setAssignDialogOpen] = useState(false)

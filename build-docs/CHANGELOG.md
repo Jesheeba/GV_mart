@@ -1,5 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## task-accountability: technician parity (2026-12-01)
+- Owner: the technician app should have what the master has. The technician Tasks route now renders the master's Tasks page (My Day, List, Calendar, the same tabs and actions), opening on "Assigned to me". The separate technician list is gone, so the two can't drift.
+- My Day hides the confirmation-calls card for technicians (office work); its appointment query doesn't run for them.
+- Calendar on phone widths opens on the week list with a compact toolbar (month / list).
+
 ## map-arrived-location-confirmed (2026-12-01)
 - Owner: after arrival the technician Map screen showed "~0.0 km / ~0 min / straight-line estimate" warnings. Once arrived it now shows "This location is confirmed by you" (en + ta) instead of distance, ETA, accuracy/route warnings, expected arrival and scheduled time. Customer, address and Open in Maps kept. No DB change.
 - Owner: the status label after arrival now reads "Arrived" instead of "On route" (key technician.map.statusOnRoute renamed statusArrived; admin Technicians map unchanged).

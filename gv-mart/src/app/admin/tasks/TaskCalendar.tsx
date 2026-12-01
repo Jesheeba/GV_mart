@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import FullCalendar from "@fullcalendar/react"
 import dayGridPlugin from "@fullcalendar/daygrid"
 import timeGridPlugin from "@fullcalendar/timegrid"
@@ -48,12 +48,19 @@ export function TaskCalendar({ tasks, today, onTaskClick }: { tasks: OrgTask[]; 
     if (task) onTaskClick(task)
   }
 
+  // A phone has no room for the month grid and four view buttons: open on the week as a list, with a shorter toolbar.
+  const [narrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches)
+
   return (
     <div className="gv-calendar rounded-card border border-border bg-surface p-3 shadow-[0_1px_2px_rgba(26,26,26,.04),0_14px_30px_-22px_rgba(26,26,26,.16)]">
       <FullCalendar
         plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
-        initialView="dayGridMonth"
-        headerToolbar={{ left: "prev,next today", center: "title", right: "dayGridMonth,timeGridWeek,timeGridDay,listWeek" }}
+        initialView={narrow ? "listWeek" : "dayGridMonth"}
+        headerToolbar={
+          narrow
+            ? { left: "prev,next", center: "title", right: "dayGridMonth,listWeek" }
+            : { left: "prev,next today", center: "title", right: "dayGridMonth,timeGridWeek,timeGridDay,listWeek" }
+        }
         locale={i18n.resolvedLanguage === "ta" ? "ta" : "en"}
         height="auto"
         events={events}

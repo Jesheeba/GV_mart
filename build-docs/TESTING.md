@@ -340,3 +340,6 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Applied 20270120100100 in one transaction, version registered.
 - Postcheck: 13 tasks (8 open, 5 done); 0 done without completed_at; 0 assigned without assigned_at; max(updated_at) unchanged; 7 triggers all enabled; old guard gone; delete policy + authenticated DELETE gone; 5 check constraints; task-proofs private 10 MB, insert/select only; no anon/authenticated EXECUTE on the new functions; log kinds include started/verified.
 - Browser check NOT done: the connected Chrome could not reach the local dev server (localhost / ::1 / 127.0.0.1 all give an error page, though curl gets 200).
+
+## task-accountability technician parity (2026-12-01)
+- tsc clean; task/i18n suites 35/35. Not browser-checked: the connected Chrome can't reach a local dev server, and production needs a sign-in.

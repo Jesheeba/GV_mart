@@ -107,7 +107,9 @@ export function MyDayTab() {
   const upcomingTasks = useUpcomingWorkspaceTasks(orgId, userId)
   const completedTasks = useCompletedWorkspaceTasks(orgId, userId)
   const notifications = useMyNotificationsFeed(orgId, userId, profile?.role)
-  const upcomingAppointments = useUpcomingAppointmentsForConfirmation(orgId)
+  // Confirmation calls are office work (phoning customers about upcoming visits), not shown in the technician app
+  const showConfirmationCalls = !!profile && profile.role !== "technician"
+  const upcomingAppointments = useUpcomingAppointmentsForConfirmation(showConfirmationCalls ? orgId : undefined)
 
   const createTask = useCreateTask()
   const moveToToday = useMoveTaskToToday()
@@ -202,6 +204,7 @@ export function MyDayTab() {
       </div>
 
       <div className="space-y-4">
+        {showConfirmationCalls ? (
         <Card size="default" className="gap-2 px-5">
           <p className="text-sm font-semibold text-text">{t("workspace.confirmationCall.title")}</p>
           <p className="text-xs text-text-muted">{t("workspace.confirmationCall.body")}</p>
@@ -245,6 +248,7 @@ export function MyDayTab() {
             </div>
           )}
         </Card>
+        ) : null}
 
         <Card size="default" className="px-5">
           <p className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-text">
