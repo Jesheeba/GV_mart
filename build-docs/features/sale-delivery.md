@@ -67,6 +67,6 @@
 7. Past date, foreign address, negative charge, malformed GSTIN → refused with a clear message.
 
 ## Status
-- D1 BUILT, NOT APPLIED: `20270122100000_ticket_type_delivery.sql` (enum, apply first) + `20270122100100_sale_delivery.sql` (+ rollback). Rehearsal 31/31, rollback exercised. Waits for owner "go apply".
+- D1 APPLIED LIVE 2026-12-01 (owner "go apply"): enum file, then main file in one guarded DO block (create_sale md5 pinned 6df514a5…, existing invoices/tickets fingerprint unchanged, grants + cron checked), both versions registered. New create_sale md5 **126851e21ed526d58f2f5f9b934e16be** = baseline for the next re-issue. Post-apply test (rolled back) 31/31 incl. delivery-only ticket; leak check clean.
 - Changed from plan: no separate dead-man alert for the daily job (heartbeat row only); the check-in backlog assignment already picks today's deliveries first, the 09:30 IST job is the safety net.
 - Known limit: one delivery ticket per sale — two delivered products that both need installation count as one installation for incentives.
