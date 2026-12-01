@@ -4962,6 +4962,7 @@
       "date": "Date",
       "technician": "Technician",
       "checkInTime": "Check-in Time",
+      "timeFlagged": "Time to check",
       "insideGeofence": "Inside Office",
       "affirmation": "Affirmation",
       "pledge": "Pledge",

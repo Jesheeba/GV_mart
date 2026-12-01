@@ -5248,6 +5248,9 @@ export type Database = {
           lunch_start: string | null
           lunch_end: string | null
           check_out_at: string | null
+          // hand-patched — 20270125150000_attendance_time_guard (audit 2026-12-01)
+          time_flagged: boolean
+          time_flag_reason: string | null
           created_at: string
           updated_at: string
         }
@@ -5267,6 +5270,8 @@ export type Database = {
           lunch_start?: string | null
           lunch_end?: string | null
           check_out_at?: string | null
+          time_flagged?: boolean
+          time_flag_reason?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -5286,6 +5291,8 @@ export type Database = {
           lunch_start?: string | null
           lunch_end?: string | null
           check_out_at?: string | null
+          time_flagged?: boolean
+          time_flag_reason?: string | null
           created_at?: string
           updated_at?: string
         }

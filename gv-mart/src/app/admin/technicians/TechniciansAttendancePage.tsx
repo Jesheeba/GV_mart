@@ -57,7 +57,21 @@ export function TechniciansAttendancePage() {
     {
       key: "checkIn",
       header: t("technicians.attendance.checkInTime"),
-      render: (r) => (r.check_in_at ? <span className="whitespace-nowrap">{formatTime(r.check_in_at)}</span> : "—"),
+      render: (r) =>
+        r.check_in_at ? (
+          <span className="whitespace-nowrap">
+            {formatTime(r.check_in_at)}
+            {/* audit 2026-12-01 (D3): phone time far from server time — accepted, but the master should check it */}
+            {r.time_flagged ? (
+              <span className="ml-1.5 text-xs font-medium text-warning" title={r.time_flag_reason ?? undefined}>
+                {t("technicians.attendance.timeFlagged")}
+                {r.time_flag_reason ? <span className="sr-only">: {r.time_flag_reason}</span> : null}
+              </span>
+            ) : null}
+          </span>
+        ) : (
+          "—"
+        ),
     },
     { key: "geofence", header: t("technicians.attendance.insideGeofence"), render: (r) => <Tick ok={r.inside_geofence} /> },
     { key: "affirmation", header: t("technicians.attendance.affirmation"), render: (r) => <Tick ok={r.affirmation} /> },

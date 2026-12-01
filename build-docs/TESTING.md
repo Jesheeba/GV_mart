@@ -1,5 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
+## audit-attendance-integrity (2026-12-01)
+- SQL attendance_time_guard.test.sql rehearsal: 14/14. Earlier runs: 1 wording failure (labels read "check in at" → switched to friendly labels, also used in the technician's error message), 1 ordering mistake in the test itself.
+- Design change during testing: future tolerance 2 → 10 min (phone clocks run fast; refusing them would block honest check-ins). Test added (5 min fast accepted).
+- Control not runnable against live (flag column absent) — expected. Leak check identical (0 test orgs, attendance 11, notifications 1681, 3 policies, no flag column).
+- tsc clean.
+
 ## audit-invoice-write-lock (2026-12-01)
 - SQL invoice_write_lock.test.sql rehearsal: 11/11. First run had 3 test mistakes (AMC sale has no items; 'sale' is not an invoice_type; invoice_items has no unit_price) — fixed in the test, migration unchanged.
 - Control (test only, live): 9 FAIL — direct PATCH/delete/insert by sales and master all succeed today (gap confirmed live).

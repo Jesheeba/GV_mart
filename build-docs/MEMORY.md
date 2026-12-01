@@ -201,3 +201,4 @@
 - D1 is implemented with `hand_off_task` (SECURITY DEFINER): after a hand-off the old assignee is neither assignee nor assigner, so RLS hides the row and a plain UPDATE is rejected. Consequence (intended): the old assignee no longer sees the task.
 - Deploy order for this batch: migrations 20270125120000 (AMC renewal) and 20270125130000 (tasks) must be live before the frontend ships.
 - Constraint (audit item 7): invoices / invoice_items are client read-only. Any new invoice edit must be a SECURITY DEFINER RPC with its own role/org/discount checks.
+- D3 refinement while testing: "future" means more than 10 min ahead (not 2): phone clocks often run fast and a fast clock never helps avoid a late mark.

@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## audit-attendance-integrity (2026-12-01)
+- Owner D3: technician attendance times are checked against the server clock (future > 10 min, older than 12 h, or another day are refused; > 10 min off is accepted but flagged "Time to check" for the master with a notification). Technicians can no longer delete attendance or clear a flag. Migration 20270125150000 built + rehearsed, NOT applied.
+
 ## audit-invoice-write-lock (2026-12-01)
 - Invoices and invoice items are now read-only for every app user; they change only through the database functions (create_sale etc.) with their checks. Migration 20270125140000 built + rehearsed, NOT applied.
 
