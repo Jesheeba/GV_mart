@@ -30,7 +30,20 @@ import { resolveEventContext } from "./wa-event-context.ts"
 // docs/backlog-product-gaps.md): request_customer_link_code() writes a row with this ref_type
 // directly into whatsapp_outbox (status 'pending'), the same way the milestone triggers above
 // already do — no new send path, this function is the one that was already picking those up.
-export const MILESTONE_REF_TYPES = ["service_ticket", "service_visit", "invoice", "purchase_quote_request", "customer_link_otp"] as const
+// Audit 2026-12-01 (build-docs/features/audit-wa-dispatch-ref-types.md): lead, quotation, amc_contract and payment rows
+// (lifecycle triggers, 20261204220000), audience_segment_match (Segment Builder) and purchase_order (staff-queued
+// supplier messages) were written to whatsapp_outbox but no scan ever selected them, so they were never sent.
+export const MILESTONE_REF_TYPES = [
+  "service_ticket", "service_visit", "invoice", "purchase_quote_request", "customer_link_otp",
+  "lead", "quotation", "amc_contract", "payment", "audience_segment_match", "purchase_order",
+] as const
+
+// A queued message older than this is never sent: "your quotation is ready" two days late is wrong, and it stops a
+// backlog (rows queued while no scan picked their type up, or while the cron was down) going out in one burst.
+export const MAX_DISPATCH_AGE_HOURS = 24
+export function dispatchCutoffIso(now: Date = new Date()): string {
+  return new Date(now.getTime() - MAX_DISPATCH_AGE_HOURS * 3_600_000).toISOString()
+}
 
 // Ref types whose payload.body contains a secret (the OTP code itself) that must not sit in
 // plaintext in whatsapp_outbox any longer than it has to — any staff/master user can read that
@@ -163,6 +176,7 @@ async function runMilestoneDispatchV2(
         .eq("status", "pending")
         .is("claimed_at", null)
         .in("ref_type", refTypes)
+        .gte("created_at", dispatchCutoffIso())
         .order("created_at", { ascending: true })
         .limit(100)
       if (error) throw error
@@ -277,6 +291,7 @@ async function runLegacyMilestoneDispatch(
     .is("wa_message_id", null)
     .is("retried_at", null)
     .in("ref_type", refTypes)
+    .gte("created_at", dispatchCutoffIso())
   if (scope) query = query.neq("status", "pending")
   const { data: rows, error } = await query
 

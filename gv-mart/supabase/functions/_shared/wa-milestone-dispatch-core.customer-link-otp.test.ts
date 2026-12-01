@@ -58,6 +58,7 @@ function fakeAdmin(rows: Row[], challenges: Record<string, Challenge> = {}, otpE
     b.is = (c: string, v: unknown) => { filters[`is:${c}`] = v; return b }
     b.neq = chain
     b.in = (c: string, v: unknown) => { filters[`in:${c}`] = v; return b }
+    b.gte = (c: string, v: unknown) => { filters[`gte:${c}`] = v; return b } // freshness cutoff, see reftypes test
     b.order = chain
     b.limit = chain
     b.maybeSingle = async () => {

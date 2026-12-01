@@ -35,6 +35,7 @@ function fakeAdmin(rows: Row[]) {
     b.is = (c: string, v: unknown) => { filters[`is:${c}`] = v; return b }
     b.neq = (c: string, v: unknown) => { filters[`neq:${c}`] = v; return b }
     b.in = chain
+    b.gte = chain // freshness cutoff (MAX_DISPATCH_AGE_HOURS); rows here carry no created_at, the cutoff has its own test
     b.order = chain
     b.limit = chain
     b.update = (patch: Row) => {

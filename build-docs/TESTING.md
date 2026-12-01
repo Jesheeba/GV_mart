@@ -1,5 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
+## audit-wa-dispatch-ref-types (2026-12-01)
+- wa-milestone-dispatch-core.reftypes.test.ts 6/6 (AC1-AC4; first run had 1 failure that was a test mistake: an OTP row also needs a live challenge, switched to quotation). Dispatcher + scope + v2 + scheduled-tasks suites: 46/46. Fakes in 2 older dispatcher tests gained `.gte` (fixture only, no assertion changed).
+- waOutboxSentGuard: was red on main; now green. 20261204220000 added to the frozen baseline (already live, neutralised by the normaliser); new test asserts the normaliser covers every baseline ref type.
+- SQL wa_outbox_normalise_lifecycle_types.test.sql rehearsal: 16/16. Control (test only, live fn): exactly the 6 new-type checks fail, the 4 existing types pass.
+- First rehearsal draft copied the normaliser from 20261016310000; the control showed live is 20261016330000 (per-number scope). Rebased on the live body before commit.
+- Leak check identical before/after (0 test orgs, outbox 268, live normaliser md5 unchanged).
+
 ## audit-segment-rpc-guard (2026-12-01)
 - supabase/tests/segment_rpc_org_guard.test.sql via rolled-back rehearsal (migration + test, ends in RAISE): 15/15 PASS (AC1-AC6).
 - Control (test without migration, current live functions): 10 FAIL (every refusal, the 50 cap, AC6 found the 3 functions), so the test detects the leak.

@@ -31,6 +31,10 @@ const BASELINE_MIGRATIONS_WRITING_SENT = new Set([
   // _queue_supplier_whatsapp re-issues the supplier sends above: writes 'pending' when v2 is on and 'sent' only when it is off
   // (legacy dispatcher needs it), the same rule as _trg_wa_outbox_pending_normalise. Owner decision pending, see vendor-flow-fixes.md.
   "20261231100000_vendor_flow_fixes.sql",
+  // Lifecycle triggers (lead/quotation/amc_contract/payment). Already applied live before this guard was enforced on main.
+  // Neutralised the same way as the frozen baseline: 20270125110000 adds their ref types to _trg_wa_outbox_pending_normalise
+  // (checked by the "normaliser covers" test below), so with v2 on they become 'pending' and are sent by the dispatcher.
+  "20261204220000_wire_gvm_templates_phase_b_new_triggers.sql",
 ])
 
 /** Edge Function sources allowed to write status "sent" next to whatsapp_outbox: the legacy (flag OFF) send path and the
@@ -70,6 +74,18 @@ describe("whatsapp_outbox: 'sent' is only written by the send path", () => {
       return !entry || !insertsSentIntoOutbox(entry[1])
     })
     expect(stale).toEqual([])
+  })
+
+  it("the latest pending normaliser covers every ref type the baseline writers insert as 'sent'", () => {
+    // Without this a baseline writer's rows stay 'sent' under v2, and v2 (which claims 'pending' only) never sends them.
+    const latest = Object.entries(migrations)
+      .filter(([path, sql]) => !/\.(rollback|apply|dryrun)\./.test(path) && /function public\._trg_wa_outbox_pending_normalise\(/.test(sql))
+      .sort(([a], [b]) => baseName(a).localeCompare(baseName(b)))
+      .pop()
+    const list = latest?.[1].match(/new\.ref_type in \(([^)]*)\)/)?.[1] ?? ""
+    for (const t of ["service_ticket", "service_visit", "invoice", "purchase_quote_request", "lead", "quotation", "amc_contract", "payment", "purchase_order"]) {
+      expect(list, `${t} missing from _trg_wa_outbox_pending_normalise (${latest && baseName(latest[0])})`).toContain(`'${t}'`)
+    }
   })
 
   it("the pending-normalisation trigger migration exists, so the baseline writers are neutralised when the flag is on", () => {
