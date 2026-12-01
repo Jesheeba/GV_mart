@@ -286,3 +286,4 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Vitest `src/lib/productCategory.test.ts` (AC2/AC4 name rules) + i18n guards: 95/95. tsc -b clean, oxlint clean, build OK.
 - Full suite: only the 5 known pre-existing failing files (OTA, waOutboxSentGuard, wa-event-context, wa-milestone ×2).
 - NOT browser-checked (AC2/AC3 UI) — migration not applied, so the screens can't run against live yet.
+- 2026-12-01 APPLIED live in one transaction. Post-check: version row 1, 8/8 orgs have 7 defaults (56 rows), 0 products linked, RLS on + 4 policies, anon no select, seed fn not executable by anon/authenticated, is_default not updatable by authenticated, org trigger present, products.category still brand_category. Live API `products?select=*,product_categories(name)` OK.
