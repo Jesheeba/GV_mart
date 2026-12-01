@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## audit-invoice-write-lock (2026-12-01)
+- Invoices and invoice items are now read-only for every app user; they change only through the database functions (create_sale etc.) with their checks. Migration 20270125140000 built + rehearsed, NOT applied.
+
 ## audit-maps-key-split (2026-12-01)
 - map-config now gives the Google Maps key to signed-in users only; geocode uses a separate server key (GOOGLE_MAPS_SERVER_KEY, falls back to the old key until set). Owner: create the server key and referrer-lock the browser key. Needs Edge Function deploy.
 

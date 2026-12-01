@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## audit-invoice-write-lock (2026-12-01)
+- SQL invoice_write_lock.test.sql rehearsal: 11/11. First run had 3 test mistakes (AMC sale has no items; 'sale' is not an invoice_type; invoice_items has no unit_price) — fixed in the test, migration unchanged.
+- Control (test only, live): 9 FAIL — direct PATCH/delete/insert by sales and master all succeed today (gap confirmed live).
+- Leak check identical (0 test orgs, invoices 12, items 9, policies 6).
+
 ## audit-maps-key-split (2026-12-01)
 - map-config.handler.test.ts 8/8 (AC1-AC3 + CORS/method), edgeFunctionNames guard still 2/2 with the new files. tsc clean.
 - Not deployed / not tested against live Auth (handler logic unit-tested with an injected token resolver).
