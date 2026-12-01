@@ -20,3 +20,10 @@ export function checkProductCategoryName(
   if (clash) return { ok: false, error: "duplicate", existingId: clash.id }
   return { ok: true, name }
 }
+
+/** Category filter shared by Masters → Products and Inventory: "" = all, "none" = Not set, else that category id. */
+export function matchesCategoryFilter(categoryId: string | null | undefined, filter: string): boolean {
+  if (!filter) return true
+  if (filter === "none") return !categoryId
+  return categoryId === filter
+}

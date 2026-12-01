@@ -6,6 +6,8 @@ type ProductForSearch = {
   name: string
   brands?: { name: string } | null
   models?: { name: string } | null
+  // product-categories Phase 2: Domestic RO, Softener, ... (not the RO/AC "Product line").
+  product_categories?: { name: string } | null
 }
 
 // The 2026-11-03 spreadsheet import created a placeholder brand named
@@ -25,7 +27,9 @@ export function productExtraParts(name: string, brand?: string | null, model?: s
 
 export function productSearchLabel(p: ProductForSearch): string {
   const parts = productExtraParts(p.name, p.brands?.name, p.models?.name)
-  return parts.length ? `${parts.join(" ")} — ${p.name}` : p.name
+  const label = parts.length ? `${parts.join(" ")} — ${p.name}` : p.name
+  const category = p.product_categories?.name
+  return category ? `${label} · ${category}` : label
 }
 
 /** True when every whitespace-separated word of `query` appears somewhere in `haystack`, in any order (case-insensitive). */
@@ -35,5 +39,5 @@ export function matchesAllWords(haystack: string, query: string): boolean {
 }
 
 export function productMatchesQuery(p: ProductForSearch, query: string): boolean {
-  return matchesAllWords(`${p.brands?.name ?? ""} ${p.models?.name ?? ""} ${p.name}`, query)
+  return matchesAllWords(`${p.brands?.name ?? ""} ${p.models?.name ?? ""} ${p.name} ${p.product_categories?.name ?? ""}`, query)
 }

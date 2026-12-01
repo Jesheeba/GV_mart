@@ -267,3 +267,9 @@
 
 ## 2026-11-30 feat(product-categories): Phase 1 — category list (7 defaults + add new), Masters → Products field, column, filter, manage tab
 - 2026-12-01: migration 20270115100000 APPLIED live (owner "apply"), version row registered; then merged to main.
+
+## 2026-12-01 feat(product-categories): Phase 2 — category shown + searchable in every product picker
+- Shared `productSearch.ts` (Complaint, Sale, Quotation, Purchase) + Rentals and Ticket detail dropdowns + Lead items list. No DB change.
+
+## 2026-12-01 feat(product-categories): Phase 3 — Inventory shows category under brand, search + Category filter (Products tab)
+- No DB change. Shown as a second line under Brand rather than a new grid column (keeps the table layout).

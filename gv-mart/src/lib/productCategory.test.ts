@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { checkProductCategoryName } from "./productCategory"
+import { checkProductCategoryName, matchesCategoryFilter } from "./productCategory"
 
 // product-categories (build-docs/features/product-categories.md)
 const existing = [
@@ -25,5 +25,23 @@ describe("checkProductCategoryName", () => {
   })
   it("AC4 renaming a category to its own name (case change) is not a duplicate", () => {
     expect(checkProductCategoryName("SOFTENER", existing, "c2")).toEqual({ ok: true, name: "SOFTENER" })
+  })
+})
+
+// Phase 1 (AC3, Masters list) + Phase 3 (AC9, Inventory) share this filter.
+describe("matchesCategoryFilter", () => {
+  it("AC3/AC9 empty filter shows everything", () => {
+    expect(matchesCategoryFilter("c1", "")).toBe(true)
+    expect(matchesCategoryFilter(null, "")).toBe(true)
+  })
+  it("AC3/AC9 'none' shows only products with no category", () => {
+    expect(matchesCategoryFilter(null, "none")).toBe(true)
+    expect(matchesCategoryFilter(undefined, "none")).toBe(true)
+    expect(matchesCategoryFilter("c1", "none")).toBe(false)
+  })
+  it("AC3/AC9 a category id shows only that category", () => {
+    expect(matchesCategoryFilter("c1", "c1")).toBe(true)
+    expect(matchesCategoryFilter("c2", "c1")).toBe(false)
+    expect(matchesCategoryFilter(null, "c1")).toBe(false)
   })
 })

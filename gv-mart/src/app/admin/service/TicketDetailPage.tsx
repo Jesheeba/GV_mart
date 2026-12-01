@@ -52,7 +52,7 @@ import { InstallationChargeRow } from "./InstallationChargeRow"
 import { MarkReworkCard, ReworkBanners } from "./ReworkPanel"
 import { useReworkChild } from "@/hooks/useRework"
 import { isWithinReworkWindow, ticketCompletedAt } from "@/lib/rework"
-import { productExtraParts } from "@/lib/productSearch"
+import { productExtraParts, productSearchLabel } from "@/lib/productSearch"
 
 function TicketPhotoThumb({ storagePath }: { storagePath: string }) {
   const { data: url } = useQuery({
@@ -660,7 +660,7 @@ export function TicketDetailPage() {
                     <option value="">{t("common.notSet")}</option>
                     {filteredProducts.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name}
+                        {productSearchLabel(p)}
                       </option>
                     ))}
                   </select>

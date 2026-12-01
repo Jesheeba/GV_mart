@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { EntityCrudTable, type CrudFieldDef } from "@/components/shared/EntityCrudTable"
 import { brandsHooks, modelsHooks, productCategoriesHooks, productsHooks } from "@/hooks/useMasters"
-import { checkProductCategoryName } from "@/lib/productCategory"
+import { checkProductCategoryName, matchesCategoryFilter } from "@/lib/productCategory"
 import { ManageBrandsModelsPanel } from "./ManageBrandsModelsPanel"
 import { useProductsWithoutLifecycleConfig } from "@/hooks/useProductLifecycle"
 import { useProfile } from "@/hooks/useProfile"
@@ -94,8 +94,7 @@ export function ProductsTab() {
       if (statusFilter === "active" && !r.is_active) return false
       if (statusFilter === "inactive" && r.is_active) return false
       if (lifecycleFilter === "noLifecycle" && !noLifecycleIds.has(r.id)) return false
-      if (categoryFilter === "none" && r.product_category_id) return false
-      if (categoryFilter && categoryFilter !== "none" && r.product_category_id !== categoryFilter) return false
+      if (!matchesCategoryFilter(r.product_category_id, categoryFilter)) return false
       if (term && !r.name.toLowerCase().includes(term) && !(r.item_code ?? "").toLowerCase().includes(term)) return false
       return true
     })
