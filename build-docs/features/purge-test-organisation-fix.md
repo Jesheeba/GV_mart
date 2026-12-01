@@ -1,4 +1,4 @@
-# purge-test-organisation-fix (2026-12-01) — built + rehearsed, NOT applied
+# purge-test-organisation-fix (2026-12-01) — APPLIED live 2026-12-01
 
 ## Purpose
 `purge_test_organisation()` (the only way to remove a `__TEST_` org) failed on EVERY org: each new org is seeded with
