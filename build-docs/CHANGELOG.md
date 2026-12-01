@@ -1,5 +1,14 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## task-accountability: technician parity (2026-12-01)
+- Owner: the technician app should have what the master has. The technician Tasks route now renders the master's Tasks page (My Day, List, Calendar, the same tabs and actions), opening on "Assigned to me". The separate technician list is gone, so the two can't drift.
+- My Day hides the confirmation-calls card for technicians (office work); its appointment query doesn't run for them.
+- Calendar on phone widths opens on the week list with a compact toolbar (month / list).
+
+## map-arrived-location-confirmed (2026-12-01)
+- Owner: after arrival the technician Map screen showed "~0.0 km / ~0 min / straight-line estimate" warnings. Once arrived it now shows "This location is confirmed by you" (en + ta) instead of distance, ETA, accuracy/route warnings, expected arrival and scheduled time. Customer, address and Open in Maps kept. No DB change.
+- Owner: the status label after arrival now reads "Arrived" instead of "On route" (key technician.map.statusOnRoute renamed statusArrived; admin Technicians map unchanged).
+
 ## task-assign-everyone (2026-12-01)
 - Fix: technicians could only assign tasks to themselves, and other people's names showed "Unknown user" (profiles RLS hides others from technicians).
 - New DB function list_task_people() (migration 20270112100000 + rollback, APPLIED LIVE 2026-12-01) returns only id/name/role/colour/active for internal people in the caller's org.
@@ -9,6 +18,15 @@
 - Owner: Complaints page (Overdue SLA / Repeat Complaints tabs) removed — sidebar item, ComplaintsPage, listRepeatComplaintTickets + useRepeatComplaintTickets, complaints.* and nav.complaints i18n (en + ta).
 - /admin/complaints now redirects to /admin/service (old bookmarks don't 404).
 - Kept: listOverdueSlaTickets/useOverdueSlaTickets (Dashboard "Escalations" card, top 3). No DB change.
+## task-accountability T2–T4 UI (2026-12-01)
+- Tabs on admin + technician Tasks: Pending · Assigned to me · To verify · Completed (All / On time / Late / Awaiting verification / Verified) · Cancelled. Completed and cancelled work left the working list.
+- Shared TaskListItem: stage chip, Overdue / On time / Late by N tag, priority (red/amber) or status (green/grey) left edge, one-tap next step (Start / Complete / Verify).
+- Task dialog: all actions incl. Send back + Cancel with a reason dialog ("also stop repeating" for monthly tasks), timeline with waited / took / verified-after durations, proof files (photo/PDF, permanent), Proof required toggle, deadline/priority locked for non-assigners. Delete removed everywhere.
+- My Day: Start/Complete instead of the done checkbox; "Move to today" only for whoever may move the deadline; cancelled tasks excluded. Huddle shows cancelled linked tasks as cancelled. Work log shows started / verified / sent back + reasons.
+
+## task-accountability T1 DB (2026-12-01)
+- Migration A 20270120100000: task_status + 'cancelled' (APPLIED live). Migration B 20270120100100 (+rollback): lifecycle stamps, transition guard (Start before Complete, assigner verifies, send back/cancel with reason, deadline/priority lock), started/verified log kinds, lifecycle notifications, no delete, task-proofs bucket, legacy backfill. B rehearsed 46/46; APPLIED live 2026-12-01 (owner "go apply"), postcheck clean.
+- types/database.ts hand-patched for the new columns + enum value.
 
 ## customer-detail-tabs (2026-11-30)
 - Customer detail tabs: History · Product · Spare · Service · AMC, then Water/Family/Exemptions/Rentals/WhatsApp/Google link. Invoices tab + getCustomerInvoices/useCustomerInvoices removed. New Spare tab = every spare line billed (incl. service bills).
@@ -273,3 +291,4 @@
 
 ## 2026-12-01 feat(product-categories): Phase 4 — Sales insights Category column, filter, CSV field
 - App merged. DB 20270115100100 (report_product_sales + product_category) rehearsed 10/10, APPLIED live 2026-12-01 (post-check: version row, 1 overload, product_category key present, anon no EXECUTE).
+- 2026-11-30: salary deduction 20270102100200 LIVE (deductions apply when X/Y set). Integrity guards 20270111100000 LIVE: completed reworks, their invoices and finished visits can no longer be edited out of the count or re-attributed by direct API writes.

@@ -41,7 +41,7 @@ export async function moveTaskToToday(task: Pick<TaskRow, "id" | "due_date" | "o
   return data
 }
 
-// "Today's list" = due_date <= today AND status != 'done'. Overdue rows are returned as they are (due_date < today) and shown red.
+// "Today's list" = due_date <= today AND still active (not done, not cancelled). Overdue rows are returned as they are (due_date < today) and shown red.
 export async function listMyWorkspaceTasks(orgId: string, assigneeId: string): Promise<TaskRowWithRollover[]> {
   const { data, error } = await supabase
     .from("tasks")
@@ -49,7 +49,7 @@ export async function listMyWorkspaceTasks(orgId: string, assigneeId: string): P
     .eq("org_id", orgId)
     .eq("assignee_id", assigneeId)
     .lte("due_date", todayIso())
-    .neq("status", "done")
+    .in("status", ["open", "rolled"])
     .order("due_date", { ascending: true })
   if (error) throw error
   return data ?? []
@@ -62,7 +62,7 @@ export async function listUpcomingWorkspaceTasks(orgId: string, assigneeId: stri
     .eq("org_id", orgId)
     .eq("assignee_id", assigneeId)
     .gt("due_date", todayIso())
-    .neq("status", "done")
+    .in("status", ["open", "rolled"])
     .order("due_date", { ascending: true })
   if (error) throw error
   return data ?? []
@@ -119,12 +119,6 @@ export async function createTask(input: CreateTaskInput): Promise<TaskRow> {
     })
     .select()
     .single()
-  if (error) throw error
-  return data
-}
-
-export async function setTaskStatus(id: string, status: Enums<"task_status">): Promise<TaskRow> {
-  const { data, error } = await supabase.from("tasks").update({ status }).eq("id", id).select().single()
   if (error) throw error
   return data
 }

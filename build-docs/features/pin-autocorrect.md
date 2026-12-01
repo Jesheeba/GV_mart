@@ -57,3 +57,4 @@ Arrival is a hard block outside 250 m of the saved pin. When the pin is wrong or
 6. An unassigned technician gets `not_assigned`; a non-technician is rejected.
 7. anon has no EXECUTE.
 8. The client `arrivalMode` matches 1/4/5; the customer chip shows the four states correctly.
+9. (2026-12-01) After arrival the Map screen shows "This location is confirmed by you" instead of distance/ETA/arrival rows.

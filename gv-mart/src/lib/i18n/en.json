@@ -105,6 +105,7 @@
     "toggleGroup": "Show or hide {{group}}"
   },
   "common": {
+    "close": "Close",
     "addNew": "Add new",
     "quickAddFailed": "Couldn't add it. Try again.",
     "chooseOption": "Choose an option",
@@ -3439,7 +3440,7 @@
       "locationInsecureContext": "Location requires a secure connection. Open the technician app using its HTTPS address, then allow location access.",
       "locationUnsupported": "This browser doesn't provide location services. Open the app in Chrome or Safari, or use the GV Mart app.",
       "locationBraveBlocked": "Brave is blocking location for this site. Tap the Brave Shields icon in the address bar, turn Shields off or allow Location for this site, then try again.",
-      "statusOnRoute": "On route",
+      "statusArrived": "Arrived",
       "statusConfirming": "Confirming arrival…",
       "statusIdle": "Idle / off-route",
       "statusTracking": "Tracking…",
@@ -3457,6 +3458,7 @@
       "distanceKm": "{{km}} km",
       "eta": "ETA",
       "etaMinutes": "{{minutes}} min",
+      "locationConfirmedByYou": "This location is confirmed by you",
       "approximateDistance": "Live route couldn't be calculated — this is a straight-line estimate, not a real driving distance/ETA.",
       "expectedArrival": "Expected arrival",
       "scheduledAppointment": "Scheduled appointment",
@@ -5697,6 +5699,7 @@
     }
   },
   "huddle": {
+    "taskCancelled": "cancelled",
     "raiseTitle": "Raise a problem",
     "raisePlaceholder": "What is the problem? Say what happened and where.",
     "raiseButton": "Raise problem",
@@ -5778,9 +5781,97 @@
     "recentMeetings": "Recent meetings"
   },
   "tasks": {
+    "stage": {
+      "open": "Open",
+      "assigned": "Assigned",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "verified": "Verified",
+      "cancelled": "Cancelled"
+    },
+    "timing": {
+      "onTime": "On time",
+      "lateBy": "Late by {{duration}}"
+    },
+    "action": {
+      "start": "Start",
+      "complete": "Complete",
+      "verify": "Verify",
+      "sendBack": "Send back",
+      "cancelTask": "Cancel task"
+    },
+    "proof": {
+      "title": "Proof",
+      "required": "Proof required",
+      "requiredHint": "Upload a photo or PDF as proof before completing this task.",
+      "add": "Add proof",
+      "none": "No proof uploaded yet.",
+      "loadFailed": "Could not load the proof files.",
+      "open": "Open proof {{n}}",
+      "problem": {
+        "type": "Only photos (JPG, PNG, WebP) or PDF can be uploaded.",
+        "size": "The file is larger than 10 MB."
+      }
+    },
+    "awaitingVerificationBy": "Waiting for {{name}} to verify.",
+    "reasonDialog": {
+      "reason": "Reason",
+      "stopRepeating": "Also stop repeating this task every month",
+      "cancel": {
+        "title": "Cancel task",
+        "subtitle": "Tasks are never deleted. Say why it is cancelled; your name and the time are recorded.",
+        "confirm": "Cancel task"
+      },
+      "sendBack": {
+        "title": "Send back",
+        "subtitle": "The task goes back to In progress for the assignee. Say what still needs doing.",
+        "confirm": "Send back"
+      }
+    },
+    "timeline": {
+      "title": "Timeline",
+      "assigned": "Assigned by {{name}}",
+      "started": "Started",
+      "completed": "Completed",
+      "verified": "Verified by {{name}}",
+      "cancelled": "Cancelled by {{name}}",
+      "waited": "waited {{duration}}",
+      "worked": "took {{duration}}",
+      "after": "after {{duration}}",
+      "notYet": "not yet"
+    },
+    "unassigned": "Unassigned",
+    "cancelledBecause": "Cancelled: {{reason}}",
+    "tabs": {
+      "label": "Task lists",
+      "active": "Pending",
+      "mine": "Assigned to me",
+      "verify": "To verify",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "completedFilter": {
+      "label": "Completed tasks",
+      "all": "All",
+      "onTime": "On time",
+      "late": "Late",
+      "awaiting": "Awaiting verification",
+      "verified": "Verified"
+    },
+    "emptyTab": {
+      "active": "No pending tasks.",
+      "mine": "Nothing assigned to you right now.",
+      "verify": "Nothing waiting for your verification.",
+      "completed": "No completed tasks here.",
+      "cancelled": "No cancelled tasks."
+    },
+    "planLockedHint": "Only the person who assigned this task can change its deadline, priority or proof rule.",
     "overdue": "Overdue",
     "onlyAssigneeFinishes": "Only {{name}} can mark this finished",
     "log": {
+      "started": "{{who}} started the task",
+      "verified": "{{who}} verified the task",
+      "sentBack": "{{who}} sent the task back",
       "title": "Work log",
       "empty": "Nothing logged yet.",
       "loadFailed": "Could not load the work log.",
@@ -5802,12 +5893,14 @@
       "status": "{{who}} changed the status from {{from}} to {{to}}",
       "dueMoved": "{{who}} moved the due date from {{from}} to {{to}}",
       "statusValue": {
+        "cancelled": "cancelled",
         "open": "open",
         "done": "finished",
         "rolled": "rolled over"
       }
     },
     "cannotFinish": {
+      "not_started": "Press Start first, then Complete when the work is done.",
       "not_assignee": "Only {{name}} can mark this finished.",
       "unassigned": "This task has no assignee. Ask operations to finish it.",
       "po_needs_master": "Only the master can finish a purchase-order task, because the master approves and pays purchase orders. Ask the master to finish it, or reassign it."
@@ -5864,6 +5957,7 @@
       "calendar": "Calendar"
     },
     "detailDialog": {
+      "cancelledReadOnly": "This task is cancelled and can no longer be changed.",
       "readOnly": "You can view this task but only its assignee, the person who assigned it, or operations can change it.",
       "title": "Task",
       "subtitle": "Reassign, reschedule, or update this task.",
@@ -5878,6 +5972,7 @@
       "technician": "Technician"
     },
     "assignDialog": {
+      "proofRequired": "Proof required (photo or PDF before completing)",
       "title": "Assign a task",
       "subtitle": "Any staff member or technician can be assigned a task, regardless of role.",
       "taskTitle": "Task",

@@ -50,6 +50,7 @@ export function AssignTaskDialog({
   const [dueDate, setDueDate] = useState("")
   const [dueTime, setDueTime] = useState("")
   const [isRecurring, setIsRecurring] = useState(false)
+  const [proofRequired, setProofRequired] = useState(false)
 
   const canSubmit = title.trim().length > 0 && assigneeId.length > 0 && !assignTask.isPending
 
@@ -72,6 +73,7 @@ export function AssignTaskDialog({
         dueDate: dueDate || null,
         dueAt,
         isRecurring: isRecurring && !!dueDate,
+        proofRequired,
         refType: refType ?? null,
         refId: refId ?? null,
       },
@@ -164,6 +166,11 @@ export function AssignTaskDialog({
           <span className="font-medium">{t("tasks.assignDialog.repeatMonthly")}</span>
         </label>
         {!dueDate ? <p className="text-xs text-text-muted">{t("tasks.assignDialog.repeatMonthlyHint")}</p> : null}
+
+        <label className="flex items-center gap-2.5 rounded-xl border border-border bg-surface-alt px-3.5 py-2.5 text-sm text-text">
+          <input type="checkbox" className="size-4 accent-accent" checked={proofRequired} onChange={(e) => setProofRequired(e.target.checked)} />
+          <span className="font-medium">{t("tasks.assignDialog.proofRequired")}</span>
+        </label>
 
         <div className="flex justify-end gap-2 pt-1">
           <Button type="button" variant="outline" onClick={onClose}>

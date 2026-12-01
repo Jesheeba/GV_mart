@@ -162,3 +162,17 @@
 - Scope "in all": Masters (Phase 1), pickers (2), inventory (3), reports (4); each phase stops for review.
 - Only master adds categories; 7 defaults renamable/switch-off, never deletable; existing products start Not set.
 - Known issue (pre-existing, found 2026-11-30): purge_test_organisation fails on any fresh org — expense_categories system-row guard blocks the cascade. Not fixed; owner to decide.
+- 2026-11-30: owner approved the salary migration (applied) and asked to fix both review gaps → 20270111100000 guards (direct API writes only; RPCs unaffected). Ops invoice DELETE is already blocked by RLS (0 rows), not by the guard.
+## Task accountability (2026-11-30, owner decisions)
+- Overdue / Pending / Late are derived, never stored (owner's note listed them as statuses; challenged, accepted). Stored: open, in_progress, done, cancelled (+ verified_at).
+- `done` kept as Completed value: PO-paid, outstanding-sync, water follow-up depend on it.
+- System tasks (assigned_by null) and self-assigned tasks: no verification.
+- Reassign: the person who reassigns becomes accountable partner (assigned_by).
+- Start required before Complete for signed-in users; definer/service paths exempt.
+- Send back (assigner → In Progress, reason) added.
+- No delete for anyone; cancel only (reason + who), cancel = assigner or ops, final.
+- Scope: Tasks only; complaints keep their own flow.
+- 2026-12-01: deadline (due_date/due_at), priority and proof_required on a delegated task: assigner or ops only (reverses the 20261101 "assignee may edit priority/due" regression rule). Self tasks unaffected.
+- In Progress = status open + started_at (not an enum value): system closers filter status='open' and must keep closing started tasks.
+- UI: the Active tab is labelled "Pending" (owner's word). Overdue is time-aware: due_at exact, date-only = end of IST day. Proof files live only in storage (task-proofs/<org>/<task>/), no table.
+- Deploy order: the frontend must not ship before migration B is live (listOrgTasks embeds tasks_verified_by_fkey / tasks_cancelled_by_fkey).

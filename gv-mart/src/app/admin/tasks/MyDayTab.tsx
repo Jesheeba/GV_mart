@@ -2,7 +2,7 @@ import { useState } from "react"
 import { getIstNow } from "@/lib/ist"
 import { formatDateTime } from "@/lib/formatDate"
 import { useTranslation } from "react-i18next"
-import { Bell, CheckCircle2, Loader2, Plus, RotateCcw } from "lucide-react"
+import { Bell, Loader2, Plus, RotateCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -15,14 +15,14 @@ import {
   useMoveTaskToToday,
   useMyNotificationsFeed,
   useMyWorkspaceTasks,
-  useSetTaskStatus,
   useUpcomingAppointmentsForConfirmation,
   useUpcomingWorkspaceTasks,
 } from "@/hooks/useWorkspace"
 import type { TaskRow, UpcomingAppointmentForConfirmation } from "@/services/workspace"
 import { createTaskSchema } from "@/lib/validation/systemPages"
 import { cn } from "@/lib/utils"
-import { canCompleteTask, completeBlockReason, isTaskOverdue, type ActorLike, type CompleteBlockReason } from "@/lib/task-rules"
+import { canEditTaskPlan, completeBlockReason, isTaskOverdue, type ActorLike } from "@/lib/task-rules"
+import { TaskQuickAction, TaskStageChip } from "./TaskLifecycle"
 
 function todayIso() {
   return getIstNow().date
@@ -37,13 +37,11 @@ type WorkspaceTask = TaskRow & { original_due_date?: string | null; rolled_count
 function TaskItem({
   task,
   actor,
-  onToggle,
   onMoveToToday,
   isMutating,
 }: {
   task: WorkspaceTask
-  actor: ActorLike | null | undefined
-  onToggle: () => void
+  actor: ActorLike | null
   onMoveToToday?: () => void
   isMutating: boolean
 }) {
@@ -55,31 +53,21 @@ function TaskItem({
   const daysOverdue =
     overdue && task.due_date ? Math.max(1, Math.round((new Date(todayIso()).getTime() - new Date(task.due_date).getTime()) / 86_400_000)) : null
   // A task landing on "my day" is normally the viewer's own, but a reopened/reassigned PO task can still need a master
-  // (guard_task_completion, mirrored by canCompleteTask/completeBlockReason) — same reason the full Tasks list shows.
-  const canComplete = isDone || canCompleteTask(task, actor)
-  const blockReason: CompleteBlockReason | null = isDone ? null : completeBlockReason(task, actor)
+  // (guard_task_transitions, mirrored by completeBlockReason) — same reason the full Tasks list shows.
+  const blockReason = isDone ? null : completeBlockReason(task, actor)
+  // "Move to today" moves the deadline, which only the assigner or operations may do on a delegated task (owner 2026-12-01)
+  const canMove = canEditTaskPlan(task, actor)
 
   return (
     <div
       className={cn("flex items-center gap-3 rounded-xl border border-border px-3 py-2.5", isRolled && "border-warning/40 bg-warning/5", overdue && "border-danger bg-danger/5")}
       data-overdue={overdue ? "true" : undefined}
     >
-      <button
-        type="button"
-        onClick={onToggle}
-        disabled={isMutating || !canComplete}
-        title={!canComplete ? t(`tasks.cannotFinish.${blockReason ?? "not_assignee"}`, { name: t("tasks.unknownUser") }) : undefined}
-        className={cn(
-          !canComplete && "cursor-not-allowed opacity-40",
-          "flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors",
-          isDone ? "border-success bg-success text-white" : "border-border text-transparent hover:border-ink"
-        )}
-        aria-label={t(isDone ? "workspace.markOpen" : "workspace.markDone")}
-      >
-        <CheckCircle2 className="size-3.5" />
-      </button>
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate text-sm font-medium text-text", overdue && "text-danger", isDone && "text-text-muted line-through")}>{task.title}</p>
+        <div className="flex items-center gap-1.5">
+          <p className={cn("truncate text-sm font-medium text-text", overdue && "text-danger", isDone && "text-text-muted")}>{task.title}</p>
+          <TaskStageChip task={task} />
+        </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
           {task.due_date ? <span className={cn(overdue && "font-semibold text-danger")}>{task.due_date}</span> : null}
           {overdue && daysOverdue ? <span className="font-semibold text-danger">{t("workspace.daysOverdue", { count: daysOverdue })}</span> : null}
@@ -93,7 +81,8 @@ function TaskItem({
         </div>
         {blockReason === "po_needs_master" ? <p className="text-xs font-medium text-warning">{t("tasks.cannotFinish.po_needs_master")}</p> : null}
       </div>
-      {overdue && onMoveToToday ? (
+      {!isDone ? <TaskQuickAction task={task} actor={actor} /> : null}
+      {overdue && onMoveToToday && canMove ? (
         <Button type="button" size="sm" variant="outline" disabled={isMutating} onClick={onMoveToToday} className="shrink-0">
           {t("workspace.moveToToday")}
         </Button>
@@ -118,10 +107,11 @@ export function MyDayTab() {
   const upcomingTasks = useUpcomingWorkspaceTasks(orgId, userId)
   const completedTasks = useCompletedWorkspaceTasks(orgId, userId)
   const notifications = useMyNotificationsFeed(orgId, userId, profile?.role)
-  const upcomingAppointments = useUpcomingAppointmentsForConfirmation(orgId)
+  // Confirmation calls are office work (phoning customers about upcoming visits), not shown in the technician app
+  const showConfirmationCalls = !!profile && profile.role !== "technician"
+  const upcomingAppointments = useUpcomingAppointmentsForConfirmation(showConfirmationCalls ? orgId : undefined)
 
   const createTask = useCreateTask()
-  const setTaskStatus = useSetTaskStatus()
   const moveToToday = useMoveTaskToToday()
   const markConfirmed = useMarkAppointmentConfirmed()
 
@@ -136,10 +126,6 @@ export function MyDayTab() {
       { orgId, assigneeId: userId, title: newTitle.trim(), dueDate: newDueDate || null },
       { onSuccess: () => setNewTitle("") }
     )
-  }
-
-  function handleToggle(task: TaskRow) {
-    setTaskStatus.mutate({ id: task.id, status: task.status === "done" ? "open" : "done" })
   }
 
   // confirmation_called_at is set on THAT appointment (not a generic,
@@ -186,9 +172,8 @@ export function MyDayTab() {
                   key={task.id}
                   task={task}
                   actor={actor}
-                  onToggle={() => handleToggle(task)}
                   onMoveToToday={() => moveToToday.mutate(task)}
-                  isMutating={setTaskStatus.isPending || moveToToday.isPending}
+                  isMutating={moveToToday.isPending}
                 />
               ))}
             </div>
@@ -200,7 +185,7 @@ export function MyDayTab() {
             <p className="mb-3 text-sm font-semibold text-text">{t("workspace.upcoming")}</p>
             <div className="space-y-2">
               {upcomingTasks.data!.map((task) => (
-                <TaskItem key={task.id} task={task} actor={actor} onToggle={() => handleToggle(task)} isMutating={setTaskStatus.isPending} />
+                <TaskItem key={task.id} task={task} actor={actor} isMutating={false} />
               ))}
             </div>
           </Card>
@@ -211,7 +196,7 @@ export function MyDayTab() {
             <p className="mb-3 text-sm font-semibold text-text">{t("workspace.completedToday")}</p>
             <div className="space-y-2">
               {completedTasks.data!.slice(0, 10).map((task) => (
-                <TaskItem key={task.id} task={task} actor={actor} onToggle={() => handleToggle(task)} isMutating={setTaskStatus.isPending} />
+                <TaskItem key={task.id} task={task} actor={actor} isMutating={false} />
               ))}
             </div>
           </Card>
@@ -219,6 +204,7 @@ export function MyDayTab() {
       </div>
 
       <div className="space-y-4">
+        {showConfirmationCalls ? (
         <Card size="default" className="gap-2 px-5">
           <p className="text-sm font-semibold text-text">{t("workspace.confirmationCall.title")}</p>
           <p className="text-xs text-text-muted">{t("workspace.confirmationCall.body")}</p>
@@ -262,6 +248,7 @@ export function MyDayTab() {
             </div>
           )}
         </Card>
+        ) : null}
 
         <Card size="default" className="px-5">
           <p className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-text">
