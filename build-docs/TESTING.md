@@ -288,3 +288,9 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - `tsc -b` clean. Full vitest: 26 failures in 5 non-task files (WA outbox/dispatch, OTA). The same 5 files run in isolation give the identical 2 failures on clean origin/main and on this branch, so the failures pre-date this work (the other 24 are load-only flakes).
 - Fixed while reviewing: TaskDetailDialog read the deadline date in UTC but the time in local time, so saving any edit moved a pre-05:30 IST deadline a day early (pre-existing). Non-planners now resend the stored plan untouched.
 - NOT browser-checked: the UI needs migration B's columns live (listOrgTasks embeds verifier/canceller). Browser pass is planned right after GO APPLY.
+
+## task-accountability part B APPLIED (2026-12-01, owner "go apply")
+- Pre-apply: live state identical to the rehearsal (13 tasks, function bodies match the repo). Backup in `_local_only/backups/2026-12-01_task_accountability/` (13 tasks, 10 logs, policies, grants).
+- Applied 20270120100100 in one transaction, version registered.
+- Postcheck: 13 tasks (8 open, 5 done); 0 done without completed_at; 0 assigned without assigned_at; max(updated_at) unchanged; 7 triggers all enabled; old guard gone; delete policy + authenticated DELETE gone; 5 check constraints; task-proofs private 10 MB, insert/select only; no anon/authenticated EXECUTE on the new functions; log kinds include started/verified.
+- Browser check NOT done: the connected Chrome could not reach the local dev server (localhost / ::1 / 127.0.0.1 all give an error page, though curl gets 200).

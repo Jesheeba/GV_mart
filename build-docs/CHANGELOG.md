@@ -7,7 +7,7 @@
 - My Day: Start/Complete instead of the done checkbox; "Move to today" only for whoever may move the deadline; cancelled tasks excluded. Huddle shows cancelled linked tasks as cancelled. Work log shows started / verified / sent back + reasons.
 
 ## task-accountability T1 DB (2026-12-01)
-- Migration A 20270120100000: task_status + 'cancelled' (APPLIED live). Migration B 20270120100100 (+rollback): lifecycle stamps, transition guard (Start before Complete, assigner verifies, send back/cancel with reason, deadline/priority lock), started/verified log kinds, lifecycle notifications, no delete, task-proofs bucket, legacy backfill. B rehearsed 46/46, NOT applied (waits GO APPLY).
+- Migration A 20270120100000: task_status + 'cancelled' (APPLIED live). Migration B 20270120100100 (+rollback): lifecycle stamps, transition guard (Start before Complete, assigner verifies, send back/cancel with reason, deadline/priority lock), started/verified log kinds, lifecycle notifications, no delete, task-proofs bucket, legacy backfill. B rehearsed 46/46; APPLIED live 2026-12-01 (owner "go apply"), postcheck clean.
 - types/database.ts hand-patched for the new columns + enum value.
 
 ## customer-detail-tabs (2026-11-30)
