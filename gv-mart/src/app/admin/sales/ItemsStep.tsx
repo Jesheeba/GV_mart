@@ -12,6 +12,7 @@ import { useInventoryList } from "@/hooks/useInventory"
 import { formatCurrency } from "@/lib/sale-calc"
 import { productExtraParts, productMatchesQuery, productSearchLabel } from "@/lib/productSearch"
 import type { CartAmc, CartProductLine, SaleCartState } from "./types"
+import { SaleDiscussionCard } from "./SaleDiscussionCard"
 import { FIELD_W } from "@/lib/fieldWidth"
 import { cn } from "@/lib/utils"
 
@@ -327,6 +328,8 @@ export function ItemsStep({ orgId, cart, setCart }: { orgId: string; cart: SaleC
           )}
         </Card>
       ) : null}
+
+      <SaleDiscussionCard cart={cart} setCart={setCart} />
     </div>
   )
 }

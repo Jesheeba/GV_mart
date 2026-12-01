@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sale-warranty-amc-confirm (2026-12-01)
+- src/app/admin/sales/saleDiscussion.test.ts: 10 tests (spares-only asks nothing, warranty once, AMC RO-only, added plan = Yes, unanswered/old draft blocks, Yes continues, No needs a reason of 3+ chars, only the unanswered one flagged, en+ta). Sales + i18n: 82/82.
+- tsc clean. Full vitest: 1545 passed, 26 failed in the same 5 WA/OTA files as before (shared transform cache / pre-existing); none import sales code.
+- Not browser-checked.
+
 ## referrer-two-types (2026-12-01)
 - src/lib/referrer.test.ts: +10 tests (only None/GV staff/Customer offered, "other" never offered, lead choices, kind mapping, option encode/decode + malformed values, en+ta labels, profession trim/optional/80-char cap). referrer + i18n tests: 107/107.
 - tsc -p tsconfig.app.json clean. Full vitest (--no-cache): 1535 passed, 26 failed in 5 files (otaManager, waOutboxSentGuard, wa-event-context, wa-milestone-dispatch-core x2) — none import referral code; same files noted failing on clean main / via shared transform cache before.

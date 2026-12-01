@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## sale-warranty-amc-confirm (2026-12-01)
+- Owner: New Sale asks once per sale "Did you discuss the warranty?" (any product) and "Did you discuss an AMC plan?" (RO sale with no plan added). Yes continues; No needs a reason. Screen check only, not saved. No DB change.
+
 ## referrer-two-types (2026-12-01)
 - Owner: everywhere in the app, "Referred by" offers only two categories: **GV staff** (technicians + sales/office staff in one grouped list) and **Customer** (search + "Add new customer"). "Someone else" (free text) removed; separate Technician / Sales person options merged.
 - Quick-add customer now asks Name, Mobile, Area, **Profession** (area + profession optional); profession saved on the customer and the primary member.

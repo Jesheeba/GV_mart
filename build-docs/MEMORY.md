@@ -182,3 +182,7 @@
 - Quick-add Profession is optional (like Area) — not forced, so a referral can still be logged when it's unknown.
 - Customer app AMC booking keeps its free-text "referred by technician" box (customers can't search staff/customers).
 - Owner accepted 2026-12-01: "change everywhere, leave the lead section" — whole lead Referred-by block stays as before (`legacyChooser`); all other screens use GV staff / Customer.
+
+## Sale warranty/AMC discussed check (2026-12-01, owner)
+- Screen check only, not saved — owner chose it knowing "No" reasons are lost after billing.
+- Once per sale; AMC skipped when a plan is added.

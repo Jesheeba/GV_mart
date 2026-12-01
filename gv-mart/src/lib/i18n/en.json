@@ -1778,6 +1778,14 @@
       "notFound": "Don't see this customer?",
       "addNew": "Add a new customer"
     },
+    "discussion": {
+      "title": "Discussed with the customer?",
+      "hint": "Answer these to continue. If not discussed, give the reason.",
+      "warrantyQuestion": "Did you discuss the warranty?",
+      "amcQuestion": "Did you discuss an AMC plan?",
+      "reasonLabel": "Why not?",
+      "reasonRequired": "Enter the reason (at least 3 characters)."
+    },
     "items": {
       "productTab": "Product",
       "spareTab": "Spares",

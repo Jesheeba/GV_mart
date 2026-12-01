@@ -28,7 +28,7 @@ import { formatCurrency, findStockGap, defaultGstMode, gstModeParts, saleDiscoun
 import { ItemsStep } from "./ItemsStep"
 import { SaleFamilyReviewSection } from "./SaleFamilyReviewSection"
 import { SaleSummaryPanel } from "./SaleSummaryPanel"
-import { cartIsEmpty, combinedSubtotal, payableTotal, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
+import { cartIsEmpty, combinedSubtotal, discussionComplete, payableTotal, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
 import type { Enums } from "@/types/database"
 
 const STEP_KEYS = ["customer", "items", "gift", "payment", "review"] as const
@@ -318,7 +318,7 @@ export function NewSalePage() {
 
   function canAdvanceFrom(index: number) {
     if (index === 0) return !!customerId
-    if (index === 1) return !cartIsEmpty(cart)
+    if (index === 1) return !cartIsEmpty(cart) && discussionComplete(cart)
     return true
   }
 
@@ -355,6 +355,11 @@ export function NewSalePage() {
     if (!paymentMethod) {
       setStep(3)
       setPaymentError(PAYMENT_METHOD_REQUIRED)
+      return
+    }
+    // Warranty/AMC discussion check (owner 2026-12-01) — a restored draft must not skip it.
+    if (!discussionComplete(cart)) {
+      setStep(1)
       return
     }
     const gap = stockGapMessage()

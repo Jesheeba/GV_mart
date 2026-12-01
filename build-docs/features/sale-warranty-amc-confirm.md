@@ -1,0 +1,24 @@
+# Sale: warranty / AMC discussed check (2026-12-01, owner)
+
+## Purpose
+Staff must confirm on New Sale that they discussed warranty and AMC with the customer. Yes → continue; No → reason required.
+
+## Owner decisions
+- Screen check only: nothing saved (owner chose this; the reason is lost after billing).
+- Asked once per sale, not per product.
+- AMC question skipped when an AMC plan is already added (counts as Yes).
+
+## Architecture
+- `sales/types.ts`: optional `cart.discussion` (old drafts/quotation carts = unanswered); `needsWarrantyQuestion` (any product), `needsAmcQuestion` (RO product, no plan), `discussionGaps`, `discussionComplete`.
+- `SaleDiscussionCard.tsx` in ItemsStep, below the AMC add-on. Yes/No via `ChoiceSelect` ("Not set" default).
+- NewSalePage: Next from Items disabled until complete; `handleGenerate` sends back to Items if a restored draft skipped it.
+
+## Impact map
+- New Sale only (Items step, Generate). No DB, RPC, invoice or technician-app change. Draft save/restore carries the answers inside `cart`.
+
+## Edge cases
+- Spares-only sale: no questions. Non-RO product: warranty only. Product removed: question disappears.
+- Reason: trimmed, at least 3 characters, max 300.
+
+## Acceptance criteria
+- Product in cart → warranty question; RO without plan → AMC question; Next blocked until Yes, or No + reason.

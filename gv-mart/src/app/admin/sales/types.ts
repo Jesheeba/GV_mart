@@ -29,10 +29,58 @@ export type CartAmc = {
   price: number
 }
 
+export type DiscussedAnswer = "yes" | "no"
+
+/**
+ * Owner 2026-12-01: before billing, staff confirm they discussed warranty and
+ * AMC with the customer; "No" needs a reason. Screen check only — not saved
+ * (owner chose this, knowing the reason is lost after billing).
+ */
+export type SaleDiscussion = {
+  warranty: DiscussedAnswer | ""
+  warrantyReason: string
+  amc: DiscussedAnswer | ""
+  amcReason: string
+}
+
+export const EMPTY_DISCUSSION: SaleDiscussion = { warranty: "", warrantyReason: "", amc: "", amcReason: "" }
+
 export type SaleCartState = {
   productLines: CartProductLine[]
   spareLines: CartSpareLine[]
   amc: CartAmc | null
+  /** Optional so older drafts and quotation-built carts still type-check; missing = not answered. */
+  discussion?: SaleDiscussion
+}
+
+/** Warranty is asked once per sale whenever it has a product. */
+export function needsWarrantyQuestion(cart: SaleCartState): boolean {
+  return cart.productLines.length > 0
+}
+
+/** AMC is asked for an RO sale with no AMC plan added — adding a plan counts as Yes (owner). */
+export function needsAmcQuestion(cart: SaleCartState): boolean {
+  return cart.productLines.some((l) => l.category === "ro") && !cart.amc
+}
+
+const MIN_REASON = 3
+
+function answered(answer: DiscussedAnswer | "", reason: string): boolean {
+  return answer === "yes" || (answer === "no" && reason.trim().length >= MIN_REASON)
+}
+
+/** Which questions still block "Next": unanswered, or "No" without a reason. */
+export function discussionGaps(cart: SaleCartState): { warranty: boolean; amc: boolean } {
+  const d = cart.discussion ?? EMPTY_DISCUSSION
+  return {
+    warranty: needsWarrantyQuestion(cart) && !answered(d.warranty, d.warrantyReason),
+    amc: needsAmcQuestion(cart) && !answered(d.amc, d.amcReason),
+  }
+}
+
+export function discussionComplete(cart: SaleCartState): boolean {
+  const gaps = discussionGaps(cart)
+  return !gaps.warranty && !gaps.amc
 }
 
 export function cartIsEmpty(cart: SaleCartState) {
