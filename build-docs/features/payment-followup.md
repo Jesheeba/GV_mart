@@ -40,3 +40,7 @@ A bill created with less than full payment must get a follow-up date at billing,
 3. Paying the bill in full closes its follow-up tasks.
 4. Daily outstanding sync doesn't open a duplicate customer task while a per-bill follow-up is open.
 5. Missing/past date refused server-side.
+
+## Status
+- P1 BUILT, NOT APPLIED: `20270124100000_payment_followup_tasks.sql` (+ rollback). Rehearsal 14/14. **Apply AFTER the app (P2) is live**: once applied, a part-paid sale without a date is refused, and today's app doesn't send one (the current DB ignores the extra field, so app-first is safe).
+- Changed from plan: closing a task writes no "Paid in full" reason (task guard rule).
