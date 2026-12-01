@@ -273,3 +273,10 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
   - Exercised rollback (snapshot → migration → anon diff → rollback → exact-restore check): 11/11, then 14/14 after review fixes. Anon surface unchanged; compute_salary md5, check constraint, policies, delete grant, columns, real data restored exactly.
   - Independent string-literal review: no blocking findings. Independent security review: F1 (latent UPDATE), F5 (rollback md5 guard), F6 (lock during swap), F7 (rollback must not drop live deduction data) FIXED; F2 (ops/sales can edit a completed rework ticket/invoice out of the count), F4 (technician can edit own visit times on a finished job → shifts responsibility) = owner follow-ups; F3 = owner-accepted rework-paid loophole.
   - Residue checks after every rehearsal: clean.
+
+## task-accountability T1 DB (2026-12-01)
+- Precheck (read-only): live triggers/policies/enum match repo; live bodies of guard_task_completion and _trg_task_log_changes match repo text.
+- Part A 20270120100000 (enum 'cancelled') APPLIED live with owner OK; version registered.
+- Rehearsal part B + supabase/tests/task_accountability.test.sql (ends in RAISE): **46/46 PASS** first run (AC1–AC6, reassign, deadline lock, PO/system/recurring regressions, org scope).
+- Independent leak check before/after: tasks 13, logs 10, notifications 1638, test orgs/users 0, no started_at column, old guard present, max(updated_at) unchanged. IDENTICAL, so nothing persisted.
+- The old supabase/tests/task_completion_rule.test.sql asserts the 20261101 guard and the "assignee edits due/priority" rule. Both are superseded by this migration (owner decisions). It stays as the record for that migration, and its live regressions are re-covered in the new file.

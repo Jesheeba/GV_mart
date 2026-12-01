@@ -7548,6 +7548,16 @@ export type Database = {
           is_recurring: boolean
           created_at: string
           updated_at: string
+          assigned_at: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          completed_at: string | null
+          proof_required: boolean
+          started_at: string | null
+          status_reason: string | null
+          verification_required: boolean
+          verified_at: string | null
+          verified_by: string | null
         }
         Insert: {
           id?: string
@@ -7569,6 +7579,16 @@ export type Database = {
           is_recurring?: boolean
           created_at?: string
           updated_at?: string
+          assigned_at?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          completed_at?: string | null
+          proof_required?: boolean
+          started_at?: string | null
+          status_reason?: string | null
+          verification_required?: boolean
+          verified_at?: string | null
+          verified_by?: string | null
         }
         Update: {
           id?: string
@@ -7590,6 +7610,16 @@ export type Database = {
           is_recurring?: boolean
           created_at?: string
           updated_at?: string
+          assigned_at?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          completed_at?: string | null
+          proof_required?: boolean
+          started_at?: string | null
+          status_reason?: string | null
+          verification_required?: boolean
+          verified_at?: string | null
+          verified_by?: string | null
         }
         Relationships: [
           {
@@ -9094,7 +9124,7 @@ export type Database = {
         | "video_generation"
       approval_type: "discount" | "po" | "price_override" | "leave" | "rework"
       approval_status: "pending" | "approved" | "rejected"
-      task_status: "open" | "done" | "rolled"
+      task_status: "open" | "done" | "rolled" | "cancelled"
       // Phrase manager (2026-08-28) — see 20260828140000_wa_custom_trigger_phrases.sql.
       wa_trigger_category:
         | "service_ticket"

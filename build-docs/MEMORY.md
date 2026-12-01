@@ -148,3 +148,15 @@
 ## Complaint product-first (2026-11-30, owner)
 - New Complaint "New" tab: product search first, Brand/Model auto-filled read-only (owner chose this over a plain reorder). Reason: every product has exactly one brand + model.
 - Referrer search hides the form's own customer by design; UI now says so (owner's "number not found" report was this).
+
+## Task accountability (2026-11-30, owner decisions)
+- Overdue / Pending / Late are derived, never stored (owner's note listed them as statuses; challenged, accepted). Stored: open, in_progress, done, cancelled (+ verified_at).
+- `done` kept as Completed value: PO-paid, outstanding-sync, water follow-up depend on it.
+- System tasks (assigned_by null) and self-assigned tasks: no verification.
+- Reassign: the person who reassigns becomes accountable partner (assigned_by).
+- Start required before Complete for signed-in users; definer/service paths exempt.
+- Send back (assigner → In Progress, reason) added.
+- No delete for anyone; cancel only (reason + who), cancel = assigner or ops, final.
+- Scope: Tasks only; complaints keep their own flow.
+- 2026-12-01: deadline (due_date/due_at), priority and proof_required on a delegated task: assigner or ops only (reverses the 20261101 "assignee may edit priority/due" regression rule). Self tasks unaffected.
+- In Progress = status open + started_at (not an enum value): system closers filter status='open' and must keep closing started tasks.

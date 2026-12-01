@@ -1,5 +1,9 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## task-accountability T1 DB (2026-12-01)
+- Migration A 20270120100000: task_status + 'cancelled' (APPLIED live). Migration B 20270120100100 (+rollback): lifecycle stamps, transition guard (Start before Complete, assigner verifies, send back/cancel with reason, deadline/priority lock), started/verified log kinds, lifecycle notifications, no delete, task-proofs bucket, legacy backfill. B rehearsed 46/46, NOT applied (waits GO APPLY).
+- types/database.ts hand-patched for the new columns + enum value.
+
 ## customer-detail-tabs (2026-11-30)
 - Customer detail tabs: History · Product · Spare · Service · AMC, then Water/Family/Exemptions/Rentals/WhatsApp/Google link. Invoices tab + getCustomerInvoices/useCustomerInvoices removed. New Spare tab = every spare line billed (incl. service bills).
 - Header chips "Family: 1/5" and "Google review: 2/5" (members / reviews logged vs customers.family_size); "Not set" with no total.
