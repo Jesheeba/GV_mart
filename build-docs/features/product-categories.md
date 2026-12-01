@@ -1,4 +1,4 @@
-# product-categories (2026-11-30) — Phase 1 LIVE (migration applied 2026-12-01); Phases 2-4 in progress
+# product-categories (2026-11-30) — Phase 1 LIVE (migration applied 2026-12-01); Phase 2 built; Phases 3-4 in progress
 
 **Purpose:** let each business group products as Domestic RO, Commercial RO, Softener, etc. Ship 7 defaults and let the master add more ("+ Add New Category").
 

@@ -296,3 +296,7 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Full suite: only the 5 known pre-existing failing files (OTA, waOutboxSentGuard, wa-event-context, wa-milestone ×2).
 - NOT browser-checked (AC2/AC3 UI) — migration not applied, so the screens can't run against live yet.
 - 2026-12-01 APPLIED live in one transaction. Post-check: version row 1, 8/8 orgs have 7 defaults (56 rows), 0 products linked, RLS on + 4 policies, anon no select, seed fn not executable by anon/authenticated, is_default not updatable by authenticated, org trigger present, products.category still brand_category. Live API `products?select=*,product_categories(name)` OK.
+
+## product-categories Phase 2 — pickers (2026-12-01)
+- `productSearch.test.ts` "product-categories in pickers": AC8 label ends with category, Not set unchanged, search by category alone/with other words. First run 1 fail = wrong expectation in the new test (model "Grand" is inside the name "Grand Plus RO", so the existing rule drops it — already asserted by an older test); expectation corrected, code unchanged.
+- Related 98/98; tsc clean; oxlint clean. Full suite: only the 5 known pre-existing files. No DB change.
