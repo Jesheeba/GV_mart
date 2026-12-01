@@ -292,3 +292,6 @@
 ## 2026-12-01 feat(product-categories): Phase 4 — Sales insights Category column, filter, CSV field
 - App merged. DB 20270115100100 (report_product_sales + product_category) rehearsed 10/10, APPLIED live 2026-12-01 (post-check: version row, 1 overload, product_category key present, anon no EXECUTE).
 - 2026-11-30: salary deduction 20270102100200 LIVE (deductions apply when X/Y set). Integrity guards 20270111100000 LIVE: completed reworks, their invoices and finished visits can no longer be edited out of the count or re-attributed by direct API writes.
+
+## 2026-12-01 fix(purge-test-organisation): test organisations can be purged again
+- Migration 20270121100000 (+ rollback): expense-category system guard allows the purge's org cascade only. Rehearsed 19/19, NOT applied.
