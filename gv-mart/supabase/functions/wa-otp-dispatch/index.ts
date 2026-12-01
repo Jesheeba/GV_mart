@@ -23,6 +23,7 @@
 // this project's existing batching/pacing design for those message types stays intact.
 import { createClient } from "jsr:@supabase/supabase-js@2"
 import { runMilestoneDispatch } from "../_shared/wa-milestone-dispatch-core.ts"
+import { bearerMatches } from "../_shared/bearer.ts"
 
 const OTP_ONLY_REF_TYPES = ["customer_link_otp"] as const
 
@@ -46,7 +47,7 @@ Deno.serve(async (req) => {
   // though this is itself new attack surface introduced by this phase's work (see the independent
   // review requested in DECISIONS.md section 9).
   const authHeader = req.headers.get("Authorization")
-  if (authHeader !== `Bearer ${secret}`) return jsonResponse({ error: "Unauthorized" }, 401)
+  if (!bearerMatches(authHeader, secret)) return jsonResponse({ error: "Unauthorized" }, 401)
 
   let body: { org_id?: string }
   try {

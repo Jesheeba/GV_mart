@@ -606,7 +606,7 @@ export function TicketDetailPage() {
                       }`}
                     >
                       <span className="font-medium text-text">{o.productName}</span>{" "}
-                      <span className="text-text-muted">{productExtraParts(o.productName ?? "", o.brandName, o.modelName).join(" · ")}</span>
+                      <span className="text-text-muted">{[...productExtraParts(o.productName ?? "", o.brandName, o.modelName), ...(o.categoryName ? [o.categoryName] : [])].join(" · ")}</span>
                     </button>
                   ))}
                 </div>

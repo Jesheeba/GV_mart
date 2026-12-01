@@ -8,7 +8,7 @@ import { useColumnPrefs } from "@/hooks/useColumnPrefs"
 import { useProfile } from "@/hooks/useProfile"
 import { useCustomerTotals, useLeadFunnel, useProductSalesReport } from "@/hooks/useReports"
 import { defaultPeriodValue, downloadCsv, periodToRange, toCsv, type PeriodValue } from "@/services/reports"
-import type { ProductSalesRow } from "@/services/reportsInsights"
+import { type ProductSalesRow, withShareOf } from "@/services/reportsInsights"
 import { formatCurrency } from "@/lib/sale-calc"
 import { KpiTileStrip } from "../kpi/KpiTileStrip"
 import { PeriodFilter } from "./PeriodFilter"
@@ -38,17 +38,17 @@ export function SalesInsightsReportTab() {
   const [categoryFilter, setCategoryFilter] = useState("")
   const allRows = products.data ?? []
   const categoryNames = [...new Set(allRows.map((r) => r.productCategory).filter((n): n is string => !!n))].sort()
-  const rows = categoryFilter
+  const filtered = categoryFilter
     ? allRows.filter((r) => r.itemType === "product" && (categoryFilter === NOT_SET ? !r.productCategory : r.productCategory === categoryFilter))
     : allRows
+  // audit 2026-12-01: with a category filter, Share % is the share of the filtered revenue (sums to 100), not of all sales
+  const rows = categoryFilter ? withShareOf(filtered) : filtered
+  const typeLabel = (r: ProductSalesRow) => (r.itemType === "product" ? (r.category ?? t("reports.insights.product")) : t("reports.insights.spare"))
+  const categoryLabel = (r: ProductSalesRow) => (r.itemType === "product" ? (r.productCategory ?? t("common.notSet")) : "—")
 
   const defs: Record<ProductColumn, DataTableColumn<ProductSalesRow>> = {
-    type: { key: "type", header: t("reports.insights.type"), render: (r) => (r.itemType === "product" ? (r.category ?? t("reports.insights.product")) : t("reports.insights.spare")) },
-    productCategory: {
-      key: "productCategory",
-      header: t("reports.insights.productCategory"),
-      render: (r) => (r.itemType === "product" ? (r.productCategory ?? t("common.notSet")) : "—"),
-    },
+    type: { key: "type", header: t("reports.insights.type"), render: typeLabel },
+    productCategory: { key: "productCategory", header: t("reports.insights.productCategory"), render: categoryLabel },
     qty: { key: "qty", header: t("reports.insights.qty"), render: (r) => r.qty },
     invoices: { key: "invoices", header: t("reports.insights.invoices"), render: (r) => r.invoiceCount },
     revenue: { key: "revenue", header: t("reports.insights.revenue"), render: (r) => formatCurrency(r.revenue) },
@@ -65,7 +65,8 @@ export function SalesInsightsReportTab() {
   function handleExport() {
     const csv = toCsv(
       [t("reports.insights.item"), ...PRODUCT_COLUMNS.map((k) => t(`reports.insights.${k}`))],
-      rows.map((r) => [r.name, r.itemType, r.productCategory, r.qty, r.invoiceCount, r.revenue, r.sharePercent, r.avgPrice, r.cost, r.marginPercent])
+      // same Type / Category text as the table (was the raw "product"/"spare" and a blank for "Not set")
+      rows.map((r) => [r.name, typeLabel(r), categoryLabel(r), r.qty, r.invoiceCount, r.revenue, r.sharePercent, r.avgPrice, r.cost, r.marginPercent])
     )
     downloadCsv(`product-sales_${range.from}_${range.to}.csv`, csv)
   }

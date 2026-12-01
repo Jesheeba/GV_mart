@@ -49,6 +49,17 @@ describe("searchProducts", () => {
     expect(calls).toEqual(expect.arrayContaining([{ method: "ilike", args: ["name", "%RO%"] }]))
   })
 
+  it("audit AC8: a search also looks up matching categories and their active products, without duplicates", async () => {
+    calls.length = 0
+    const result = await searchProducts("org-1", "Softener")
+    expect(calls).toEqual(expect.arrayContaining([{ method: "ilike", args: ["name", "%Softener%"] }]))
+    // the fake answers every query with p1, so the name hit and the category hit are the same row: returned once
+    expect(calls.some((c) => c.method === "in" && c.args[0] === "product_category_id")).toBe(true)
+    expect(result).toEqual([{ id: "p1", name: "Aakash's active RO" }])
+    const activeFilters = calls.filter((c) => c.method === "eq" && c.args[0] === "is_active" && c.args[1] === true)
+    expect(activeFilters.length).toBe(2) // both product queries stay active-only
+  })
+
   it("returns the rows from the query as-is", async () => {
     const result = await searchProducts("org-1", "")
     expect(result).toEqual([{ id: "p1", name: "Aakash's active RO" }])

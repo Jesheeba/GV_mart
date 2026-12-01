@@ -151,7 +151,7 @@ export async function listAmcContractVisits(contractId: string): Promise<AmcCont
 export async function listRoProducts(orgId: string) {
   const { data, error } = await supabase
     .from("products")
-    .select("id, name, brands(name), models(name)")
+    .select("id, name, brands(name), models(name), product_categories(name)")
     .eq("org_id", orgId)
     .eq("category", "ro")
     // Task 6 (2026-07-30): don't offer an admin-disabled product for a new

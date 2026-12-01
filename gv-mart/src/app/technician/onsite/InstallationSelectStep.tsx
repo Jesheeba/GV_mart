@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useProductSearch } from "@/hooks/useTechnician"
+import { productSearchLabel } from "@/lib/productSearch"
 
 // Installation Tracking + Incentive (2026-09-25) — logs a SPECIFIC product
 // as newly installed on this visit, independent of the ticket's own type
@@ -71,7 +72,7 @@ export function InstallationSelectStep({
                 onClick={() => addProduct({ id: p.id, name: p.name })}
                 className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm hover:bg-surface-alt"
               >
-                <span className="font-medium text-text">{p.name}</span>
+                <span className="font-medium text-text">{productSearchLabel(p)}</span>
                 <Plus className="size-3.5 text-text-muted" />
               </button>
             ))

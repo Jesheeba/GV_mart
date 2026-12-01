@@ -202,3 +202,4 @@
 - Deploy order for this batch: migrations 20270125120000 (AMC renewal) and 20270125130000 (tasks) must be live before the frontend ships.
 - Constraint (audit item 7): invoices / invoice_items are client read-only. Any new invoice edit must be a SECURITY DEFINER RPC with its own role/org/discount checks.
 - D3 refinement while testing: "future" means more than 10 min ahead (not 2): phone clocks often run fast and a fast clock never helps avoid a late mark.
+- Note: 20270125160000 rewrites create_sale (text-only: â€” → —), so create_sale's md5 recorded in earlier notes changes once it is applied. supabase/migrations is now forward-only (rollbacks in supabase/rollbacks, apply/dry-run/verify records in supabase/ops; guarded by migrationsFolder.test.ts).

@@ -1,5 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
+## audit-small-fixes (2026-12-01)
+- SQL audit_small_db_fixes.test.sql rehearsal 6/6 (source snapshot taken BEFORE the migration in the rehearsal, so the "only the dash changed" check is real). Control: cross-org lead insert and mojibake both present live. Leak check identical (create_sale md5 unchanged live).
+- Vitest: bearer 2/2, migrationsFolder 2/2, searchProducts +1 (category lookup, active-only twice, de-duplicated), reportsInsights.share 2/2. Guards (waOutboxSentGuard, testCustomerGuard, definerOrgGuard, edgeFunctionNames) green after the file move.
+- Full suite 1621 passed, 0 failed; tsc clean; oxlint 0 errors.
+- UI parts not browser-checked.
+
 ## audit-row-cap (2026-12-01)
 - fetchAllPages.test.ts 6/6, listPaging.test.ts 5/5 (listInvoices 2 pages when full / 1 when short, listLeads same filters on 3 pages, listTickets pages without status filter and keeps 200 with one). Done by a helper agent, reviewed before commit.
 - Full suite 1616 passed, 0 failed; tsc clean.

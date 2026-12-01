@@ -87,6 +87,10 @@ export function ReferrerField({
     : (technicians ?? (referrers.data ?? []).filter((r) => r.kind === "technician"))
   const staffOptions = kinds.includes("staff") ? (referrers.data ?? []).filter((r) => r.kind === "staff") : []
   const staffValue = value.kind === "technician" || value.kind === "staff" ? (value.userId ? encodeStaffOption(value.kind, value.userId) : "") : ""
+  // audit 2026-12-01: a saved referrer who has since been deactivated is not in the active lists; keep them shown
+  // instead of the select silently reading "None" (same rule as the task assignee select)
+  const savedNotListed =
+    !!staffValue && !referrers.isLoading && ![...techOptions, ...staffOptions].some((r) => r.id === value.userId)
 
   return (
     <div className="space-y-1.5">
@@ -162,6 +166,7 @@ export function ReferrerField({
             className={selectClass}
           >
             <option value="">{t("common.none")}</option>
+            {savedNotListed ? <option value={staffValue}>{value.name.trim() || t("referrer.formerStaff")}</option> : null}
             {techOptions.length > 0 ? (
               <optgroup label={t("referrer.group.technicians")}>
                 {techOptions.map((r) => (

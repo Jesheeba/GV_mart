@@ -418,3 +418,10 @@ export async function getProductSalesReport(_orgId: string, range: DateRange): P
 export async function getCustomerTotals(_orgId: string, range: DateRange): Promise<CustomerTotals> {
   return mapCustomerTotals(await callReport<CustomerTotalsRpc>("report_customer_totals", range))
 }
+
+/** Share % recomputed within the given rows, same rounding as above (one decimal). Used when the Sales insights table is
+ *  narrowed to one product category, so the column sums to 100 for what is shown (audit 2026-12-01). */
+export function withShareOf<T extends { revenue: number; sharePercent: number }>(rows: T[]): T[] {
+  const total = rows.reduce((sum, r) => sum + r.revenue, 0)
+  return rows.map((r) => ({ ...r, sharePercent: total > 0 ? Math.round((r.revenue / total) * 1000) / 10 : 0 }))
+}

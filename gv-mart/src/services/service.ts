@@ -549,6 +549,8 @@ export type OwnedEquipment = {
   brandName: string | null
   modelId: string | null
   modelName: string | null
+  /** product-categories (audit 2026-12-01): shown next to the product so owned equipment reads like every picker */
+  categoryName: string | null
 }
 
 export async function listOwnedEquipment(orgId: string, customerId: string): Promise<OwnedEquipment[]> {
@@ -576,7 +578,7 @@ export async function listOwnedEquipment(orgId: string, customerId: string): Pro
 
   const { data: products, error } = await supabase
     .from("products")
-    .select("id, name, brand_id, model_id, brands(name), models(name)")
+    .select("id, name, brand_id, model_id, brands(name), models(name), product_categories(name)")
     .in("id", [...productIds])
   if (error) throw error
 
@@ -587,6 +589,7 @@ export async function listOwnedEquipment(orgId: string, customerId: string): Pro
     brandName: p.brands?.name ?? null,
     modelId: p.model_id,
     modelName: p.models?.name ?? null,
+    categoryName: p.product_categories?.name ?? null,
   }))
 }
 

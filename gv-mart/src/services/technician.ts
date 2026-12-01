@@ -1193,11 +1193,23 @@ export async function searchProducts(orgId: string, term: string) {
   // Installation-tracking picker (InstallationSelectStep) — active-only, same
   // as searchSpares' is_active filter above: a technician should never be
   // able to log an install against a discontinued/archived product.
-  let query = supabase.from("products").select("id, name").eq("org_id", orgId).eq("is_active", true).limit(15)
+  // audit 2026-12-01 (product-categories AC8): label and search include brand/model/category like every other picker.
+  const SELECT = "id, name, brands(name), models(name), product_categories(name)"
+  let query = supabase.from("products").select(SELECT).eq("org_id", orgId).eq("is_active", true).limit(15)
   if (q) query = query.ilike("name", `%${q}%`)
   const { data, error } = await query
   if (error) throw error
-  return data ?? []
+  if (!q) return data ?? []
+  // typing a category ("Softener") also finds its products
+  const { data: cats, error: catError } = await supabase.from("product_categories").select("id").eq("org_id", orgId).ilike("name", `%${q}%`)
+  if (catError) throw catError
+  const catIds = (cats ?? []).map((c: { id: string }) => c.id)
+  if (catIds.length === 0) return data ?? []
+  const { data: byCat, error: byCatError } = await supabase
+    .from("products").select(SELECT).eq("org_id", orgId).eq("is_active", true).in("product_category_id", catIds).limit(15)
+  if (byCatError) throw byCatError
+  const seen = new Set<string>()
+  return [...(data ?? []), ...(byCat ?? [])].filter((p) => !seen.has(p.id) && !!seen.add(p.id)).slice(0, 15)
 }
 
 export async function queueGenerateEnquiry(input: {

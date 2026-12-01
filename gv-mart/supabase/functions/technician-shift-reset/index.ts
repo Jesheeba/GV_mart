@@ -15,6 +15,7 @@
 // is the same CRON_SECRET bearer check as its siblings.
 import { createClient } from "jsr:@supabase/supabase-js@2"
 import { checkAndAlertStaleJobs, recordHeartbeat } from "../_shared/cron-heartbeat.ts"
+import { bearerMatches } from "../_shared/bearer.ts"
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
@@ -31,7 +32,7 @@ Deno.serve(async (req) => {
   }
 
   const authHeader = req.headers.get("Authorization")
-  if (authHeader !== `Bearer ${cronSecret}`) return jsonResponse({ error: "Unauthorized" }, 401)
+  if (!bearerMatches(authHeader, cronSecret)) return jsonResponse({ error: "Unauthorized" }, 401)
 
   const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } })
 

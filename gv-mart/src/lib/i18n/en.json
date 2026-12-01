@@ -6584,6 +6584,7 @@
     "addNewCustomer": "Add new customer",
     "clearCustomer": "Remove referrer",
     "ownCustomerHidden": "The customer on this form can't be their own referrer, so they're hidden from this search.",
+    "formerStaff": "Former staff member",
     "pickGvStaff": "Pick GV staff",
     "choice": {
       "none": "No one",
