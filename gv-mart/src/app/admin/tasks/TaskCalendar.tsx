@@ -34,7 +34,7 @@ function taskToEvent(task: OrgTask, today: string): EventInput | null {
     // the assignee's own colour as a thick left edge, so a person's tasks can be picked out on a crowded month —
     // a stable fallback colour (userColour) when they haven't picked one, so every assignee is distinguishable
     borderColor: task.assignee ? userColour(task.assignee.id, task.assignee.task_color) : undefined,
-    classNames: task.status === "done" ? ["gv-event-done"] : isTaskOverdue(task, today) ? ["gv-event-overdue"] : [],
+    classNames: task.status === "done" || task.status === "cancelled" ? ["gv-event-done"] : isTaskOverdue(task, today) ? ["gv-event-overdue"] : [],
   }
 }
 

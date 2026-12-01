@@ -29,7 +29,7 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { from: () => builder() },
 }))
 
-import { updateTask, type UpdateTaskInput } from "@/services/tasks"
+import { runTaskAction, taskActionPatch, taskProofProblem, updateTask, type UpdateTaskInput } from "@/services/tasks"
 
 const baseInput: UpdateTaskInput = {
   id: "task-1",
@@ -40,6 +40,7 @@ const baseInput: UpdateTaskInput = {
   dueDate: null,
   dueAt: null,
   isRecurring: false,
+  proofRequired: false,
 }
 const updatePayload = () => state.calls.find((c) => c.method === "update")?.args[0] as Record<string, unknown>
 
@@ -60,5 +61,39 @@ describe("updateTask: assigned_by is written only on a real reassignment", () =>
     const payload = updatePayload()
     expect(payload.assigned_by).toBe("assigner-1")
     expect(payload.assignee_id).toBe("assignee-2")
+  })
+})
+
+describe("lifecycle actions (guard_task_transitions)", () => {
+  const STAMPS = ["assigned_at", "completed_at", "verified_by", "cancelled_at", "cancelled_by", "verification_required", "assigned_by"]
+  it("AC1 Start only asks for started_at; AC2 Complete only sets status done; AC3 Verify only asks for verified_at", () => {
+    expect(Object.keys(taskActionPatch({ kind: "start" }))).toEqual(["started_at"])
+    expect(taskActionPatch({ kind: "complete" })).toEqual({ status: "done" })
+    expect(Object.keys(taskActionPatch({ kind: "verify" }))).toEqual(["verified_at"])
+  })
+  it("never sends a database-owned stamp or assigned_by", () => {
+    for (const a of [{ kind: "start" }, { kind: "complete" }, { kind: "verify" }, { kind: "sendBack", reason: "r" }, { kind: "cancel", reason: "r", stopRepeating: true }] as const) {
+      const keys = Object.keys(taskActionPatch(a))
+      expect(keys.filter((k) => STAMPS.includes(k))).toEqual([])
+    }
+  })
+  it("AC4/AC5 send back and cancel carry a trimmed reason; blank or too long is refused before the request", () => {
+    expect(taskActionPatch({ kind: "sendBack", reason: "  photo missing " })).toEqual({ status: "open", status_reason: "photo missing" })
+    expect(taskActionPatch({ kind: "cancel", reason: "paid already" })).toEqual({ status: "cancelled", status_reason: "paid already" })
+    expect(taskActionPatch({ kind: "cancel", reason: "x", stopRepeating: true })).toEqual({ status: "cancelled", status_reason: "x", is_recurring: false })
+    expect(() => taskActionPatch({ kind: "cancel", reason: "   " })).toThrow()
+    expect(() => taskActionPatch({ kind: "sendBack", reason: "" })).toThrow()
+    expect(() => taskActionPatch({ kind: "cancel", reason: "a".repeat(501) })).toThrow()
+  })
+  it("runTaskAction updates by id and never deletes (AC6)", async () => {
+    await runTaskAction("task-1", { kind: "complete" })
+    expect(state.calls.find((c) => c.method === "eq")?.args).toEqual(["id", "task-1"])
+    expect(state.calls.some((c) => c.method === "delete")).toBe(false)
+  })
+  it("proof files: photos or PDF up to 10 MB", () => {
+    expect(taskProofProblem({ type: "image/jpeg", size: 1000 })).toBeNull()
+    expect(taskProofProblem({ type: "application/pdf", size: 10 * 1024 * 1024 })).toBeNull()
+    expect(taskProofProblem({ type: "image/gif", size: 10 })).toBe("type")
+    expect(taskProofProblem({ type: "image/png", size: 10 * 1024 * 1024 + 1 })).toBe("size")
   })
 })

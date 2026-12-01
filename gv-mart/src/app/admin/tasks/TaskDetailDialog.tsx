@@ -1,14 +1,14 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router-dom"
-import { Loader2, Trash2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { DatePicker } from "@/components/ui/date-picker"
 import { useToast } from "@/components/ui/toast-context"
-import { useAssignableProfiles, useDeleteTask, useSetOrgTaskStatus, useUpdateTask } from "@/hooks/useTasks"
+import { useAssignableProfiles, useUpdateTask } from "@/hooks/useTasks"
 import { useCustomerOutstandingDetail } from "@/hooks/useAccountsFollowup"
 import { useCustomer, useDuplicateContactWarning } from "@/hooks/useCustomers"
 import { useProfile } from "@/hooks/useProfile"
@@ -16,7 +16,9 @@ import { formatCurrency } from "@/lib/sale-calc"
 import type { OrgTask, PriorityLevel } from "@/services/tasks"
 import { cn, focusChoice } from "@/lib/utils"
 import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
-import { canCompleteTask, completeBlockReason } from "@/lib/task-rules"
+import { canEditTaskPlan } from "@/lib/task-rules"
+import { getIstNow } from "@/lib/ist"
+import { TaskActionsPanel, TaskProofsSection, TaskStageChip, TaskTimeline, useProofCount } from "@/app/admin/tasks/TaskLifecycle"
 import { hasLookupableContact, isCustomerNeedsReviewTask } from "@/lib/customerNeedsReviewTask"
 import { TaskWorkLog } from "@/app/admin/tasks/TaskWorkLog"
 import { WaterFollowupTaskPanel } from "@/app/admin/tasks/WaterFollowupTaskPanel"
@@ -24,25 +26,27 @@ import { isWaterFollowupTask } from "@/lib/waterFollowup"
 
 const PRIORITIES: PriorityLevel[] = ["normal", "urgent", "very_urgent"]
 
+// Local calendar date, matching toTimeOnly. iso.slice(0, 10) gave the UTC date, so a deadline before 05:30 IST came back a
+// day early and saving any edit moved it.
 function toDateOnly(iso: string) {
-  return iso.slice(0, 10)
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 }
 function toTimeOnly(iso: string) {
   return new Date(iso).toTimeString().slice(0, 5)
 }
 
-/** Click-to-view/edit surface opened from both the list row and calendar event click — reassignment, priority, due date/time, status, and (ops-only) delete, all on the one task. */
+/** Click-to-view/edit surface opened from the list row and calendar event click: the lifecycle actions (Start / Complete /
+ *  Verify / Send back / Cancel), time tracking, proof files, and reassignment / priority / deadline. Tasks are never deleted. */
 export function TaskDetailDialog({
   task,
   orgId,
   userId,
-  canDelete,
   onClose,
 }: {
   task: OrgTask
   orgId: string
   userId: string
-  canDelete: boolean
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -51,8 +55,7 @@ export function TaskDetailDialog({
   const { data: profile } = useProfile()
   const { data: assignableProfiles } = useAssignableProfiles(orgId)
   const updateTask = useUpdateTask()
-  const setStatus = useSetOrgTaskStatus()
-  const deleteTask = useDeleteTask()
+  const proofCount = useProofCount(orgId, task.id)
 
   const isCustomerOutstandingTask = task.ref_type === "customer_outstanding"
   // Arrival Location Mismatch Alerts (build-docs/features/arrival-location-mismatch-alerts.md):
@@ -86,16 +89,23 @@ export function TaskDetailDialog({
   const [assigneeId, setAssigneeId] = useState(task.assignee_id ?? "")
   const [priority, setPriority] = useState<PriorityLevel | "">(task.priority)
   const [priorityError, setPriorityError] = useState(false)
-  const [dueDate, setDueDate] = useState(task.due_at ? toDateOnly(task.due_at) : (task.due_date ?? ""))
-  const [dueTime, setDueTime] = useState(task.due_at ? toTimeOnly(task.due_at) : "")
+  const initialDueDate = task.due_at ? toDateOnly(task.due_at) : (task.due_date ?? "")
+  const initialDueTime = task.due_at ? toTimeOnly(task.due_at) : ""
+  const [dueDate, setDueDate] = useState(initialDueDate)
+  const [dueTime, setDueTime] = useState(initialDueTime)
   const [isRecurring, setIsRecurring] = useState(task.is_recurring)
+  const [proofRequired, setProofRequired] = useState(task.proof_required)
 
-  const isDone = task.status === "done"
   const { data: me } = useProfile()
-  const canFinish = canCompleteTask(task, me ? { id: me.id, role: me.role } : null)
-  const blockReason = completeBlockReason(task, me ? { id: me.id, role: me.role } : null)
-  // mirrors tasks_update_assign: operations, the assignee or the assigner may edit; anyone else sees it read-only
-  const canEdit = !!me && (me.role === "master" || me.role === "operation_admin" || task.assignee_id === me.id || task.assigned_by === me.id)
+  const actor = me ? { id: me.id, role: me.role } : null
+  const today = getIstNow().date
+  const isCancelled = task.status === "cancelled"
+  const isActive = task.status !== "done" && !isCancelled
+  // mirrors tasks_update_assign: operations, the assignee or the assigner may edit; anyone else sees it read-only.
+  // A cancelled task is read-only for everyone (guard_task_transitions).
+  const canEdit = !isCancelled && !!me && (me.role === "master" || me.role === "operation_admin" || task.assignee_id === me.id || task.assigned_by === me.id)
+  // deadline, priority and the proof rule belong to the assigner or operations (owner 2026-12-01)
+  const canPlan = canEdit && canEditTaskPlan(task, actor)
   const canSubmit = canEdit && title.trim().length > 0 && assigneeId.length > 0 && !updateTask.isPending
 
   function handleSave() {
@@ -105,7 +115,13 @@ export function TaskDetailDialog({
       focusChoice("detailPriority")
       return
     }
-    const dueAt = dueDate && dueTime ? new Date(`${dueDate}T${dueTime}`).toISOString() : null
+    // Someone who may not change the plan resends the stored values untouched, and an untouched date/time resends the
+    // stored due_at, so a save never trips the deadline lock or shifts a deadline by re-deriving it.
+    const dueUntouched = dueDate === initialDueDate && dueTime === initialDueTime
+    const dueAt = dueUntouched ? task.due_at : dueDate && dueTime ? new Date(`${dueDate}T${dueTime}`).toISOString() : null
+    const plan = canPlan
+      ? { priority, dueDate: dueUntouched ? task.due_date : dueDate || null, dueAt, isRecurring: isRecurring && !!dueDate, proofRequired }
+      : { priority: task.priority, dueDate: task.due_date, dueAt: task.due_at, isRecurring: task.is_recurring, proofRequired: task.proof_required }
     updateTask.mutate(
       {
         id: task.id,
@@ -115,18 +131,10 @@ export function TaskDetailDialog({
         // only a reassignment changes who assigned it; omitted (not resent) otherwise, so an unrelated edit can
         // never move tasks_update_assign's assigned_by-based update right off the original assigner
         ...(assigneeId !== (task.assignee_id ?? "") ? { assignedBy: userId } : {}),
-        priority,
-        dueDate: dueDate || null,
-        dueAt,
-        isRecurring: isRecurring && !!dueDate,
+        ...plan,
       },
-      { onSuccess: () => onClose(), onError: () => toast.error(t("common.actionFailed")) }
+      { onSuccess: () => onClose(), onError: (e) => toast.error(e instanceof Error && e.message ? e.message.replace(/^tasks: /, "") : t("common.actionFailed")) }
     )
-  }
-
-  function handleDelete() {
-    if (!window.confirm(t("tasks.detailDialog.confirmDelete"))) return
-    deleteTask.mutate(task.id, { onSuccess: () => onClose(), onError: () => toast.error(t("common.actionFailed")) })
   }
 
   return (
@@ -136,50 +144,39 @@ export function TaskDetailDialog({
         <DialogDescription>{t("tasks.detailDialog.subtitle")}</DialogDescription>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setStatus.mutate({ id: task.id, status: isDone ? "open" : "done" })}
-            disabled={setStatus.isPending || (!isDone && !canFinish)}
-            title={!isDone && !canFinish ? t(`tasks.cannotFinish.${blockReason ?? "not_assignee"}`, { name: task.assignee?.full_name ?? t("tasks.unknownUser") }) : undefined}
-            className={cn(
-              "flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors",
-              isDone ? "border-success bg-success text-white" : "border-border text-transparent hover:border-ink"
-            )}
-            aria-label={t(isDone ? "workspace.markOpen" : "workspace.markDone")}
-          >
-            {setStatus.isPending ? <Loader2 className="size-3 animate-spin" /> : "✓"}
-          </button>
-          <span className="text-xs font-medium text-text-muted">{t(isDone ? "tasks.detailDialog.statusDone" : "tasks.detailDialog.statusOpen")}</span>
+          <TaskStageChip task={task} />
         </div>
 
-        {!isDone && blockReason ? (
-          <p className="rounded-xl border border-warning/40 bg-warning/5 px-3 py-2 text-xs text-text">
-            {t(`tasks.cannotFinish.${blockReason}`, { name: task.assignee?.full_name ?? t("tasks.unknownUser") })}
-          </p>
-        ) : null}
+        <TaskActionsPanel task={task} actor={actor} proofCount={proofCount} />
+        <TaskTimeline task={task} today={today} />
+        <TaskProofsSection task={task} orgId={orgId} canUpload={isActive && !!me && task.assignee_id === me.id} />
 
         <div className="space-y-1.5">
           <Label htmlFor="detailTitle">{t("tasks.assignDialog.taskTitle")}</Label>
-          <Input id="detailTitle" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <Input id="detailTitle" value={title} onChange={(e) => setTitle(e.target.value)} disabled={!canEdit} />
         </div>
 
         <div className="space-y-1.5">
           <Label htmlFor="detailDescription">{t("tasks.assignDialog.description")}</Label>
-          <Input id="detailDescription" value={description} onChange={(e) => setDescription(e.target.value)} />
+          <Input id="detailDescription" value={description} onChange={(e) => setDescription(e.target.value)} disabled={!canEdit} />
         </div>
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <Label htmlFor="detailAssignee">{t("tasks.assignDialog.assignTo")}</Label>
-            <button type="button" onClick={() => setAssigneeId(userId)} className="text-xs font-semibold text-accent hover:underline">
-              {t("tasks.assignDialog.assignToMe")}
-            </button>
+            {canEdit && isActive ? (
+              <button type="button" onClick={() => setAssigneeId(userId)} className="text-xs font-semibold text-accent hover:underline">
+                {t("tasks.assignDialog.assignToMe")}
+              </button>
+            ) : null}
           </div>
+          {/* a completed or cancelled task cannot be reassigned (guard_task_transitions) */}
           <select
             id="detailAssignee"
             value={assigneeId}
             onChange={(e) => setAssigneeId(e.target.value)}
-            className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
+            disabled={!canEdit || !isActive}
+            className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none disabled:opacity-60"
           >
             {(assignableProfiles ?? []).map((p) => (
               <option key={p.id} value={p.id}>
@@ -268,7 +265,9 @@ export function TaskDetailDialog({
           }}
           error={priorityError ? t("common.chooseOption") : undefined}
           className="w-56"
+          disabled={!canPlan}
         />
+        {canEdit && !canPlan ? <p className="text-xs text-text-muted">{t("tasks.planLockedHint")}</p> : null}
 
         {isWaterFollowup ? null : (
         <>
@@ -278,6 +277,7 @@ export function TaskDetailDialog({
             <DatePicker
               id="detailDueDate"
               className="w-44"
+              disabled={!canPlan}
               value={dueDate}
               onChange={(value) => {
                 setDueDate(value)
@@ -287,7 +287,7 @@ export function TaskDetailDialog({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="detailDueTime">{t("tasks.assignDialog.dueTime")}</Label>
-            <Input id="detailDueTime" type="time" value={dueTime} onChange={(e) => setDueTime(e.target.value)} disabled={!dueDate} />
+            <Input id="detailDueTime" type="time" value={dueTime} onChange={(e) => setDueTime(e.target.value)} disabled={!dueDate || !canPlan} />
           </div>
         </div>
 
@@ -296,7 +296,7 @@ export function TaskDetailDialog({
             type="checkbox"
             className="size-4 accent-accent"
             checked={isRecurring}
-            disabled={!dueDate}
+            disabled={!dueDate || !canPlan}
             onChange={(e) => setIsRecurring(e.target.checked)}
           />
           <span className="font-medium">{t("tasks.assignDialog.repeatMonthly")}</span>
@@ -305,25 +305,30 @@ export function TaskDetailDialog({
         </>
         )}
 
+        <label className={cn("flex items-center gap-2.5 rounded-xl border border-border bg-surface-alt px-3.5 py-2.5 text-sm text-text", (!canPlan || !isActive) && "opacity-50")}>
+          <input
+            type="checkbox"
+            className="size-4 accent-accent"
+            checked={proofRequired}
+            disabled={!canPlan || !isActive}
+            onChange={(e) => setProofRequired(e.target.checked)}
+          />
+          <span className="font-medium">{t("tasks.assignDialog.proofRequired")}</span>
+        </label>
+
         <TaskWorkLog orgId={orgId} taskId={task.id} />
 
         <div className="flex items-center justify-between gap-2 pt-1">
-          {canDelete ? (
-            <Button type="button" variant="ghost" onClick={handleDelete} disabled={deleteTask.isPending} className="text-danger hover:text-danger">
-              {deleteTask.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
-              {t("common.delete")}
-            </Button>
-          ) : (
-            <span />
-          )}
+          {!canEdit ? <span className="text-xs text-text-muted">{t(isCancelled ? "tasks.detailDialog.cancelledReadOnly" : "tasks.detailDialog.readOnly")}</span> : <span />}
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
-              {t("common.cancel")}
+              {t("common.close")}
             </Button>
-            {!canEdit ? <span className="mr-auto text-xs text-text-muted">{t("tasks.detailDialog.readOnly")}</span> : null}
-            <Button type="button" onClick={handleSave} disabled={!canSubmit}>
-              {updateTask.isPending ? <Loader2 className="size-3.5 animate-spin" /> : t("common.save")}
-            </Button>
+            {canEdit ? (
+              <Button type="button" onClick={handleSave} disabled={!canSubmit}>
+                {updateTask.isPending ? <Loader2 className="size-3.5 animate-spin" /> : t("common.save")}
+              </Button>
+            ) : null}
           </div>
         </div>
       </DialogContent>

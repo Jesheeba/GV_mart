@@ -105,6 +105,7 @@
     "toggleGroup": "{{group}} ஐக் காட்டு அல்லது மறை"
   },
   "common": {
+    "close": "மூடு",
     "addNew": "புதிதாகச் சேர்",
     "quickAddFailed": "சேர்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
     "chooseOption": "ஒரு விருப்பத்தைத் தேர்ந்தெடுக்கவும்",
@@ -5675,6 +5676,7 @@
     }
   },
   "huddle": {
+    "taskCancelled": "ரத்து செய்யப்பட்டது",
     "raiseTitle": "Raise a problem",
     "raisePlaceholder": "What is the problem? Say what happened and where.",
     "raiseButton": "Raise problem",
@@ -5756,9 +5758,97 @@
     "recentMeetings": "சமீபத்திய கூட்டங்கள்"
   },
   "tasks": {
+    "stage": {
+      "open": "திறந்தது",
+      "assigned": "ஒதுக்கப்பட்டது",
+      "in_progress": "நடந்துகொண்டிருக்கிறது",
+      "completed": "முடிந்தது",
+      "verified": "சரிபார்க்கப்பட்டது",
+      "cancelled": "ரத்து செய்யப்பட்டது"
+    },
+    "timing": {
+      "onTime": "நேரத்தில்",
+      "lateBy": "{{duration}} தாமதம்"
+    },
+    "action": {
+      "start": "தொடங்கு",
+      "complete": "முடி",
+      "verify": "சரிபார்",
+      "sendBack": "திருப்பி அனுப்பு",
+      "cancelTask": "பணியை ரத்து செய்"
+    },
+    "proof": {
+      "title": "சான்று",
+      "required": "சான்று தேவை",
+      "requiredHint": "இந்தப் பணியை முடிப்பதற்கு முன் ஒரு புகைப்படம் அல்லது PDF சான்றாகப் பதிவேற்றவும்.",
+      "add": "சான்று சேர்",
+      "none": "இன்னும் சான்று பதிவேற்றப்படவில்லை.",
+      "loadFailed": "சான்று கோப்புகளை ஏற்ற முடியவில்லை.",
+      "open": "சான்று {{n}} திற",
+      "problem": {
+        "type": "புகைப்படங்கள் (JPG, PNG, WebP) அல்லது PDF மட்டுமே பதிவேற்ற முடியும்.",
+        "size": "கோப்பு 10 MB-க்கு மேல் உள்ளது."
+      }
+    },
+    "awaitingVerificationBy": "{{name}} சரிபார்க்கக் காத்திருக்கிறது.",
+    "reasonDialog": {
+      "reason": "காரணம்",
+      "stopRepeating": "இந்தப் பணியை ஒவ்வொரு மாதமும் மீண்டும் செய்வதையும் நிறுத்து",
+      "cancel": {
+        "title": "பணியை ரத்து செய்",
+        "subtitle": "பணிகள் ஒருபோதும் நீக்கப்படாது. ஏன் ரத்து செய்யப்படுகிறது என்று சொல்லுங்கள்; உங்கள் பெயரும் நேரமும் பதிவாகும்.",
+        "confirm": "பணியை ரத்து செய்"
+      },
+      "sendBack": {
+        "title": "திருப்பி அனுப்பு",
+        "subtitle": "பணி மீண்டும் ஒதுக்கப்பட்டவருக்கு 'நடந்துகொண்டிருக்கிறது' நிலைக்குச் செல்லும். இன்னும் என்ன செய்ய வேண்டும் என்று சொல்லுங்கள்.",
+        "confirm": "திருப்பி அனுப்பு"
+      }
+    },
+    "timeline": {
+      "title": "காலவரிசை",
+      "assigned": "{{name}} ஒதுக்கினார்",
+      "started": "தொடங்கியது",
+      "completed": "முடிந்தது",
+      "verified": "{{name}} சரிபார்த்தார்",
+      "cancelled": "{{name}} ரத்து செய்தார்",
+      "waited": "{{duration}} காத்திருந்தது",
+      "worked": "{{duration}} எடுத்தது",
+      "after": "{{duration}} பிறகு",
+      "notYet": "இன்னும் இல்லை"
+    },
+    "unassigned": "ஒதுக்கப்படவில்லை",
+    "cancelledBecause": "ரத்து: {{reason}}",
+    "tabs": {
+      "label": "பணிப் பட்டியல்கள்",
+      "active": "நிலுவையில்",
+      "mine": "எனக்கு ஒதுக்கப்பட்டவை",
+      "verify": "சரிபார்க்க வேண்டியவை",
+      "completed": "முடிந்தவை",
+      "cancelled": "ரத்து செய்யப்பட்டவை"
+    },
+    "completedFilter": {
+      "label": "முடிந்த பணிகள்",
+      "all": "அனைத்தும்",
+      "onTime": "நேரத்தில்",
+      "late": "தாமதம்",
+      "awaiting": "சரிபார்ப்புக்குக் காத்திருப்பவை",
+      "verified": "சரிபார்க்கப்பட்டவை"
+    },
+    "emptyTab": {
+      "active": "நிலுவையில் பணிகள் இல்லை.",
+      "mine": "இப்போது உங்களுக்கு எதுவும் ஒதுக்கப்படவில்லை.",
+      "verify": "உங்கள் சரிபார்ப்புக்கு எதுவும் காத்திருக்கவில்லை.",
+      "completed": "இங்கு முடிந்த பணிகள் இல்லை.",
+      "cancelled": "ரத்து செய்யப்பட்ட பணிகள் இல்லை."
+    },
+    "planLockedHint": "இந்தப் பணியை ஒதுக்கியவர் மட்டுமே அதன் கெடு, முன்னுரிமை அல்லது சான்று விதியை மாற்ற முடியும்.",
     "overdue": "Overdue",
     "onlyAssigneeFinishes": "Only {{name}} can mark this finished",
     "log": {
+      "started": "{{who}} பணியைத் தொடங்கினார்",
+      "verified": "{{who}} பணியைச் சரிபார்த்தார்",
+      "sentBack": "{{who}} பணியைத் திருப்பி அனுப்பினார்",
       "title": "Work log",
       "empty": "Nothing logged yet.",
       "loadFailed": "Could not load the work log.",
@@ -5780,12 +5870,14 @@
       "status": "{{who}} changed the status from {{from}} to {{to}}",
       "dueMoved": "{{who}} moved the due date from {{from}} to {{to}}",
       "statusValue": {
+        "cancelled": "ரத்து செய்யப்பட்டது",
         "open": "open",
         "done": "finished",
         "rolled": "rolled over"
       }
     },
     "cannotFinish": {
+      "not_started": "முதலில் 'தொடங்கு' அழுத்தவும், வேலை முடிந்ததும் 'முடி' அழுத்தவும்.",
       "not_assignee": "Only {{name}} can mark this finished.",
       "unassigned": "This task has no assignee. Ask operations to finish it.",
       "po_needs_master": "Only the master can finish a purchase-order task, because the master approves and pays purchase orders. Ask the master to finish it, or reassign it."
@@ -5842,6 +5934,7 @@
       "calendar": "நாட்காட்டி"
     },
     "detailDialog": {
+      "cancelledReadOnly": "இந்தப் பணி ரத்து செய்யப்பட்டது, இனி மாற்ற முடியாது.",
       "readOnly": "You can view this task but only its assignee, the person who assigned it, or operations can change it.",
       "title": "பணி",
       "subtitle": "இந்தப் பணியை மறு-ஒதுக்கீடு செய்யவும், தேதியை மாற்றவும் அல்லது புதுப்பிக்கவும்.",
@@ -5856,6 +5949,7 @@
       "technician": "டெக்னீஷியன்"
     },
     "assignDialog": {
+      "proofRequired": "சான்று தேவை (முடிப்பதற்கு முன் புகைப்படம் அல்லது PDF)",
       "title": "ஒரு பணியை ஒதுக்கு",
       "subtitle": "பங்கு எதுவாக இருந்தாலும், எந்த ஊழியரையும் அல்லது டெக்னீஷியனையும் பணிக்கு ஒதுக்கலாம்.",
       "taskTitle": "பணி",

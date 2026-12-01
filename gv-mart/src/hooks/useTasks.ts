@@ -1,8 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import * as tasksService from "@/services/tasks"
-import type { AssignTaskInput, UpdateTaskInput } from "@/services/tasks"
-import { setTaskStatus } from "@/services/workspace"
-import type { Enums } from "@/types/database"
+import type { AssignTaskInput, TaskAction, UpdateTaskInput } from "@/services/tasks"
 import { useToast } from "@/components/ui/toast-context"
 
 export function useOrgTasks(orgId: string | undefined) {
@@ -47,25 +45,35 @@ export function useUpdateTask() {
   })
 }
 
-export function useDeleteTask() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (id: string) => tasksService.deleteTask(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
-  })
-}
-
-// Reuses workspace.ts's setTaskStatus (same `tasks` table) but invalidates
-// the whole ["tasks", ...] key space, not just ["tasks", "workspace"] —
-// useWorkspace's own useSetTaskStatus wouldn't refresh this page's
-// ["tasks", "org", orgId] list.
-export function useSetOrgTaskStatus() {
+// One mutation for Start / Complete / Verify / Send back / Cancel. Invalidates the whole ["tasks", ...] key space (the org
+// list, My Day, the work log) and ["notifications"] (completing or cancelling notifies someone).
+export function useTaskAction() {
   const qc = useQueryClient()
   const { toast } = useToast()
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: Enums<"task_status"> }) => setTaskStatus(id, status),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
-    // the database says why (only the assignee can finish a task, a PO task needs a master)
-    onError: (e) => toast.error(e instanceof Error && e.message ? e.message : "Could not update the task"),
+    mutationFn: ({ id, action }: { id: string; action: TaskAction }) => tasksService.runTaskAction(id, action),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["tasks"] })
+      qc.invalidateQueries({ queryKey: ["notifications"] })
+    },
+    // the database says why (press Start first, only the assigner can verify, upload a proof, ...)
+    onError: (e) => toast.error(e instanceof Error && e.message ? e.message.replace(/^tasks: /, "") : "Could not update the task"),
+  })
+}
+
+export function useTaskProofs(orgId: string | undefined, taskId: string) {
+  return useQuery({
+    queryKey: ["tasks", "proofs", orgId, taskId],
+    queryFn: () => tasksService.listTaskProofs(orgId!, taskId),
+    enabled: !!orgId,
+    staleTime: 30 * 60_000, // signed URLs last an hour
+  })
+}
+
+export function useUploadTaskProof() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ orgId, taskId, file }: { orgId: string; taskId: string; file: File }) => tasksService.uploadTaskProof(orgId, taskId, file),
+    onSuccess: (_d, v) => qc.invalidateQueries({ queryKey: ["tasks", "proofs", v.orgId, v.taskId] }),
   })
 }

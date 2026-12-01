@@ -1,5 +1,11 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## task-accountability T2–T4 UI (2026-12-01)
+- Tabs on admin + technician Tasks: Pending · Assigned to me · To verify · Completed (All / On time / Late / Awaiting verification / Verified) · Cancelled. Completed and cancelled work left the working list.
+- Shared TaskListItem: stage chip, Overdue / On time / Late by N tag, priority (red/amber) or status (green/grey) left edge, one-tap next step (Start / Complete / Verify).
+- Task dialog: all actions incl. Send back + Cancel with a reason dialog ("also stop repeating" for monthly tasks), timeline with waited / took / verified-after durations, proof files (photo/PDF, permanent), Proof required toggle, deadline/priority locked for non-assigners. Delete removed everywhere.
+- My Day: Start/Complete instead of the done checkbox; "Move to today" only for whoever may move the deadline; cancelled tasks excluded. Huddle shows cancelled linked tasks as cancelled. Work log shows started / verified / sent back + reasons.
+
 ## task-accountability T1 DB (2026-12-01)
 - Migration A 20270120100000: task_status + 'cancelled' (APPLIED live). Migration B 20270120100100 (+rollback): lifecycle stamps, transition guard (Start before Complete, assigner verifies, send back/cancel with reason, deadline/priority lock), started/verified log kinds, lifecycle notifications, no delete, task-proofs bucket, legacy backfill. B rehearsed 46/46, NOT applied (waits GO APPLY).
 - types/database.ts hand-patched for the new columns + enum value.
