@@ -181,6 +181,10 @@ export function TaskDetailDialog({
             onChange={(e) => setAssigneeId(e.target.value)}
             className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
           >
+            {/* a deactivated current assignee isn't in the pick list — keep them shown so the select never silently displays someone else */}
+            {task.assignee && task.assignee_id && !(assignableProfiles ?? []).some((p) => p.id === task.assignee_id) ? (
+              <option value={task.assignee_id}>{task.assignee.full_name}</option>
+            ) : null}
             {(assignableProfiles ?? []).map((p) => (
               <option key={p.id} value={p.id}>
                 {p.full_name} · {t(`tasks.roleLabel.${p.role}`)}

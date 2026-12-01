@@ -18,7 +18,6 @@ import {
   Bell,
   CheckSquare,
   ListChecks,
-  AlertTriangle,
   Megaphone,
   RotateCcw,
   ScrollText,
@@ -145,7 +144,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { key: "service", labelKey: "nav.service", path: "/admin/service", icon: Wrench, roles: ["master", "operation_admin"], group: "serviceOps" },
   { key: "technicians", labelKey: "nav.technicians", path: "/admin/technicians", icon: UserCog, roles: ["master", "operation_admin"], group: "serviceOps" },
   { key: "leaveRequests", labelKey: "nav.leaveRequests", path: "/admin/leave-requests", icon: CalendarOff, roles: ["master", "operation_admin"], group: "serviceOps" },
-  { key: "complaints", labelKey: "nav.complaints", path: "/admin/complaints", icon: AlertTriangle, roles: ["master", "operation_admin"], group: "serviceOps" },
   { key: "returns", labelKey: "nav.returns", path: "/admin/returns", icon: RotateCcw, roles: ["master", "operation_admin"], group: "serviceOps" },
 
   // Supply Chain: vendor master data -> purchase orders -> stock on hand.

@@ -88,3 +88,23 @@ describe("complaint-product-first search", () => {
     expect([rop2090Blue, ropRomaBlue, ropDolphin, kent].filter((p) => productMatchesQuery(p, "  "))).toHaveLength(4)
   })
 })
+
+// product-categories Phase 2 (build-docs/features/product-categories.md): every picker shows the
+// category and finds products by it.
+describe("product-categories in pickers", () => {
+  const softener = { ...ropDolphin, product_categories: { name: "Softener" } }
+  const kentDomestic = { ...kent, product_categories: { name: "Domestic RO" } }
+  it("AC8 label ends with the category", () => {
+    expect(productSearchLabel(softener)).toBe("ROP DOLPHIN · Softener")
+    expect(productSearchLabel(kentDomestic)).toBe("Kent — Grand Plus RO · Domestic RO")
+  })
+  it("AC8 no category (Not set) leaves the label unchanged", () => {
+    expect(productSearchLabel(ropDolphin)).toBe("ROP DOLPHIN")
+    expect(productSearchLabel({ ...ropDolphin, product_categories: null })).toBe("ROP DOLPHIN")
+  })
+  it("AC8 typing the category finds the product, alone or with other words", () => {
+    expect(productMatchesQuery(softener, "softener")).toBe(true)
+    expect(productMatchesQuery(kentDomestic, "domestic kent")).toBe(true)
+    expect(productMatchesQuery(ropDolphin, "softener")).toBe(false)
+  })
+})

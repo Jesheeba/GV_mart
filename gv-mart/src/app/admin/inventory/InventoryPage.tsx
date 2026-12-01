@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useInventoryList } from "@/hooks/useInventory"
+import { productCategoriesHooks } from "@/hooks/useMasters"
 import { useLinkedItemKeys } from "@/hooks/useSuppliers"
 import { useProfile } from "@/hooks/useProfile"
 import type { ItemType } from "@/services/inventory"
@@ -19,6 +20,9 @@ export function InventoryPage() {
 
   const [itemType, setItemType] = useState<ItemType>("product")
   const [search, setSearch] = useState("")
+  // product-categories Phase 3: "" = all, "none" = Not set, else a product_categories.id. Products tab only.
+  const [categoryFilter, setCategoryFilter] = useState("")
+  const { data: productCategories } = productCategoriesHooks.useList(itemType === "product" ? orgId : undefined)
 
   // Fetched again here (queryKey-deduped against InventoryTable's own fetch,
   // same pattern OwnerDashboard.tsx uses for its "low stock" stat) purely to
@@ -104,6 +108,23 @@ export function InventoryPage() {
             </TabsList>
           </Tabs>
 
+          <div className="flex flex-wrap items-center gap-2">
+          {itemType === "product" ? (
+            <select
+              aria-label={t("masters.products.productCategoryFilterLabel")}
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              className="h-9 rounded-full border border-border bg-surface-alt px-3 text-xs font-medium text-text outline-none"
+            >
+              <option value="">{t("masters.products.productCategoryFilterAll")}</option>
+              <option value="none">{t("common.notSet")}</option>
+              {(productCategories ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
           <div className="flex w-70 items-center gap-2.25 rounded-full border border-border bg-surface-alt px-3.5 py-2">
             <Search className="size-3.75 shrink-0 text-text-muted" />
             <input
@@ -120,9 +141,10 @@ export function InventoryPage() {
               className="w-full bg-transparent text-xs font-medium text-text outline-none placeholder:text-text-muted"
             />
           </div>
+          </div>
         </div>
 
-        <InventoryTable itemType={itemType} search={search} />
+        <InventoryTable itemType={itemType} search={search} categoryFilter={itemType === "product" ? categoryFilter : ""} />
       </Card>
     </div>
   )

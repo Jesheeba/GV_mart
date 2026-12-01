@@ -1,5 +1,19 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## map-arrived-location-confirmed (2026-12-01)
+- Owner: after arrival the technician Map screen showed "~0.0 km / ~0 min / straight-line estimate" warnings. Once arrived it now shows "This location is confirmed by you" (en + ta) instead of distance, ETA, accuracy/route warnings, expected arrival and scheduled time. Customer, address and Open in Maps kept. No DB change.
+- Owner: the status label after arrival now reads "Arrived" instead of "On route" (key technician.map.statusOnRoute renamed statusArrived; admin Technicians map unchanged).
+
+## task-assign-everyone (2026-12-01)
+- Fix: technicians could only assign tasks to themselves, and other people's names showed "Unknown user" (profiles RLS hides others from technicians).
+- New DB function list_task_people() (migration 20270112100000 + rollback, APPLIED LIVE 2026-12-01) returns only id/name/role/colour/active for internal people in the caller's org.
+- Pickers (task assign/reassign, huddle owner, outstanding follow-up, salary reminders) now list active people only. Task cards, calendar and huddle show names for every role.
+
+## remove-complaints-page (2026-11-30)
+- Owner: Complaints page (Overdue SLA / Repeat Complaints tabs) removed — sidebar item, ComplaintsPage, listRepeatComplaintTickets + useRepeatComplaintTickets, complaints.* and nav.complaints i18n (en + ta).
+- /admin/complaints now redirects to /admin/service (old bookmarks don't 404).
+- Kept: listOverdueSlaTickets/useOverdueSlaTickets (Dashboard "Escalations" card, top 3). No DB change.
+
 ## customer-detail-tabs (2026-11-30)
 - Customer detail tabs: History · Product · Spare · Service · AMC, then Water/Family/Exemptions/Rentals/WhatsApp/Google link. Invoices tab + getCustomerInvoices/useCustomerInvoices removed. New Spare tab = every spare line billed (incl. service bills).
 - Header chips "Family: 1/5" and "Google review: 2/5" (members / reviews logged vs customers.family_size); "Not set" with no total.
@@ -251,4 +265,16 @@
 ## 2026-11-30 feat(complaint-product-first): New Complaint picks product first, brand/model auto-fill; referrer search explains hidden own customer
 - No DB change. Branch feat/complaint-product-first.
 - 2026-11-30: rework marked COMPLETE; review fixes (e550bcf) merged to main. Salary deduction migration 20270102100200 rehearsed 18/18 + rollback 14/14 + 2 reviews, awaiting typed APPROVED.
+
+## 2026-11-30 feat(product-categories): Phase 1 — category list (7 defaults + add new), Masters → Products field, column, filter, manage tab
+- 2026-12-01: migration 20270115100000 APPLIED live (owner "apply"), version row registered; then merged to main.
+
+## 2026-12-01 feat(product-categories): Phase 2 — category shown + searchable in every product picker
+- Shared `productSearch.ts` (Complaint, Sale, Quotation, Purchase) + Rentals and Ticket detail dropdowns + Lead items list. No DB change.
+
+## 2026-12-01 feat(product-categories): Phase 3 — Inventory shows category under brand, search + Category filter (Products tab)
+- No DB change. Shown as a second line under Brand rather than a new grid column (keeps the table layout).
+
+## 2026-12-01 feat(product-categories): Phase 4 — Sales insights Category column, filter, CSV field
+- App merged. DB 20270115100100 (report_product_sales + product_category) rehearsed 10/10, NOT applied.
 - 2026-11-30: salary deduction 20270102100200 LIVE (deductions apply when X/Y set). Integrity guards 20270111100000 LIVE: completed reworks, their invoices and finished visits can no longer be edited out of the count or re-attributed by direct API writes.

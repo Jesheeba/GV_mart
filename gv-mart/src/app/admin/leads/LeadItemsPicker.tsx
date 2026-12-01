@@ -10,7 +10,7 @@ import { productExtraParts } from "@/lib/productSearch"
 
 export type LeadItemSelection = Record<string, number>
 
-type PickerRow = { id: string; name: string; brand: string | null; stock: number }
+type PickerRow = { id: string; name: string; brand: string | null; category: string | null; stock: number }
 
 /**
  * Full-catalogue picker for a product/spare lead: every product (or spare)
@@ -44,17 +44,20 @@ export function LeadItemsPicker({
     const byId = new Map<string, PickerRow>()
     for (const c of catalogue.data ?? []) {
       const brand = "brands" in c ? ((c as { brands: { name: string } | null }).brands?.name ?? null) : null
-      byId.set(c.id, { id: c.id, name: c.name, brand: productExtraParts(c.name, brand)[0] ?? null, stock: stock.get(c.id) ?? 0 })
+      const category = "product_categories" in c ? ((c as { product_categories: { name: string } | null }).product_categories?.name ?? null) : null
+      byId.set(c.id, { id: c.id, name: c.name, brand: productExtraParts(c.name, brand)[0] ?? null, category, stock: stock.get(c.id) ?? 0 })
     }
     // Inventory rows whose item is missing from the catalogue list (e.g. inactive) still show.
     for (const r of inventory.data ?? []) {
-      if (!byId.has(r.item_id)) byId.set(r.item_id, { id: r.item_id, name: r.itemName, brand: productExtraParts(r.itemName ?? "", r.itemBrand)[0] ?? null, stock: stock.get(r.item_id) ?? 0 })
+      if (!byId.has(r.item_id)) byId.set(r.item_id, { id: r.item_id, name: r.itemName, brand: productExtraParts(r.itemName ?? "", r.itemBrand)[0] ?? null, category: null, stock: stock.get(r.item_id) ?? 0 })
     }
     return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name))
   }, [inventory.data, catalogue.data])
 
   const term = search.trim().toLowerCase()
-  const visible = rows.filter((r) => !term || r.name.toLowerCase().includes(term) || (r.brand ?? "").toLowerCase().includes(term))
+  const visible = rows.filter(
+    (r) => !term || [r.name, r.brand, r.category].some((v) => (v ?? "").toLowerCase().includes(term))
+  )
   const loading = inventory.isLoading || catalogue.isLoading
   const selectedCount = Object.keys(value).length
 
@@ -98,7 +101,9 @@ export function LeadItemsPicker({
                 <input type="checkbox" checked={checked} onChange={() => toggle(r.id)} aria-label={r.name} className="size-4 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-semibold text-text">{r.name}</p>
-                  {r.brand ? <p className="truncate text-[11px] text-text-muted">{r.brand}</p> : null}
+                  {r.brand || r.category ? (
+                    <p className="truncate text-[11px] text-text-muted">{[r.brand, r.category].filter(Boolean).join(" · ")}</p>
+                  ) : null}
                 </div>
                 <span className={cn("shrink-0 text-xs font-semibold", r.stock > 0 ? "text-success" : "text-danger")}>
                   {t("leads.new.inStock", { count: r.stock })}

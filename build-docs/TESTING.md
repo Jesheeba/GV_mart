@@ -1,5 +1,25 @@
 # TESTING — Leads Dashboard Enhancement
 
+## map-arrived-location-confirmed (2026-12-01)
+- Live check before the change (owner, Karthik Raja, test job 4a5d2cb2…): no-pin arrival saved the pin (lat 12.953086, 63 m accuracy), one `corrected` event, visit started, office notified.
+- UI change is a render branch on the existing `arrived` state; repo has no DOM test setup (vitest.config.ts, node-only by design), so no render test added. i18n keysComplete/parity guards cover the new key.
+- tsc -b clean. Full vitest: 1523 passed, 2 failed (waOutboxSentGuard, wa-event-context), both also fail on clean origin/main (stashed). Unrelated.
+- Not browser-checked.
+
+## task-assign-everyone (2026-12-01)
+- src/services/taskPeople.test.ts: 10/10 (AC1-AC4: RPC source, active-only picker, name fill incl. deactivated/unknown, list survives RPC failure). With tasks.test.ts: 12/12.
+- supabase/tests/task_people_directory.test.sql (AC5-AC6), rehearsal (rolled back by RAISE):
+  - Run 1: 16/17. FAIL: a login-deactivated technician still got rows. Root cause: current_technician_id() only checks technicians.is_active. Fixed in the migration (both flags), plus a new test for a technician switched off only on the Technicians screen.
+  - Run 2: 19/19. Function absent and 0 test orgs afterwards (verified).
+- Live after apply (read-only, test technician login): old direct profiles read = 1 row, list_task_people = 10 (all 4 roles); anon blocked (42501).
+- tsc -b clean, npm run build OK. Full vitest: 26 failed in the same 5 WA/OTA files, which also fail on clean origin/main (changes stashed). Unrelated.
+- Not browser-checked.
+
+## remove-complaints-page (2026-11-30)
+- router.test.ts: /admin/complaints is a Navigate to /admin/service; ComplaintsPage no longer in router. nav.test.ts: no complaints item; role-parity baseline drops "complaints" for all roles. i18n parity/keys pass. Targeted: 105/105.
+- tsc clean. Full vitest: 26 failed in 5 WA/OTA files (waOutboxSentGuard, otaManager, wa-event-context, wa-milestone-dispatch-core x2) — same 26 fail on clean origin/main (changes stashed). Unrelated.
+- Not browser-checked.
+
 ## customer-detail-tabs (2026-11-30)
 - `src/services/customerDetailTabs.test.ts` 9/9: AC2 timeline keeps AMC when 20 newer tickets exist (merged cap removed), renewal flag; Spare query filters (spare/customer/org), line amount qty×price−discount, deleted spare → "—", empty, error surfaces; AC3/6 family_size write payload, null clear, failed/RLS-blocked write throws.
 - `src/lib/validation/customer.test.ts` (+ family block): parseFamilySize blank/range/non-integer/below-members, familyRatio n/total + Not set, peopleStepSchema familySize, canEditCustomerRecord roles. Feature + i18n parity/keys: 119/119.
@@ -273,6 +293,28 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
   - Exercised rollback (snapshot → migration → anon diff → rollback → exact-restore check): 11/11, then 14/14 after review fixes. Anon surface unchanged; compute_salary md5, check constraint, policies, delete grant, columns, real data restored exactly.
   - Independent string-literal review: no blocking findings. Independent security review: F1 (latent UPDATE), F5 (rollback md5 guard), F6 (lock during swap), F7 (rollback must not drop live deduction data) FIXED; F2 (ops/sales can edit a completed rework ticket/invoice out of the count), F4 (technician can edit own visit times on a finished job → shifts responsibility) = owner follow-ups; F3 = owner-accepted rework-paid loophole.
   - Residue checks after every rehearsal: clean.
+
+## product-categories Phase 1 (2026-11-30)
+- SQL `supabase/tests/product_categories.test.sql` with the migration, one transaction ending in RAISE: **33/33 PASS** (rehearsal 3). AC1 seed (existing + new org), AC2 add/link, AC4 duplicate/blank/untrimmed/>60, AC5 sales_admin/ops/technician/other-org/anon blocked, AC6 default + in-use undeletable, is_default not writable, AC7 enum untouched, org-cascade-shape delete OK.
+- Rehearsal 1 failed (32/33): org delete refused by audit_log append-only → test used the wrong cleanup route. Rehearsal 2: purge_test_organisation itself fails on ANY fresh org ("expense_categories: a system category cannot be deleted") — confirmed pre-existing by a baseline run without this migration. Test now checks the cascade shape directly.
+- Rollback rehearsal: migration + rollback leaves nothing (table/col/fns/trigger all gone). Leak check after every run: nothing persisted on live.
+- Vitest `src/lib/productCategory.test.ts` (AC2/AC4 name rules) + i18n guards: 95/95. tsc -b clean, oxlint clean, build OK.
+- Full suite: only the 5 known pre-existing failing files (OTA, waOutboxSentGuard, wa-event-context, wa-milestone ×2).
+- NOT browser-checked (AC2/AC3 UI) — migration not applied, so the screens can't run against live yet.
+- 2026-12-01 APPLIED live in one transaction. Post-check: version row 1, 8/8 orgs have 7 defaults (56 rows), 0 products linked, RLS on + 4 policies, anon no select, seed fn not executable by anon/authenticated, is_default not updatable by authenticated, org trigger present, products.category still brand_category. Live API `products?select=*,product_categories(name)` OK.
+
+## product-categories Phase 2 — pickers (2026-12-01)
+- `productSearch.test.ts` "product-categories in pickers": AC8 label ends with category, Not set unchanged, search by category alone/with other words. First run 1 fail = wrong expectation in the new test (model "Grand" is inside the name "Grand Plus RO", so the existing rule drops it — already asserted by an older test); expectation corrected, code unchanged.
+- Related 98/98; tsc clean; oxlint clean. Full suite: only the 5 known pre-existing files. No DB change.
+
+## product-categories Phase 3 — inventory (2026-12-01)
+- `productCategory.test.ts` `matchesCategoryFilter` (AC3 + AC9: all / Not set / one category) — shared by Masters → Products and Inventory (was duplicated inline). Related 101/101; tsc + oxlint clean; build OK. Full suite: only the 5 known pre-existing files. No DB change.
+
+## product-categories Phase 4 — reports (2026-12-01)
+- Live `report_product_sales` md5 ab24e07f… = repo (20261016110000) → migration 20270115100100 re-issues the live body + 1 join + 1 key, md5-guarded; rollback = live body verbatim.
+- SQL `supabase/tests/product_categories_report.test.sql` (rolled back): **10/10 PASS** — parity vs a temp copy of the old function on real data (busiest org has only 2 product/spare lines, so coverage is thin), key present on every row, category flows through after a (rolled-back) assignment, spares never categorised, numbers unchanged, ACL unchanged, anon no execute, one overload. Leak check: live md5 still old, 0 products categorised, no temp fn left.
+- Vitest: `reportMappers.test.ts` AC10 (with key / null / missing key = pre-migration). Related 289 pass; tsc + oxlint clean; build OK. Full suite: only the 5 known pre-existing files.
+- Migration NOT applied (needs owner's go). App works either way: mapper treats a missing key as Not set.
 - 2026-11-30: `20270102100200` salary deduction APPLIED live (owner "approved" after the pipeline); in-request checks + read-only post-check: compute_salary md5 41b72a64… (= rehearsed), 3 restrictive policies, UPDATE denied, no anon access, 0 salary rows touched.
 - 2026-11-30 integrity guards `20270111100000` (security review F2 + F4, owner "fix both gaps too"):
   - `supabase/tests/rework_integrity.test.sql` rehearsal 1: 24/25 — FAIL was the test assuming ops' invoice DELETE raises; RLS silently filters it (0 rows, invoice intact). Assertion fixed to prove the invoice still exists. Rehearsal 2: 25/25.

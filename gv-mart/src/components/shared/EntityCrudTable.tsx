@@ -43,6 +43,8 @@ export type CrudFieldDef = {
   // "creatable" only — when non-null, creating a new option is blocked and
   // this message is shown instead (e.g. "pick a brand first").
   createDisabled?: (values: Record<string, string>) => string | null
+  // "creatable" only — text of the add option (default: + Add "<typed>").
+  createOptionLabel?: (query: string) => string
   // Client-side type checking, enforced in submit() before onCreate/onUpdate
   // ever sees the values (this component isn't a real <form>, so a plain
   // `required` attribute on the <input> would never block the Save button).
@@ -166,7 +168,7 @@ function CreatableSelectField({
                 onClick={handleCreate}
               >
                 {creating ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
-                {t("common.addNewOption", { value: q })}
+                {field.createOptionLabel ? field.createOptionLabel(q) : t("common.addNewOption", { value: q })}
               </button>
             )
           ) : null}

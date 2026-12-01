@@ -398,7 +398,7 @@ export function MapPage() {
     indicatorState === "on-time" ? "bg-success" : indicatorState === "idle" ? "bg-danger" : "bg-warning"
   const statusLabel =
     indicatorState === "on-time"
-      ? t("technician.map.statusOnRoute")
+      ? t("technician.map.statusArrived")
       : indicatorState === "confirming"
         ? t("technician.map.statusConfirming")
         : indicatorState === "idle"
@@ -510,6 +510,14 @@ export function MapPage() {
                 {t("technician.map.refreshLocation")}
               </button>
             </div>
+            {/* At the customer, distance/ETA read ~0 and say nothing — say the location is confirmed instead. */}
+            {arrived ? (
+              <p className="flex items-center gap-1.5 px-1 text-sm font-medium text-success">
+                <CheckCircle2 className="size-4 shrink-0" />
+                {t("technician.map.locationConfirmedByYou")}
+              </p>
+            ) : (
+            <>
             {geoError ? (
               <p className="flex items-center gap-1.5 px-1 text-xs text-danger">
                 <TriangleAlert className="size-3.5" /> {geoError}
@@ -563,6 +571,8 @@ export function MapPage() {
                 </p>
               </div>
             </div>
+            </>
+            )}
 
             <div className="px-1">
               <p className="text-sm font-medium text-text">{destCustomerName ?? t("technician.home.unknownCustomer")}</p>

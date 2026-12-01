@@ -244,6 +244,13 @@ describe("customers, product sales, coverage", () => {
     expect(ok).toMatchObject({ itemType: "spare", cost: 60, profit: 40, marginPercent: 40, category: null })
   })
 
+  it("AC10 product sales: product_category maps through; missing key (pre-migration function) is Not set", () => {
+    const base = { item_type: "product" as const, item_id: "p1", name: "ROP DOLPHIN", category: "ro", qty: 1, invoice_count: 1, revenue: 100, cost: 50, profit: 50, margin_percent: 50, share_percent: 100, avg_price: 100 }
+    expect(mapProductSales([{ ...base, product_category: "Softener" }])[0].productCategory).toBe("Softener")
+    expect(mapProductSales([{ ...base, product_category: null }])[0].productCategory).toBeNull()
+    expect(mapProductSales([base])[0].productCategory).toBeNull()
+  })
+
   it("coverage: maps months, truncated flag, nullable rates and technician rows", () => {
     const r = mapCoverage({
       months: [{ month: "2026-10", warranty: { visits: 2, active: 2 }, amc: { visits: 1, active: 2, plan_value: 150 }, rental: { visits: 0, active: 2, plan_value: 600 } }],

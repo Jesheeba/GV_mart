@@ -188,26 +188,6 @@ export async function listOverdueSlaTickets(orgId: string): Promise<OverdueTicke
   return (data ?? []) as unknown as OverdueTicket[]
 }
 
-/** Same customer_id + product_id appearing more than once within a trailing window = repeat complaint. */
-export async function listRepeatComplaintTickets(orgId: string, lookbackDays = 90): Promise<OverdueTicket[]> {
-  const since = new Date(Date.now() - lookbackDays * 86_400_000).toISOString()
-  const { data, error } = await supabase
-    .from("service_tickets")
-    .select("id, name_of_complaint, priority, status, sla_due_at, created_at, customer_id, customers(name, mobile), product_id, products(name)")
-    .eq("org_id", orgId)
-    .gte("created_at", since)
-    .not("product_id", "is", null)
-    .order("created_at", { ascending: false })
-  if (error) throw error
-  const rows = (data ?? []) as unknown as OverdueTicket[]
-
-  const counts = new Map<string, number>()
-  for (const r of rows) {
-    const key = `${r.customer_id}:${r.product_id}`
-    counts.set(key, (counts.get(key) ?? 0) + 1)
-  }
-  return rows.filter((r) => (counts.get(`${r.customer_id}:${r.product_id}`) ?? 0) > 1)
-}
 
 // ══════════════════════════════════════════════════════════════════════
 // ADM-35 Campaign Manager (new `campaigns` table)

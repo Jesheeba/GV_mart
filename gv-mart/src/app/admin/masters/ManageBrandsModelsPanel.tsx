@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 import { BrandsTab } from "./BrandsTab"
 import { ModelsTab } from "./ModelsTab"
+import { ProductCategoriesTab } from "./ProductCategoriesTab"
 
 // Renaming, recategorizing or deleting a Brand/Model is rare next to adding
 // one (which now happens inline on the Product form itself, see
@@ -12,14 +13,14 @@ import { ModelsTab } from "./ModelsTab"
 // two standalone Masters tabs.
 export function ManageBrandsModelsPanel({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
-  const [sub, setSub] = useState<"brands" | "models">("brands")
+  const [sub, setSub] = useState<"brands" | "models" | "productCategories">("brands")
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-2xl">
         <DialogTitle>{t("masters.manageBrandsModels.title")}</DialogTitle>
         <div className="flex gap-1 rounded-xl bg-surface-alt p-1">
-          {(["brands", "models"] as const).map((s) => (
+          {(["brands", "models", "productCategories"] as const).map((s) => (
             <button
               key={s}
               type="button"
@@ -33,7 +34,7 @@ export function ManageBrandsModelsPanel({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
-        {sub === "brands" ? <BrandsTab /> : <ModelsTab />}
+        {sub === "brands" ? <BrandsTab /> : sub === "models" ? <ModelsTab /> : <ProductCategoriesTab />}
       </DialogContent>
     </Dialog>
   )

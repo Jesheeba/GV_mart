@@ -192,7 +192,6 @@
     "notifications": "Notifications",
     "approvals": "Approvals",
     "campaigns": "Campaigns",
-    "complaints": "Complaints",
     "returns": "Returns",
     "auditLog": "Audit Log",
     "myDay": "Daily Follow Up",
@@ -850,6 +849,7 @@
     },
     "tabs": {
       "brands": "Brands",
+      "productCategories": "Categories",
       "models": "Models",
       "products": "Products",
       "spares": "Spares",
@@ -902,7 +902,13 @@
       "model": "Model",
       "modelPlaceholder": "Type to search or add a model",
       "selectBrandFirst": "Pick a brand first",
-      "category": "Category",
+      "productCategory": "Category",
+      "productCategoryPlaceholder": "Pick a category, or type to add a new one",
+      "productCategoryPlaceholderReadOnly": "Pick a category",
+      "addNewCategory": "+ Add New Category: \"{{value}}\"",
+      "productCategoryFilterLabel": "Filter by category",
+      "productCategoryFilterAll": "All categories",
+      "category": "Product line",
       "price": "Price",
       "costPrice": "Cost price",
       "hsn": "HSN code",
@@ -918,8 +924,23 @@
       "status": "Status"
     },
     "manageBrandsModels": {
-      "open": "Manage brands & models",
-      "title": "Manage brands & models"
+      "open": "Manage brands, models & categories",
+      "title": "Manage brands, models & categories"
+    },
+    "productCategories": {
+      "name": "Category name",
+      "active": "Active",
+      "default": "(default)",
+      "products": "Products",
+      "add": "Add category",
+      "empty": "No categories yet.",
+      "cannotDelete": "Default categories and categories used by products can't be deleted. Switch them off instead.",
+      "errors": {
+        "blank": "Enter a category name.",
+        "tooLong": "Category name can be at most 60 characters.",
+        "duplicate": "This category already exists.",
+        "switchedOff": "\"{{name}}\" already exists but is switched off. Turn it on under Manage brands, models & categories."
+      }
     },
     "spares": {
       "name": "Spare name",
@@ -3418,7 +3439,7 @@
       "locationInsecureContext": "Location requires a secure connection. Open the technician app using its HTTPS address, then allow location access.",
       "locationUnsupported": "This browser doesn't provide location services. Open the app in Chrome or Safari, or use the GV Mart app.",
       "locationBraveBlocked": "Brave is blocking location for this site. Tap the Brave Shields icon in the address bar, turn Shields off or allow Location for this site, then try again.",
-      "statusOnRoute": "On route",
+      "statusArrived": "Arrived",
       "statusConfirming": "Confirming arrival…",
       "statusIdle": "Idle / off-route",
       "statusTracking": "Tracking…",
@@ -3436,6 +3457,7 @@
       "distanceKm": "{{km}} km",
       "eta": "ETA",
       "etaMinutes": "{{minutes}} min",
+      "locationConfirmedByYou": "This location is confirmed by you",
       "approximateDistance": "Live route couldn't be calculated — this is a straight-line estimate, not a real driving distance/ETA.",
       "expectedArrival": "Expected arrival",
       "scheduledAppointment": "Scheduled appointment",
@@ -5520,6 +5542,7 @@
       "productTitle": "Product-wise sales",
       "item": "Item",
       "type": "Type",
+      "productCategory": "Category",
       "product": "Product",
       "spare": "Spare",
       "qty": "Qty",
@@ -5940,25 +5963,6 @@
       "pending": "Pending",
       "approved": "Approved",
       "rejected": "Rejected"
-    }
-  },
-  "complaints": {
-    "subtitle": "Overdue-SLA and repeat complaints needing attention.",
-    "loadFailed": "Could not load complaints.",
-    "tabs": {
-      "overdueSla": "Overdue SLA",
-      "repeat": "Repeat Complaints"
-    },
-    "noOverdue": "Nothing overdue right now.",
-    "noRepeat": "No repeat complaints in the last 90 days.",
-    "table": {
-      "customer": "Customer",
-      "mobile": "Mobile",
-      "product": "Product",
-      "complaint": "Complaint",
-      "priority": "Priority",
-      "status": "Status",
-      "slaDue": "SLA Due"
     }
   },
   "campaigns": {

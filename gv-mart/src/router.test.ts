@@ -9,8 +9,10 @@ import { describe, expect, it } from "vitest"
 import routerSource from "./router.tsx?raw"
 
 describe("admin route table (static contract check)", () => {
-  it("still routes /admin/complaints to ComplaintsPage — not removed, not redirected", () => {
-    expect(routerSource).toMatch(/\{\s*path:\s*"complaints",\s*element:\s*<ComplaintsPage\s*\/>\s*\}/)
+  // Complaints page removed by owner 2026-11-30 — old URL must still resolve, as a redirect, not a 404.
+  it("redirects the old /admin/complaints URL to /admin/service and no longer mounts ComplaintsPage", () => {
+    expect(routerSource).toMatch(/\{\s*path:\s*"complaints",\s*element:\s*<Navigate\s+to="\/admin\/service"\s+replace\s*\/>\s*\}/)
+    expect(routerSource).not.toContain("ComplaintsPage")
   })
 
   it("still routes /admin/accounts to AccountsPage (now also home to the P&L tab)", () => {

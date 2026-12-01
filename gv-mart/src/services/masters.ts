@@ -31,6 +31,29 @@ export async function deleteBrand(id: string) {
   if (error) throw error
 }
 
+// ── Product categories (20270115100000) ──────────────────────────────────
+// Per-org list (Domestic RO, Softener, ...), separate from products.category (the "Product line" enum).
+export async function listProductCategories(orgId: string) {
+  const { data, error } = await supabase.from("product_categories").select("*").eq("org_id", orgId).order("name")
+  if (error) throw error
+  return data
+}
+export async function createProductCategory(row: { org_id: string; name: string; is_active?: boolean }) {
+  const { data, error } = await supabase.from("product_categories").insert(row).select().single()
+  if (error) throw error
+  return data
+}
+// Only name / is_active: the DB grants nothing else (is_default is seed-only).
+export async function updateProductCategory(id: string, patch: { name?: string; is_active?: boolean }) {
+  const { data, error } = await supabase.from("product_categories").update(patch).eq("id", id).select().single()
+  if (error) throw error
+  return data
+}
+export async function deleteProductCategory(id: string) {
+  const { error } = await supabase.from("product_categories").delete().eq("id", id)
+  if (error) throw error
+}
+
 // ── Models ───────────────────────────────────────────────────────────────
 export async function listModels(orgId: string) {
   const { data, error } = await supabase.from("models").select("*, brands(name)").eq("org_id", orgId).order("name")
@@ -56,7 +79,7 @@ export async function deleteModel(id: string) {
 export async function listProducts(orgId: string) {
   const { data, error } = await supabase
     .from("products")
-    .select("*, brands(name), models(name)")
+    .select("*, brands(name), models(name), product_categories(name)")
     .eq("org_id", orgId)
     .order("name")
   if (error) throw error
@@ -530,6 +553,7 @@ export async function updateSettings(orgId: string, patch: TablesUpdate<"setting
 }
 
 export type BrandRow = Tables<"brands">
+export type ProductCategoryRow = Tables<"product_categories">
 export type ModelRow = Tables<"models">
 export type ProductRow = Tables<"products">
 export type SpareRow = Tables<"spares">

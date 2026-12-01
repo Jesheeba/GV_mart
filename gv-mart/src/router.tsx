@@ -70,7 +70,6 @@ const HuddlePage = lazyPage(() => import("@/app/admin/huddle/HuddlePage"), "Hudd
 const NotificationsPage = lazyPage(() => import("@/app/admin/notifications/NotificationsPage"), "NotificationsPage")
 const ApprovalsPage = lazyPage(() => import("@/app/admin/approvals/ApprovalsPage"), "ApprovalsPage")
 const LeaveRequestsPage = lazyPage(() => import("@/app/admin/leaveRequests/LeaveRequestsPage"), "LeaveRequestsPage")
-const ComplaintsPage = lazyPage(() => import("@/app/admin/complaints/ComplaintsPage"), "ComplaintsPage")
 const CampaignsPage = lazyPage(() => import("@/app/admin/campaigns/CampaignsPage"), "CampaignsPage")
 const ReturnsPage = lazyPage(() => import("@/app/admin/returns/ReturnsPage"), "ReturnsPage")
 const AuditLogPage = lazyPage(() => import("@/app/admin/audit-log/AuditLogPage"), "AuditLogPage")
@@ -220,7 +219,7 @@ export const router = createBrowserRouter([
                   { path: "inventory", element: <InventoryPage /> },
                   { path: "suppliers", element: <SuppliersPage /> },
                   { path: "purchase", element: <PurchasePage /> },
-                  { path: "complaints", element: <ComplaintsPage /> },
+                  { path: "complaints", element: <Navigate to="/admin/service" replace /> },
                   { path: "returns", element: <ReturnsPage /> },
                   { path: "expenses", element: <ExpensesPage /> },
                 ],

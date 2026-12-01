@@ -49,11 +49,8 @@ describe("admin sidebar visibility per role", () => {
     expect(grouped.every((i) => !!i.group)).toBe(true)
   })
 
-  it("Complaints is present, unchanged, and grouped under Service Operations", () => {
-    const complaints = ADMIN_NAV.find((i) => i.key === "complaints")
-    expect(complaints).toBeDefined()
-    expect(complaints?.path).toBe("/admin/complaints")
-    expect(complaints?.group).toBe("serviceOps")
+  it("Complaints sidebar item is gone (owner removed the page 2026-11-30)", () => {
+    expect(ADMIN_NAV.find((i) => i.key === "complaints" || i.path === "/admin/complaints")).toBeUndefined()
   })
 })
 
@@ -76,6 +73,10 @@ describe("admin sidebar visibility per role", () => {
 // new sidebar entry for the already-shipped Customer Outstanding page
 // (previously reachable only via a button buried inside Accounts — see the
 // gap-analysis discoverability finding). Master-only, same as "accounts".
+//
+// Updated 2026-11-30 (owner request): "complaints" (Overdue SLA / Repeat
+// Complaints page) removed for every role; /admin/complaints now redirects
+// to /admin/service (see router.tsx).
 const ORIGIN_MAIN_ROLES: Record<string, UserRole[]> = {
   customerOutstanding: ["master"],
   dashboard: ["master", "operation_admin", "sales_admin"],
@@ -94,7 +95,6 @@ const ORIGIN_MAIN_ROLES: Record<string, UserRole[]> = {
   purchase: ["master", "operation_admin"],
   automation: ["master", "sales_admin"],
   campaigns: ["master", "sales_admin"],
-  complaints: ["master", "operation_admin"],
   returns: ["master", "operation_admin"],
   hr: ["master"],
   expenses: ["master", "operation_admin"],

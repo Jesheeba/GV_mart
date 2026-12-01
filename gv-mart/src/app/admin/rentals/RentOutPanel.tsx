@@ -20,6 +20,7 @@ import { useCreateRental } from "@/hooks/useRentals"
 import { rentOutSchema, type RentOutInput } from "@/lib/validation/rentals"
 import { addressLocalityText } from "@/lib/address"
 import { focusChoice } from "@/lib/utils"
+import { productSearchLabel } from "@/lib/productSearch"
 
 const PAYMENT_METHODS = ["cash", "transfer", "upi"] as const
 
@@ -156,7 +157,7 @@ export function RentOutPanel({ onClose, onRented }: { onClose: () => void; onRen
               .filter((p) => p.is_active)
               .map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name}
+                  {productSearchLabel(p)}
                 </option>
               ))}
           </select>
