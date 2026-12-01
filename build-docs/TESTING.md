@@ -354,3 +354,9 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 
 ## task-accountability technician parity (2026-12-01)
 - tsc clean; task/i18n suites 35/35. Not browser-checked: the connected Chrome can't reach a local dev server, and production needs a sign-in.
+
+## purge-test-organisation-fix (2026-12-01)
+- `supabase/tests/purge_test_org_expense_guard.test.sql` (AC1-AC4, 19 checks, ends in RAISE).
+- Baseline without the migration: 6 FAIL, all "a system category cannot be deleted" at the purge — reproduces the bug.
+- Rehearsal migration + test (rolled back): 19/19 PASS. Rollback rehearsal: guard md5 back to 57457d51… exactly.
+- Leak check after: guard md5 unchanged, 0 test orgs/users left, no version row.

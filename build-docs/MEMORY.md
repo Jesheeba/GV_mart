@@ -177,6 +177,9 @@
 - UI: the Active tab is labelled "Pending" (owner's word). Overdue is time-aware: due_at exact, date-only = end of IST day. Proof files live only in storage (task-proofs/<org>/<task>/), no table.
 - Deploy order: the frontend must not ship before migration B is live (listOrgTasks embeds tasks_verified_by_fkey / tasks_cancelled_by_fkey).
 
+## purge-test-organisation-fix (2026-12-01)
+- Expense-category system guard lets a system row go only during purge_test_organisation's org cascade: owner role + app.audit_purge_ok='1' + org row already gone. Reused the audit_log gate instead of a new flag. APPLIED live 2026-12-01 (owner "apply").
+
 ## Referrer two categories (2026-12-01, owner)
 - "Referred by" = GV staff or Customer only, app-wide. Free-text "someone else" dropped: a non-customer referrer is added via quick-add (becomes a customer record, which is also what customer-referral points need).
 - Quick-add Profession is optional (like Area) — not forced, so a referral can still be logged when it's unknown.
