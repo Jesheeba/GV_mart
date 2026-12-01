@@ -5542,6 +5542,7 @@
       "productTitle": "Product-wise sales",
       "item": "Item",
       "type": "Type",
+      "productCategory": "Category",
       "product": "Product",
       "spare": "Spare",
       "qty": "Qty",
