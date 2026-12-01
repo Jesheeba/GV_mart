@@ -471,7 +471,6 @@ export type RenewAmcInput = {
   orgId: string
   productId: string
   planId: string
-  paymentReference: string
   /** Fix 1: choose a duration other than the plan's own default `years`.
    * Optional — renew_amc_plan falls back to the plan's own years when
    * omitted, for backward compatibility. */
@@ -500,7 +499,6 @@ export async function renewAmcPlan(input: RenewAmcInput) {
     p_org_id: input.orgId,
     p_product_id: input.productId,
     p_plan_id: input.planId,
-    p_payment_reference: input.paymentReference,
     p_years: input.years ?? null,
     p_referred_by_technician_name: input.referredByTechnicianName?.trim() || null,
     p_address_id: input.addressId ?? null,

@@ -2939,8 +2939,8 @@
       "planDetail": "{{years}} year(s) · {{visits}} visits/year",
       "renewNow": "Renew now",
       "bookNow": "Book AMC",
-      "paymentSimulatedNote": "This is a simulated payment confirmation for this environment — no real charge will occur.",
-      "payAmount": "Pay {{amount}}",
+      "paymentCollectedNote": "No payment is taken in the app. Our team will contact you to collect {{amount}} (UPI or cash) for this renewal.",
+      "requestRenewal": "Confirm renewal",
       "referralNotMatched": "We couldn't find a technician with that name, so no referral credit was applied this time. Your renewal was completed successfully.",
       "status": {
         "active": "Active",

@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## audit-amc-renewal-request (2026-12-01)
+- SQL amc_renewal_request.test.sql rehearsal: 6/6. Control (test only, live fn): errors "renew_amc_plan(p_org_id => …) does not exist" (reference still required live). Leak check identical (0 test orgs, invoices 12, contracts 4, notifications 1681, live md5 unchanged).
+- Live body fetched with pg_get_functiondef and diffed against 20261230100000 first: identical.
+- tsc clean; i18n keysComplete covered by the full run below.
+
 ## audit-wa-event-context (2026-12-01)
 - wa-event-context.test.ts: +2 invoice tests; the segment send-now test that was red on main now passes. 16/16 with the guard.
 - edgeFunctionNames.test.ts 2/2. Control: with main's wa-event-context.ts it fails with exactly `invoiceFirstItemName @ _shared/wa-event-context.ts:122`. First draft used node:fs and broke `tsc -b` (app tsconfig has no node types); rewritten with import.meta.glob + in-memory compiler host.

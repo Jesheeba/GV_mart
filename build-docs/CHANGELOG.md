@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## audit-amc-renewal-request (2026-12-01)
+- High fix (owner D2): customer AMC renewal no longer fakes a payment. Button "Confirm renewal", note says staff will collect ₹X (UPI/cash); the invoice stays unpaid with no transaction id; staff notification text fixed. Migration 20270125120000 built + rehearsed, NOT applied.
+
 ## audit-wa-event-context (2026-12-01)
 - High fix: restored the deleted `invoiceFirstItemName` helper, so Segment Builder "send now" and invoice WhatsApp messages carry the product name again. New CI guard fails on any undeclared name in Edge Functions (tsc never checks them). Needs Edge Function redeploy.
 

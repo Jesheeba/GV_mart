@@ -185,7 +185,7 @@ export function AmcBookingPanel({
       {selectedPlan && withinWindow ? (
         confirming ? (
           <div className="space-y-2 border-t border-border pt-3">
-            <p className="text-sm text-text-muted">{t("customerApp.amc.paymentSimulatedNote")}</p>
+            <p className="text-sm text-text-muted">{t("customerApp.amc.paymentCollectedNote", { amount: formatExact(payable) })}</p>
             {renewAmc.isError ? <p className="text-xs text-danger">{(renewAmc.error as Error).message}</p> : null}
             <div className="flex justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={renewAmc.isPending}>
@@ -195,17 +195,13 @@ export function AmcBookingPanel({
                 size="sm"
                 disabled={renewAmc.isPending || !addressId}
                 onClick={() => {
-                  // SIMULATED payment confirmation — v2.2 flags AMC renewal as the
-                  // one payment-gateway touchpoint in this app, but no real merchant
-                  // credentials exist in this environment. Wiring a real gateway is a
-                  // follow-up that only needs to replace this onClick.
-                  const simulatedPaymentReference = `SIMULATED-${Date.now()}`
+                  // Owner decision D2 (audit 2026-12-01): no payment gateway. The renewal is a request; the invoice is
+                  // created unpaid and staff collect the payment through the normal payment flow.
                   renewAmc.mutate(
                     {
                       orgId,
                       productId,
                       planId: selectedPlanId,
-                      paymentReference: simulatedPaymentReference,
                       years: selectedYears,
                       referredByTechnicianName: referredByTechnicianName.trim() || undefined,
                       addressId: addressId || undefined,
@@ -223,7 +219,7 @@ export function AmcBookingPanel({
                   )
                 }}
               >
-                {renewAmc.isPending ? <Loader2 className="size-3.5 animate-spin" /> : t("customerApp.amc.payAmount", { amount: formatExact(payable) })}
+                {renewAmc.isPending ? <Loader2 className="size-3.5 animate-spin" /> : t("customerApp.amc.requestRenewal")}
               </Button>
             </div>
           </div>
