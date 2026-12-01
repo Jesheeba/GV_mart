@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## audit-segment-rpc-guard (2026-12-01)
+- Critical fix: Segment Builder count/preview/field-values RPCs now require the master of the same organisation; preview capped at 50. Before, any signed-in user could list every customer's name + mobile. Migration 20270125100000 built + rehearsed, NOT applied (waits GO APPLY).
+
 ## sale-google-review-check (2026-12-01)
 - Owner: New Sale Review step has a mandatory "Google review" section — "Did the customer give a Google review?" Yes/No; No needs a reason. Generate Invoice(s) stays disabled until answered. Every sale (incl. spares-only). Screen check only, like the warranty/AMC check. No DB change.
 

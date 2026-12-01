@@ -189,3 +189,11 @@
 ## Sale warranty/AMC discussed check (2026-12-01, owner)
 - Screen check only, not saved — owner chose it knowing "No" reasons are lost after billing.
 - Once per sale; AMC skipped when a plan is added.
+
+## Audit gap fixes (2026-12-01, owner decisions)
+- Source: full audit of main d64aa69. Plan: PLAN.md "Batch 2026-12-01".
+- D1 refines the 2026-11-30 reassign rule: if the *assignee* reassigns, `assigned_by` is unchanged (original assigner keeps cancel/verify). Assigner/ops reassign → they become accountable, as before. Reason: the old rule let an assignee become their own assigner and cancel or arrange verification of their own task.
+- D2 AMC renewal in the customer app = renewal request, staff collect payment via the normal payment flow. The SIMULATED payment reference is removed. No gateway.
+- D3 Technician check-in times: device time accepted up to 12 h back (offline queue), future or other-date times rejected, technicians can't delete attendance, > 10 min off server time is flagged to the master.
+- D4 Returns, Rentals, Automation Flows tab stay. Campaigns removal (decided 2026-11-12) goes ahead.
+- WhatsApp message types still go out only when their `whatsapp_event_templates` row is active (owner Q1).

@@ -1,5 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
+## audit-segment-rpc-guard (2026-12-01)
+- supabase/tests/segment_rpc_org_guard.test.sql via rolled-back rehearsal (migration + test, ends in RAISE): 15/15 PASS (AC1-AC6).
+- Control (test without migration, current live functions): 10 FAIL (every refusal, the 50 cap, AC6 found the 3 functions), so the test detects the leak.
+- Leak check before/after both runs identical (0 test orgs/users, customers 15853, live preview md5 unchanged, helper absent).
+- src/lib/definerOrgGuard.test.ts (static guard for new migrations): 2/2.
+- Live catalogue probe (read-only): 9 client-callable definer fns take p_org_id without current_org_id(); 3 fixed here, 6 reviewed safe (feature doc).
+
 ## sale-google-review-check + referrer-search-width (2026-12-01)
 - saleDiscussion.test.ts: +4 review tests (asked on spares-only, Yes completes without touching Items check, No needs 3+ char reason, old draft without the field = unanswered); 2 gap-shape assertions updated for the new `review` key (shape changed, not weakened). Sales + i18n + referrer: 121/121.
 - tsc clean. Full vitest: 1549 passed, 26 failed in the same 5 WA/OTA files as before; none import sales/referrer code.
