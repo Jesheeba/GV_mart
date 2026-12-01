@@ -65,3 +65,8 @@
 5. Technician must press "Picked up from office" before starting a delivery job; time shown to admin.
 6. Customer GSTIN (optional) prints on the invoice and is saved on the customer.
 7. Past date, foreign address, negative charge, malformed GSTIN → refused with a clear message.
+
+## Status
+- D1 BUILT, NOT APPLIED: `20270122100000_ticket_type_delivery.sql` (enum, apply first) + `20270122100100_sale_delivery.sql` (+ rollback). Rehearsal 31/31, rollback exercised. Waits for owner "go apply".
+- Changed from plan: no separate dead-man alert for the daily job (heartbeat row only); the check-in backlog assignment already picks today's deliveries first, the 09:30 IST job is the safety net.
+- Known limit: one delivery ticket per sale — two delivered products that both need installation count as one installation for incentives.

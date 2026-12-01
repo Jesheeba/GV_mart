@@ -1,5 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sale-delivery D1 — database (2026-12-01)
+- supabase/tests/sale_delivery.test.sql, rehearsal (enum + migration + tests in one request, rolled back by RAISE): **31/31 PASS** — invoice maths with charge (discount + GST), GSTIN snapshot, combined ticket, future = unassigned, today = engine tried, installation-only gets primary address, 9 refusals, pick-up RPC (master/other tech refused, once only), daily job scope, cron + heartbeat, grants.
+- Delivery-only ticket (type `delivery`) can't be created in the same transaction that adds the enum value ("unsafe use of new value") → re-run that case after the enum file is applied.
+- Leak check after: 0 test orgs/users, 0 new columns, no cron job, create_sale md5 still 6df514a5….
+- Rollback rehearsal (migration + rollback, rolled back): create_sale md5 back to 6df514a5…, 0 columns, 0 functions, 0 cron jobs.
+
 ## sale-google-review-check + referrer-search-width (2026-12-01)
 - saleDiscussion.test.ts: +4 review tests (asked on spares-only, Yes completes without touching Items check, No needs 3+ char reason, old draft without the field = unanswered); 2 gap-shape assertions updated for the new `review` key (shape changed, not weakened). Sales + i18n + referrer: 121/121.
 - tsc clean. Full vitest: 1549 passed, 26 failed in the same 5 WA/OTA files as before; none import sales/referrer code.
