@@ -300,3 +300,6 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 ## product-categories Phase 2 — pickers (2026-12-01)
 - `productSearch.test.ts` "product-categories in pickers": AC8 label ends with category, Not set unchanged, search by category alone/with other words. First run 1 fail = wrong expectation in the new test (model "Grand" is inside the name "Grand Plus RO", so the existing rule drops it — already asserted by an older test); expectation corrected, code unchanged.
 - Related 98/98; tsc clean; oxlint clean. Full suite: only the 5 known pre-existing files. No DB change.
+
+## product-categories Phase 3 — inventory (2026-12-01)
+- `productCategory.test.ts` `matchesCategoryFilter` (AC3 + AC9: all / Not set / one category) — shared by Masters → Products and Inventory (was duplicated inline). Related 101/101; tsc + oxlint clean; build OK. Full suite: only the 5 known pre-existing files. No DB change.

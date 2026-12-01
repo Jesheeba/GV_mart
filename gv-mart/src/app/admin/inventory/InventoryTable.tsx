@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAdjustStock, useInventoryList, useSetItemStandardTime, useUpdateThresholds } from "@/hooks/useInventory"
 import { productsHooks } from "@/hooks/useMasters"
+import { matchesCategoryFilter } from "@/lib/productCategory"
 import { useProfile } from "@/hooks/useProfile"
 import { cn } from "@/lib/utils"
 import { ProductComplaintsPanel } from "@/app/admin/masters/ProductComplaintsPanel"
@@ -55,7 +56,16 @@ function stockLevelPct(row: InventoryListItem): number {
   return Math.max(0, Math.min(100, Math.round((row.stock_qty / target) * 100)))
 }
 
-export function InventoryTable({ itemType, search }: { itemType: ItemType; search: string }) {
+export function InventoryTable({
+  itemType,
+  search,
+  categoryFilter = "",
+}: {
+  itemType: ItemType
+  search: string
+  /** product-categories Phase 3: "" = all, "none" = Not set, else a product_categories.id (products only). */
+  categoryFilter?: string
+}) {
   const { t } = useTranslation()
   const { data: profile } = useProfile()
   const orgId = profile?.org_id
@@ -76,6 +86,14 @@ export function InventoryTable({ itemType, search }: { itemType: ItemType; searc
     () => new Map((productsForCategory ?? []).map((p) => [p.id, p.category as Enums<"brand_category">])),
     [productsForCategory]
   )
+  // product-categories Phase 3: the new Category (Domestic RO, Softener, ...), from the same products fetch.
+  const productCategoryById = useMemo(
+    () =>
+      new Map(
+        (productsForCategory ?? []).map((p) => [p.id, { id: p.product_category_id, name: p.product_categories?.name ?? null }])
+      ),
+    [productsForCategory]
+  )
   const [complaintsItem, setComplaintsItem] = useState<{ productId: string; category: Enums<"brand_category">; name: string } | null>(null)
 
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -92,11 +110,13 @@ export function InventoryTable({ itemType, search }: { itemType: ItemType; searc
 
   const visibleRows = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return rows ?? []
-    return (rows ?? []).filter(
-      (r) => r.itemName.toLowerCase().includes(q) || (r.itemBrand ?? "").toLowerCase().includes(q)
-    )
-  }, [rows, search])
+    return (rows ?? []).filter((r) => {
+      const category = productCategoryById.get(r.item_id)
+      if (!matchesCategoryFilter(category?.id, categoryFilter)) return false
+      if (!q) return true
+      return [r.itemName, r.itemBrand, category?.name].some((v) => (v ?? "").toLowerCase().includes(q))
+    })
+  }, [rows, search, categoryFilter, productCategoryById])
 
   // Out-of-stock gifts never block a sale (see gift_logs_decrement_stock
   // trigger) — this banner is the "flag it to the admin" half of that
@@ -271,7 +291,12 @@ export function InventoryTable({ itemType, search }: { itemType: ItemType; searc
                   </button>
                 )}
               </div>
-              <span className="truncate pr-2 text-[13px] font-medium text-text-muted">{r.itemBrand ?? "—"}</span>
+              <span className="min-w-0 pr-2">
+                <span className="block truncate text-[13px] font-medium text-text-muted">{r.itemBrand ?? "—"}</span>
+                {productCategoryById.get(r.item_id)?.name ? (
+                  <span className="block truncate text-[11px] text-text-muted">{productCategoryById.get(r.item_id)?.name}</span>
+                ) : null}
+              </span>
 
               <span>
                 <span

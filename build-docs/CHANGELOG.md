@@ -267,3 +267,6 @@
 
 ## 2026-12-01 feat(product-categories): Phase 2 — category shown + searchable in every product picker
 - Shared `productSearch.ts` (Complaint, Sale, Quotation, Purchase) + Rentals and Ticket detail dropdowns + Lead items list. No DB change.
+
+## 2026-12-01 feat(product-categories): Phase 3 — Inventory shows category under brand, search + Category filter (Products tab)
+- No DB change. Shown as a second line under Brand rather than a new grid column (keeps the table layout).
