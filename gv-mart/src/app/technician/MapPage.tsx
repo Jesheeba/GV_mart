@@ -398,7 +398,7 @@ export function MapPage() {
     indicatorState === "on-time" ? "bg-success" : indicatorState === "idle" ? "bg-danger" : "bg-warning"
   const statusLabel =
     indicatorState === "on-time"
-      ? t("technician.map.statusOnRoute")
+      ? t("technician.map.statusArrived")
       : indicatorState === "confirming"
         ? t("technician.map.statusConfirming")
         : indicatorState === "idle"

@@ -3439,7 +3439,7 @@
       "locationInsecureContext": "Location requires a secure connection. Open the technician app using its HTTPS address, then allow location access.",
       "locationUnsupported": "This browser doesn't provide location services. Open the app in Chrome or Safari, or use the GV Mart app.",
       "locationBraveBlocked": "Brave is blocking location for this site. Tap the Brave Shields icon in the address bar, turn Shields off or allow Location for this site, then try again.",
-      "statusOnRoute": "On route",
+      "statusArrived": "Arrived",
       "statusConfirming": "Confirming arrival…",
       "statusIdle": "Idle / off-route",
       "statusTracking": "Tracking…",

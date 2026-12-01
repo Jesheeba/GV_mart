@@ -2,6 +2,7 @@
 
 ## map-arrived-location-confirmed (2026-12-01)
 - Owner: after arrival the technician Map screen showed "~0.0 km / ~0 min / straight-line estimate" warnings. Once arrived it now shows "This location is confirmed by you" (en + ta) instead of distance, ETA, accuracy/route warnings, expected arrival and scheduled time. Customer, address and Open in Maps kept. No DB change.
+- Owner: the status label after arrival now reads "Arrived" instead of "On route" (key technician.map.statusOnRoute renamed statusArrived; admin Technicians map unchanged).
 
 ## task-assign-everyone (2026-12-01)
 - Fix: technicians could only assign tasks to themselves, and other people's names showed "Unknown user" (profiles RLS hides others from technicians).
