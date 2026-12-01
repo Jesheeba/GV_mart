@@ -8471,6 +8471,17 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: { technician_id: string; full_name: string }[]
       }
+      // post-dates the last database.ts regen — 20270112100000_task_people_directory
+      list_task_people: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          full_name: string
+          role: Database["public"]["Enums"]["user_role"]
+          task_color: string | null
+          is_active: boolean
+        }[]
+      }
       sell_amc_plan_onsite: {
         Args: {
           p_org_id: string

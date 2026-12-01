@@ -165,6 +165,7 @@ export type IssueTask = {
   status: string
   due_date: string | null
   ref_id: string
+  assignee_id: string | null
   assignee: { full_name: string } | null
 }
 
@@ -173,7 +174,7 @@ export async function listIssueTasks(orgId: string, issueIds: string[]): Promise
   if (issueIds.length === 0) return []
   const { data, error } = await supabase
     .from("tasks")
-    .select("id, title, status, due_date, ref_id, assignee:profiles!tasks_assignee_id_fkey(full_name)")
+    .select("id, title, status, due_date, ref_id, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name)")
     .eq("org_id", orgId)
     .eq("ref_type", "meeting_issue")
     .in("ref_id", issueIds)

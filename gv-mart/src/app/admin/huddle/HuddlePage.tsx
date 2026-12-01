@@ -22,7 +22,7 @@ import {
   useSetReminderTime,
   useUpdateIssue,
 } from "@/hooks/useHuddle"
-import { useAssignableProfiles } from "@/hooks/useTasks"
+import { useAssignableProfiles, useTaskPeople } from "@/hooks/useTasks"
 import { formatCurrency } from "@/lib/sale-calc"
 import { cn } from "@/lib/utils"
 import { todayIst, type IssueSearch, type MeetingIssue } from "@/services/huddle"
@@ -62,8 +62,10 @@ export function HuddlePage() {
 
 function useNameMap(orgId: string | undefined) {
   const { data } = useAssignableProfiles(orgId)
+  const { data: people } = useTaskPeople(orgId)
   const profiles = useMemo(() => data ?? [], [data])
-  const names = useMemo(() => new Map(profiles.map((p) => [p.id, p.full_name])), [profiles])
+  // names include deactivated people so old issues still show who raised/owned them
+  const names = useMemo(() => new Map((people ?? []).map((p) => [p.id, p.full_name])), [people])
   return { profiles, names }
 }
 

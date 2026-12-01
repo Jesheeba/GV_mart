@@ -65,14 +65,18 @@ export function IssueCard({ issue, names, tasks, onEdit, onToggleStatus, onCreat
 
       {tasks.length > 0 && (
         <ul className="space-y-1 rounded-xl bg-surface-alt px-3 py-2 text-xs text-text-muted">
-          {tasks.map((tsk) => (
+          {tasks.map((tsk) => {
+            // the embed is null for a technician viewing someone else's task (profiles RLS) — fall back to the people directory
+            const assigneeName = tsk.assignee?.full_name ?? (tsk.assignee_id ? names.get(tsk.assignee_id) : undefined)
+            return (
             <li key={tsk.id} className="flex flex-wrap items-center gap-x-2">
               <span className="font-medium text-text">{tsk.title}</span>
-              {tsk.assignee && <span>· {tsk.assignee.full_name}</span>}
+              {assigneeName && <span>· {assigneeName}</span>}
               {tsk.due_date && <span>· {t("huddle.dueOn", { date: tsk.due_date })}</span>}
               <span>· {tsk.status === "done" ? t("huddle.taskDone") : t("huddle.taskOpen")}</span>
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
 
