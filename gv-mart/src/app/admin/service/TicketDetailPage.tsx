@@ -517,6 +517,12 @@ export function TicketDetailPage() {
           </div>
           <Field label={t("service.newComplaint.nameOfComplaint")} value={ticket.name_of_complaint || "—"} />
           <Field label={t("service.newComplaint.natureOfComplaint")} value={ticket.nature_of_complaint || "—"} />
+          {ticket.includes_delivery ? (
+            <Field
+              label={t("service.detail.deliveryPickedUp")}
+              value={ticket.delivery_picked_up_at ? formatDateTime(ticket.delivery_picked_up_at) : t("service.detail.deliveryNotPickedUp")}
+            />
+          ) : null}
           <Field
             label={t("service.table.appointment")}
             value={<span className="whitespace-nowrap">{appointment?.mode === "always" ? t("service.appointment.always") : formatShortDateTime(appointment?.scheduled_at)}</span>}

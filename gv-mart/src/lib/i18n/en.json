@@ -2342,6 +2342,8 @@
       "noTechnicianAssigned": "Not yet assigned"
     },
     "detail": {
+      "deliveryPickedUp": "Picked up from office",
+      "deliveryNotPickedUp": "Not yet",
       "createdFromInvoice": "Created from invoice #{{id}}",
       "status": "Status",
       "assignment": "Assignment",
@@ -3201,6 +3203,12 @@
     }
   },
   "technician": {
+    "delivery": {
+      "title": "Delivery",
+      "pickUpFirst": "Pick the products up at the office first, then head to the customer.",
+      "markPickedUp": "Picked up from office",
+      "pickedUpAt": "Picked up from office at {{time}}"
+    },
     "deactivated": {
       "title": "Account deactivated",
       "body": "Your account has been deactivated. You won't see active bookings or receive new assignments. Please contact the office — call or visit in person to sort this out.",
