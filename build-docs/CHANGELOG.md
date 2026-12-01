@@ -2,7 +2,7 @@
 
 ## task-assign-everyone (2026-12-01)
 - Fix: technicians could only assign tasks to themselves, and other people's names showed "Unknown user" (profiles RLS hides others from technicians).
-- New DB function list_task_people() (migration 20270112100000 + rollback, NOT applied) returns only id/name/role/colour/active for internal people in the caller's org.
+- New DB function list_task_people() (migration 20270112100000 + rollback, APPLIED LIVE 2026-12-01) returns only id/name/role/colour/active for internal people in the caller's org.
 - Pickers (task assign/reassign, huddle owner, outstanding follow-up, salary reminders) now list active people only. Task cards, calendar and huddle show names for every role.
 
 ## remove-complaints-page (2026-11-30)

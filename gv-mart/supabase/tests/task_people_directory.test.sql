@@ -31,7 +31,7 @@ exception when others then return sqlerrm; end $f$;
 
 do $t$
 declare
-  v_org uuid; v_org2 uuid; v_master uuid; v_ops uuid; v_sales uuid; v_tp uuid; v_tp2 uuid; v_tp_off uuid; v_cust uuid; v_m2 uuid;
+  v_org uuid; v_org2 uuid; v_master uuid; v_ops uuid; v_sales uuid; v_tp uuid; v_tp2 uuid; v_tp_off uuid; v_tp_off2 uuid; v_cust uuid; v_m2 uuid;
   v_task uuid; s text; n int; ids uuid[];
 begin
   insert into organizations (name) values ('__TEST_taskpeople') returning id into v_org;
@@ -43,10 +43,12 @@ begin
   v_tp := pg_temp.mkuser('technician', v_org);
   v_tp2 := pg_temp.mkuser('technician', v_org);
   v_tp_off := pg_temp.mkuser('technician', v_org);
+  v_tp_off2 := pg_temp.mkuser('technician', v_org);
   v_cust := pg_temp.mkuser('customer', v_org);
   v_m2 := pg_temp.mkuser('master', v_org2);
   insert into technicians (org_id, profile_id, is_active) values (v_org, v_tp, true), (v_org, v_tp2, true), (v_org, v_tp_off, true);
-  update profiles set is_active = false where id = v_tp_off;  -- a deactivated person
+  update profiles set is_active = false where id = v_tp_off;  -- login deactivated (profiles.is_active)
+  insert into technicians (org_id, profile_id, is_active) values (v_org, v_tp_off2, false);  -- switched off on the Technicians screen only
 
   -- ---------- structure / grants ----------
   perform pg_temp.chk('list_task_people exists, is security definer, executable by authenticated, NOT by anon or public',
@@ -63,6 +65,12 @@ begin
     ids @> array[v_master, v_ops, v_sales, v_tp, v_tp2]);
   perform pg_temp.chk('technician: deactivated person is listed (for names) with is_active = false',
     v_tp_off = any(ids) and not (select is_active from profiles where id = v_tp_off));
+  perform pg_temp.as_user(v_tp);
+  select count(*) into n from public.list_task_people() where id = v_tp_off2 and not is_active;
+  perform pg_temp.as_user(v_tp);
+  select count(*) + n into n from public.list_task_people() where id = v_tp and is_active;
+  perform pg_temp.as_pg();
+  perform pg_temp.chk('technician switched off on the Technicians screen only is listed as NOT active (not pickable); an active one is active', n = 2, n::text);
   perform pg_temp.chk('technician: customers are never listed', not (v_cust = any(ids)));
   perform pg_temp.chk('technician: another organisation''s people are never listed', not (v_m2 = any(ids)));
 
@@ -90,7 +98,11 @@ begin
   perform pg_temp.as_user(v_tp_off);
   select count(*) into n from public.list_task_people();
   perform pg_temp.as_pg();
-  perform pg_temp.chk('deactivated technician: gets no rows', n = 0, n::text);
+  perform pg_temp.chk('deactivated technician (login off): gets no rows', n = 0, n::text);
+  perform pg_temp.as_user(v_tp_off2);
+  select count(*) into n from public.list_task_people();
+  perform pg_temp.as_pg();
+  perform pg_temp.chk('deactivated technician (Technicians screen off): gets no rows', n = 0, n::text);
 
   -- ---------- the flow end to end: technician assigns to the master and to another technician ----------
   perform pg_temp.as_user(v_tp);
