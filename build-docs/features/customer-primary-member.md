@@ -19,3 +19,6 @@ Edit Customer → People couldn't edit name/mobile for most customers. The prima
 1. No customer without a member row; each backfilled primary mirrors its customer.
 2. Customers rows and existing member rows unchanged.
 3. A customer created by any path without members gets one primary at commit; create_customer_with_details gets no extra.
+
+## Status
+- APPLIED LIVE 2026-12-01 (owner "go apply"): guarded DO block — added 15,630 = customers that had none, 0 left, customers + existing member fingerprints unchanged, grants checked, version registered. Backfill created_at = 2026-12-01 12:50:28.682915+00 (rollback deletes by it).
