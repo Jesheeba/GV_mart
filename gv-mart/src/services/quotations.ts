@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { fetchAllPages } from "@/lib/fetchAllPages"
 import { istDayStartIso, istDayEndIso } from "@/lib/ist"
 import type { Enums, Tables } from "@/types/database"
 import type { DateRange } from "./reports"
@@ -15,17 +16,19 @@ export type QuotationListItem = QuotationRow & {
  *  Dashboard's period-filtered quotation stats) — every existing caller
  *  (QuotationsListPage, SalesListPage) keeps getting all-time quotations. */
 export async function listQuotations(orgId: string, dateRange?: DateRange, opts: { excludeTest?: boolean } = {}): Promise<QuotationListItem[]> {
-  let query = supabase
-    .from("quotations")
-    .select("*, customers(name,mobile,is_test), leads(name,is_test)")
-    .eq("org_id", orgId)
-    .order("created_at", { ascending: false })
-  if (dateRange) {
-    query = query.gte("created_at", istDayStartIso(dateRange.from)).lte("created_at", istDayEndIso(dateRange.to))
+  const build = () => {
+    let query = supabase
+      .from("quotations")
+      .select("*, customers(name,mobile,is_test), leads(name,is_test)")
+      .eq("org_id", orgId)
+      .order("created_at", { ascending: false })
+      .order("id")
+    if (dateRange) {
+      query = query.gte("created_at", istDayStartIso(dateRange.from)).lte("created_at", istDayEndIso(dateRange.to))
+    }
+    return query
   }
-  const { data, error } = await query
-  if (error) throw error
-  const rows = (data ?? []) as QuotationListItem[]
+  const rows = (await fetchAllPages((from, to) => build().range(from, to))) as QuotationListItem[]
   // KPI step 1b: `excludeTest` (dashboards only) drops quotations of a flagged customer or of a flagged lead. Done after the
   // fetch because a quotation can hang off either a customer or a lead (or both), so no single PostgREST predicate covers it.
   return opts.excludeTest ? rows.filter((r) => !r.customers?.is_test && !r.leads?.is_test) : rows

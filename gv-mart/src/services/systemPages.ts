@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { fetchAllPages } from "@/lib/fetchAllPages"
 import { istDayStartIso, istDayEndIso } from "@/lib/ist"
 import type { Enums, Tables } from "@/types/database"
 
@@ -87,16 +88,18 @@ export type ApprovalListItem = ApprovalRow & {
 }
 
 export async function listApprovals(orgId: string, filters: { type?: string; status?: string }): Promise<ApprovalListItem[]> {
-  let query = supabase
-    .from("approvals")
-    .select("*, requester:requested_by(full_name), approver:approver_id(full_name)")
-    .eq("org_id", orgId)
-  if (filters.type) query = query.eq("type", filters.type as Enums<"approval_type">)
-  if (filters.status) query = query.eq("status", filters.status as Enums<"approval_status">)
-  // pending first, then most recent
-  const { data, error } = await query.order("status", { ascending: true }).order("created_at", { ascending: false })
-  if (error) throw error
-  return (data ?? []) as unknown as ApprovalListItem[]
+  const build = () => {
+    let query = supabase
+      .from("approvals")
+      .select("*, requester:requested_by(full_name), approver:approver_id(full_name)")
+      .eq("org_id", orgId)
+    if (filters.type) query = query.eq("type", filters.type as Enums<"approval_type">)
+    if (filters.status) query = query.eq("status", filters.status as Enums<"approval_status">)
+    // pending first, then most recent
+    return query.order("status", { ascending: true }).order("created_at", { ascending: false }).order("id")
+  }
+  const data = await fetchAllPages((from, to) => build().range(from, to))
+  return data as unknown as ApprovalListItem[]
 }
 
 /**
@@ -252,13 +255,16 @@ export type ReturnRow = Tables<"returns">
 export type ReturnListItem = ReturnRow & { invoices: { customers: { name: string } | null } | null }
 
 export async function listReturns(orgId: string): Promise<ReturnListItem[]> {
-  const { data, error } = await supabase
-    .from("returns")
-    .select("*, invoices(customers(name))")
-    .eq("org_id", orgId)
-    .order("created_at", { ascending: false })
-  if (error) throw error
-  return (data ?? []) as unknown as ReturnListItem[]
+  const data = await fetchAllPages((from, to) =>
+    supabase
+      .from("returns")
+      .select("*, invoices(customers(name))")
+      .eq("org_id", orgId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to)
+  )
+  return data as unknown as ReturnListItem[]
 }
 
 export type CreateReturnInput = {

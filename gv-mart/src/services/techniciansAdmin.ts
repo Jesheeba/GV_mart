@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { fetchAllPages } from "@/lib/fetchAllPages"
 import { computeAllowedDurationMinutes, sumItemStandardMinutes } from "@/lib/job-allowance"
 import type { DayJobInput, DayVisitInput, RouteTrailPoint } from "@/lib/routeColor"
 import { getIstNow, istDayStartIso, istDayEndIso } from "@/lib/ist"
@@ -111,17 +112,22 @@ export async function listTechnicians(orgId: string, range?: DateRange): Promise
     rangeEndIso = new Date().toISOString()
   }
 
-  const [visitsRes, ratingsRes, attendanceRes] = await Promise.all([
+  const [visitsRes, ratings, attendanceRes] = await Promise.all([
     supabase
       .from("service_visits")
       .select("technician_id, service_charge, timer_end")
       .eq("org_id", orgId)
       .gte("timer_end", rangeStartIso)
       .lte("timer_end", rangeEndIso),
-    supabase
-      .from("ratings")
-      .select("stars, service_visits!inner(technician_id, org_id)")
-      .eq("service_visits.org_id", orgId),
+    // Every rating ever: paged, or max_rows = 1000 silently skews the average.
+    fetchAllPages((from, to) =>
+      supabase
+        .from("ratings")
+        .select("stars, service_visits!inner(technician_id, org_id)")
+        .eq("service_visits.org_id", orgId)
+        .order("id")
+        .range(from, to)
+    ),
     // technicians.is_on_duty is a stored column nothing in the live app
     // ever sets true (see 20260731200000_fix_create_sale_installation_gate.sql,
     // which fixed the assignment engine's OWN use of it the same way) — the
@@ -139,7 +145,6 @@ export async function listTechnicians(orgId: string, range?: DateRange): Promise
       .is("check_out_at", null),
   ])
   if (visitsRes.error) throw visitsRes.error
-  if (ratingsRes.error) throw ratingsRes.error
   if (attendanceRes.error) throw attendanceRes.error
   const onDutyTechIds = new Set((attendanceRes.data ?? []).map((a) => a.technician_id))
 
@@ -152,7 +157,7 @@ export async function listTechnicians(orgId: string, range?: DateRange): Promise
 
   const ratingSumByTech = new Map<string, number>()
   const ratingCountByTech = new Map<string, number>()
-  for (const r of (ratingsRes.data ?? []) as unknown as { stars: number; service_visits: { technician_id: string } }[]) {
+  for (const r of ratings as unknown as { stars: number; service_visits: { technician_id: string } }[]) {
     const techId = r.service_visits.technician_id
     ratingSumByTech.set(techId, (ratingSumByTech.get(techId) ?? 0) + r.stars)
     ratingCountByTech.set(techId, (ratingCountByTech.get(techId) ?? 0) + 1)

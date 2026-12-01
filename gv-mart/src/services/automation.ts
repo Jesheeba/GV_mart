@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { fetchAllPages } from "@/lib/fetchAllPages"
 import { fileToDataUrl, resizeImage } from "@/lib/offline/capture"
 import { getIstNow, istDayStartIso, istDayEndIso } from "@/lib/ist"
 import type { Enums, Tables, TablesInsert, TablesUpdate } from "@/types/database"
@@ -54,23 +55,26 @@ export type LeadFilters = {
  * discriminator ("which channel did this come from").
  */
 export async function listLeads(orgId: string, filters: LeadFilters = {}): Promise<LeadListItem[]> {
-  let query = supabase
-    .from("leads")
-    .select("*, customers!leads_customer_id_fkey(name, mobile), technicians(profiles(full_name)), lead_items(id, product_id, spare_id, qty, products(name, price), spares(name, price))")
-    .eq("org_id", orgId)
-    .order("created_at", { ascending: false })
-  if (filters.source) query = query.eq("source", filters.source)
-  if (filters.enquiryType) query = query.eq("enquiry_type", filters.enquiryType)
-  if (filters.kind) query = query.eq("kind_key", filters.kind)
-  if (filters.ownerId) query = query.eq("owner_id", filters.ownerId)
-  if (filters.customerId) query = query.eq("customer_id", filters.customerId)
-  if (filters.excludeTest) query = query.eq("is_test", false)
-  if (filters.dateRange) {
-    query = query.gte("created_at", istDayStartIso(filters.dateRange.from)).lte("created_at", istDayEndIso(filters.dateRange.to))
+  const build = () => {
+    let query = supabase
+      .from("leads")
+      .select("*, customers!leads_customer_id_fkey(name, mobile), technicians(profiles(full_name)), lead_items(id, product_id, spare_id, qty, products(name, price), spares(name, price))")
+      .eq("org_id", orgId)
+      .order("created_at", { ascending: false })
+      .order("id")
+    if (filters.source) query = query.eq("source", filters.source)
+    if (filters.enquiryType) query = query.eq("enquiry_type", filters.enquiryType)
+    if (filters.kind) query = query.eq("kind_key", filters.kind)
+    if (filters.ownerId) query = query.eq("owner_id", filters.ownerId)
+    if (filters.customerId) query = query.eq("customer_id", filters.customerId)
+    if (filters.excludeTest) query = query.eq("is_test", false)
+    if (filters.dateRange) {
+      query = query.gte("created_at", istDayStartIso(filters.dateRange.from)).lte("created_at", istDayEndIso(filters.dateRange.to))
+    }
+    return query
   }
-  const { data, error } = await query
-  if (error) throw error
-  return (data ?? []) as unknown as LeadListItem[]
+  const data = await fetchAllPages((from, to) => build().range(from, to))
+  return data as unknown as LeadListItem[]
 }
 
 /** One lead with the same joins as the list (detail page). Null when it no longer exists (e.g. moved to customer / deleted). */

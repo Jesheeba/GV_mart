@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { fetchAllPages } from "@/lib/fetchAllPages"
 import { nonTechnicianReferrerArgs, type ReferrerValue } from "@/lib/referrer"
 import { getIstNow, istDateOf } from "@/lib/ist"
 import type { Enums, Tables } from "@/types/database"
@@ -100,15 +101,18 @@ const TICKET_SELECT = `
 export async function listTickets(orgId: string, filters: TicketFiltersInput): Promise<TicketListItem[]> {
   // excludeTest: inner-join the customer so the `is_test` predicate drops flagged customers' tickets (every ticket has a customer).
   const select = filters.excludeTest ? TICKET_SELECT.replace("customers(name, mobile)", "customers!inner(name, mobile)") : TICKET_SELECT
-  let query = supabase.from("service_tickets").select(select).eq("org_id", orgId).order("created_at", { ascending: false })
-  if (filters.excludeTest) query = query.eq("customers.is_test", false)
+  const build = () => {
+    let query = supabase.from("service_tickets").select(select).eq("org_id", orgId).order("created_at", { ascending: false }).order("id")
+    if (filters.excludeTest) query = query.eq("customers.is_test", false)
 
-  if (filters.status) query = query.eq("status", filters.status as TicketStatus)
-  if (filters.priority) query = query.eq("priority", filters.priority as PriorityLevel)
-  if (filters.type) query = query.eq("type", filters.type as TicketType)
-  if (filters.search?.trim()) {
-    const term = filters.search.trim().replace(/[%,]/g, "")
-    query = query.ilike("name_of_complaint", `%${term}%`)
+    if (filters.status) query = query.eq("status", filters.status as TicketStatus)
+    if (filters.priority) query = query.eq("priority", filters.priority as PriorityLevel)
+    if (filters.type) query = query.eq("type", filters.type as TicketType)
+    if (filters.search?.trim()) {
+      const term = filters.search.trim().replace(/[%,]/g, "")
+      query = query.ilike("name_of_complaint", `%${term}%`)
+    }
+    return query
   }
 
   // The 200 cap only applies when a status filter has already narrowed the
@@ -117,12 +121,17 @@ export async function listTickets(orgId: string, filters: TicketFiltersInput): P
   // capping an unfiltered, most-recent-first query would silently drop old,
   // still-open (and therefore most-likely-overdue) tickets once an org has
   // more than 200 tickets total, before the client-side filters below even
-  // run.
-  if (filters.status) query = query.limit(200)
-
-  const { data, error } = await query
-  if (error) throw error
-  let rows = (data ?? []) as unknown as TicketListItem[]
+  // run. Uncapped still means paged: PostgREST's max_rows = 1000 would
+  // otherwise cut it silently.
+  let data: unknown[]
+  if (filters.status) {
+    const res = await build().limit(200)
+    if (res.error) throw res.error
+    data = res.data ?? []
+  } else {
+    data = await fetchAllPages<unknown>((from, to) => build().range(from, to))
+  }
+  let rows = data as unknown as TicketListItem[]
 
   // Filters that reach through the joined appointment/address rows can't be
   // expressed as a single PostgREST `.eq()` on the base table — applied

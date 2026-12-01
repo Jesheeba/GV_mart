@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { fetchAllPages } from "@/lib/fetchAllPages"
 import type { Enums, Tables } from "@/types/database"
 
 export type RentalContractRow = Tables<"rental_contracts">
@@ -11,13 +12,16 @@ export type RentalContractListItem = RentalContractRow & {
 }
 
 export async function listRentalContracts(orgId: string): Promise<RentalContractListItem[]> {
-  const { data, error } = await supabase
-    .from("rental_contracts")
-    .select("*, customers(name, mobile), products(name), rental_plans(name, monthly_rate, visits_per_year)")
-    .eq("org_id", orgId)
-    .order("start_date", { ascending: false })
-  if (error) throw error
-  return (data ?? []) as unknown as RentalContractListItem[]
+  const data = await fetchAllPages((from, to) =>
+    supabase
+      .from("rental_contracts")
+      .select("*, customers(name, mobile), products(name), rental_plans(name, monthly_rate, visits_per_year)")
+      .eq("org_id", orgId)
+      .order("start_date", { ascending: false })
+      .order("id")
+      .range(from, to)
+  )
+  return data as unknown as RentalContractListItem[]
 }
 
 /** A customer's own active rental(s), for Customer Detail's Rent section. */

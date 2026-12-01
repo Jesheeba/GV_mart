@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { fetchAllPages } from "@/lib/fetchAllPages"
 import { istDayStartIso, istDayEndIso } from "@/lib/ist"
 import { minutesBetween } from "@/lib/visit-duration"
 import { getIstNow } from "@/lib/ist"
@@ -994,27 +995,30 @@ export type ExpenseEntry = {
 }
 
 export async function getExpensesList(orgId: string, range: DateRange): Promise<ExpenseEntry[]> {
-  const [{ data, error }, { data: systemCategories, error: systemCategoriesError }] = await Promise.all([
-    supabase
-      .from("expenses")
-      .select(
-        "id, category, amount, date, note, is_recurring, recurring_task_id, created_at, staff_id, category_id, logged_by_profile:profiles!expenses_logged_by_fkey(full_name), staff:profiles!expenses_staff_id_fkey(full_name), expense_category:expense_categories!expenses_category_id_fkey(name)"
-      )
-      .eq("org_id", orgId)
-      .gte("date", range.from)
-      .lte("date", range.to)
-      // Incentive audit, Finding H-03 follow-up (2026-10-29) — a voided expense
-      // (reopen_salary_posting's reversal of a "Log to Accounts" post) must drop
-      // out of the Accounts list, its "Under Category" totals, and every filter
-      // derived from this list client-side — same exclusion every report
-      // RPC that sums expenses.amount already applies.
-      .is("voided_at", null)
-      .order("date", { ascending: false }),
+  const [data, { data: systemCategories, error: systemCategoriesError }] = await Promise.all([
+    fetchAllPages((from, to) =>
+      supabase
+        .from("expenses")
+        .select(
+          "id, category, amount, date, note, is_recurring, recurring_task_id, created_at, staff_id, category_id, logged_by_profile:profiles!expenses_logged_by_fkey(full_name), staff:profiles!expenses_staff_id_fkey(full_name), expense_category:expense_categories!expenses_category_id_fkey(name)"
+        )
+        .eq("org_id", orgId)
+        .gte("date", range.from)
+        .lte("date", range.to)
+        // Incentive audit, Finding H-03 follow-up (2026-10-29) — a voided expense
+        // (reopen_salary_posting's reversal of a "Log to Accounts" post) must drop
+        // out of the Accounts list, its "Under Category" totals, and every filter
+        // derived from this list client-side — same exclusion every report
+        // RPC that sums expenses.amount already applies.
+        .is("voided_at", null)
+        .order("date", { ascending: false })
+        .order("id")
+        .range(from, to)
+    ),
     // Read-only fallback source (owner's condition: resolve "Uncategorised" on
     // read, never write category_id for a row that doesn't already have it).
     supabase.from("expense_categories").select("enum_value, name").eq("org_id", orgId).eq("is_system", true).not("enum_value", "is", null),
   ])
-  if (error) throw error
   if (systemCategoriesError) throw systemCategoriesError
 
   const systemCategoryNameByEnum: Record<string, string> = {}
@@ -1022,7 +1026,7 @@ export async function getExpensesList(orgId: string, range: DateRange): Promise<
     if (c.enum_value) systemCategoryNameByEnum[c.enum_value] = c.name
   }
 
-  return (data ?? []).map((e) => ({
+  return data.map((e) => ({
     id: e.id,
     category: e.category,
     amount: e.amount,

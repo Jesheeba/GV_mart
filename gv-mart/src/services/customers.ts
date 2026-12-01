@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { fetchAllPages } from "@/lib/fetchAllPages"
 import { itemNameLookup } from "@/services/sales"
 import { pickHistoryVisit } from "@/services/techniciansAdmin"
 import type { Enums, Tables } from "@/types/database"
@@ -60,13 +61,16 @@ async function idsMatchingAddressFilter(
   { addressType, area, pincode }: CustomerListFilters
 ): Promise<string[] | null> {
   if (!addressType && !area && !pincode) return null
-  let q = supabase.from("addresses").select("customer_id").eq("org_id", orgId)
-  if (addressType) q = q.eq("address_type", addressType)
-  if (area) q = q.eq("area", area)
-  if (pincode) q = q.eq("pincode", pincode)
-  const { data, error } = await q
-  if (error) throw error
-  return [...new Set((data ?? []).map((r) => r.customer_id))]
+  const build = () => {
+    let q = supabase.from("addresses").select("customer_id").eq("org_id", orgId).order("id")
+    if (addressType) q = q.eq("address_type", addressType)
+    if (area) q = q.eq("area", area)
+    if (pincode) q = q.eq("pincode", pincode)
+    return q
+  }
+  // Paged: max_rows = 1000 would otherwise silently drop matching customers.
+  const data = await fetchAllPages((from, to) => build().range(from, to))
+  return [...new Set(data.map((r) => r.customer_id))]
 }
 
 /**
@@ -112,19 +116,14 @@ async function idsByAmcStatus(orgId: string, status: Enums<"amc_status">): Promi
  */
 async function idsDormant(orgId: string, days = DORMANT_WINDOW_DAYS): Promise<string[]> {
   const cutoff = new Date(Date.now() - days * 86_400_000).toISOString()
-  const [oldCustomersRes, recentInvoicesRes, recentTicketsRes] = await Promise.all([
-    supabase.from("customers").select("id").eq("org_id", orgId).lt("created_at", cutoff),
-    supabase.from("invoices").select("customer_id").eq("org_id", orgId).gte("created_at", cutoff),
-    supabase.from("service_tickets").select("customer_id").eq("org_id", orgId).gte("created_at", cutoff),
+  // All three paged: a truncated recent-activity list would wrongly mark active customers dormant.
+  const [oldCustomers, recentInvoices, recentTickets] = await Promise.all([
+    fetchAllPages((from, to) => supabase.from("customers").select("id").eq("org_id", orgId).lt("created_at", cutoff).order("id").range(from, to)),
+    fetchAllPages((from, to) => supabase.from("invoices").select("customer_id").eq("org_id", orgId).gte("created_at", cutoff).order("id").range(from, to)),
+    fetchAllPages((from, to) => supabase.from("service_tickets").select("customer_id").eq("org_id", orgId).gte("created_at", cutoff).order("id").range(from, to)),
   ])
-  if (oldCustomersRes.error) throw oldCustomersRes.error
-  if (recentInvoicesRes.error) throw recentInvoicesRes.error
-  if (recentTicketsRes.error) throw recentTicketsRes.error
-  const recentIds = new Set([
-    ...(recentInvoicesRes.data ?? []).map((r) => r.customer_id),
-    ...(recentTicketsRes.data ?? []).map((r) => r.customer_id),
-  ])
-  return (oldCustomersRes.data ?? []).map((r) => r.id).filter((id) => !recentIds.has(id))
+  const recentIds = new Set([...recentInvoices.map((r) => r.customer_id), ...recentTickets.map((r) => r.customer_id)])
+  return oldCustomers.map((r) => r.id).filter((id) => !recentIds.has(id))
 }
 
 export async function listCustomers(orgId: string, filters: CustomerListFilters, page: number) {

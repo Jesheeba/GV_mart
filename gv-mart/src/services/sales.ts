@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { fetchAllPages } from "@/lib/fetchAllPages"
 import { nonTechnicianReferrerArgs, type ReferrerValue } from "@/lib/referrer"
 import type { Enums, Tables } from "@/types/database"
 
@@ -102,14 +103,17 @@ export type InvoiceListItem = InvoiceRow & {
 }
 
 export async function listInvoices(orgId: string): Promise<InvoiceListItem[]> {
-  const { data, error } = await supabase
-    .from("invoices")
-    .select("*, customers(name,mobile), invoice_items(item_type,item_id,qty)")
-    .eq("org_id", orgId)
-    .order("created_at", { ascending: false })
-  if (error) throw error
+  const data = await fetchAllPages((from, to) =>
+    supabase
+      .from("invoices")
+      .select("*, customers(name,mobile), invoice_items(item_type,item_id,qty)")
+      .eq("org_id", orgId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to)
+  )
 
-  const rows = (data ?? []) as (InvoiceRow & {
+  const rows = data as (InvoiceRow & {
     customers: { name: string; mobile: string } | null
     invoice_items: { item_type: Enums<"item_type">; item_id: string; qty: number }[]
   })[]

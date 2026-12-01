@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { fetchAllPages } from "@/lib/fetchAllPages"
 import { nonTechnicianReferrerArgs, type ReferrerValue } from "@/lib/referrer"
 import type { Enums, Tables } from "@/types/database"
 
@@ -20,25 +21,31 @@ export type WarrantyListItem = WarrantyRow & {
 /** `excludeTest` (KPI step 1): dashboards pass true so tiles skip contracts of a customer flagged `is_test`. */
 export async function listAmcContracts(orgId: string, opts: { excludeTest?: boolean } = {}): Promise<AmcContractListItem[]> {
   const customers = opts.excludeTest ? "customers!inner(name, mobile)" : "customers(name, mobile)"
-  let query = supabase
-    .from("amc_contracts")
-    .select(`*, ${customers}, products(name), amc_plans(name, years, price, price_per_year)`)
-    .eq("org_id", orgId)
-    .order("expiry_date")
-  if (opts.excludeTest) query = query.eq("customers.is_test", false)
-  const { data, error } = await query
-  if (error) throw error
-  return (data ?? []) as unknown as AmcContractListItem[]
+  const build = () => {
+    let query = supabase
+      .from("amc_contracts")
+      .select(`*, ${customers}, products(name), amc_plans(name, years, price, price_per_year)`)
+      .eq("org_id", orgId)
+      .order("expiry_date")
+      .order("id")
+    if (opts.excludeTest) query = query.eq("customers.is_test", false)
+    return query
+  }
+  const data = await fetchAllPages((from, to) => build().range(from, to))
+  return data as unknown as AmcContractListItem[]
 }
 
 export async function listWarranties(orgId: string): Promise<WarrantyListItem[]> {
-  const { data, error } = await supabase
-    .from("warranties")
-    .select("*, customers(name, mobile), products(name)")
-    .eq("org_id", orgId)
-    .order("expiry_date")
-  if (error) throw error
-  return (data ?? []) as unknown as WarrantyListItem[]
+  const data = await fetchAllPages((from, to) =>
+    supabase
+      .from("warranties")
+      .select("*, customers(name, mobile), products(name)")
+      .eq("org_id", orgId)
+      .order("expiry_date")
+      .order("id")
+      .range(from, to)
+  )
+  return data as unknown as WarrantyListItem[]
 }
 
 export async function refreshAmcStatuses(orgId: string) {
