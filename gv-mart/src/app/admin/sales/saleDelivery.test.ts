@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import en from "@/lib/i18n/en.json"
 import ta from "@/lib/i18n/ta.json"
 import { billBreakdown } from "@/lib/sale-calc"
+import { gstinValid, normaliseGstin } from "@/lib/gstin"
 import {
   EMPTY_DELIVERY,
   combinedSubtotal,
@@ -9,9 +10,7 @@ import {
   deliveryComplete,
   deliveryErrors,
   deliveryPayload,
-  gstinValid,
   hasDeliveryLines,
-  normaliseGstin,
   payableTotal,
   productBillSubtotal,
   type CartProductLine,

@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { normaliseGstin } from "@/lib/gstin"
 import { itemNameLookup } from "@/services/sales"
 import { pickHistoryVisit } from "@/services/techniciansAdmin"
 import type { Enums, Tables } from "@/types/database"
@@ -676,6 +677,14 @@ export async function updateCustomerProfession(id: string, profession: string) {
  * (trim+lowercase) so a staff-entered email always matches correctly regardless of how it was
  * typed. Direct table UPDATE, same write-access shape as updateCustomerProfession above.
  */
+/** sale-delivery (20270122100100): optional GSTIN printed on bills; blank clears it. DB check enforces the format. */
+export async function updateCustomerGstNo(id: string, gstNo: string) {
+  const normalized = normaliseGstin(gstNo) || null
+  const { data, error } = await supabase.from("customers").update({ gst_no: normalized }).eq("id", id).select().single()
+  if (error) throw error
+  return data
+}
+
 export async function updateCustomerEmail(id: string, email: string) {
   const normalized = email.trim().toLowerCase() || null
   const { data, error } = await supabase.from("customers").update({ email: normalized }).eq("id", id).select().single()

@@ -467,6 +467,7 @@
       "next": "Next"
     },
     "detail": {
+      "gstSaved": "GST number saved.",
       "backToList": "Back to Customers",
       "breadcrumbList": "Customers",
       "call": "Call",
@@ -1978,6 +1979,8 @@
       "balanceDue": "{{amount}} due"
     },
     "invoice": {
+      "deliveryCharges": "Delivery charges",
+      "customerGst": "Customer GSTIN: {{gst}}",
       "loadFailed": "Couldn't load this invoice. Check your connection and try again.",
       "print": "Print",
       "shareWhatsapp": "Share on WhatsApp",

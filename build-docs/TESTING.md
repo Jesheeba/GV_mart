@@ -3,6 +3,7 @@
 ## sale-delivery D2 — New Sale UI (2026-12-01)
 - src/app/admin/sales/saleDelivery.test.ts: 18 tests — AC1 (no tick = nothing sent, ₹0 default/blank), AC3 (product bill = goods + charge; 5%/18% case = ₹34,190.50, identical to the DB rehearsal; gift base excludes charge; payload trims), AC7 (old draft, past date, today ok, time/address missing, charge -1/abc/>1,00,000, description >500), AC6 GSTIN (blank ok, normalise, wrong shapes), en+ta keys. Sales + i18n: 103/103.
 - tsc clean (TicketBadges/JobBadges maps got `delivery`). Full vitest: 1566 passed, 26 failed in the same 5 WA/OTA files; waOutboxSentGuard still only flags 20261204220000.
+- D3: GSTIN helpers moved to src/lib/gstin.ts (tests unchanged, still pass). Invoice + customer GST field are render-only (no DOM test setup); tsc clean; sales/lib/services tests: only the 2 known failures (otaManager, waOutboxSentGuard).
 - Not browser-checked.
 
 ## sale-delivery D1 — database (2026-12-01)

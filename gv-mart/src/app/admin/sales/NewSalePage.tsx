@@ -28,9 +28,10 @@ import { formatCurrency, findStockGap, defaultGstMode, gstModeParts, saleDiscoun
 import { ItemsStep } from "./ItemsStep"
 import { SaleDiscussionCard } from "./SaleDiscussionCard"
 import { localToday } from "./DeliveryDetailsCard"
+import { gstinValid, normaliseGstin } from "@/lib/gstin"
 import { SaleFamilyReviewSection } from "./SaleFamilyReviewSection"
 import { SaleSummaryPanel } from "./SaleSummaryPanel"
-import { cartIsEmpty, combinedSubtotal, deliveryCharge, deliveryComplete, deliveryPayload, discussionComplete, gstinValid, normaliseGstin, payableTotal, reviewComplete, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
+import { cartIsEmpty, combinedSubtotal, deliveryCharge, deliveryComplete, deliveryPayload, discussionComplete, payableTotal, reviewComplete, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
 import type { Enums } from "@/types/database"
 
 const STEP_KEYS = ["customer", "items", "gift", "payment", "review"] as const
