@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import en from "@/lib/i18n/en.json"
 import ta from "@/lib/i18n/ta.json"
-import { EMPTY_REFERRER, REFERRER_KINDS, existingCustomerMatch, isOwnCustomerHidden, isReferrerComplete, nonTechnicianReferrerArgs, quickAddCustomerSchema, switchReferrerKind } from "./referrer"
+import { DEFAULT_REFERRER_KINDS, EMPTY_REFERRER, REFERRER_KINDS, decodeStaffOption, encodeStaffOption, existingCustomerMatch, kindForChoice, referrerChoice, referrerChoices, isOwnCustomerHidden, isReferrerComplete, nonTechnicianReferrerArgs, quickAddCustomerSchema, switchReferrerKind } from "./referrer"
 import { customerReferralPointsValid, settingsSchema } from "./validation/settings"
 import type { DuplicateContactMatch } from "./duplicateContactWarning"
 
@@ -29,6 +29,46 @@ describe("AC1/AC2 referrer kinds", () => {
       expect(en.referrer.kind[k]).toBeTruthy()
       expect(ta.referrer.kind[k]).toBeTruthy()
     }
+  })
+})
+
+describe("2026-12-01 chooser shows only GV staff and Customer", () => {
+  it("default screens offer None, GV staff, Customer — no 'someone else'", () => {
+    expect(referrerChoices(DEFAULT_REFERRER_KINDS)).toEqual(["none", "gv_staff", "customer"])
+    expect(DEFAULT_REFERRER_KINDS).not.toContain("other")
+  })
+  it("'other' is never offered even if a screen passes it", () => {
+    expect(referrerChoices(REFERRER_KINDS)).toEqual(["none", "gv_staff", "customer"])
+  })
+  it("lead Referral source: GV staff then Customer, no None; edit card: Customer only", () => {
+    expect(referrerChoices(["customer", "technician", "staff"])).toEqual(["gv_staff", "customer"])
+    expect(referrerChoices(["customer"])).toEqual(["customer"])
+  })
+  it("technician and staff are both GV staff; a legacy typed name shows under Customer", () => {
+    expect(referrerChoice("technician")).toBe("gv_staff")
+    expect(referrerChoice("staff")).toBe("gv_staff")
+    expect(referrerChoice("customer")).toBe("customer")
+    expect(referrerChoice("other")).toBe("customer")
+    expect(referrerChoice("none")).toBe("none")
+  })
+  it("picking GV staff starts as staff, or technician when the screen has no staff kind", () => {
+    expect(kindForChoice("gv_staff", DEFAULT_REFERRER_KINDS)).toBe("staff")
+    expect(kindForChoice("gv_staff", ["none", "technician"])).toBe("technician")
+    expect(kindForChoice("customer", DEFAULT_REFERRER_KINDS)).toBe("customer")
+  })
+  it("GV staff option values round-trip the kind (technicians.id vs profile id)", () => {
+    expect(decodeStaffOption(encodeStaffOption("technician", "t-1"))).toEqual({ kind: "technician", id: "t-1" })
+    expect(decodeStaffOption(encodeStaffOption("staff", "p-1"))).toEqual({ kind: "staff", id: "p-1" })
+  })
+  it("edge: blank or malformed option values decode to nothing", () => {
+    for (const v of ["", "staff:", ":abc", "customer:abc", "abc"]) expect(decodeStaffOption(v)).toBeNull()
+  })
+  it("has en + ta labels for every choice and both staff groups", () => {
+    for (const c of ["none", "gv_staff", "customer"] as const) {
+      expect(en.referrer.choice[c]).toBeTruthy()
+      expect(ta.referrer.choice[c]).toBeTruthy()
+    }
+    expect(ta.referrer.group.technicians && ta.referrer.group.staff && ta.referrer.pickGvStaff).toBeTruthy()
   })
 })
 
@@ -65,6 +105,13 @@ describe("AC3 quick-add asks name, mobile, optional area", () => {
   it("trims and keeps area when given", () => {
     const r = quickAddCustomerSchema.parse({ name: "  Asha Rao ", mobile: " 9876543210 ", area: " Anna Nagar " })
     expect(r).toEqual({ name: "Asha Rao", mobile: "9876543210", area: "Anna Nagar" })
+  })
+  it("2026-12-01 keeps a trimmed profession; profession is optional", () => {
+    expect(quickAddCustomerSchema.parse({ name: "Asha Rao", mobile: "9876543210", profession: " Teacher " }).profession).toBe("Teacher")
+    expect(quickAddCustomerSchema.safeParse({ name: "Asha Rao", mobile: "9876543210", profession: "" }).success).toBe(true)
+  })
+  it("edge: rejects a profession over 80 chars (same cap as the customer form)", () => {
+    expect(quickAddCustomerSchema.safeParse({ name: "Asha Rao", mobile: "9876543210", profession: "x".repeat(81) }).success).toBe(false)
   })
   it("rejects a missing/short name", () => {
     expect(quickAddCustomerSchema.safeParse({ name: " A ", mobile: "9876543210" }).success).toBe(false)

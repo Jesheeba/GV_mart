@@ -6570,6 +6570,16 @@
     "addNewCustomer": "Add new customer",
     "clearCustomer": "Remove referrer",
     "ownCustomerHidden": "The customer on this form can't be their own referrer, so they're hidden from this search.",
+    "pickGvStaff": "Pick GV staff",
+    "choice": {
+      "none": "No one",
+      "gv_staff": "GV staff",
+      "customer": "Customer"
+    },
+    "group": {
+      "technicians": "Technicians",
+      "staff": "Sales / office staff"
+    },
     "kind": {
       "none": "No one",
       "technician": "Technician",
@@ -6583,6 +6593,7 @@
       "name": "Name",
       "mobile": "Mobile",
       "area": "Area (optional)",
+      "profession": "Profession (optional)",
       "save": "Add customer",
       "existingFound": "{{name}} already uses this mobile number.",
       "useExisting": "Use {{name}}"

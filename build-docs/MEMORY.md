@@ -176,3 +176,8 @@
 - In Progress = status open + started_at (not an enum value): system closers filter status='open' and must keep closing started tasks.
 - UI: the Active tab is labelled "Pending" (owner's word). Overdue is time-aware: due_at exact, date-only = end of IST day. Proof files live only in storage (task-proofs/<org>/<task>/), no table.
 - Deploy order: the frontend must not ship before migration B is live (listOrgTasks embeds tasks_verified_by_fkey / tasks_cancelled_by_fkey).
+
+## Referrer two categories (2026-12-01, owner)
+- "Referred by" = GV staff or Customer only, app-wide. Free-text "someone else" dropped: a non-customer referrer is added via quick-add (becomes a customer record, which is also what customer-referral points need).
+- Quick-add Profession is optional (like Area) — not forced, so a referral can still be logged when it's unknown.
+- Customer app AMC booking keeps its free-text "referred by technician" box (customers can't search staff/customers).

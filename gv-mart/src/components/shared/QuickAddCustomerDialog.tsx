@@ -12,7 +12,7 @@ export type QuickAddedCustomer = { id: string; name: string; mobile: string }
 
 /**
  * Referral sources (2026-11-26): "+ Add new customer" from a referrer search.
- * Name + Mobile + Area (optional) only — the rest of the profile is filled in
+ * Name + Mobile + Area + Profession (both optional) only — the rest of the profile is filled in
  * later from the customer page. Creates a real customer via the same
  * create_customer_with_details RPC the full form uses (no new server path).
  * If the mobile already belongs to a customer, offers that one instead of
@@ -40,6 +40,7 @@ export function QuickAddCustomerDialog({
   const [name, setName] = useState(typedIsPhone ? "" : initialText.trim())
   const [mobile, setMobile] = useState(typedIsPhone ? initialText.trim().slice(0, 10) : "")
   const [area, setArea] = useState("")
+  const [profession, setProfession] = useState("")
   const [errors, setErrors] = useState<{ name?: string; mobile?: string; form?: string }>({})
   const createCustomer = useCreateCustomer()
   const duplicates = useDuplicateContactWarning(orgId, mobile.trim())
@@ -49,6 +50,7 @@ export function QuickAddCustomerDialog({
     setName("")
     setMobile("")
     setArea("")
+    setProfession("")
     setErrors({})
   }
 
@@ -59,7 +61,7 @@ export function QuickAddCustomerDialog({
   }
 
   async function handleSave() {
-    const parsed = quickAddCustomerSchema.safeParse({ name, mobile, area })
+    const parsed = quickAddCustomerSchema.safeParse({ name, mobile, area, profession })
     if (!parsed.success) {
       const flat = parsed.error.flatten().fieldErrors
       setErrors({ name: flat.name?.[0], mobile: flat.mobile?.[0] })
@@ -70,8 +72,9 @@ export function QuickAddCustomerDialog({
     try {
       const id = await createCustomer.mutateAsync({
         orgId,
-        members: [{ name: parsed.data.name, mobile: parsed.data.mobile, isPrimary: true }],
+        members: [{ name: parsed.data.name, mobile: parsed.data.mobile, isPrimary: true, profession: parsed.data.profession || undefined }],
         address: { area: parsed.data.area || undefined },
+        profession: parsed.data.profession || undefined,
       })
       finish({ id: id as string, name: parsed.data.name, mobile: parsed.data.mobile })
     } catch (e) {
@@ -115,6 +118,10 @@ export function QuickAddCustomerDialog({
           <div className="space-y-1.5">
             <Label htmlFor="quick-add-customer-area">{t("referrer.quickAdd.area")}</Label>
             <Input id="quick-add-customer-area" value={area} onChange={(e) => setArea(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="quick-add-customer-profession">{t("referrer.quickAdd.profession")}</Label>
+            <Input id="quick-add-customer-profession" maxLength={80} value={profession} onChange={(e) => setProfession(e.target.value)} />
           </div>
           {existing ? (
             <div role="status" className="space-y-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm">

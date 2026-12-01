@@ -21,9 +21,9 @@ const MODE_BY_SOURCE: Record<string, Mode> = {
  * appears, pick a different one and it's gone.
  * - field ("Technician"): technician-only picker (referredByUserId).
  * - reporting_staff ("Reporting staff"): staff-only picker, same picker UI.
- * - referral: full referrer chooser (ReferrerField) — technician, sales
- *   person/staff, existing customer (with quick-add) or someone else.
- *   Referral sources batch 2026-11-26 (owner): supersedes the free-text-only box.
+ * - referral: referrer chooser (ReferrerField) — GV staff or Customer (with
+ *   quick-add). Owner 2026-12-01: only these two; the free-text "someone else"
+ *   is gone (an old lead's typed name still shows, under Customer).
  * - customer_app: existing-customer search + quick-add (prefills name/phone —
  *   an app lead is by construction from an existing customer).
  * - every other source: nothing shown.
@@ -64,7 +64,7 @@ export function ReferredBySection({
   // Which referrer kinds the Referral / Customer app sources offer. Technician/staff
   // stay out of the edit card (allowTechnicianOrStaff=false) — set-once at creation.
   const kinds: ReferrerKind[] =
-    mode === "customer" ? ["customer"] : allowTechnicianOrStaff ? ["other", "technician", "staff", "customer"] : ["other", "customer"]
+    mode === "customer" || !allowTechnicianOrStaff ? ["customer"] : ["customer", "technician", "staff"]
   // A customer referrer is saved as referred_by_customer_id (+ a name/phone copy for display).
   const [kind, setKind] = useState<ReferrerKind>(referredByCustomerId ? "customer" : kinds[0])
 
