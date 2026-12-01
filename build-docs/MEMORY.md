@@ -181,3 +181,4 @@
 - "Referred by" = GV staff or Customer only, app-wide. Free-text "someone else" dropped: a non-customer referrer is added via quick-add (becomes a customer record, which is also what customer-referral points need).
 - Quick-add Profession is optional (like Area) — not forced, so a referral can still be logged when it's unknown.
 - Customer app AMC booking keeps its free-text "referred by technician" box (customers can't search staff/customers).
+- Owner accepted 2026-12-01. Lead sources "Technician" / "Reporting staff" keep their own pickers (owner: "leave lead section").
