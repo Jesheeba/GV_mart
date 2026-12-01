@@ -73,7 +73,7 @@ export function IssueCard({ issue, names, tasks, onEdit, onToggleStatus, onCreat
               <span className="font-medium text-text">{tsk.title}</span>
               {assigneeName && <span>· {assigneeName}</span>}
               {tsk.due_date && <span>· {t("huddle.dueOn", { date: tsk.due_date })}</span>}
-              <span>· {tsk.status === "done" ? t("huddle.taskDone") : t("huddle.taskOpen")}</span>
+              <span>· {tsk.status === "done" ? t("huddle.taskDone") : tsk.status === "cancelled" ? t("huddle.taskCancelled") : t("huddle.taskOpen")}</span>
             </li>
             )
           })}

@@ -46,16 +46,6 @@ export function useMoveTaskToToday() {
   })
 }
 
-export function useSetTaskStatus() {
-  const qc = useQueryClient()
-  const { toast } = useToast()
-  return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: Enums<"task_status"> }) => workspace.setTaskStatus(id, status),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks", "workspace"] }),
-    onError: (e) => toast.error(e instanceof Error && e.message ? e.message : "Could not update the task"),
-  })
-}
-
 export function useMyNotificationsFeed(orgId: string | undefined, userId: string | undefined, role: Enums<"user_role"> | undefined) {
   return useQuery({
     queryKey: ["notifications", "feed", orgId, userId, role],

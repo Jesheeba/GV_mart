@@ -320,3 +320,23 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
   - `supabase/tests/rework_integrity.test.sql` rehearsal 1: 24/25 — FAIL was the test assuming ops' invoice DELETE raises; RLS silently filters it (0 rows, invoice intact). Assertion fixed to prove the invoice still exists. Rehearsal 2: 25/25.
   - Exercised rollback: 5/5 (guard body, triggers, functions, anon exposure 0→0, data restored exactly).
   - APPLIED live; post-check: 4 versions registered, 7 rework triggers, 0 test residue, compute_salary unchanged.
+## task-accountability T1 DB (2026-12-01)
+- Precheck (read-only): live triggers/policies/enum match repo; live bodies of guard_task_completion and _trg_task_log_changes match repo text.
+- Part A 20270120100000 (enum 'cancelled') APPLIED live with owner OK; version registered.
+- Rehearsal part B + supabase/tests/task_accountability.test.sql (ends in RAISE): **46/46 PASS** first run (AC1–AC6, reassign, deadline lock, PO/system/recurring regressions, org scope).
+- Independent leak check before/after: tasks 13, logs 10, notifications 1638, test orgs/users 0, no started_at column, old guard present, max(updated_at) unchanged. IDENTICAL, so nothing persisted.
+- The old supabase/tests/task_completion_rule.test.sql asserts the 20261101 guard and the "assignee edits due/priority" rule. Both are superseded by this migration (owner decisions). It stays as the record for that migration, and its live regressions are re-covered in the new file.
+
+## task-accountability T2–T4 UI (2026-12-01)
+- `src/lib/task-rules.test.ts` 21/21: stages (Open/Assigned/In progress/Completed/Verified/Cancelled), Pending = active, time-aware overdue (2 PM deadline flips at 2:01), on time vs late-by, Start→Complete gate, verify/send back/cancel/plan-lock permissions, durations, tabs (completed and cancelled never in the working list; AC8).
+- `src/services/tasks.test.ts` 7/7: action payloads never send DB-owned stamps or assigned_by; reason required and trimmed (≤500); no delete call; proof file type/size.
+- `workspace.test.ts`: the setTaskStatus case was removed along with the function (replaced by runTaskAction). `keysComplete.test.ts` passes (en + ta).
+- `tsc -b` clean. Full vitest: 26 failures in 5 non-task files (WA outbox/dispatch, OTA). The same 5 files run in isolation give the identical 2 failures on clean origin/main and on this branch, so the failures pre-date this work (the other 24 are load-only flakes).
+- Fixed while reviewing: TaskDetailDialog read the deadline date in UTC but the time in local time, so saving any edit moved a pre-05:30 IST deadline a day early (pre-existing). Non-planners now resend the stored plan untouched.
+- NOT browser-checked: the UI needs migration B's columns live (listOrgTasks embeds verifier/canceller). Browser pass is planned right after GO APPLY.
+
+## task-accountability part B APPLIED (2026-12-01, owner "go apply")
+- Pre-apply: live state identical to the rehearsal (13 tasks, function bodies match the repo). Backup in `_local_only/backups/2026-12-01_task_accountability/` (13 tasks, 10 logs, policies, grants).
+- Applied 20270120100100 in one transaction, version registered.
+- Postcheck: 13 tasks (8 open, 5 done); 0 done without completed_at; 0 assigned without assigned_at; max(updated_at) unchanged; 7 triggers all enabled; old guard gone; delete policy + authenticated DELETE gone; 5 check constraints; task-proofs private 10 MB, insert/select only; no anon/authenticated EXECUTE on the new functions; log kinds include started/verified.
+- Browser check NOT done: the connected Chrome could not reach the local dev server (localhost / ::1 / 127.0.0.1 all give an error page, though curl gets 200).

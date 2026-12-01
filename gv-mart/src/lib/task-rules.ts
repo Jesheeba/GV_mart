@@ -1,5 +1,8 @@
-// Task rules shared by every task screen. The database is the authority (guard_task_completion, migration 20261101100000);
-// these helpers only keep the screen from offering what the database will refuse, and style / order overdue work.
+// Task rules shared by every task screen. The database is the authority (guard_task_transitions, migration 20270120100100);
+// these helpers only keep the screen from offering what the database will refuse, derive the shown stage
+// (Open / Assigned / In Progress / Completed / Verified / Cancelled), overdue and on-time, and order the lists.
+
+import { istDayEndIso } from "./ist"
 
 export type TaskLike = {
   status: string
@@ -7,9 +10,33 @@ export type TaskLike = {
   due_at: string | null
   assignee_id: string | null
   ref_type: string | null
+  assigned_by?: string | null
+  assigned_at?: string | null
+  started_at?: string | null
+  completed_at?: string | null
+  verification_required?: boolean
+  verified_at?: string | null
+  cancelled_at?: string | null
 }
 
 export type ActorLike = { id: string; role: string }
+
+const isOps = (actor: ActorLike) => actor.role === "master" || actor.role === "operation_admin"
+
+export type TaskStage = "open" | "assigned" | "in_progress" | "completed" | "verified" | "cancelled"
+
+/** What the owner sees. In Progress is status open + started_at (not a stored status, see the migration header). */
+export function taskStage(task: TaskLike): TaskStage {
+  if (task.status === "cancelled") return "cancelled"
+  if (task.status === "done") return task.verified_at ? "verified" : "completed"
+  if (task.started_at) return "in_progress"
+  return task.assignee_id ? "assigned" : "open"
+}
+
+/** Not finished and not cancelled: the working ("Pending") list. */
+export function isTaskActive(task: Pick<TaskLike, "status">): boolean {
+  return task.status !== "done" && task.status !== "cancelled"
+}
 
 /** The calendar day (YYYY-MM-DD) a task is due, in IST, from due_at when it has one, else due_date. */
 export function taskDueDay(task: Pick<TaskLike, "due_date" | "due_at">): string | null {
@@ -24,49 +51,175 @@ export function taskDueDay(task: Pick<TaskLike, "due_date" | "due_at">): string 
   return task.due_date
 }
 
-/** A task is overdue when it is not finished and its due day is before today (IST). `todayIst` is YYYY-MM-DD. */
-export function isTaskOverdue(task: TaskLike, todayIst: string): boolean {
-  if (task.status === "done") return false
-  const day = taskDueDay(task)
-  return day != null && day < todayIst
+/** The deadline instant: due_at, else the end of due_date (IST). Null when the task has no deadline. */
+export function taskDeadlineMs(task: Pick<TaskLike, "due_date" | "due_at">): number | null {
+  if (task.due_at) {
+    const ms = new Date(task.due_at).getTime()
+    if (!Number.isNaN(ms)) return ms
+  }
+  return task.due_date ? new Date(istDayEndIso(task.due_date)).getTime() : null
 }
 
-/** Overdue first (oldest due day first), then the rest by due day, undated last; finished tasks always last. */
-export function compareTasksOverdueFirst(a: TaskLike, b: TaskLike, todayIst: string): number {
-  const rank = (t: TaskLike) => (t.status === "done" ? 3 : isTaskOverdue(t, todayIst) ? 0 : taskDueDay(t) ? 1 : 2)
+/** Active and past its deadline: the exact time when due_at is set ("pay by 2 PM"), else the end of the due day (IST). */
+export function isTaskOverdue(task: TaskLike, todayIst: string, nowMs: number = Date.now()): boolean {
+  if (!isTaskActive(task)) return false
+  if (task.due_at) {
+    const ms = new Date(task.due_at).getTime()
+    if (!Number.isNaN(ms)) return nowMs > ms
+  }
+  return task.due_date != null && task.due_date < todayIst
+}
+
+/** For a completed task with a deadline: how late it was finished (0 = on time). Null without a deadline or completion time. */
+export function completedLateByMs(task: TaskLike): number | null {
+  if (task.status !== "done" || !task.completed_at) return null
+  const deadline = taskDeadlineMs(task)
+  if (deadline == null) return null
+  return Math.max(0, new Date(task.completed_at).getTime() - deadline)
+}
+
+/** Overdue first (oldest due day first), then the rest by due day, undated last; finished/cancelled tasks always last. */
+export function compareTasksOverdueFirst(a: TaskLike, b: TaskLike, todayIst: string, nowMs: number = Date.now()): number {
+  const rank = (t: TaskLike) => (!isTaskActive(t) ? 3 : isTaskOverdue(t, todayIst, nowMs) ? 0 : taskDueDay(t) ? 1 : 2)
   const ra = rank(a)
   const rb = rank(b)
   if (ra !== rb) return ra - rb
-  const da = taskDueDay(a) ?? "9999-12-31"
-  const db = taskDueDay(b) ?? "9999-12-31"
-  return da < db ? -1 : da > db ? 1 : 0
+  const da = taskDeadlineMs(a) ?? Number.MAX_SAFE_INTEGER
+  const db = taskDeadlineMs(b) ?? Number.MAX_SAFE_INTEGER
+  return da - db
 }
 
-export type CompleteBlockReason = "not_assignee" | "po_needs_master" | "unassigned"
+export type CompleteBlockReason = "not_assignee" | "po_needs_master" | "unassigned" | "not_started"
 
-/** Why the finish control is disabled for this person (null when they may finish it), so the screen can explain instead of failing silently. */
-export function completeBlockReason(task: Pick<TaskLike, "assignee_id" | "ref_type">, actor: ActorLike | null | undefined): CompleteBlockReason | null {
+/** Why the Complete control is disabled for this person (null when they may complete it), so the screen can explain instead of failing silently. */
+export function completeBlockReason(
+  task: Pick<TaskLike, "assignee_id" | "ref_type" | "started_at">,
+  actor: ActorLike | null | undefined
+): CompleteBlockReason | null {
   if (!actor) return "not_assignee"
-  const isOps = actor.role === "master" || actor.role === "operation_admin"
   if (task.assignee_id) {
     if (task.assignee_id !== actor.id) return "not_assignee"
-  } else if (!isOps) {
+  } else if (!isOps(actor)) {
     return "unassigned"
   }
   if (task.ref_type === "purchase_order" && actor.role !== "master") return "po_needs_master"
+  if (task.assignee_id && !task.started_at) return "not_started"
   return null
 }
 
-/** Mirrors guard_task_completion: only the assignee finishes a task (operations, when it has no assignee);
- *  a purchase-order task additionally needs a master. Master and operations may reassign but never finish for someone else. */
-export function canCompleteTask(task: Pick<TaskLike, "assignee_id" | "ref_type">, actor: ActorLike | null | undefined): boolean {
-  if (!actor) return false
-  const isOps = actor.role === "master" || actor.role === "operation_admin"
-  if (task.assignee_id) {
-    if (task.assignee_id !== actor.id) return false
-  } else if (!isOps) {
-    return false
+/** Mirrors guard_task_transitions: only the assignee completes, after Start (operations, when it has no assignee);
+ *  a purchase-order task additionally needs a master. */
+export function canCompleteTask(task: Pick<TaskLike, "assignee_id" | "ref_type" | "started_at">, actor: ActorLike | null | undefined): boolean {
+  return completeBlockReason(task, actor) === null
+}
+
+/** Start: the assignee, on an active task not yet started. */
+export function canStartTask(task: TaskLike, actor: ActorLike | null | undefined): boolean {
+  return !!actor && isTaskActive(task) && !task.started_at && task.assignee_id === actor.id
+}
+
+/** Verify: the assigner (never the assignee) on a completed task that needs it. Operations stand in for an inactive
+ *  assigner in the database; the screen can't see who is inactive, so it offers the button to the assigner only. */
+export function canVerifyTask(task: TaskLike, actor: ActorLike | null | undefined): boolean {
+  return (
+    !!actor && task.status === "done" && !!task.verification_required && !task.verified_at &&
+    task.assignee_id !== actor.id && task.assigned_by === actor.id
+  )
+}
+
+/** Waiting for this person's tick: what the To verify tab lists. */
+export function awaitsVerificationBy(task: TaskLike, actorId: string | null | undefined): boolean {
+  return !!actorId && task.status === "done" && !!task.verification_required && !task.verified_at && task.assigned_by === actorId
+}
+
+/** Send back (done -> In Progress, with a reason): the assigner or operations; the assignee while it is unverified. */
+export function canSendBackTask(task: TaskLike, actor: ActorLike | null | undefined): boolean {
+  if (!actor || task.status !== "done") return false
+  return isOps(actor) || task.assigned_by === actor.id || (task.assignee_id === actor.id && !task.verified_at)
+}
+
+/** Cancel (with a reason): the assigner or operations, on an active task. */
+export function canCancelTask(task: TaskLike, actor: ActorLike | null | undefined): boolean {
+  return !!actor && isTaskActive(task) && (isOps(actor) || task.assigned_by === actor.id)
+}
+
+/** Deadline, priority and the proof rule: the assigner or operations (owner 2026-12-01). */
+export function canEditTaskPlan(task: TaskLike, actor: ActorLike | null | undefined): boolean {
+  return !!actor && (isOps(actor) || task.assigned_by === actor.id)
+}
+
+export type TaskDurations = { waitMs: number | null; workMs: number | null; verifyLagMs: number | null }
+
+/** Assigned -> Started (waited), Started -> Completed (worked), Completed -> Verified (verification lag). */
+export function taskDurations(task: TaskLike): TaskDurations {
+  const span = (from?: string | null, to?: string | null) => (from && to ? Math.max(0, new Date(to).getTime() - new Date(from).getTime()) : null)
+  return {
+    waitMs: span(task.assigned_at, task.started_at),
+    workMs: span(task.started_at, task.completed_at),
+    verifyLagMs: span(task.completed_at, task.verified_at),
   }
-  if (task.ref_type === "purchase_order" && actor.role !== "master") return false
-  return true
+}
+
+/** "45m", "3h 20m", "2d 4h". Under a minute -> "0m". */
+export function formatDurationShort(ms: number): string {
+  const mins = Math.floor(ms / 60_000)
+  const days = Math.floor(mins / 1440)
+  const hours = Math.floor((mins % 1440) / 60)
+  const rest = mins % 60
+  if (days > 0) return hours > 0 ? `${days}d ${hours}h` : `${days}d`
+  if (hours > 0) return rest > 0 ? `${hours}h ${rest}m` : `${hours}h`
+  return `${rest}m`
+}
+
+// ── Lists: the working list holds only active work; completed and cancelled tasks sit in their own tabs (owner 2026-11-30) ──
+export type TaskTab = "active" | "mine" | "verify" | "completed" | "cancelled"
+export type CompletedFilter = "all" | "onTime" | "late" | "awaiting" | "verified"
+
+const desc = (a?: string | null, b?: string | null) => (b ?? "").localeCompare(a ?? "")
+
+/** Rows for a tab, already ordered: active work overdue-first, To verify oldest-waiting first, history newest first. */
+export function tasksForTab<T extends TaskLike>(
+  tasks: T[],
+  tab: TaskTab,
+  userId: string | null | undefined,
+  todayIst: string,
+  nowMs: number = Date.now(),
+  completedFilter: CompletedFilter = "all"
+): T[] {
+  switch (tab) {
+    case "active":
+    case "mine":
+      return tasks
+        .filter((t) => isTaskActive(t) && (tab === "active" || t.assignee_id === userId))
+        .sort((a, b) => compareTasksOverdueFirst(a, b, todayIst, nowMs))
+    case "verify":
+      return tasks.filter((t) => awaitsVerificationBy(t, userId)).sort((a, b) => -desc(a.completed_at, b.completed_at))
+    case "completed":
+      return tasks
+        .filter((t) => t.status === "done" && matchesCompletedFilter(t, completedFilter))
+        .sort((a, b) => desc(a.completed_at, b.completed_at))
+    case "cancelled":
+      return tasks.filter((t) => t.status === "cancelled").sort((a, b) => desc(a.cancelled_at, b.cancelled_at))
+  }
+}
+
+function matchesCompletedFilter(t: TaskLike, f: CompletedFilter): boolean {
+  if (f === "all") return true
+  if (f === "verified") return !!t.verified_at
+  if (f === "awaiting") return !!t.verification_required && !t.verified_at
+  const late = completedLateByMs(t)
+  return f === "late" ? (late ?? 0) > 0 : late === 0
+}
+
+export function taskTabCounts(tasks: TaskLike[], userId: string | null | undefined): Record<TaskTab, number> {
+  const c: Record<TaskTab, number> = { active: 0, mine: 0, verify: 0, completed: 0, cancelled: 0 }
+  for (const t of tasks) {
+    if (isTaskActive(t)) {
+      c.active++
+      if (t.assignee_id === userId) c.mine++
+    } else if (t.status === "done") c.completed++
+    else c.cancelled++
+    if (awaitsVerificationBy(t, userId)) c.verify++
+  }
+  return c
 }

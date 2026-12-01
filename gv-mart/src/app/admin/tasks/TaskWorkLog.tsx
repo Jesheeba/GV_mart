@@ -16,8 +16,15 @@ function describeEntry(log: TaskLog, t: TFunction): string {
   if (log.kind === "reassigned") {
     return t("tasks.log.reassigned", { who, from: log.from_name ?? t("tasks.log.nobody"), to: log.to_name ?? t("tasks.log.nobody") })
   }
+  if (log.kind === "started") return t("tasks.log.started", { who })
+  if (log.kind === "verified") return t("tasks.log.verified", { who })
   if (log.kind === "status") {
-    return t("tasks.log.status", { who, from: t(`tasks.log.statusValue.${log.from_value ?? "open"}`), to: t(`tasks.log.statusValue.${log.to_value ?? "open"}`) })
+    // done -> open is a send back; the database puts the reason of a send back or cancel in the note
+    const line =
+      log.from_value === "done" && log.to_value === "open"
+        ? t("tasks.log.sentBack", { who })
+        : t("tasks.log.status", { who, from: t(`tasks.log.statusValue.${log.from_value ?? "open"}`), to: t(`tasks.log.statusValue.${log.to_value ?? "open"}`) })
+    return log.note ? `${line}: ${log.note}` : line
   }
   if (log.kind === "due_moved") {
     return t("tasks.log.dueMoved", { who, from: log.from_value ?? "-", to: log.to_value ?? "-" })

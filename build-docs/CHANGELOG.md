@@ -13,6 +13,15 @@
 - Owner: Complaints page (Overdue SLA / Repeat Complaints tabs) removed — sidebar item, ComplaintsPage, listRepeatComplaintTickets + useRepeatComplaintTickets, complaints.* and nav.complaints i18n (en + ta).
 - /admin/complaints now redirects to /admin/service (old bookmarks don't 404).
 - Kept: listOverdueSlaTickets/useOverdueSlaTickets (Dashboard "Escalations" card, top 3). No DB change.
+## task-accountability T2–T4 UI (2026-12-01)
+- Tabs on admin + technician Tasks: Pending · Assigned to me · To verify · Completed (All / On time / Late / Awaiting verification / Verified) · Cancelled. Completed and cancelled work left the working list.
+- Shared TaskListItem: stage chip, Overdue / On time / Late by N tag, priority (red/amber) or status (green/grey) left edge, one-tap next step (Start / Complete / Verify).
+- Task dialog: all actions incl. Send back + Cancel with a reason dialog ("also stop repeating" for monthly tasks), timeline with waited / took / verified-after durations, proof files (photo/PDF, permanent), Proof required toggle, deadline/priority locked for non-assigners. Delete removed everywhere.
+- My Day: Start/Complete instead of the done checkbox; "Move to today" only for whoever may move the deadline; cancelled tasks excluded. Huddle shows cancelled linked tasks as cancelled. Work log shows started / verified / sent back + reasons.
+
+## task-accountability T1 DB (2026-12-01)
+- Migration A 20270120100000: task_status + 'cancelled' (APPLIED live). Migration B 20270120100100 (+rollback): lifecycle stamps, transition guard (Start before Complete, assigner verifies, send back/cancel with reason, deadline/priority lock), started/verified log kinds, lifecycle notifications, no delete, task-proofs bucket, legacy backfill. B rehearsed 46/46; APPLIED live 2026-12-01 (owner "go apply"), postcheck clean.
+- types/database.ts hand-patched for the new columns + enum value.
 
 ## customer-detail-tabs (2026-11-30)
 - Customer detail tabs: History · Product · Spare · Service · AMC, then Water/Family/Exemptions/Rentals/WhatsApp/Google link. Invoices tab + getCustomerInvoices/useCustomerInvoices removed. New Spare tab = every spare line billed (incl. service bills).
