@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## audit-maps-key-split (2026-12-01)
+- map-config now gives the Google Maps key to signed-in users only; geocode uses a separate server key (GOOGLE_MAPS_SERVER_KEY, falls back to the old key until set). Owner: create the server key and referrer-lock the browser key. Needs Edge Function deploy.
+
 ## audit-task-accountability-gaps (2026-12-01)
 - Owner D1: an assignee handing their task on keeps the original assigner accountable (new hand_off_task); completed-task deadlines and verified-task text are locked; operations can verify tasks of an inactive assigner; proof-required Complete works from My Day; new tasks refresh every view. Migration 20270125130000 built + rehearsed, NOT applied (apply before shipping the frontend).
 

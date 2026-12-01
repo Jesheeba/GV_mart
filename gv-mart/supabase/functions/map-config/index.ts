@@ -1,35 +1,18 @@
-// Hands the browser the Google Maps API key at runtime instead of baking it
-// into the client bundle. Unlike the old MapTiler style-URL approach, the
-// Google Maps JavaScript API has no server-side proxy option — it must be
-// loaded as a <script> tag directly in the browser, so this key necessarily
-// becomes visible in that request once loaded. Fetching it here still keeps
-// it out of source control and the static JS bundle, and lets it be rotated
-// without a frontend redeploy — but the real security boundary for this key
-// is an HTTP-referrer restriction in Google Cloud Console (see
-// supabase/functions/.env.example), not secrecy.
-import { corsHeaders, handleCors } from "../_shared/cors.ts"
+// Hands the signed-in browser the Google Maps JS key at runtime (kept out of source control and the static bundle, rotatable
+// without a frontend redeploy). Logic and the security reasoning live in _shared/map-config.handler.ts (unit-tested).
+import { createClient } from "jsr:@supabase/supabase-js@2"
+import { handleMapConfig } from "../_shared/map-config.handler.ts"
 
-Deno.serve(async (req) => {
-  const preflight = handleCors(req)
-  if (preflight) return preflight
-
-  if (req.method !== "GET") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    })
-  }
-
-  const apiKey = Deno.env.get("GOOGLE_MAPS_API_KEY")
-  if (!apiKey) {
-    return new Response(JSON.stringify({ error: "Maps are not configured (missing GOOGLE_MAPS_API_KEY)" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    })
-  }
-
-  return new Response(JSON.stringify({ apiKey }), {
-    status: 200,
-    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "private, max-age=300" },
+Deno.serve((req) => {
+  const url = Deno.env.get("SUPABASE_URL")
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
+  const admin = url && serviceRoleKey ? createClient(url, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } }) : null
+  return handleMapConfig(req, {
+    userIdForToken: async (token) => {
+      if (!admin) return null
+      const { data, error } = await admin.auth.getUser(token)
+      return error ? null : (data?.user?.id ?? null)
+    },
+    browserKey: Deno.env.get("GOOGLE_MAPS_API_KEY"),
   })
 })

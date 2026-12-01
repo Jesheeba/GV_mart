@@ -1,5 +1,9 @@
 # TESTING — Leads Dashboard Enhancement
 
+## audit-maps-key-split (2026-12-01)
+- map-config.handler.test.ts 8/8 (AC1-AC3 + CORS/method), edgeFunctionNames guard still 2/2 with the new files. tsc clean.
+- Not deployed / not tested against live Auth (handler logic unit-tested with an injected token resolver).
+
 ## audit-task-accountability-gaps (2026-12-01)
 - SQL task_reassign_keeps_assigner.test.sql rehearsal: 14/14. First run failed with an RLS error on the assignee's plain UPDATE: with D1 the old assignee cannot see the handed-on row, so Postgres rejects it. Root cause fixed with hand_off_task (not by weakening the test).
 - Control (test only, live fn): the old assignee's cancel succeeded (loophole confirmed live), then the test aborted on "a cancelled task cannot be changed".

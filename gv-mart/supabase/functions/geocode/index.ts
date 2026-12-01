@@ -49,6 +49,7 @@
 //     (forward) above -- no new secret, no new paid API.
 import { createClient } from "jsr:@supabase/supabase-js@2"
 import { corsHeaders, handleCors } from "../_shared/cors.ts"
+import { serverMapsKey } from "../_shared/map-config.handler.ts"
 
 export type GeocodeResult = {
   formatted: string
@@ -261,9 +262,10 @@ Deno.serve(async (req) => {
     return jsonError("Invalid JSON body", 400)
   }
 
-  const apiKey = Deno.env.get("GOOGLE_MAPS_API_KEY")
+  // audit 2026-12-01: a separate server key (no Referer on these calls), so the browser key can be referrer-locked
+  const apiKey = serverMapsKey((n) => Deno.env.get(n))
   if (!apiKey) {
-    return jsonError("Geocoding is not configured (missing GOOGLE_MAPS_API_KEY)", 500)
+    return jsonError("Geocoding is not configured (missing GOOGLE_MAPS_SERVER_KEY / GOOGLE_MAPS_API_KEY)", 500)
   }
 
   try {
