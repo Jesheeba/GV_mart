@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sale-delivery D2 — New Sale UI (2026-12-01)
+- src/app/admin/sales/saleDelivery.test.ts: 18 tests — AC1 (no tick = nothing sent, ₹0 default/blank), AC3 (product bill = goods + charge; 5%/18% case = ₹34,190.50, identical to the DB rehearsal; gift base excludes charge; payload trims), AC7 (old draft, past date, today ok, time/address missing, charge -1/abc/>1,00,000, description >500), AC6 GSTIN (blank ok, normalise, wrong shapes), en+ta keys. Sales + i18n: 103/103.
+- tsc clean (TicketBadges/JobBadges maps got `delivery`). Full vitest: 1566 passed, 26 failed in the same 5 WA/OTA files; waOutboxSentGuard still only flags 20261204220000.
+- Not browser-checked.
+
 ## sale-delivery D1 — database (2026-12-01)
 - supabase/tests/sale_delivery.test.sql, rehearsal (enum + migration + tests in one request, rolled back by RAISE): **31/31 PASS** — invoice maths with charge (discount + GST), GSTIN snapshot, combined ticket, future = unassigned, today = engine tried, installation-only gets primary address, 9 refusals, pick-up RPC (master/other tech refused, once only), daily job scope, cron + heartbeat, grants.
 - Delivery-only ticket (type `delivery`) can't be created in the same transaction that adds the enum value ("unsafe use of new value") → re-run that case after the enum file is applied.

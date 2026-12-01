@@ -610,6 +610,8 @@ export type Database = {
       }
       customers: {
         Row: {
+          /** sale-delivery 20270122100100 */
+          gst_no: string | null
           is_test: boolean
           id: string
           org_id: string
@@ -658,6 +660,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          /** sale-delivery 20270122100100 */
+          gst_no?: string | null
           is_test?: boolean
           id?: string
           org_id: string
@@ -690,6 +694,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          /** sale-delivery 20270122100100 */
+          gst_no?: string | null
           is_test?: boolean
           id?: string
           org_id?: string
@@ -3479,6 +3485,9 @@ export type Database = {
       }
       invoices: {
         Row: {
+          /** sale-delivery 20270122100100 */
+          delivery_charge: number
+          customer_gst_no: string | null
           id: string
           org_id: string
           customer_id: string
@@ -3499,6 +3508,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          /** sale-delivery 20270122100100 */
+          delivery_charge?: number
+          customer_gst_no?: string | null
           id?: string
           org_id: string
           customer_id: string
@@ -3519,6 +3531,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          /** sale-delivery 20270122100100 */
+          delivery_charge?: number
+          customer_gst_no?: string | null
           id?: string
           org_id?: string
           customer_id?: string
@@ -3685,6 +3700,11 @@ export type Database = {
       }
       service_tickets: {
         Row: {
+          /** sale-delivery 20270122100100 */
+          includes_delivery: boolean
+          delivery_description: string | null
+          delivery_picked_up_at: string | null
+          delivery_picked_up_by: string | null
           installation_charge_snapshot: number | null
           id: string
           org_id: string
@@ -3725,6 +3745,11 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          /** sale-delivery 20270122100100 */
+          includes_delivery?: boolean
+          delivery_description?: string | null
+          delivery_picked_up_at?: string | null
+          delivery_picked_up_by?: string | null
           installation_charge_snapshot?: number | null
           id?: string
           org_id: string
@@ -3765,6 +3790,11 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          /** sale-delivery 20270122100100 */
+          includes_delivery?: boolean
+          delivery_description?: string | null
+          delivery_picked_up_at?: string | null
+          delivery_picked_up_by?: string | null
           installation_charge_snapshot?: number | null
           id?: string
           org_id?: string
@@ -7913,6 +7943,10 @@ export type Database = {
       }
     }
     Functions: {
+      tech_mark_delivery_picked_up: {
+        Args: { p_ticket_id: string }
+        Returns: string
+      }
       quick_add_lead_option: {
         Args: { p_list: string; p_label: string }
         Returns: string
@@ -9147,7 +9181,7 @@ export type Database = {
       water_source_type: "corporation" | "borewater" | "other"
       payment_method: "cash" | "transfer" | "upi"
       payment_status: "paid" | "partial" | "due"
-      ticket_type: "paid" | "warranty" | "amc" | "installation" | "rental" | "rework"
+      ticket_type: "paid" | "warranty" | "amc" | "installation" | "rental" | "rework" | "delivery"
       priority_level: "very_urgent" | "urgent" | "normal"
       ticket_status: "open" | "assigned" | "in_progress" | "completed" | "cancelled"
       ticket_channel: "call" | "whatsapp" | "walk_in" | "customer_app" | "field"

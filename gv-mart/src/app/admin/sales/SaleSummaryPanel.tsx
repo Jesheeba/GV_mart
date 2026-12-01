@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useSettings } from "@/hooks/useMasters"
 import { billBreakdown, formatCurrency, gstModeParts, type GstMode } from "@/lib/sale-calc"
-import { amcSubtotal, payableTotal, productSubtotal, spareSubtotal, type SaleCartState } from "./types"
+import { amcSubtotal, deliveryCharge, payableTotal, productBillSubtotal, productSubtotal, spareSubtotal, type SaleCartState } from "./types"
 
 export function SaleSummaryPanel({
   orgId,
@@ -31,7 +31,9 @@ export function SaleSummaryPanel({
   const { gstInclusive, noGst, rate } = gstModeParts(gstMode, gstRate)
 
   const spareBill = spareSubtotal(cart) > 0 ? billBreakdown(spareSubtotal(cart), discountPercent, rate, gstInclusive) : null
-  const productBill = productSubtotal(cart) > 0 ? billBreakdown(productSubtotal(cart), discountPercent, rate, gstInclusive) : null
+  // sale-delivery: the delivery charge sits inside the product bill (discount + GST apply), shown as its own line.
+  const delivery = deliveryCharge(cart)
+  const productBill = productSubtotal(cart) > 0 ? billBreakdown(productBillSubtotal(cart), discountPercent, rate, gstInclusive) : null
   const amcBill = amcSubtotal(cart) > 0 ? billBreakdown(amcSubtotal(cart), discountPercent, rate, gstInclusive) : null
   const grandTotal = (spareBill?.total ?? 0) + (productBill?.total ?? 0) + (amcBill?.total ?? 0)
   const redeemDiscount = Math.min(redeemAmount ?? 0, grandTotal)
@@ -68,6 +70,12 @@ export function SaleSummaryPanel({
                 <span>{t("sales.summary.subtotal")}</span>
                 <span>{formatCurrency(bill!.subtotal)}</span>
               </div>
+              {key === "product" && delivery > 0 ? (
+                <div className="flex justify-between text-xs text-text-muted">
+                  <span>{t("sales.delivery.inclCharge")}</span>
+                  <span>{formatCurrency(delivery)}</span>
+                </div>
+              ) : null}
               {bill!.discount > 0 ? (
                 <div className="flex justify-between text-sm text-danger">
                   <span>{t("sales.summary.discount")}</span>

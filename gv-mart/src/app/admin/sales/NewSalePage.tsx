@@ -27,9 +27,10 @@ import { focusChoice } from "@/lib/utils"
 import { formatCurrency, findStockGap, defaultGstMode, gstModeParts, saleDiscountPercent, toGstMode, type GstMode } from "@/lib/sale-calc"
 import { ItemsStep } from "./ItemsStep"
 import { SaleDiscussionCard } from "./SaleDiscussionCard"
+import { localToday } from "./DeliveryDetailsCard"
 import { SaleFamilyReviewSection } from "./SaleFamilyReviewSection"
 import { SaleSummaryPanel } from "./SaleSummaryPanel"
-import { cartIsEmpty, combinedSubtotal, discussionComplete, payableTotal, reviewComplete, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
+import { cartIsEmpty, combinedSubtotal, deliveryCharge, deliveryComplete, deliveryPayload, discussionComplete, gstinValid, normaliseGstin, payableTotal, reviewComplete, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
 import type { Enums } from "@/types/database"
 
 const STEP_KEYS = ["customer", "items", "gift", "payment", "review"] as const
@@ -167,6 +168,11 @@ export function NewSalePage() {
   // same preselect-only behavior as the quotation path above, just without
   // a cart to prefill.
   const prefillCustomer = useCustomer(prefillCustomerId ?? undefined)
+  // sale-delivery: optional customer GSTIN on the bill; follows the customer's saved one until typed over.
+  const selectedCustomer = useCustomer(customerId ?? undefined)
+  const [gstNoInput, setGstNoInput] = useState<string | null>(null)
+  useEffect(() => setGstNoInput(null), [customerId])
+  const customerGstNo = gstNoInput ?? selectedCustomer.data?.gst_no ?? ""
   // A ref, not state: state set inside an effect isn't guaranteed visible to
   // a StrictMode-driven second invocation of the same effect (dev-only
   // double-invoke), which duplicated every prefilled line the first time
@@ -297,7 +303,8 @@ export function NewSalePage() {
     byAmount: discountByAmount,
     percentInput: discountInput,
     amountInput: discountAmountInput,
-    subtotal: combined,
+    // sale-delivery: the discount also covers the delivery charge (owner), so a ₹ discount converts over goods + charge
+    subtotal: combined + deliveryCharge(cart),
   })
   // Skip/Revoke (20260923) — a new sale never offers an archived gift.
   const eligibleGifts = (gifts ?? []).filter((g) => g.is_active && combined >= Number(g.threshold_amount))
@@ -319,7 +326,7 @@ export function NewSalePage() {
 
   function canAdvanceFrom(index: number) {
     if (index === 0) return !!customerId
-    if (index === 1) return !cartIsEmpty(cart) && discussionComplete(cart)
+    if (index === 1) return !cartIsEmpty(cart) && discussionComplete(cart) && deliveryComplete(cart, localToday())
     return true
   }
 
@@ -359,10 +366,11 @@ export function NewSalePage() {
       return
     }
     // Warranty/AMC discussion check (owner 2026-12-01) — a restored draft must not skip it.
-    if (!discussionComplete(cart)) {
+    if (!discussionComplete(cart) || !deliveryComplete(cart, localToday())) {
       setStep(1)
       return
     }
+    if (!gstinValid(customerGstNo)) return // field on this step shows why; the button is disabled too
     if (!reviewComplete(cart)) return // Google review question sits on this step; the button is disabled too.
     const gap = stockGapMessage()
     if (gap) {
@@ -381,6 +389,7 @@ export function NewSalePage() {
           warranty: l.warranty,
           warrantyMonths: l.warrantyMonths,
           installation: l.installation,
+          delivery: !!l.delivery,
         })),
         amc: cart.amc ? { productId: cart.amc.productId, planId: cart.amc.planId } : null,
         discountPercent,
@@ -391,6 +400,8 @@ export function NewSalePage() {
         redeemPoints,
         gstInclusive,
         noGst,
+        delivery: deliveryPayload(cart),
+        customerGstNo: normaliseGstin(customerGstNo) || null,
       },
       quotationId,
       referredByTechnicianId: referrer.kind === "technician" ? referrer.userId || null : null,
@@ -482,7 +493,7 @@ export function NewSalePage() {
 
           {step === 0 && customerId ? <SaleFamilyReviewSection orgId={orgId} customerId={customerId} /> : null}
 
-          {step === 1 ? <ItemsStep orgId={orgId} cart={cart} setCart={setCart} /> : null}
+          {step === 1 ? <ItemsStep orgId={orgId} customerId={customerId ?? undefined} cart={cart} setCart={setCart} /> : null}
 
           {step === 2 ? (
             <Card className="gap-3 px-5">
@@ -612,6 +623,24 @@ export function NewSalePage() {
               {redeemPoints > 0 ? (
                 <p className="text-sm text-success">{t("sales.review.redeemPoints", { points: redeemPoints, amount: formatCurrency(redeemAmount) })}</p>
               ) : null}
+
+              <div className="space-y-1.5 border-t border-border pt-3">
+                <Label htmlFor="sale-customer-gst">{t("sales.review.customerGst")}</Label>
+                <Input
+                  id="sale-customer-gst"
+                  value={customerGstNo}
+                  maxLength={20}
+                  autoCapitalize="characters"
+                  placeholder="33AAAAA0000A1Z5"
+                  className="sm:max-w-xs"
+                  onChange={(e) => setGstNoInput(e.target.value.toUpperCase())}
+                  aria-invalid={!gstinValid(customerGstNo) ? true : undefined}
+                  aria-describedby="sale-customer-gst-hint"
+                />
+                <p id="sale-customer-gst-hint" className={`text-xs ${gstinValid(customerGstNo) ? "text-text-muted" : "text-danger"}`} role={gstinValid(customerGstNo) ? undefined : "alert"}>
+                  {t(gstinValid(customerGstNo) ? "sales.review.customerGstHint" : "sales.review.customerGstInvalid")}
+                </p>
+              </div>
 
               <div className="space-y-1.5 border-t border-border pt-3">
                 <div className="flex items-center justify-between">
@@ -751,7 +780,7 @@ export function NewSalePage() {
             {t("sales.newSale.next")}
           </Button>
         ) : (
-          <Button type="button" onClick={handleGenerate} disabled={createSale.isPending || isDiscountBlocked(discountPercent, adminMax) || !reviewComplete(cart)}>
+          <Button type="button" onClick={handleGenerate} disabled={createSale.isPending || isDiscountBlocked(discountPercent, adminMax) || !reviewComplete(cart) || !gstinValid(customerGstNo)}>
             {createSale.isPending ? <Loader2 className="size-4 animate-spin" /> : t("sales.newSale.generate")}
           </Button>
         )}
