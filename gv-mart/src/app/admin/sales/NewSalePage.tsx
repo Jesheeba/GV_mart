@@ -26,9 +26,10 @@ import { discountNeedsApproval, isAmountPaidBlocked, isDiscountBlocked, paymentD
 import { focusChoice } from "@/lib/utils"
 import { formatCurrency, findStockGap, defaultGstMode, gstModeParts, saleDiscountPercent, toGstMode, type GstMode } from "@/lib/sale-calc"
 import { ItemsStep } from "./ItemsStep"
+import { SaleDiscussionCard } from "./SaleDiscussionCard"
 import { SaleFamilyReviewSection } from "./SaleFamilyReviewSection"
 import { SaleSummaryPanel } from "./SaleSummaryPanel"
-import { cartIsEmpty, combinedSubtotal, discussionComplete, payableTotal, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
+import { cartIsEmpty, combinedSubtotal, discussionComplete, payableTotal, reviewComplete, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
 import type { Enums } from "@/types/database"
 
 const STEP_KEYS = ["customer", "items", "gift", "payment", "review"] as const
@@ -362,6 +363,7 @@ export function NewSalePage() {
       setStep(1)
       return
     }
+    if (!reviewComplete(cart)) return // Google review question sits on this step; the button is disabled too.
     const gap = stockGapMessage()
     if (gap) {
       setStockError(gap)
@@ -713,6 +715,8 @@ export function NewSalePage() {
               ) : null}
             </Card>
           ) : null}
+
+          {step === 4 ? <SaleDiscussionCard cart={cart} setCart={setCart} keys={["review"]} title="sales.discussion.reviewTitle" /> : null}
         </div>
 
         <SaleSummaryPanel
@@ -747,7 +751,7 @@ export function NewSalePage() {
             {t("sales.newSale.next")}
           </Button>
         ) : (
-          <Button type="button" onClick={handleGenerate} disabled={createSale.isPending || isDiscountBlocked(discountPercent, adminMax)}>
+          <Button type="button" onClick={handleGenerate} disabled={createSale.isPending || isDiscountBlocked(discountPercent, adminMax) || !reviewComplete(cart)}>
             {createSale.isPending ? <Loader2 className="size-4 animate-spin" /> : t("sales.newSale.generate")}
           </Button>
         )}

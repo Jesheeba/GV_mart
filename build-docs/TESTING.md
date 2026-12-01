@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sale-google-review-check + referrer-search-width (2026-12-01)
+- saleDiscussion.test.ts: +4 review tests (asked on spares-only, Yes completes without touching Items check, No needs 3+ char reason, old draft without the field = unanswered); 2 gap-shape assertions updated for the new `review` key (shape changed, not weakened). Sales + i18n + referrer: 121/121.
+- tsc clean. Full vitest: 1549 passed, 26 failed in the same 5 WA/OTA files as before; none import sales/referrer code.
+- Not browser-checked.
+
 ## sale-warranty-amc-confirm (2026-12-01)
 - src/app/admin/sales/saleDiscussion.test.ts: 10 tests (spares-only asks nothing, warranty once, AMC RO-only, added plan = Yes, unanswered/old draft blocks, Yes continues, No needs a reason of 3+ chars, only the unanswered one flagged, en+ta). Sales + i18n: 82/82.
 - tsc clean. Full vitest: 1545 passed, 26 failed in the same 5 WA/OTA files as before (shared transform cache / pre-existing); none import sales code.

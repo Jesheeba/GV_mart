@@ -1780,11 +1780,13 @@
     },
     "discussion": {
       "title": "Discussed with the customer?",
-      "hint": "Answer these to continue. If not discussed, give the reason.",
+      "hint": "Answer to continue. If No, give the reason.",
       "warrantyQuestion": "Did you discuss the warranty?",
       "amcQuestion": "Did you discuss an AMC plan?",
       "reasonLabel": "Why not?",
-      "reasonRequired": "Enter the reason (at least 3 characters)."
+      "reasonRequired": "Enter the reason (at least 3 characters).",
+      "reviewTitle": "Google review",
+      "reviewQuestion": "Did the customer give a Google review?"
     },
     "items": {
       "productTab": "Product",

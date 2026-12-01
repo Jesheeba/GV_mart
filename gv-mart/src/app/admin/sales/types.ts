@@ -41,9 +41,18 @@ export type SaleDiscussion = {
   warrantyReason: string
   amc: DiscussedAnswer | ""
   amcReason: string
+  /** Owner 2026-12-01: "Google review taken?" on the Review step, every sale. */
+  review: DiscussedAnswer | ""
+  reviewReason: string
 }
+export type DiscussionKey = "warranty" | "amc" | "review"
 
-export const EMPTY_DISCUSSION: SaleDiscussion = { warranty: "", warrantyReason: "", amc: "", amcReason: "" }
+export const EMPTY_DISCUSSION: SaleDiscussion = { warranty: "", warrantyReason: "", amc: "", amcReason: "", review: "", reviewReason: "" }
+
+/** Missing fields (drafts saved before a question existed) read as unanswered. */
+export function readDiscussion(cart: SaleCartState): SaleDiscussion {
+  return { ...EMPTY_DISCUSSION, ...cart.discussion }
+}
 
 export type SaleCartState = {
   productLines: CartProductLine[]
@@ -69,18 +78,29 @@ function answered(answer: DiscussedAnswer | "", reason: string): boolean {
   return answer === "yes" || (answer === "no" && reason.trim().length >= MIN_REASON)
 }
 
-/** Which questions still block "Next": unanswered, or "No" without a reason. */
-export function discussionGaps(cart: SaleCartState): { warranty: boolean; amc: boolean } {
-  const d = cart.discussion ?? EMPTY_DISCUSSION
+export function needsQuestion(cart: SaleCartState, key: DiscussionKey): boolean {
+  return key === "warranty" ? needsWarrantyQuestion(cart) : key === "amc" ? needsAmcQuestion(cart) : true
+}
+
+/** Which questions still block: unanswered, or "No" without a reason. */
+export function discussionGaps(cart: SaleCartState): Record<DiscussionKey, boolean> {
+  const d = readDiscussion(cart)
   return {
     warranty: needsWarrantyQuestion(cart) && !answered(d.warranty, d.warrantyReason),
     amc: needsAmcQuestion(cart) && !answered(d.amc, d.amcReason),
+    review: !answered(d.review, d.reviewReason),
   }
 }
 
+/** Items step: warranty + AMC. */
 export function discussionComplete(cart: SaleCartState): boolean {
   const gaps = discussionGaps(cart)
   return !gaps.warranty && !gaps.amc
+}
+
+/** Review step: Google review answered, every sale. */
+export function reviewComplete(cart: SaleCartState): boolean {
+  return !discussionGaps(cart).review
 }
 
 export function cartIsEmpty(cart: SaleCartState) {

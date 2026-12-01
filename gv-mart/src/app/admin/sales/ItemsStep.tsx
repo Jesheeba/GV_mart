@@ -329,7 +329,7 @@ export function ItemsStep({ orgId, cart, setCart }: { orgId: string; cart: SaleC
         </Card>
       ) : null}
 
-      <SaleDiscussionCard cart={cart} setCart={setCart} />
+      <SaleDiscussionCard cart={cart} setCart={setCart} keys={["warranty", "amc"]} title="sales.discussion.title" />
     </div>
   )
 }

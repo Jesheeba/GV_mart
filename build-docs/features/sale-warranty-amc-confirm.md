@@ -22,3 +22,8 @@ Staff must confirm on New Sale that they discussed warranty and AMC with the cus
 
 ## Acceptance criteria
 - Product in cart → warranty question; RO without plan → AMC question; Next blocked until Yes, or No + reason.
+
+## Google review check (2026-12-01, owner)
+- Review step: `SaleDiscussionCard keys={["review"]}` — "Did the customer give a Google review?", every sale. Generate disabled until `reviewComplete(cart)`; `handleGenerate` re-checks.
+- Same answer/reason rules; screen-only. Old drafts read via `readDiscussion` (missing = unanswered).
+- Not linked to the per-member Google review stars on the Customer step (asked every sale regardless).

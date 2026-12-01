@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## sale-google-review-check (2026-12-01)
+- Owner: New Sale Review step has a mandatory "Google review" section — "Did the customer give a Google review?" Yes/No; No needs a reason. Generate Invoice(s) stays disabled until answered. Every sale (incl. spares-only). Screen check only, like the warranty/AMC check. No DB change.
+
 ## referrer-search-width (2026-12-01)
 - Owner: "Referred by" → Customer search box is a quarter of the row on wider screens (min 12rem so "Search name, mobile…" fits); full width on phones. Lead section untouched.
 
