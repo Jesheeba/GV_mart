@@ -272,4 +272,4 @@
 - No DB change. Shown as a second line under Brand rather than a new grid column (keeps the table layout).
 
 ## 2026-12-01 feat(product-categories): Phase 4 — Sales insights Category column, filter, CSV field
-- App merged. DB 20270115100100 (report_product_sales + product_category) rehearsed 10/10, NOT applied.
+- App merged. DB 20270115100100 (report_product_sales + product_category) rehearsed 10/10, APPLIED live 2026-12-01 (post-check: version row, 1 overload, product_category key present, anon no EXECUTE).
