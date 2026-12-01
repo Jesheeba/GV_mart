@@ -179,3 +179,9 @@
 
 ## purge-test-organisation-fix (2026-12-01)
 - Expense-category system guard lets a system row go only during purge_test_organisation's org cascade: owner role + app.audit_purge_ok='1' + org row already gone. Reused the audit_log gate instead of a new flag. APPLIED live 2026-12-01 (owner "apply").
+
+## Referrer two categories (2026-12-01, owner)
+- "Referred by" = GV staff or Customer only, app-wide. Free-text "someone else" dropped: a non-customer referrer is added via quick-add (becomes a customer record, which is also what customer-referral points need).
+- Quick-add Profession is optional (like Area) — not forced, so a referral can still be logged when it's unknown.
+- Customer app AMC booking keeps its free-text "referred by technician" box (customers can't search staff/customers).
+- Owner accepted 2026-12-01: "change everywhere, leave the lead section" — whole lead Referred-by block stays as before (`legacyChooser`); all other screens use GV staff / Customer.

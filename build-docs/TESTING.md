@@ -1,5 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
+## referrer-two-types (2026-12-01)
+- src/lib/referrer.test.ts: +10 tests (only None/GV staff/Customer offered, "other" never offered, lead choices, kind mapping, option encode/decode + malformed values, en+ta labels, profession trim/optional/80-char cap). referrer + i18n tests: 107/107.
+- tsc -p tsconfig.app.json clean. Full vitest (--no-cache): 1535 passed, 26 failed in 5 files (otaManager, waOutboxSentGuard, wa-event-context, wa-milestone-dispatch-core x2) — none import referral code; same files noted failing on clean main / via shared transform cache before.
+- After lead section restored (`legacyChooser`): tsc clean, referrer+i18n 107/107, full vitest 1559 passed, 2 failed (waOutboxSentGuard, wa-event-context — both fail on clean main, noted above).
+- Not browser-checked (no DOM test setup; needs a signed-in session).
+
 ## map-arrived-location-confirmed (2026-12-01)
 - Live check before the change (owner, Karthik Raja, test job 4a5d2cb2…): no-pin arrival saved the pin (lat 12.953086, 63 m accuracy), one `corrected` event, visit started, office notified.
 - UI change is a render branch on the existing `arrived` state; repo has no DOM test setup (vitest.config.ts, node-only by design), so no render test added. i18n keysComplete/parity guards cover the new key.

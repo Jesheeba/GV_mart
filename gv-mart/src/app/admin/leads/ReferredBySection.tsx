@@ -102,6 +102,7 @@ export function ReferredBySection({
           idPrefix="lead-referred-by"
           orgId={orgId}
           kinds={kinds}
+          legacyChooser
           value={{ kind, userId: referredByUserId, customerId: referredByCustomerId, name: referredByName, phone: referredByPhone }}
           onChange={(next) => {
             setKind(next.kind)

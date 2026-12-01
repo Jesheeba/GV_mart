@@ -1,5 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## referrer-two-types (2026-12-01)
+- Owner: everywhere in the app, "Referred by" offers only two categories: **GV staff** (technicians + sales/office staff in one grouped list) and **Customer** (search + "Add new customer"). "Someone else" (free text) removed; separate Technician / Sales person options merged.
+- Quick-add customer now asks Name, Mobile, Area, **Profession** (area + profession optional); profession saved on the customer and the primary member.
+- Screens: New Customer, New Sale, New Complaint, Sell AMC. **Lead section unchanged** (owner: "leave the lead section") — it keeps the old Technician / Sales person / Existing customer / Someone else chooser via `ReferrerField legacyChooser`. Its customer quick-add shares the dialog, so it also shows the optional Profession. No DB change.
+
 ## task-accountability: technician parity (2026-12-01)
 - Owner: the technician app should have what the master has. The technician Tasks route now renders the master's Tasks page (My Day, List, Calendar, the same tabs and actions), opening on "Assigned to me". The separate technician list is gone, so the two can't drift.
 - My Day hides the confirmation-calls card for technicians (office work); its appointment query doesn't run for them.

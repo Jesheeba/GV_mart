@@ -25,6 +25,46 @@ export type ReferrerValue = {
 
 export const EMPTY_REFERRER: ReferrerValue = { kind: "none", userId: "", customerId: "", name: "", phone: "" }
 
+/**
+ * What the "Referred by" chooser offers (owner 2026-12-01): only GV staff or a
+ * Customer. "other" (free-text someone else) is no longer offered; it stays a
+ * kind only so old leads/drafts that carry a typed name still show and save.
+ */
+export const DEFAULT_REFERRER_KINDS: readonly ReferrerKind[] = ["none", "technician", "staff", "customer"]
+
+export type ReferrerChoice = "none" | "gv_staff" | "customer"
+const CHOICE_ORDER: readonly ReferrerChoice[] = ["none", "gv_staff", "customer"]
+
+/** Technician + staff are one "GV staff" choice; a legacy typed name ("other") shows under Customer. */
+export function referrerChoice(kind: ReferrerKind): ReferrerChoice {
+  if (kind === "technician" || kind === "staff") return "gv_staff"
+  if (kind === "customer" || kind === "other") return "customer"
+  return "none"
+}
+
+/** Chooser options for a screen's allowed kinds, always in the order None, GV staff, Customer. */
+export function referrerChoices(kinds: readonly ReferrerKind[]): ReferrerChoice[] {
+  const offered = new Set(kinds.filter((k) => k !== "other").map(referrerChoice))
+  return CHOICE_ORDER.filter((c) => offered.has(c))
+}
+
+/** The kind a freshly picked choice starts as (GV staff settles on technician/staff once a person is picked). */
+export function kindForChoice(choice: ReferrerChoice, kinds: readonly ReferrerKind[]): ReferrerKind {
+  if (choice === "gv_staff") return kinds.includes("staff") ? "staff" : "technician"
+  return choice
+}
+
+/** GV staff <option> values carry the kind, since a technician and a staff id live in different tables on some screens. */
+export function encodeStaffOption(kind: "technician" | "staff", id: string): string {
+  return `${kind}:${id}`
+}
+export function decodeStaffOption(value: string): { kind: "technician" | "staff"; id: string } | null {
+  const i = value.indexOf(":")
+  const kind = value.slice(0, i)
+  const id = value.slice(i + 1)
+  return i > 0 && id && (kind === "technician" || kind === "staff") ? { kind, id } : null
+}
+
 /** Switching kind wipes every field the new kind doesn't own, so stale data from a kind the user backed out of is never submitted. */
 export function switchReferrerKind(current: ReferrerValue, kind: ReferrerKind): ReferrerValue {
   if (current.kind === kind) return current
@@ -59,6 +99,7 @@ export const quickAddCustomerSchema = z.object({
     .trim()
     .regex(/^[6-9]\d{9}$/, "customers.errors.mobileInvalid"),
   area: z.string().trim().max(120).optional().or(z.literal("")),
+  profession: z.string().trim().max(80).optional().or(z.literal("")), // same cap as the customer form
 })
 export type QuickAddCustomerInput = z.input<typeof quickAddCustomerSchema>
 
