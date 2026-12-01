@@ -21,10 +21,20 @@ export function usePersonMinuteTotals(orgId: string | undefined, enabled: boolea
   })
 }
 
+// Active people only — for "assign to" pickers.
 export function useAssignableProfiles(orgId: string | undefined) {
   return useQuery({
     queryKey: ["tasks", "assignableProfiles", orgId],
-    queryFn: () => tasksService.listAssignableProfiles(orgId!),
+    queryFn: () => tasksService.listAssignableProfiles(),
+    enabled: !!orgId,
+  })
+}
+
+// Everyone incl. deactivated — for showing names on existing records.
+export function useTaskPeople(orgId: string | undefined) {
+  return useQuery({
+    queryKey: ["tasks", "people", orgId],
+    queryFn: () => tasksService.listTaskPeople(),
     enabled: !!orgId,
   })
 }

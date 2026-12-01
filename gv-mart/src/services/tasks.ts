@@ -18,20 +18,33 @@ export async function listPersonMinuteTotals(): Promise<PersonMinuteTotal[]> {
   return (data ?? []).filter((r) => r.total_minutes != null)
 }
 
-export type AssignableProfile = { id: string; full_name: string; role: Enums<"user_role"> }
+export type TaskPerson = { id: string; full_name: string; role: Enums<"user_role">; task_color: string | null; is_active: boolean }
+export type AssignableProfile = Pick<TaskPerson, "id" | "full_name" | "role">
 
-// The assignment pool: every staff role + technician. Customers are
-// intentionally excluded — this is an internal task tool, not a
-// customer-facing one (see Phase 0's design decision).
-export async function listAssignableProfiles(orgId: string): Promise<AssignableProfile[]> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, full_name, role")
-    .eq("org_id", orgId)
-    .in("role", ["master", "operation_admin", "sales_admin", "technician"])
-    .order("full_name", { ascending: true })
+// Every staff role + technician in the caller's org (active and inactive), via list_task_people (20270112100000).
+// Not a direct `profiles` read: profiles RLS hides other people from technicians, which left their picker with only
+// themself and other people's names as "Unknown user". Customers are excluded — this is an internal task tool.
+export async function listTaskPeople(): Promise<TaskPerson[]> {
+  const { data, error } = await supabase.rpc("list_task_people")
   if (error) throw error
   return data ?? []
+}
+
+// The assignment pool: only people who can still log in. A deactivated person stays in listTaskPeople so their
+// name still shows on old tasks, but cannot be picked for new work.
+export async function listAssignableProfiles(): Promise<AssignableProfile[]> {
+  return (await listTaskPeople()).filter((p) => p.is_active).map(({ id, full_name, role }) => ({ id, full_name, role }))
+}
+
+// The task list embeds assignee/assigner from `profiles`, which RLS returns as null to a technician for anyone but
+// themself. Fill those gaps from the task people directory so every role sees real names.
+export function fillTaskPeople<T extends { assignee_id: string | null; assigned_by: string | null; assignee: unknown; assigner: unknown }>(
+  rows: T[],
+  people: TaskPerson[]
+): T[] {
+  const byId = new Map(people.map((p) => [p.id, p]))
+  const find = (id: string | null) => (id ? (byId.get(id) ?? null) : null)
+  return rows.map((r) => ({ ...r, assignee: r.assignee ?? find(r.assignee_id), assigner: r.assigner ?? find(r.assigned_by) }))
 }
 
 export type OrgTask = TaskRow & {
@@ -45,13 +58,17 @@ export type OrgTask = TaskRow & {
 // list. Two FKs point at `profiles` (assignee_id, assigned_by), so each
 // embed must be disambiguated by constraint name.
 export async function listOrgTasks(orgId: string): Promise<OrgTask[]> {
-  const { data, error } = await supabase
-    .from("tasks")
-    .select("*, assignee:profiles!tasks_assignee_id_fkey(id, full_name, role, task_color), assigner:profiles!tasks_assigned_by_fkey(id, full_name)")
-    .eq("org_id", orgId)
-    .order("due_date", { ascending: true, nullsFirst: false })
+  const [{ data, error }, people] = await Promise.all([
+    supabase
+      .from("tasks")
+      .select("*, assignee:profiles!tasks_assignee_id_fkey(id, full_name, role, task_color), assigner:profiles!tasks_assigned_by_fkey(id, full_name)")
+      .eq("org_id", orgId)
+      .order("due_date", { ascending: true, nullsFirst: false }),
+    // names only — a directory failure must not hide the task list itself (falls back to the embedded names)
+    listTaskPeople().catch(() => [] as TaskPerson[]),
+  ])
   if (error) throw error
-  return (data ?? []) as unknown as OrgTask[]
+  return fillTaskPeople((data ?? []) as unknown as OrgTask[], people)
 }
 
 export type AssignTaskInput = {

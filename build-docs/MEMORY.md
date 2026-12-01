@@ -153,6 +153,10 @@
 - Owner asked to remove the whole Complaints section. Overrides the 2026-10-28 nav decision (tests said "not removed, not redirected"); tests updated to the new rule.
 - Old URL redirects to /admin/service (same pattern as Workspace). Overdue-SLA top 3 still on the Dashboard Escalations card; the full overdue list and the repeat-complaint list are no longer shown anywhere.
 
+## Task assign-everyone (2026-12-01, owner)
+- Owner: everyone (staff + technicians) can assign tasks to everyone. Fixed with list_task_people() (security definer, minimal columns) instead of widening profiles RLS, so technicians never get other profiles' phone/address.
+- Pickers offer active people only. Deactivated people's names still show on old records.
+
 ## Product categories (2026-11-30, owner)
 - Keep both: products.category enum = "Product line" (RO/AC/Inverter/Battery, drives technician skills etc.); new per-org `product_categories` = "Category". Owner chose this over replacing the enum.
 - Scope "in all": Masters (Phase 1), pickers (2), inventory (3), reports (4); each phase stops for review.

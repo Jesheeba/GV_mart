@@ -1,5 +1,14 @@
 # TESTING — Leads Dashboard Enhancement
 
+## task-assign-everyone (2026-12-01)
+- src/services/taskPeople.test.ts: 10/10 (AC1-AC4: RPC source, active-only picker, name fill incl. deactivated/unknown, list survives RPC failure). With tasks.test.ts: 12/12.
+- supabase/tests/task_people_directory.test.sql (AC5-AC6), rehearsal (rolled back by RAISE):
+  - Run 1: 16/17. FAIL: a login-deactivated technician still got rows. Root cause: current_technician_id() only checks technicians.is_active. Fixed in the migration (both flags), plus a new test for a technician switched off only on the Technicians screen.
+  - Run 2: 19/19. Function absent and 0 test orgs afterwards (verified).
+- Live after apply (read-only, test technician login): old direct profiles read = 1 row, list_task_people = 10 (all 4 roles); anon blocked (42501).
+- tsc -b clean, npm run build OK. Full vitest: 26 failed in the same 5 WA/OTA files, which also fail on clean origin/main (changes stashed). Unrelated.
+- Not browser-checked.
+
 ## remove-complaints-page (2026-11-30)
 - router.test.ts: /admin/complaints is a Navigate to /admin/service; ComplaintsPage no longer in router. nav.test.ts: no complaints item; role-parity baseline drops "complaints" for all roles. i18n parity/keys pass. Targeted: 105/105.
 - tsc clean. Full vitest: 26 failed in 5 WA/OTA files (waOutboxSentGuard, otaManager, wa-event-context, wa-milestone-dispatch-core x2) — same 26 fail on clean origin/main (changes stashed). Unrelated.

@@ -28,6 +28,7 @@ function invalidateStaffDerivedLists(qc: ReturnType<typeof useQueryClient>) {
   qc.invalidateQueries({ queryKey: ["lead_assignees"] }) // Assign Lead dialog (Leads list, My Day, dashboard)
   qc.invalidateQueries({ queryKey: ["referrals", "activeReferrers"] }) // Referred-by technician/staff picker
   qc.invalidateQueries({ queryKey: ["tasks", "assignableProfiles"] }) // Task assignment picker
+  qc.invalidateQueries({ queryKey: ["tasks", "people"] }) // Task/huddle name lookups
   qc.invalidateQueries({ queryKey: ["leadAssign"] }) // round-robin receiver count
 }
 

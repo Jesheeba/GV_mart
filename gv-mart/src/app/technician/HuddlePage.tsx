@@ -7,7 +7,7 @@ import { useToast } from "@/components/ui/toast-context"
 import { FullPageError, FullPageLoader } from "@/components/shared/FullPageLoader"
 import { useProfile } from "@/hooks/useProfile"
 import { useAgendaIssues, useIssueTasks, useMeetingLog, useProposeHuddleSolution, useRaiseHuddleIssue, useRecentMeetings } from "@/hooks/useHuddle"
-import { useAssignableProfiles } from "@/hooks/useTasks"
+import { useTaskPeople } from "@/hooks/useTasks"
 import { todayIst } from "@/services/huddle"
 import { IssueCard } from "@/app/admin/huddle/IssueCard"
 import { formatDate } from "@/lib/formatDate"
@@ -29,7 +29,7 @@ export function HuddlePage() {
   const log = useMeetingLog(orgId, date)
   const issuesQuery = useAgendaIssues(orgId, date, log.data?.id ?? null, !log.isLoading)
   const recent = useRecentMeetings(orgId)
-  const { data: profiles } = useAssignableProfiles(orgId)
+  const { data: profiles } = useTaskPeople(orgId)
   const names = useMemo(() => new Map((profiles ?? []).map((p) => [p.id, p.full_name])), [profiles])
 
   const issues = useMemo(() => (issuesQuery.data ?? []).filter((i) => i.date_raised <= date), [issuesQuery.data, date])
