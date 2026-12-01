@@ -1,5 +1,9 @@
 # TESTING — Leads Dashboard Enhancement
 
+## customer-primary-member (2026-12-01)
+- supabase/tests/customer_primary_member.test.sql, rehearsal (live data, rolled back by RAISE): **10/10 PASS** — 15,630 backfilled, 0 left; mirrors name/mobile/profession/org; valid emails copied; customers + existing members fingerprints unchanged; the 72 untouched; rule adds a primary at commit with the latest name; create_customer_with_details gets no extra member; rule fn not callable by anon/authenticated.
+- Leak check after: still 15,630 without members (nothing applied), no trigger, no test org/users.
+
 ## sale-delivery D4 — technician pick-up (2026-12-01)
 - src/services/technician.deliveryPickUp.test.ts: 5 tests (AC5 gate: pending hides route button, picked up shows it, open visit never blocked, non-delivery unchanged, en+ta). Server side (only the assigned technician, once) covered by the DB test.
 - tsc clean. Full vitest: 1571 passed, 26 failed in the same 5 WA/OTA files.
