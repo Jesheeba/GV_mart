@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## audit-wa-event-context (2026-12-01)
+- wa-event-context.test.ts: +2 invoice tests; the segment send-now test that was red on main now passes. 16/16 with the guard.
+- edgeFunctionNames.test.ts 2/2. Control: with main's wa-event-context.ts it fails with exactly `invoiceFirstItemName @ _shared/wa-event-context.ts:122`. First draft used node:fs and broke `tsc -b` (app tsconfig has no node types); rewritten with import.meta.glob + in-memory compiler host.
+- Full vitest: 1588 passed, 0 failed (main had 2 failing). tsc -b clean.
+
 ## audit-wa-dispatch-ref-types (2026-12-01)
 - wa-milestone-dispatch-core.reftypes.test.ts 6/6 (AC1-AC4; first run had 1 failure that was a test mistake: an OTP row also needs a live challenge, switched to quotation). Dispatcher + scope + v2 + scheduled-tasks suites: 46/46. Fakes in 2 older dispatcher tests gained `.gte` (fixture only, no assertion changed).
 - waOutboxSentGuard: was red on main; now green. 20261204220000 added to the frozen baseline (already live, neutralised by the normaliser); new test asserts the normaliser covers every baseline ref type.

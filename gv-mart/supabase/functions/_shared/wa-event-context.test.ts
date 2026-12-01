@@ -84,6 +84,22 @@ describe("resolveEventContext — new ref_type branches (Phase B)", () => {
     expect(ctx.vars.quotation_number).toBeTruthy()
   })
 
+  it("invoice: resolves amount and the first line item's name (audit 2026-12-01: product_name had been dropped)", async () => {
+    const admin = fakeAdmin(
+      { invoices: { "inv-7": { id: "inv-7", total: 12000, created_at: "2026-11-30T10:00:00Z" } }, spares: { "sp-1": { name: "Sediment Filter" } } },
+      { invoice_items: [{ invoice_id: "inv-7", item_type: "spare", item_id: "sp-1", created_at: "2026-11-30" }] }
+    )
+    const ctx = await resolveEventContext(admin, baseRow({ ref_type: "invoice", ref_id: "inv-7" }))
+    expect(ctx.vars.amount).toBe("Rs 12,000")
+    expect(ctx.vars.product_name).toBe("Sediment Filter")
+  })
+
+  it("invoice with no line items: product_name is null, not a crash", async () => {
+    const admin = fakeAdmin({ invoices: { "inv-8": { id: "inv-8", total: 500, created_at: "2026-11-30T10:00:00Z" } } })
+    const ctx = await resolveEventContext(admin, baseRow({ ref_type: "invoice", ref_id: "inv-8" }))
+    expect(ctx.vars.product_name).toBeNull()
+  })
+
   it("amc_contract: resolves amc_number and formatted expiry_date", async () => {
     const admin = fakeAdmin({ amc_contracts: { "amc-1": { id: "amc-1", expiry_date: "2027-03-15T00:00:00Z" } } })
     const ctx = await resolveEventContext(admin, baseRow({ ref_type: "amc_contract", ref_id: "amc-1", customer_id: "cust-1" }))

@@ -78,6 +78,24 @@ async function ticketVars(admin: SupabaseClient, ticketId: string, technicianIdH
   }
 }
 
+/** First invoice line item's name (product or spare). Restored (audit 2026-12-01): it was lost in d382cee while two callers
+ * still used it, so the segment "send now" fallback threw a ReferenceError (caught, product_name left empty) and invoice
+ * messages lost product_name. Edge Functions are not covered by tsc, which is why nothing failed at build time. */
+async function invoiceFirstItemName(admin: SupabaseClient, invoiceId: string): Promise<string | null> {
+  const { data: items } = await admin
+    .from("invoice_items")
+    .select("item_type, item_id, created_at")
+    .eq("invoice_id", invoiceId)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS))
+  const item = (items as { item_type: string; item_id: string }[] | null)?.[0]
+  if (!item) return null
+  const table = item.item_type === "spare" ? "spares" : "products"
+  const { data: row } = await admin.from(table).select("name").eq("id", item.item_id).abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS)).maybeSingle()
+  return (row as { name?: string } | null)?.name ?? null
+}
+
 /** First quotation line item's name (product or spare) — same shape/reasoning as invoiceFirstItemName. */
 async function quotationFirstItemName(admin: SupabaseClient, quotationId: string): Promise<string | null> {
   const { data: items } = await admin
@@ -143,6 +161,7 @@ export async function resolveEventContext(admin: SupabaseClient, row: PendingRow
         vars.invoice_number = shortRef(inv.id)
         vars.amount = formatRupees(inv.total)
         vars.invoice_date = formatIstDate(inv.created_at)
+        vars.product_name = await invoiceFirstItemName(admin, inv.id)
         // There is no per-invoice customer page or PDF yet (plan open item 4): the link is the customer app home.
         if (appUrl) vars.link = `${appUrl}/customer`
       }
