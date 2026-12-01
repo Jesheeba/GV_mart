@@ -13,9 +13,10 @@ import { formatCurrency } from "@/lib/sale-calc"
 import { KpiTileStrip } from "../kpi/KpiTileStrip"
 import { PeriodFilter } from "./PeriodFilter"
 
-const PRODUCT_COLUMNS = ["type", "qty", "invoices", "revenue", "share", "avgPrice", "cost", "margin"] as const
+const PRODUCT_COLUMNS = ["type", "productCategory", "qty", "invoices", "revenue", "share", "avgPrice", "cost", "margin"] as const
 type ProductColumn = (typeof PRODUCT_COLUMNS)[number]
-const PRODUCT_DEFAULTS: ProductColumn[] = ["type", "qty", "revenue", "share", "avgPrice"]
+const NOT_SET = "__not_set__"
+const PRODUCT_DEFAULTS: ProductColumn[] = ["type", "productCategory", "qty", "revenue", "share", "avgPrice"]
 
 /** Phase 2 Part G — customer totals, lead-to-sale funnel, product-wise sales. */
 export function SalesInsightsReportTab() {
@@ -32,10 +33,22 @@ export function SalesInsightsReportTab() {
 
   const c = customers.data
   const f = funnel.data
-  const rows = products.data ?? []
+  // product-categories Phase 4: "" = all, NOT_SET = products with no category, else a category name.
+  // Any filter shows products only (spares have no category).
+  const [categoryFilter, setCategoryFilter] = useState("")
+  const allRows = products.data ?? []
+  const categoryNames = [...new Set(allRows.map((r) => r.productCategory).filter((n): n is string => !!n))].sort()
+  const rows = categoryFilter
+    ? allRows.filter((r) => r.itemType === "product" && (categoryFilter === NOT_SET ? !r.productCategory : r.productCategory === categoryFilter))
+    : allRows
 
   const defs: Record<ProductColumn, DataTableColumn<ProductSalesRow>> = {
     type: { key: "type", header: t("reports.insights.type"), render: (r) => (r.itemType === "product" ? (r.category ?? t("reports.insights.product")) : t("reports.insights.spare")) },
+    productCategory: {
+      key: "productCategory",
+      header: t("reports.insights.productCategory"),
+      render: (r) => (r.itemType === "product" ? (r.productCategory ?? t("common.notSet")) : "—"),
+    },
     qty: { key: "qty", header: t("reports.insights.qty"), render: (r) => r.qty },
     invoices: { key: "invoices", header: t("reports.insights.invoices"), render: (r) => r.invoiceCount },
     revenue: { key: "revenue", header: t("reports.insights.revenue"), render: (r) => formatCurrency(r.revenue) },
@@ -52,7 +65,7 @@ export function SalesInsightsReportTab() {
   function handleExport() {
     const csv = toCsv(
       [t("reports.insights.item"), ...PRODUCT_COLUMNS.map((k) => t(`reports.insights.${k}`))],
-      rows.map((r) => [r.name, r.itemType, r.qty, r.invoiceCount, r.revenue, r.sharePercent, r.avgPrice, r.cost, r.marginPercent])
+      rows.map((r) => [r.name, r.itemType, r.productCategory, r.qty, r.invoiceCount, r.revenue, r.sharePercent, r.avgPrice, r.cost, r.marginPercent])
     )
     downloadCsv(`product-sales_${range.from}_${range.to}.csv`, csv)
   }
@@ -128,6 +141,20 @@ export function SalesInsightsReportTab() {
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2 px-1">
           <p className="text-sm font-semibold text-text">{t("reports.insights.productTitle")}</p>
+          <select
+            aria-label={t("masters.products.productCategoryFilterLabel")}
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="ml-auto h-8 rounded-lg border border-border bg-surface px-2 text-xs text-text outline-none"
+          >
+            <option value="">{t("masters.products.productCategoryFilterAll")}</option>
+            <option value={NOT_SET}>{t("common.notSet")}</option>
+            {categoryNames.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
           <ColumnPicker
             options={PRODUCT_COLUMNS.map((k) => ({ key: k, label: t(`reports.insights.${k}`) }))}
             visible={cols.visible}

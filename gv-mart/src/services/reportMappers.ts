@@ -312,6 +312,8 @@ export type ProductSalesRpcRow = {
   item_id: string
   name: string
   category: string | null
+  /** Added by 20270115100100; optional so the screen also works against the pre-migration function. */
+  product_category?: string | null
   qty: number
   invoice_count: number
   revenue: number
@@ -327,6 +329,7 @@ export function mapProductSales(rows: ProductSalesRpcRow[]): ProductSalesRow[] {
     itemId: r.item_id,
     name: r.name,
     category: r.category,
+    productCategory: r.product_category ?? null,
     qty: num(r.qty),
     invoiceCount: num(r.invoice_count),
     revenue: num(r.revenue),

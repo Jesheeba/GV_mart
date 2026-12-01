@@ -303,3 +303,9 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 
 ## product-categories Phase 3 — inventory (2026-12-01)
 - `productCategory.test.ts` `matchesCategoryFilter` (AC3 + AC9: all / Not set / one category) — shared by Masters → Products and Inventory (was duplicated inline). Related 101/101; tsc + oxlint clean; build OK. Full suite: only the 5 known pre-existing files. No DB change.
+
+## product-categories Phase 4 — reports (2026-12-01)
+- Live `report_product_sales` md5 ab24e07f… = repo (20261016110000) → migration 20270115100100 re-issues the live body + 1 join + 1 key, md5-guarded; rollback = live body verbatim.
+- SQL `supabase/tests/product_categories_report.test.sql` (rolled back): **10/10 PASS** — parity vs a temp copy of the old function on real data (busiest org has only 2 product/spare lines, so coverage is thin), key present on every row, category flows through after a (rolled-back) assignment, spares never categorised, numbers unchanged, ACL unchanged, anon no execute, one overload. Leak check: live md5 still old, 0 products categorised, no temp fn left.
+- Vitest: `reportMappers.test.ts` AC10 (with key / null / missing key = pre-migration). Related 289 pass; tsc + oxlint clean; build OK. Full suite: only the 5 known pre-existing files.
+- Migration NOT applied (needs owner's go). App works either way: mapper treats a missing key as Not set.

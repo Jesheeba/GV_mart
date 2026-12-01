@@ -1,4 +1,4 @@
-# product-categories (2026-11-30) — Phase 1 LIVE (migration applied 2026-12-01); Phases 2-3 built; Phase 4 (reports) next
+# product-categories (2026-11-30) — Phase 1 LIVE (migration applied 2026-12-01); Phases 2-4 built + merged; Phase 4 DB change (20270115100100) NOT applied
 
 **Purpose:** let each business group products as Domestic RO, Commercial RO, Softener, etc. Ship 7 defaults and let the master add more ("+ Add New Category").
 
@@ -19,7 +19,7 @@
 1. **DB + Masters:** table, seed, `products.product_category_id`; ProductsTab field (+ Add New Category), list column + filter. Manage categories (rename / switch off) inside the existing "Manage brands & models" panel.
 2. **Product pickers:** label shows category, search matches category (`productSearch.ts`: `productSearchLabel`, `productMatchesQuery`). Screens: New Complaint, New Sale (ItemsStep), Quotation (QuotationLinesEditor), Purchase (PoItemRows), Rentals (RentOutPanel), Lead items (LeadItemsPicker), Ticket detail. Masters sub-pickers (gift exclusions, installation rates, SOP, water quality, features/related) get the label for free via the shared helper where they use it.
 3. **Inventory:** category shown under Brand (second line, not a new grid column), search matches it, Category filter next to search on the Products tab.
-4. **Reports:** Sales insights "Type" shows the new category for products; category filter. Needs the insights SQL function re-issued (md5-pinned from live, rehearsed, applied only when named).
+4. **Reports:** Sales insights gets a separate Category column (Type keeps the Product line), a Category filter (products only) and the CSV field. Needs the insights SQL function re-issued (md5-pinned from live, rehearsed, applied only when named).
 
 **Impact map**
 - DB: new table, new column on `products`, new trigger on `organizations`. No existing function changed. `products` `select *` callers get one extra column — harmless.

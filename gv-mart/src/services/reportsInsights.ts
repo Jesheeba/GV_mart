@@ -219,6 +219,8 @@ export type ProductSalesRow = {
   itemId: string
   name: string
   category: string | null
+  /** product-categories Phase 4: Domestic RO, Softener, ... (null = Not set, and always null for spares). */
+  productCategory: string | null
   qty: number
   invoiceCount: number
   revenue: number
@@ -258,16 +260,16 @@ export async function getProductSalesReportLegacy(orgId: string, range: DateRang
 
   const productIds = [...agg.values()].filter((a) => a.itemType === "product").map((a) => a.itemId)
   const spareIds = [...agg.values()].filter((a) => a.itemType === "spare").map((a) => a.itemId)
-  const names = new Map<string, { name: string; category: string | null }>()
+  const names = new Map<string, { name: string; category: string | null; productCategory: string | null }>()
   for (const ids of chunk(productIds, 100)) {
-    const { data: ps, error: e } = await supabase.from("products").select("id, name, category").in("id", ids)
+    const { data: ps, error: e } = await supabase.from("products").select("id, name, category, product_categories(name)").in("id", ids)
     if (e) throw e
-    for (const p of ps ?? []) names.set(`product:${p.id}`, { name: p.name, category: p.category })
+    for (const p of ps ?? []) names.set(`product:${p.id}`, { name: p.name, category: p.category, productCategory: p.product_categories?.name ?? null })
   }
   for (const ids of chunk(spareIds, 100)) {
     const { data: ss, error: e } = await supabase.from("spares").select("id, name").in("id", ids)
     if (e) throw e
-    for (const s of ss ?? []) names.set(`spare:${s.id}`, { name: s.name, category: null })
+    for (const s of ss ?? []) names.set(`spare:${s.id}`, { name: s.name, category: null, productCategory: null })
   }
 
   const totalRevenue = [...agg.values()].reduce((s, a) => s + a.revenue, 0)
@@ -281,6 +283,7 @@ export async function getProductSalesReportLegacy(orgId: string, range: DateRang
         itemId: a.itemId,
         name: meta?.name ?? "—",
         category: meta?.category ?? null,
+        productCategory: meta?.productCategory ?? null,
         qty: a.qty,
         invoiceCount: a.invoices.size,
         revenue: round2(a.revenue),
