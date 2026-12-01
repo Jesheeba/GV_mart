@@ -849,6 +849,7 @@
     },
     "tabs": {
       "brands": "Brands",
+      "productCategories": "Categories",
       "models": "Models",
       "products": "Products",
       "spares": "Spares",
@@ -901,7 +902,13 @@
       "model": "Model",
       "modelPlaceholder": "Type to search or add a model",
       "selectBrandFirst": "Pick a brand first",
-      "category": "Category",
+      "productCategory": "Category",
+      "productCategoryPlaceholder": "Pick a category, or type to add a new one",
+      "productCategoryPlaceholderReadOnly": "Pick a category",
+      "addNewCategory": "+ Add New Category: \"{{value}}\"",
+      "productCategoryFilterLabel": "Filter by category",
+      "productCategoryFilterAll": "All categories",
+      "category": "Product line",
       "price": "Price",
       "costPrice": "Cost price",
       "hsn": "HSN code",
@@ -917,8 +924,23 @@
       "status": "Status"
     },
     "manageBrandsModels": {
-      "open": "Manage brands & models",
-      "title": "Manage brands & models"
+      "open": "Manage brands, models & categories",
+      "title": "Manage brands, models & categories"
+    },
+    "productCategories": {
+      "name": "Category name",
+      "active": "Active",
+      "default": "(default)",
+      "products": "Products",
+      "add": "Add category",
+      "empty": "No categories yet.",
+      "cannotDelete": "Default categories and categories used by products can't be deleted. Switch them off instead.",
+      "errors": {
+        "blank": "Enter a category name.",
+        "tooLong": "Category name can be at most 60 characters.",
+        "duplicate": "This category already exists.",
+        "switchedOff": "\"{{name}}\" already exists but is switched off. Turn it on under Manage brands, models & categories."
+      }
     },
     "spares": {
       "name": "Spare name",

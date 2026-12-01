@@ -1072,8 +1072,49 @@ export type Database = {
           },
         ]
       }
+      // Hand-patched, see 20270115100000_product_categories.sql
+      product_categories: {
+        Row: {
+          id: string
+          org_id: string
+          name: string
+          is_default: boolean
+          is_active: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          org_id: string
+          name: string
+          is_default?: boolean
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          org_id?: string
+          name?: string
+          is_default?: boolean
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_categories_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
+          // Hand-patched, see 20270115100000_product_categories.sql
+          product_category_id: string | null
           installation_charge: number | null
           id: string
           org_id: string
@@ -1103,6 +1144,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          product_category_id?: string | null
           installation_charge?: number | null
           id?: string
           org_id: string
@@ -1124,6 +1166,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          product_category_id?: string | null
           installation_charge?: number | null
           id?: string
           org_id?: string
@@ -1145,6 +1188,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "products_product_category_fkey"
+            columns: ["product_category_id", "org_id"]
+            isOneToOne: false
+            referencedRelation: "product_categories"
+            referencedColumns: ["id", "org_id"]
+          },
           {
             foreignKeyName: "products_org_id_fkey"
             columns: ["org_id"]

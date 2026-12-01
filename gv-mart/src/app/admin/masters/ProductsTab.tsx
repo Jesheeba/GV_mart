@@ -4,7 +4,8 @@ import { ClipboardList, Image as ImageIcon, Link2, Settings2, Sparkles, Timer, T
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { EntityCrudTable, type CrudFieldDef } from "@/components/shared/EntityCrudTable"
-import { brandsHooks, modelsHooks, productsHooks } from "@/hooks/useMasters"
+import { brandsHooks, modelsHooks, productCategoriesHooks, productsHooks } from "@/hooks/useMasters"
+import { checkProductCategoryName } from "@/lib/productCategory"
 import { ManageBrandsModelsPanel } from "./ManageBrandsModelsPanel"
 import { useProductsWithoutLifecycleConfig } from "@/hooks/useProductLifecycle"
 import { useProfile } from "@/hooks/useProfile"
@@ -48,9 +49,14 @@ type ProductWithRefs = {
   updated_at: string
   brands: { name: string } | null
   models: { name: string } | null
+  // product-categories (20270115100000): Domestic RO, Softener, ... — separate from `category` (Product line).
+  product_category_id: string | null
+  product_categories: { name: string } | null
 }
 
 type StatusFilter = "all" | "active" | "inactive"
+// "" = all, "none" = Not set, otherwise a product_categories.id.
+type CategoryFilter = string
 
 // Product Lifecycle & Automated Service Reminder System, Drop 3 — cheap,
 // read-only "products without a lifecycle configured" filter.
@@ -69,10 +75,14 @@ export function ProductsTab() {
   const deleteMut = productsHooks.useDelete()
   const createBrandMut = brandsHooks.useCreate()
   const createModelMut = modelsHooks.useCreate()
+  const { data: productCategories } = productCategoriesHooks.useList(orgId)
+  const createCategoryMut = productCategoriesHooks.useCreate()
+  const isMaster = profile?.role === "master"
 
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all")
   const [lifecycleFilter, setLifecycleFilter] = useState<LifecycleFilter>("all")
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("")
   const { data: productsWithoutLifecycle } = useProductsWithoutLifecycleConfig()
   const noLifecycleIds = useMemo(
     () => new Set((productsWithoutLifecycle ?? []).map((p) => p.product_id)),
@@ -84,10 +94,12 @@ export function ProductsTab() {
       if (statusFilter === "active" && !r.is_active) return false
       if (statusFilter === "inactive" && r.is_active) return false
       if (lifecycleFilter === "noLifecycle" && !noLifecycleIds.has(r.id)) return false
+      if (categoryFilter === "none" && r.product_category_id) return false
+      if (categoryFilter && categoryFilter !== "none" && r.product_category_id !== categoryFilter) return false
       if (term && !r.name.toLowerCase().includes(term) && !(r.item_code ?? "").toLowerCase().includes(term)) return false
       return true
     })
-  }, [rows, search, statusFilter, lifecycleFilter, noLifecycleIds])
+  }, [rows, search, statusFilter, lifecycleFilter, categoryFilter, noLifecycleIds])
 
   // Admin-side product↔complaints connector (see ProductComplaintsPanel.tsx)
   // — opened per-row via the ClipboardList action column below.
@@ -120,6 +132,12 @@ export function ProductsTab() {
   const ctaOverridesProduct = (rows ?? []).find((r) => r.id === ctaOverridesProductId) as ProductWithRefs | undefined
 
   const [manageBrandsModelsOpen, setManageBrandsModelsOpen] = useState(false)
+
+  // Switched-off categories are hidden from the picker but kept for a product already using one.
+  const categoryOptions = (values: Record<string, string>) =>
+    (productCategories ?? [])
+      .filter((c) => c.is_active || c.id === values.product_category_id)
+      .map((c) => ({ value: c.id, label: c.name }))
 
   const brandOptions = useMemo(() => (brands ?? []).map((b) => ({ value: b.id, label: b.name })), [brands])
   // Scoped to the brand currently picked in the open form — same "derived
@@ -157,6 +175,28 @@ export function ProductsTab() {
         const created = (await createModelMut.mutateAsync({ org_id: orgId!, brand_id: values.brand_id, name: query, type: null })) as ModelRow
         return { value: created.id, label: created.name }
       },
+    },
+    {
+      key: "product_category_id",
+      label: t("masters.products.productCategory"),
+      type: "creatable",
+      options: categoryOptions,
+      placeholder: t(isMaster ? "masters.products.productCategoryPlaceholder" : "masters.products.productCategoryPlaceholderReadOnly"),
+      createOptionLabel: (query) => t("masters.products.addNewCategory", { value: query }),
+      // Only the master may add categories (RLS) — other roles just pick.
+      onCreateOption: isMaster
+        ? async (query) => {
+            const check = checkProductCategoryName(query, productCategories ?? [])
+            if (!check.ok && check.error === "duplicate") {
+              const existing = (productCategories ?? []).find((c) => c.id === check.existingId)!
+              if (!existing.is_active) throw new Error(t("masters.productCategories.errors.switchedOff", { name: existing.name }))
+              return { value: existing.id, label: existing.name }
+            }
+            if (!check.ok) throw new Error(t(`masters.productCategories.errors.${check.error}`))
+            const created = await createCategoryMut.mutateAsync({ org_id: orgId!, name: check.name })
+            return { value: created.id, label: created.name }
+          }
+        : undefined,
     },
     {
       key: "category",
@@ -199,6 +239,20 @@ export function ProductsTab() {
             {t("productLifecycle.noLifecycleFilterOnly", { count: noLifecycleIds.size })}
           </option>
         </select>
+        <select
+          aria-label={t("masters.products.productCategoryFilterLabel")}
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          className="h-10 rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
+        >
+          <option value="">{t("masters.products.productCategoryFilterAll")}</option>
+          <option value="none">{t("common.notSet")}</option>
+          {(productCategories ?? []).map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
         <Button size="sm" variant="outline" onClick={() => setManageBrandsModelsOpen(true)} className="ml-auto">
           <Settings2 className="size-3.5" />
           {t("masters.manageBrandsModels.open")}
@@ -214,11 +268,12 @@ export function ProductsTab() {
         onRetry={() => refetch()}
         isMutating={createMut.isPending || updateMut.isPending}
         addLabel={t("masters.products.add")}
-        emptyMessage={search || statusFilter !== "all" ? t("masters.spares.noResults") : t("masters.products.empty")}
+        emptyMessage={search || statusFilter !== "all" || categoryFilter ? t("masters.spares.noResults") : t("masters.products.empty")}
         toFormValues={(r) => ({
           name: r.name,
           brand_id: r.brand_id,
           model_id: r.model_id,
+          product_category_id: r.product_category_id ?? "",
           category: r.category,
           price: String(r.price),
           cost_price: r.cost_price != null ? String(r.cost_price) : "",
@@ -233,6 +288,7 @@ export function ProductsTab() {
           { key: "name", header: t("masters.products.name"), render: (r) => <span className="font-medium text-text">{r.name}</span> },
           { key: "brand", header: t("masters.products.brand"), render: (r) => r.brands?.name ?? "—" },
           { key: "model", header: t("masters.products.model"), render: (r) => r.models?.name ?? "—" },
+          { key: "productCategory", header: t("masters.products.productCategory"), render: (r) => r.product_categories?.name ?? t("common.notSet") },
           { key: "price", header: t("masters.products.price"), render: (r) => `₹${r.price}` },
           { key: "cost_price", header: t("masters.products.costPrice"), render: (r) => (r.cost_price != null ? `₹${r.cost_price}` : t("masters.costPriceNotSet")) },
           { key: "item_code", header: t("masters.products.itemCode"), render: (r) => r.item_code || "—" },
@@ -350,6 +406,7 @@ export function ProductsTab() {
             name: v.name,
             brand_id: v.brand_id,
             model_id: v.model_id,
+            product_category_id: v.product_category_id || null,
             category: v.category as Enums<"brand_category">,
             price: Number(v.price) || 0,
             cost_price: v.cost_price ? Number(v.cost_price) : null,
@@ -368,6 +425,7 @@ export function ProductsTab() {
               name: v.name,
               brand_id: v.brand_id,
               model_id: v.model_id,
+              product_category_id: v.product_category_id || null,
               category: v.category as Enums<"brand_category">,
               price: Number(v.price) || 0,
               cost_price: v.cost_price ? Number(v.cost_price) : null,

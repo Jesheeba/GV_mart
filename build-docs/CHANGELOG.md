@@ -256,3 +256,6 @@
 ## 2026-11-30 feat(complaint-product-first): New Complaint picks product first, brand/model auto-fill; referrer search explains hidden own customer
 - No DB change. Branch feat/complaint-product-first.
 - 2026-11-30: rework marked COMPLETE; review fixes (e550bcf) merged to main. Salary deduction migration 20270102100200 rehearsed 18/18 + rollback 14/14 + 2 reviews, awaiting typed APPROVED.
+
+## 2026-11-30 feat(product-categories): Phase 1 — category list (7 defaults + add new), Masters → Products field, column, filter, manage tab
+- Migration 20270115100000 built + rehearsed, NOT applied. Branch feat/product-categories, NOT merged (must follow the apply).

@@ -55,6 +55,13 @@ export const brandsHooks = entityHooks("brands", {
   remove: masters.deleteBrand,
 })
 
+export const productCategoriesHooks = entityHooks("product_categories", {
+  list: masters.listProductCategories,
+  create: masters.createProductCategory,
+  update: masters.updateProductCategory,
+  remove: masters.deleteProductCategory,
+})
+
 export const modelsHooks = entityHooks("models", {
   list: masters.listModels,
   create: masters.createModel,

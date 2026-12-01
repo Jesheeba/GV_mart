@@ -152,3 +152,9 @@
 ## Complaints page removed (2026-11-30, owner)
 - Owner asked to remove the whole Complaints section. Overrides the 2026-10-28 nav decision (tests said "not removed, not redirected"); tests updated to the new rule.
 - Old URL redirects to /admin/service (same pattern as Workspace). Overdue-SLA top 3 still on the Dashboard Escalations card; the full overdue list and the repeat-complaint list are no longer shown anywhere.
+
+## Product categories (2026-11-30, owner)
+- Keep both: products.category enum = "Product line" (RO/AC/Inverter/Battery, drives technician skills etc.); new per-org `product_categories` = "Category". Owner chose this over replacing the enum.
+- Scope "in all": Masters (Phase 1), pickers (2), inventory (3), reports (4); each phase stops for review.
+- Only master adds categories; 7 defaults renamable/switch-off, never deletable; existing products start Not set.
+- Known issue (pre-existing, found 2026-11-30): purge_test_organisation fails on any fresh org — expense_categories system-row guard blocks the cascade. Not fixed; owner to decide.

@@ -278,3 +278,11 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
   - Exercised rollback (snapshot → migration → anon diff → rollback → exact-restore check): 11/11, then 14/14 after review fixes. Anon surface unchanged; compute_salary md5, check constraint, policies, delete grant, columns, real data restored exactly.
   - Independent string-literal review: no blocking findings. Independent security review: F1 (latent UPDATE), F5 (rollback md5 guard), F6 (lock during swap), F7 (rollback must not drop live deduction data) FIXED; F2 (ops/sales can edit a completed rework ticket/invoice out of the count), F4 (technician can edit own visit times on a finished job → shifts responsibility) = owner follow-ups; F3 = owner-accepted rework-paid loophole.
   - Residue checks after every rehearsal: clean.
+
+## product-categories Phase 1 (2026-11-30)
+- SQL `supabase/tests/product_categories.test.sql` with the migration, one transaction ending in RAISE: **33/33 PASS** (rehearsal 3). AC1 seed (existing + new org), AC2 add/link, AC4 duplicate/blank/untrimmed/>60, AC5 sales_admin/ops/technician/other-org/anon blocked, AC6 default + in-use undeletable, is_default not writable, AC7 enum untouched, org-cascade-shape delete OK.
+- Rehearsal 1 failed (32/33): org delete refused by audit_log append-only → test used the wrong cleanup route. Rehearsal 2: purge_test_organisation itself fails on ANY fresh org ("expense_categories: a system category cannot be deleted") — confirmed pre-existing by a baseline run without this migration. Test now checks the cascade shape directly.
+- Rollback rehearsal: migration + rollback leaves nothing (table/col/fns/trigger all gone). Leak check after every run: nothing persisted on live.
+- Vitest `src/lib/productCategory.test.ts` (AC2/AC4 name rules) + i18n guards: 95/95. tsc -b clean, oxlint clean, build OK.
+- Full suite: only the 5 known pre-existing failing files (OTA, waOutboxSentGuard, wa-event-context, wa-milestone ×2).
+- NOT browser-checked (AC2/AC3 UI) — migration not applied, so the screens can't run against live yet.
