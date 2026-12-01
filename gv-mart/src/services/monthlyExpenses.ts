@@ -185,7 +185,8 @@ export async function setPersonAllowance(input: TablesInsert<"person_allowances"
   return data
 }
 
-export async function closePersonAllowanceRow(id: string, effectiveTo: string): Promise<void> {
+/** Sets (or, with null, clears again) the row's end date. Null is only used to undo a close whose replacement failed. */
+export async function closePersonAllowanceRow(id: string, effectiveTo: string | null): Promise<void> {
   const { error } = await supabase.from("person_allowances").update({ effective_to: effectiveTo }).eq("id", id)
   if (error) throw error
 }

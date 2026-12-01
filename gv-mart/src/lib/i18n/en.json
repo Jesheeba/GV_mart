@@ -4583,6 +4583,9 @@
     "segments": {
       "hint": "Build an audience from any combination of customer and purchase attributes, save it, pick an approved template, and send once now or make it standing (auto-fires on every future matching purchase). Master only.",
       "masterOnly": "Only the master account can build and send audience segments.",
+      "confirmSend": "Send the WhatsApp message to every customer in \"{{name}}\" now?",
+      "confirmDelete": "Delete the segment \"{{name}}\"? This cannot be undone.",
+      "delete": "Delete segment",
       "newSegment": "New Segment",
       "namePlaceholder": "Segment name (e.g. Amaron buyers - Chennai)",
       "matchAll": "Match",

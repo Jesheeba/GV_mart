@@ -1,5 +1,14 @@
 # TESTING — Leads Dashboard Enhancement
 
+## audit-row-cap (2026-12-01)
+- fetchAllPages.test.ts 6/6, listPaging.test.ts 5/5 (listInvoices 2 pages when full / 1 when short, listLeads same filters on 3 pages, listTickets pages without status filter and keeps 200 with one). Done by a helper agent, reviewed before commit.
+- Full suite 1616 passed, 0 failed; tsc clean.
+
+## audit-ops-hardening (2026-12-01)
+- securityHeaders.test.ts 4/4 (AC1, AC2, cache rules unchanged); i18n suite green with the new keys.
+- AC3/AC4 UI-only (no DOM test setup); not browser-checked.
+- Gradle guard NOT build-verified: a dry run in this worktree stops earlier at Capacitor's generated capacitor.build.gradle (cap sync never run here) for debug and release alike; `cap sync` not run because it regenerates tracked files.
+
 ## audit-attendance-integrity (2026-12-01)
 - SQL attendance_time_guard.test.sql rehearsal: 14/14. Earlier runs: 1 wording failure (labels read "check in at" → switched to friendly labels, also used in the technician's error message), 1 ordering mistake in the test itself.
 - Design change during testing: future tolerance 2 → 10 min (phone clocks run fast; refusing them would block honest check-ins). Test added (5 min fast accepted).

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Loader2, Plus, Radio, Send, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useProfile } from "@/hooks/useProfile"
+import { useToast } from "@/components/ui/toast-context"
 import {
   useApprovedTemplateNames,
   useAudienceSegments,
@@ -245,6 +246,9 @@ function SegmentRow({ segment }: { segment: import("@/services/audienceSegments"
   const standingMut = useSetSegmentStanding()
   const deleteMut = useDeleteAudienceSegment()
   const { data: runs } = useSegmentRuns(showRuns ? segment.id : undefined)
+  const { toast } = useToast()
+  // audit 2026-12-01: send-now messages real customers and delete is permanent, so both confirm; every action reports failure
+  const onError = (e: unknown) => toast.error(e instanceof Error && e.message ? e.message : t("common.actionFailed"))
 
   const noTemplate = !segment.wasi_template_name
 
@@ -261,18 +265,28 @@ function SegmentRow({ segment }: { segment: import("@/services/audienceSegments"
             variant="outline"
             className={cn("border-transparent font-bold", segment.is_standing ? "bg-success/10 text-success" : "bg-surface-alt text-text-muted")}
             disabled={noTemplate || standingMut.isPending}
-            onClick={() => standingMut.mutate({ segmentId: segment.id, isStanding: !segment.is_standing, wasiTemplateName: segment.wasi_template_name })}
+            onClick={() => standingMut.mutate({ segmentId: segment.id, isStanding: !segment.is_standing, wasiTemplateName: segment.wasi_template_name }, { onError })}
             title={noTemplate ? t("automation.segments.chooseTemplateFirst") : undefined}
           >
             <Radio className="size-3.5" /> {segment.is_standing ? t("automation.segments.standingOn") : t("automation.segments.standingOff")}
           </Button>
-          <Button size="sm" disabled={noTemplate || sendMut.isPending} onClick={() => sendMut.mutate(segment.id)}>
+          <Button size="sm" disabled={noTemplate || sendMut.isPending} onClick={() => {
+              if (window.confirm(t("automation.segments.confirmSend", { name: segment.name }))) sendMut.mutate(segment.id, { onError })
+            }}>
             {sendMut.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />} {t("automation.segments.sendNow")}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setShowRuns((v) => !v)}>
             {t("automation.segments.results")}
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => deleteMut.mutate(segment.id)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t("automation.segments.delete")}
+            disabled={deleteMut.isPending}
+            onClick={() => {
+              if (window.confirm(t("automation.segments.confirmDelete", { name: segment.name }))) deleteMut.mutate(segment.id, { onError })
+            }}
+          >
             <Trash2 className="size-3.5" />
           </Button>
         </div>

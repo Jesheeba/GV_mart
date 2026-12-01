@@ -1,5 +1,11 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## audit-row-cap (2026-12-01)
+- 13 lists (invoices, quotations, rentals, AMC, warranties, tickets, leads, approvals, returns, expenses, technician ratings, customer address/dormant filters) now read every row instead of silently stopping at 1000. Customers list's id filter past ~300 matches still needs a SQL function (recorded).
+
+## audit-ops-hardening (2026-12-01)
+- Security headers on the web app (CSP report-only first); error messages + confirmations on Automation switches and Segment send/delete; allowance change can no longer leave someone with no allowance; Android backups off and unsigned release builds now fail loudly.
+
 ## audit-attendance-integrity (2026-12-01)
 - Owner D3: technician attendance times are checked against the server clock (future > 10 min, older than 12 h, or another day are refused; > 10 min off is accepted but flagged "Time to check" for the master with a notification). Technicians can no longer delete attendance or clear a flag. Migration 20270125150000 built + rehearsed, NOT applied.
 

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { DatePicker } from "@/components/ui/date-picker"
 import { useProfile } from "@/hooks/useProfile"
+import { useToast } from "@/components/ui/toast-context"
 import { supabase } from "@/lib/supabase"
 import { useQuery } from "@tanstack/react-query"
 import { useClosePersonAllowanceRow, usePersonAllowanceHistory, useSetPersonAllowance } from "@/hooks/useMonthlyExpenses"
@@ -47,6 +48,7 @@ export function AllowancesTab() {
 
 function AllowanceForm({ orgId, profileId }: { orgId: string | undefined; profileId: string }) {
   const { t } = useTranslation()
+  const { toast } = useToast()
   const history = usePersonAllowanceHistory(profileId)
   const setAllowance = useSetPersonAllowance()
   const closeRow = useClosePersonAllowanceRow()
@@ -55,15 +57,26 @@ function AllowanceForm({ orgId, profileId }: { orgId: string | undefined; profil
 
   const current = (history.data ?? []).find((r) => !r.effective_to)
 
+  // audit 2026-12-01: two writes (close the current row, add the new one). They used to run unguarded, so a failed second
+  // write left the person with NO allowance and no message. Now a failure reopens the closed row and is reported.
   async function submit() {
     if (!orgId || !effectiveFrom) return
-    if (current) {
-      const prevDay = new Date(effectiveFrom)
-      prevDay.setDate(prevDay.getDate() - 1)
-      await closeRow.mutateAsync({ id: current.id, effectiveTo: prevDay.toISOString().slice(0, 10), profileId })
+    try {
+      if (current) {
+        const prevDay = new Date(effectiveFrom)
+        prevDay.setDate(prevDay.getDate() - 1)
+        await closeRow.mutateAsync({ id: current.id, effectiveTo: prevDay.toISOString().slice(0, 10), profileId })
+      }
+      try {
+        await setAllowance.mutateAsync({ org_id: orgId, profile_id: profileId, recharge_amount: Number(amount), effective_from: effectiveFrom })
+      } catch (e) {
+        if (current) await closeRow.mutateAsync({ id: current.id, effectiveTo: null, profileId }).catch(() => undefined)
+        throw e
+      }
+      setEffectiveFrom("")
+    } catch (e) {
+      toast.error(e instanceof Error && e.message ? e.message : t("common.actionFailed"))
     }
-    await setAllowance.mutateAsync({ org_id: orgId, profile_id: profileId, recharge_amount: Number(amount), effective_from: effectiveFrom })
-    setEffectiveFrom("")
   }
 
   return (

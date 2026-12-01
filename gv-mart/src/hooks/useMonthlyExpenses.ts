@@ -132,7 +132,7 @@ export function useSetPersonAllowance() {
 export function useClosePersonAllowanceRow() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, effectiveTo }: { id: string; effectiveTo: string; profileId: string }) =>
+    mutationFn: ({ id, effectiveTo }: { id: string; effectiveTo: string | null; profileId: string }) =>
       monthlyExpenses.closePersonAllowanceRow(id, effectiveTo),
     onSuccess: (_data, variables) => qc.invalidateQueries({ queryKey: ["person_allowances", variables.profileId] }),
   })

@@ -51,6 +51,15 @@ android {
     }
 }
 
+// Audit 2026-12-01: a release build without keystore.properties used to come out UNSIGNED without any warning
+// (hasReleaseSigning false -> no signingConfig). Fail the release assemble/bundle instead; debug builds are unaffected.
+gradle.taskGraph.whenReady { graph ->
+    def releasePackaging = graph.allTasks.any { t -> (t.name.startsWith("assemble") || t.name.startsWith("bundle")) && t.name.endsWith("Release") }
+    if (releasePackaging && !hasReleaseSigning) {
+        throw new GradleException("Release build needs signing: keystore.properties not found at " + keystorePropertiesPath + " (set KEYSTORE_PROPERTIES_PATH).")
+    }
+}
+
 repositories {
     flatDir{
         dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
