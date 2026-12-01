@@ -16,7 +16,7 @@ import { formatCurrency } from "@/lib/sale-calc"
 import type { OrgTask, PriorityLevel } from "@/services/tasks"
 import { cn, focusChoice } from "@/lib/utils"
 import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
-import { canEditTaskPlan } from "@/lib/task-rules"
+import { canEditTaskPlan, isOpsActor } from "@/lib/task-rules"
 import { getIstNow } from "@/lib/ist"
 import { TaskActionsPanel, TaskProofsSection, TaskStageChip, TaskTimeline, useProofCount } from "@/app/admin/tasks/TaskLifecycle"
 import { hasLookupableContact, isCustomerNeedsReviewTask } from "@/lib/customerNeedsReviewTask"
@@ -122,15 +122,19 @@ export function TaskDetailDialog({
     const plan = canPlan
       ? { priority, dueDate: dueUntouched ? task.due_date : dueDate || null, dueAt, isRecurring: isRecurring && !!dueDate, proofRequired }
       : { priority: task.priority, dueDate: task.due_date, dueAt: task.due_at, isRecurring: task.is_recurring, proofRequired: task.proof_required }
+    const reassigning = assigneeId !== (task.assignee_id ?? "")
+    // owner D1 (audit 2026-12-01): the assignee handing their task on keeps the original assigner accountable
+    const handOff = reassigning && !!me && task.assignee_id === me.id && task.assigned_by !== me.id && !isOpsActor(actor)
     updateTask.mutate(
       {
         id: task.id,
         title: title.trim(),
         description: description.trim() || null,
-        assigneeId,
+        assigneeId: handOff ? task.assignee_id! : assigneeId,
         // only a reassignment changes who assigned it; omitted (not resent) otherwise, so an unrelated edit can
         // never move tasks_update_assign's assigned_by-based update right off the original assigner
-        ...(assigneeId !== (task.assignee_id ?? "") ? { assignedBy: userId } : {}),
+        ...(reassigning && !handOff ? { assignedBy: userId } : {}),
+        ...(handOff ? { handOffTo: assigneeId } : {}),
         ...plan,
       },
       { onSuccess: () => onClose(), onError: (e) => toast.error(e instanceof Error && e.message ? e.message.replace(/^tasks: /, "") : t("common.actionFailed")) }

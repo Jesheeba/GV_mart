@@ -134,6 +134,21 @@ describe("Verify, Send back, Cancel, plan lock (AC3-AC5)", () => {
     expect(awaitsVerificationBy({ ...done, verified_at: "v" }, "a1")).toBe(false)
     expect(awaitsVerificationBy({ ...done, verification_required: false }, "a1")).toBe(false)
   })
+  it("audit AC7: operations verify (and see To verify) only when the assigner's profile is inactive", () => {
+    const orphan = { ...done, assigner: { is_active: false } }
+    expect(canVerifyTask(orphan, ops)).toBe(true)
+    expect(canVerifyTask(orphan, { id: "m1", role: "master" })).toBe(true)
+    expect(canVerifyTask(orphan, tech)).toBe(false) // the assignee never verifies their own work
+    expect(canVerifyTask(orphan, { id: "s9", role: "sales_admin" })).toBe(false)
+    expect(canVerifyTask({ ...done, assigner: { is_active: true } }, ops)).toBe(false)
+    expect(canVerifyTask({ ...done, assigner: null }, ops)).toBe(false) // unknown counts as active
+    expect(awaitsVerificationBy(orphan, "o1", true)).toBe(true)
+    expect(awaitsVerificationBy(orphan, "o1")).toBe(false)
+    expect(awaitsVerificationBy({ ...orphan, assignee_id: "o1" }, "o1", true)).toBe(false)
+    expect(taskTabCounts([orphan], "o1", true).verify).toBe(1)
+    expect(tasksForTab([orphan], "verify", "o1", "2026-12-01", Date.now(), "all", true)).toHaveLength(1)
+    expect(tasksForTab([orphan], "verify", "o1", "2026-12-01")).toHaveLength(0)
+  })
   it("send back: assigner or operations; the assignee only while unverified", () => {
     expect(canSendBackTask(done, assigner)).toBe(true)
     expect(canSendBackTask(done, ops)).toBe(true)

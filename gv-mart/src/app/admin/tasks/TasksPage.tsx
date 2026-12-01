@@ -9,7 +9,7 @@ import { useProfile } from "@/hooks/useProfile"
 import { useOrgTasks, usePersonMinuteTotals } from "@/hooks/useTasks"
 import type { OrgTask } from "@/services/tasks"
 import { cn } from "@/lib/utils"
-import { type CompletedFilter, type TaskTab, taskTabCounts, tasksForTab } from "@/lib/task-rules"
+import { type CompletedFilter, type TaskTab, isOpsActor, taskTabCounts, tasksForTab } from "@/lib/task-rules"
 import { getIstNow } from "@/lib/ist"
 import { AssignTaskDialog } from "./AssignTaskDialog"
 import { TaskDetailDialog } from "./TaskDetailDialog"
@@ -43,10 +43,11 @@ export function TasksPage({ initialTab = "active" }: { initialTab?: TaskTab } = 
   const [selectedTask, setSelectedTask] = useState<OrgTask | null>(null)
 
   const allTasks = useMemo(() => tasks ?? [], [tasks])
-  const counts = useMemo(() => taskTabCounts(allTasks, userId), [allTasks, userId])
+  const actorIsOps = isOpsActor(profile ? { id: profile.id, role: profile.role } : null)
+  const counts = useMemo(() => taskTabCounts(allTasks, userId, actorIsOps), [allTasks, userId, actorIsOps])
   const today = getIstNow().date
   // completed and cancelled tasks never sit in the working list; each has its own tab (owner 2026-11-30)
-  const visibleTasks = useMemo(() => tasksForTab(allTasks, tab, userId, today, Date.now(), completedFilter), [allTasks, tab, userId, today, completedFilter])
+  const visibleTasks = useMemo(() => tasksForTab(allTasks, tab, userId, today, Date.now(), completedFilter, actorIsOps), [allTasks, tab, userId, today, completedFilter, actorIsOps])
   const actor = profile ? { id: profile.id, role: profile.role } : null
 
   const canSeeTeamTime = !!profile && OPS_ROLES.has(profile.role)
@@ -86,7 +87,13 @@ export function TasksPage({ initialTab = "active" }: { initialTab?: TaskTab } = 
       </div>
 
       {view === "myDay" ? (
-        <MyDayTab />
+        <MyDayTab
+          onOpenTask={(id) => {
+            // audit 2026-12-01: a proof-required task's Complete opens the detail (proof upload) instead of staying disabled
+            const found = allTasks.find((x) => x.id === id)
+            if (found) setSelectedTask(found)
+          }}
+        />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2.5" role="tablist" aria-label={t("tasks.tabs.label")}>

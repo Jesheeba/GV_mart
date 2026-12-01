@@ -26,7 +26,13 @@ function builder(): unknown {
 }
 
 vi.mock("@/lib/supabase", () => ({
-  supabase: { from: () => builder() },
+  supabase: {
+    from: () => builder(),
+    rpc: async (...args: unknown[]) => {
+      state.calls.push({ method: "rpc", args })
+      return { data: null, error: null }
+    },
+  },
 }))
 
 import { runTaskAction, taskActionPatch, taskProofProblem, updateTask, type UpdateTaskInput } from "@/services/tasks"
@@ -61,6 +67,22 @@ describe("updateTask: assigned_by is written only on a real reassignment", () =>
     const payload = updatePayload()
     expect(payload.assigned_by).toBe("assigner-1")
     expect(payload.assignee_id).toBe("assignee-2")
+  })
+})
+
+describe("updateTask: the assignee hands a task on (owner D1, audit 2026-12-01)", () => {
+  it("AC1 edits are saved with the assignee unchanged, then hand_off_task moves it; assigned_by is never sent", async () => {
+    await updateTask({ ...baseInput, assigneeId: "assignee-1", handOffTo: "assignee-2" })
+    const payload = updatePayload()
+    expect(payload.assignee_id).toBe("assignee-1")
+    expect("assigned_by" in payload).toBe(false)
+    const rpc = state.calls.find((c) => c.method === "rpc")
+    expect(rpc?.args).toEqual(["hand_off_task", { p_task_id: "task-1", p_assignee_id: "assignee-2" }])
+    expect(state.calls.findIndex((c) => c.method === "update")).toBeLessThan(state.calls.findIndex((c) => c.method === "rpc"))
+  })
+  it("no hand-off requested: hand_off_task is never called", async () => {
+    await updateTask(baseInput)
+    expect(state.calls.some((c) => c.method === "rpc")).toBe(false)
   })
 })
 

@@ -1,5 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
+## audit-task-accountability-gaps (2026-12-01)
+- SQL task_reassign_keeps_assigner.test.sql rehearsal: 14/14. First run failed with an RLS error on the assignee's plain UPDATE: with D1 the old assignee cannot see the handed-on row, so Postgres rejects it. Root cause fixed with hand_off_task (not by weakening the test).
+- Control (test only, live fn): the old assignee's cancel succeeded (loophole confirmed live), then the test aborted on "a cancelled task cannot be changed".
+- Leak check identical (0 test orgs, tasks 14, logs 12, notifications 1681, live guard md5 unchanged).
+- Vitest: task-rules +1 (AC7), tasks.test +2 (hand-off payload/order, no RPC without hand-off). Full suite 1591 passed, 0 failed; tsc clean.
+- Not browser-checked.
+
 ## audit-amc-renewal-request (2026-12-01)
 - SQL amc_renewal_request.test.sql rehearsal: 6/6. Control (test only, live fn): errors "renew_amc_plan(p_org_id => …) does not exist" (reference still required live). Leak check identical (0 test orgs, invoices 12, contracts 4, notifications 1681, live md5 unchanged).
 - Live body fetched with pg_get_functiondef and diffed against 20261230100000 first: identical.

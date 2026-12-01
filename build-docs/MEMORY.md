@@ -198,3 +198,5 @@
 - D4 Returns, Rentals, Automation Flows tab stay. Campaigns removal (decided 2026-11-12) goes ahead.
 - WhatsApp message types still go out only when their `whatsapp_event_templates` row is active (owner Q1).
 - Lesson (audit item 2): when a migration redefines a live function, copy the body from the LIVE definition (`pg_get_functiondef` / prosrc), not from the first migration file found. The normaliser had been redefined in 20261016330000; a copy of 20261016310000 would have silently undone the per-number v2 rollout. The control run (test without migration) caught it.
+- D1 is implemented with `hand_off_task` (SECURITY DEFINER): after a hand-off the old assignee is neither assignee nor assigner, so RLS hides the row and a plain UPDATE is rejected. Consequence (intended): the old assignee no longer sees the task.
+- Deploy order for this batch: migrations 20270125120000 (AMC renewal) and 20270125130000 (tasks) must be live before the frontend ships.

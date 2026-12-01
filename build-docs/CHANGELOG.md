@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## audit-task-accountability-gaps (2026-12-01)
+- Owner D1: an assignee handing their task on keeps the original assigner accountable (new hand_off_task); completed-task deadlines and verified-task text are locked; operations can verify tasks of an inactive assigner; proof-required Complete works from My Day; new tasks refresh every view. Migration 20270125130000 built + rehearsed, NOT applied (apply before shipping the frontend).
+
 ## audit-amc-renewal-request (2026-12-01)
 - High fix (owner D2): customer AMC renewal no longer fakes a payment. Button "Confirm renewal", note says staff will collect ₹X (UPI/cash); the invoice stays unpaid with no transaction id; staff notification text fixed. Migration 20270125120000 built + rehearsed, NOT applied.
 

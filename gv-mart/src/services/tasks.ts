@@ -64,7 +64,7 @@ export function fillTaskPeople<
 
 export type OrgTask = TaskRow & {
   assignee: { id: string; full_name: string; role: Enums<"user_role">; task_color: string | null } | null
-  assigner: { id: string; full_name: string } | null
+  assigner: { id: string; full_name: string; is_active?: boolean | null } | null
   verifier: { id: string; full_name: string } | null
   canceller: { id: string; full_name: string } | null
 }
@@ -79,7 +79,7 @@ export async function listOrgTasks(orgId: string): Promise<OrgTask[]> {
     supabase
       .from("tasks")
       .select(
-        "*, assignee:profiles!tasks_assignee_id_fkey(id, full_name, role, task_color), assigner:profiles!tasks_assigned_by_fkey(id, full_name), " +
+        "*, assignee:profiles!tasks_assignee_id_fkey(id, full_name, role, task_color), assigner:profiles!tasks_assigned_by_fkey(id, full_name, is_active), " +
           "verifier:profiles!tasks_verified_by_fkey(id, full_name), canceller:profiles!tasks_cancelled_by_fkey(id, full_name)"
       )
       .eq("org_id", orgId)
@@ -152,6 +152,10 @@ export type UpdateTaskInput = {
   // rights from the task's original assigner to whoever last saved it. Making this optional, and never writing
   // it except on a real reassignment, keeps that permission with the person who actually holds it.
   assignedBy?: string
+  /** Owner D1 (audit 2026-12-01): the assignee handing the task to someone else. Sent through hand_off_task after the
+   *  other edits, because once handed on the old assignee can no longer see the row (RLS) and the original assigner
+   *  stays accountable. Pass assigneeId unchanged together with this. */
+  handOffTo?: string
   priority: PriorityLevel
   dueDate: string | null
   dueAt: string | null
@@ -177,6 +181,10 @@ export async function updateTask(input: UpdateTaskInput): Promise<TaskRow> {
     .select()
     .single()
   if (error) throw error
+  if (input.handOffTo) {
+    const { error: handOffError } = await supabase.rpc("hand_off_task", { p_task_id: input.id, p_assignee_id: input.handOffTo })
+    if (handOffError) throw handOffError
+  }
   return data
 }
 

@@ -38,11 +38,14 @@ function TaskItem({
   task,
   actor,
   onMoveToToday,
+  onOpen,
   isMutating,
 }: {
   task: WorkspaceTask
   actor: ActorLike | null
   onMoveToToday?: () => void
+  /** Opens the task's detail (where a required proof is uploaded); without it a proof-required Complete stays disabled. */
+  onOpen?: () => void
   isMutating: boolean
 }) {
   const { t } = useTranslation()
@@ -81,7 +84,7 @@ function TaskItem({
         </div>
         {blockReason === "po_needs_master" ? <p className="text-xs font-medium text-warning">{t("tasks.cannotFinish.po_needs_master")}</p> : null}
       </div>
-      {!isDone ? <TaskQuickAction task={task} actor={actor} /> : null}
+      {!isDone ? <TaskQuickAction task={task} actor={actor} onOpen={onOpen} /> : null}
       {overdue && onMoveToToday && canMove ? (
         <Button type="button" size="sm" variant="outline" disabled={isMutating} onClick={onMoveToToday} className="shrink-0">
           {t("workspace.moveToToday")}
@@ -96,7 +99,7 @@ function TaskItem({
  * (client item 4 — Tasks and My Workspace were two screens for the same thing; this is now the one
  * place, rendered as a tab of the Tasks page. /admin/workspace redirects here.
  */
-export function MyDayTab() {
+export function MyDayTab({ onOpenTask }: { onOpenTask?: (taskId: string) => void } = {}) {
   const { t } = useTranslation()
   const { data: profile } = useProfile()
   const orgId = profile?.org_id
@@ -173,6 +176,7 @@ export function MyDayTab() {
                   task={task}
                   actor={actor}
                   onMoveToToday={() => moveToToday.mutate(task)}
+                  onOpen={onOpenTask ? () => onOpenTask(task.id) : undefined}
                   isMutating={moveToToday.isPending}
                 />
               ))}
@@ -185,7 +189,7 @@ export function MyDayTab() {
             <p className="mb-3 text-sm font-semibold text-text">{t("workspace.upcoming")}</p>
             <div className="space-y-2">
               {upcomingTasks.data!.map((task) => (
-                <TaskItem key={task.id} task={task} actor={actor} isMutating={false} />
+                <TaskItem key={task.id} task={task} actor={actor} onOpen={onOpenTask ? () => onOpenTask(task.id) : undefined} isMutating={false} />
               ))}
             </div>
           </Card>
@@ -196,7 +200,7 @@ export function MyDayTab() {
             <p className="mb-3 text-sm font-semibold text-text">{t("workspace.completedToday")}</p>
             <div className="space-y-2">
               {completedTasks.data!.slice(0, 10).map((task) => (
-                <TaskItem key={task.id} task={task} actor={actor} isMutating={false} />
+                <TaskItem key={task.id} task={task} actor={actor} onOpen={onOpenTask ? () => onOpenTask(task.id) : undefined} isMutating={false} />
               ))}
             </div>
           </Card>

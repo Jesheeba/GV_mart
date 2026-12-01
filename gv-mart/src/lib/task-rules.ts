@@ -17,11 +17,20 @@ export type TaskLike = {
   verification_required?: boolean
   verified_at?: string | null
   cancelled_at?: string | null
+  /** The assigner's profile as embedded by listOrgTasks; `is_active === false` lets operations verify in their place. */
+  assigner?: { is_active?: boolean | null } | null
 }
 
 export type ActorLike = { id: string; role: string }
 
 const isOps = (actor: ActorLike) => actor.role === "master" || actor.role === "operation_admin"
+/** Same roles as public.is_ops_staff(). */
+export const isOpsActor = (actor: ActorLike | null | undefined): boolean => !!actor && isOps(actor)
+
+/** Mirrors guard_task_transitions: operations verify in place of an assigner whose profile is inactive (audit
+ *  2026-12-01 — before, the screen offered Verify to the assigner only, so such tasks waited forever). Only an
+ *  explicit `is_active === false` counts; an unknown assigner is treated as active. */
+const assignerInactive = (task: TaskLike) => task.assigner?.is_active === false
 
 export type TaskStage = "open" | "assigned" | "in_progress" | "completed" | "verified" | "cancelled"
 
@@ -118,18 +127,20 @@ export function canStartTask(task: TaskLike, actor: ActorLike | null | undefined
   return !!actor && isTaskActive(task) && !task.started_at && task.assignee_id === actor.id
 }
 
-/** Verify: the assigner (never the assignee) on a completed task that needs it. Operations stand in for an inactive
- *  assigner in the database; the screen can't see who is inactive, so it offers the button to the assigner only. */
+/** Verify: the assigner (never the assignee) on a completed task that needs it; operations when the assigner is inactive. */
 export function canVerifyTask(task: TaskLike, actor: ActorLike | null | undefined): boolean {
   return (
     !!actor && task.status === "done" && !!task.verification_required && !task.verified_at &&
-    task.assignee_id !== actor.id && task.assigned_by === actor.id
+    task.assignee_id !== actor.id && (task.assigned_by === actor.id || (isOps(actor) && assignerInactive(task)))
   )
 }
 
-/** Waiting for this person's tick: what the To verify tab lists. */
-export function awaitsVerificationBy(task: TaskLike, actorId: string | null | undefined): boolean {
-  return !!actorId && task.status === "done" && !!task.verification_required && !task.verified_at && task.assigned_by === actorId
+/** Waiting for this person's tick: what the To verify tab lists (operations also see tasks of inactive assigners). */
+export function awaitsVerificationBy(task: TaskLike, actorId: string | null | undefined, actorIsOps = false): boolean {
+  return (
+    !!actorId && task.status === "done" && !!task.verification_required && !task.verified_at && task.assignee_id !== actorId &&
+    (task.assigned_by === actorId || (actorIsOps && assignerInactive(task)))
+  )
 }
 
 /** Send back (done -> In Progress, with a reason): the assigner or operations; the assignee while it is unverified. */
@@ -184,7 +195,8 @@ export function tasksForTab<T extends TaskLike>(
   userId: string | null | undefined,
   todayIst: string,
   nowMs: number = Date.now(),
-  completedFilter: CompletedFilter = "all"
+  completedFilter: CompletedFilter = "all",
+  actorIsOps = false
 ): T[] {
   switch (tab) {
     case "active":
@@ -193,7 +205,7 @@ export function tasksForTab<T extends TaskLike>(
         .filter((t) => isTaskActive(t) && (tab === "active" || t.assignee_id === userId))
         .sort((a, b) => compareTasksOverdueFirst(a, b, todayIst, nowMs))
     case "verify":
-      return tasks.filter((t) => awaitsVerificationBy(t, userId)).sort((a, b) => -desc(a.completed_at, b.completed_at))
+      return tasks.filter((t) => awaitsVerificationBy(t, userId, actorIsOps)).sort((a, b) => -desc(a.completed_at, b.completed_at))
     case "completed":
       return tasks
         .filter((t) => t.status === "done" && matchesCompletedFilter(t, completedFilter))
@@ -211,7 +223,7 @@ function matchesCompletedFilter(t: TaskLike, f: CompletedFilter): boolean {
   return f === "late" ? (late ?? 0) > 0 : late === 0
 }
 
-export function taskTabCounts(tasks: TaskLike[], userId: string | null | undefined): Record<TaskTab, number> {
+export function taskTabCounts(tasks: TaskLike[], userId: string | null | undefined, actorIsOps = false): Record<TaskTab, number> {
   const c: Record<TaskTab, number> = { active: 0, mine: 0, verify: 0, completed: 0, cancelled: 0 }
   for (const t of tasks) {
     if (isTaskActive(t)) {
@@ -219,7 +231,7 @@ export function taskTabCounts(tasks: TaskLike[], userId: string | null | undefin
       if (t.assignee_id === userId) c.mine++
     } else if (t.status === "done") c.completed++
     else c.cancelled++
-    if (awaitsVerificationBy(t, userId)) c.verify++
+    if (awaitsVerificationBy(t, userId, actorIsOps)) c.verify++
   }
   return c
 }

@@ -32,7 +32,8 @@ export function useCreateTask() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (input: CreateTaskInput) => workspace.createTask(input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks", "workspace"] }),
+    // all task views (list, calendar, counts), not only My Day: they were stale until their own refetch
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
   })
 }
 
