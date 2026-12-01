@@ -1,5 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
+## map-arrived-location-confirmed (2026-12-01)
+- Live check before the change (owner, Karthik Raja, test job 4a5d2cb2…): no-pin arrival saved the pin (lat 12.953086, 63 m accuracy), one `corrected` event, visit started, office notified.
+- UI change is a render branch on the existing `arrived` state; repo has no DOM test setup (vitest.config.ts, node-only by design), so no render test added. i18n keysComplete/parity guards cover the new key.
+- tsc -b clean. Full vitest: 1523 passed, 2 failed (waOutboxSentGuard, wa-event-context), both also fail on clean origin/main (stashed). Unrelated.
+- Not browser-checked.
+
 ## task-assign-everyone (2026-12-01)
 - src/services/taskPeople.test.ts: 10/10 (AC1-AC4: RPC source, active-only picker, name fill incl. deactivated/unknown, list survives RPC failure). With tasks.test.ts: 12/12.
 - supabase/tests/task_people_directory.test.sql (AC5-AC6), rehearsal (rolled back by RAISE):

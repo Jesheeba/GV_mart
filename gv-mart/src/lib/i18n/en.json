@@ -3457,6 +3457,7 @@
       "distanceKm": "{{km}} km",
       "eta": "ETA",
       "etaMinutes": "{{minutes}} min",
+      "locationConfirmedByYou": "This location is confirmed by you",
       "approximateDistance": "Live route couldn't be calculated — this is a straight-line estimate, not a real driving distance/ETA.",
       "expectedArrival": "Expected arrival",
       "scheduledAppointment": "Scheduled appointment",
