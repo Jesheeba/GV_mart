@@ -40,7 +40,7 @@ describe("2026-12-01 chooser shows only GV staff and Customer", () => {
   it("'other' is never offered even if a screen passes it", () => {
     expect(referrerChoices(REFERRER_KINDS)).toEqual(["none", "gv_staff", "customer"])
   })
-  it("lead Referral source: GV staff then Customer, no None; edit card: Customer only", () => {
+  it("a screen without None: GV staff then Customer; customer-only screen: Customer", () => {
     expect(referrerChoices(["customer", "technician", "staff"])).toEqual(["gv_staff", "customer"])
     expect(referrerChoices(["customer"])).toEqual(["customer"])
   })

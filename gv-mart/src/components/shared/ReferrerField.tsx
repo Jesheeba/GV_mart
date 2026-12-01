@@ -2,7 +2,9 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Search, UserPlus, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Autocomplete } from "@/components/shared/Autocomplete"
+import { ReferrerPicker } from "@/components/shared/ReferrerPicker"
 import { QuickAddCustomerDialog } from "@/components/shared/QuickAddCustomerDialog"
 import { useCustomerAutocomplete } from "@/hooks/useCustomers"
 import { useActiveReferrers } from "@/hooks/useReferrals"
@@ -32,6 +34,9 @@ const selectClass = "h-10 w-full rounded-xl border border-border bg-surface px-3
  *
  * `kinds` narrows what the screen can save (e.g. the lead edit card can't save
  * technician/staff). With a single choice the chooser is hidden.
+ * `legacyChooser`: the lead form keeps its original one-option-per-kind chooser
+ * (Technician / Sales person / Existing customer / Someone else) — owner
+ * 2026-12-01: "leave the lead section".
  * `excludeCustomerId` keeps the customer being billed/created out of the
  * results — nobody refers themselves (the DB rejects it too).
  */
@@ -45,6 +50,7 @@ export function ReferrerField({
   label,
   technicians,
   allowQuickAdd = true,
+  legacyChooser = false,
 }: {
   idPrefix: string
   orgId: string | undefined
@@ -61,6 +67,7 @@ export function ReferrerField({
   technicians?: { id: string; full_name: string }[]
   /** Only master/sales staff can create customers (RLS) — hide quick-add for other roles. */
   allowQuickAdd?: boolean
+  legacyChooser?: boolean
 }) {
   const { t } = useTranslation()
   const [search, setSearch] = useState("")
@@ -68,11 +75,13 @@ export function ReferrerField({
   const choices = referrerChoices(kinds)
   const ownChoice = referrerChoice(value.kind)
   const choice: ReferrerChoice = choices.includes(ownChoice) ? ownChoice : choices[0]
-  const customerResults = useCustomerAutocomplete(choice === "customer" ? orgId : undefined, search)
+  const legacyKind = kinds.includes(value.kind) ? value.kind : kinds[0]
+  const showCustomer = legacyChooser ? legacyKind === "customer" : choice === "customer"
+  const customerResults = useCustomerAutocomplete(showCustomer ? orgId : undefined, search)
   const suggestions = (customerResults.data ?? []).filter((c) => c.id !== excludeCustomerId)
   const ownCustomerHidden = search.trim() !== "" && isOwnCustomerHidden(customerResults.data ?? [], excludeCustomerId)
 
-  const referrers = useActiveReferrers(choice === "gv_staff" ? orgId : undefined)
+  const referrers = useActiveReferrers(!legacyChooser && choice === "gv_staff" ? orgId : undefined)
   const techOptions = !kinds.includes("technician")
     ? []
     : (technicians ?? (referrers.data ?? []).filter((r) => r.kind === "technician"))
@@ -81,7 +90,41 @@ export function ReferrerField({
 
   return (
     <div className="space-y-1.5">
-      {choices.length > 1 ? (
+      {legacyChooser && kinds.length > 1 ? (
+        <div className="space-y-1">
+          <label htmlFor={`${idPrefix}-kind`} className="block text-xs font-medium text-text-muted">
+            {label ?? t("referrer.label")}
+          </label>
+          <select
+            id={`${idPrefix}-kind`}
+            value={legacyKind}
+            onChange={(e) => {
+              setSearch("")
+              onChange(switchReferrerKind(value, e.target.value as ReferrerKind))
+            }}
+            className={selectClass}
+          >
+            {kinds.map((k) => (
+              <option key={k} value={k}>
+                {t(`referrer.kind.${k}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+
+      {legacyChooser && (legacyKind === "technician" || legacyKind === "staff") ? (
+        <ReferrerPicker
+          id={`${idPrefix}-${legacyKind}`}
+          orgId={orgId}
+          kindFilter={legacyKind}
+          label={t(legacyKind === "technician" ? "leads.referredBy.pickTechnician" : "referrer.pickStaff")}
+          value={value.userId}
+          onChange={(userId) => onChange({ ...value, kind: legacyKind, userId })}
+        />
+      ) : null}
+
+      {!legacyChooser && choices.length > 1 ? (
         <div className="space-y-1">
           <label htmlFor={`${idPrefix}-kind`} className="block text-xs font-medium text-text-muted">
             {label ?? t("referrer.label")}
@@ -104,7 +147,7 @@ export function ReferrerField({
         </div>
       ) : null}
 
-      {choice === "gv_staff" ? (
+      {!legacyChooser && choice === "gv_staff" ? (
         <div className="space-y-1">
           <label htmlFor={`${idPrefix}-staff`} className="block text-xs font-medium text-text-muted">
             {t("referrer.pickGvStaff")}
@@ -141,7 +184,7 @@ export function ReferrerField({
         </div>
       ) : null}
 
-      {choice === "customer" ? (
+      {showCustomer ? (
         // A name without an id = an old typed referrer ("someone else", or saved before referred_by_customer_id existed); still show it.
         value.customerId || value.name.trim() ? (
           <div className="flex items-center gap-2 text-sm">
@@ -194,6 +237,29 @@ export function ReferrerField({
             ) : null}
           </div>
         )
+      ) : null}
+
+      {legacyChooser && legacyKind === "other" ? (
+        <div className="grid grid-cols-2 gap-2">
+          <Input
+            aria-label={t("leads.new.referredByName")}
+            placeholder={t("leads.new.referredByName")}
+            className="h-8 px-2.5"
+            maxLength={120}
+            value={value.name}
+            onChange={(e) => onChange({ ...value, kind: "other", name: e.target.value })}
+          />
+          <Input
+            aria-label={t("leads.new.referredByPhone")}
+            type="tel"
+            inputMode="tel"
+            maxLength={20}
+            placeholder={t("leads.new.referredByPhone")}
+            className="h-8 max-w-40 px-2.5"
+            value={value.phone}
+            onChange={(e) => onChange({ ...value, kind: "other", phone: e.target.value })}
+          />
+        </div>
       ) : null}
 
       {/* Mounted per open so the typed search text prefills it fresh each time. */}
