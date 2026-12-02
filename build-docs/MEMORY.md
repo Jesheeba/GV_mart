@@ -213,3 +213,8 @@
 ## Customer primary member (2026-12-01, owner)
 - Every customer must have a primary member row (it IS the customer for editing). Enforced by a deferred DB rule, not per screen. Owner chose "both" (app fallback + backfill); app fallback dropped as dead code once the rule exists.
 - 72 customers with members but no primary left for the Family panel's "make primary".
+## Technician day flow (2026-12-02, owner)
+- Audit (read-only, live): no carry-over existed. 0 check-ins on 2 Dec, 1 in the past 7 days. 3 technicians at capacity 5 min. The Today list/Map ignored dates. Warranty/rental visits were assigned months ahead.
+- Owner decisions: timer = work left (drops per ticked item) + time spent. A passed job stays with the same tech, next working day, priority. Pass needs no approval, office notified. Break holds the un-started job, released past the lunch red threshold. vehicle_issue releases at once.
+- `service_visits.needs_revisit` belongs to rework (counts as not on time). A passed visit uses a new `outcome = 'passed'` instead.
+- Limitation kept: home/job-detail/admin overrun still uses the server spares sum (spares reach the server only at invoice).
