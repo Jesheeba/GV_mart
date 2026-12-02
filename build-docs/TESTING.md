@@ -27,6 +27,7 @@
   - The old files need the runner to add the temp-schema EXECUTE default (project default privileges changed after they were written). The files themselves are unchanged.
 - Found and fixed while testing: my first helper names (`_report_*`) were caught by the report ACL whitelist test → renamed to `_sales_return_lines` / `_sales_returns_summary` (internal, postgres-only). definerOrgGuard flagged technician_attributed_sales (definer + p_org_id) → a signed-in caller gets 0 for another org; clients still have no EXECUTE.
 - Rollback rehearsal: all 11 functions back to their live md5s, helpers gone, `_report_invoice_base` ACL postgres-only. Leak check clean. vitest static guards 37/37.
+- **APPLIED LIVE 2026-12-02** (owner "go apply"): one atomic block that pinned all 11 live md5s, required C2 registered, and had no approved cancellations. The busiest real org's 90-day report-base totals were identical before and after; ACL and grants were checked. Post-apply on live, rolled back: C3 **24/24**, C2 **71/71**. Leak check: 0 test users, orgs or cancellations. New report_kpi_tiles md5 9d543c60….
 
 ## sale-cancellation C2 — database (2026-12-02)
 - supabase/tests/sale_cancellation.test.sql, rehearsal (migration + tests in one request, rolled back by RAISE): **71/71 PASS**. Covers:

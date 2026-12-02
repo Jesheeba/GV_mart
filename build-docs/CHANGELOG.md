@@ -15,7 +15,7 @@
   - Pick-up / service tasks link to Returns.
   - "Sales returns" KPI tile on the dashboard and P&L (needs C3 live).
 
-## sale-cancellation C3 — reports (2026-12-02), NOT applied
+## sale-cancellation C3 — reports (2026-12-02), APPLIED LIVE (post-apply 24/24 + C2 71/71)
 - Migration 20270128100100_sale_cancellation_reports.sql (+ rollback).
   - `_report_invoice_base` adds negative return rows on the approval date (`is_return`). KPI tiles, P&L, sales & service, top customers and customer totals net them; counts skip them.
   - KPI + P&L get a `sales_returns` block. Product sales and item profit subtract returned lines in the refund month.
