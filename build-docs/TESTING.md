@@ -1,5 +1,9 @@
 # TESTING — Leads Dashboard Enhancement
 
+## audit-dependency-vulns (2026-12-02)
+- After npm audit fix: tsc clean, full vitest 1621 passed / 0 failed, vite build OK (8.4 s).
+- edgeFunctionNames AC3 timed out (6.6 s > 5 s default) once under full-suite load; passes alone in ~2 s. Root cause = test duration, not a finding: per-test timeout 60 s, assertions unchanged.
+
 ## audit-small-fixes (2026-12-01)
 - SQL audit_small_db_fixes.test.sql rehearsal 6/6 (source snapshot taken BEFORE the migration in the rehearsal, so the "only the dash changed" check is real). Control: cross-org lead insert and mojibake both present live. Leak check identical (create_sale md5 unchanged live).
 - Vitest: bearer 2/2, migrationsFolder 2/2, searchProducts +1 (category lookup, active-only twice, de-duplicated), reportsInsights.share 2/2. Guards (waOutboxSentGuard, testCustomerGuard, definerOrgGuard, edgeFunctionNames) green after the file move.

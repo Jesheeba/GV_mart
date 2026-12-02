@@ -43,7 +43,7 @@ describe("Edge Functions use no undeclared names", () => {
   it("AC3 every identifier used in supabase/functions is declared or imported", () => {
     expect(Object.keys(edgeSources).length).toBeGreaterThan(20)
     expect(undeclaredNames(edgeSources)).toEqual([])
-  })
+  }, 60_000) // type-checks every Edge Function source: ~2 s alone, over the 5 s default when the full suite runs in parallel
 
   it("the guard really detects an undeclared helper (self-test)", () => {
     expect(undeclaredNames({ "probe.ts": "export async function f() { return await missingHelper(1) }" })).toEqual(["missingHelper @ probe.ts:1"])

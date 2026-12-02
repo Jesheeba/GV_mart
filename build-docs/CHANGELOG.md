@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## audit-dependency-vulns (2026-12-02)
+- Library security updates within current versions (router, vite, zod, shadcn): production advisories 31 → 4 moderate (build-time PWA tooling only).
+
 ## audit-small-fixes (2026-12-01)
 - Technicians can only add leads to their own organisation; "â€”" garbage removed from staff notifications/errors; cron secrets compared in constant time; rollback/apply files moved out of the migrations folder; category shown/searchable in the last three product pickers; Sales insights Share % correct under a category filter and readable CSV; deactivated referrers stay visible. Migration 20270125160000 built + rehearsed, NOT applied.
 
