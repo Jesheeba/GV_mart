@@ -1,4 +1,6 @@
 import { supabase } from "@/lib/supabase"
+import { isClosedTicketStatus } from "@/lib/ticketStatus"
+import type { ConversionReason, OldUnitHandover } from "@/lib/serviceToSale"
 import { getIstNow, istDayStartIso, istDayEndIso } from "@/lib/ist"
 import { db } from "@/lib/offline/db"
 import { enqueue } from "@/lib/offline/outbox"
@@ -918,7 +920,7 @@ export function computeTicketAllowedDuration(
  * that already finished (e.g. via a stale ?ticketId= URL or browser back).
  */
 export function isTicketClosed(status: Enums<"ticket_status"> | null | undefined) {
-  return status === "completed" || status === "cancelled"
+  return isClosedTicketStatus(status)
 }
 
 export async function queueStartVisit(visit: {
@@ -1225,6 +1227,18 @@ export async function searchProducts(orgId: string, term: string) {
   if (byCatError) throw byCatError
   const seen = new Set<string>()
   return [...(data ?? []), ...(byCat ?? [])].filter((p) => !seen.has(p.id) && !!seen.add(p.id)).slice(0, 15)
+}
+
+// service-to-sale (2026-12-02): the visit ends as "customer wants a new product"; queued so it works offline.
+
+export async function queueConvertTicketToSale(input: { ticketId: string; reason: ConversionReason; productId?: string; oldUnit: OldUnitHandover; note?: string }) {
+  await enqueue("ticket.convert_to_sale", {
+    ticketId: input.ticketId,
+    reason: input.reason,
+    productId: input.productId,
+    oldUnit: input.oldUnit,
+    note: input.note,
+  })
 }
 
 export async function queueGenerateEnquiry(input: {

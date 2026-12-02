@@ -216,3 +216,6 @@
 ## New Sale simplifications (2026-12-02, owner)
 - Delivery details: date only, no time. create_sale still requires a time, so the UI sends 09:00 IST (AMC-visit precedent) — no DB change. If the time must truly be optional, change create_sale later.
 - "Did you discuss the warranty?" question removed; AMC + Google review questions stay.
+
+## Second FK between two tables breaks PostgREST embeds (2026-12-02)
+- Adding a 2nd foreign key between tables A and B makes every un-hinted `B(...)` embed from A (and vice versa) fail with PGRST201. Before adding one, grep `src` for embeds between them; prefer no FK for bookkeeping links, or hint embeds with `!constraint_name`.

@@ -2208,7 +2208,8 @@
       "assigned": "Assigned",
       "in_progress": "In progress",
       "completed": "Completed",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "converted": "Converted to sale"
     },
     "priority": {
       "very_urgent": "Very urgent",
@@ -2875,7 +2876,8 @@
         "assigned": "Assigned",
         "in_progress": "In progress",
         "completed": "Completed",
-        "cancelled": "Cancelled"
+        "cancelled": "Cancelled",
+        "converted": "Closed — new product"
       },
       "unassigned": "Unassigned",
       "raised": "Raised {{date}}",

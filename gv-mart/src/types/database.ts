@@ -3700,6 +3700,15 @@ export type Database = {
       }
       service_tickets: {
         Row: {
+          /** service-to-sale 20270129100100 */
+          converted_at: string | null
+          converted_by: string | null
+          conversion_reason: string | null
+          conversion_note: string | null
+          old_unit_handover: string | null
+          old_unit_photo_path: string | null
+          replacement_lead_id: string | null
+          replacement_invoice_id: string | null
           /** sale-delivery 20270122100100 */
           includes_delivery: boolean
           delivery_description: string | null
@@ -3745,6 +3754,15 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          /** service-to-sale 20270129100100 */
+          converted_at?: string | null
+          converted_by?: string | null
+          conversion_reason?: string | null
+          conversion_note?: string | null
+          old_unit_handover?: string | null
+          old_unit_photo_path?: string | null
+          replacement_lead_id?: string | null
+          replacement_invoice_id?: string | null
           /** sale-delivery 20270122100100 */
           includes_delivery?: boolean
           delivery_description?: string | null
@@ -3790,6 +3808,15 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          /** service-to-sale 20270129100100 */
+          converted_at?: string | null
+          converted_by?: string | null
+          conversion_reason?: string | null
+          conversion_note?: string | null
+          old_unit_handover?: string | null
+          old_unit_photo_path?: string | null
+          replacement_lead_id?: string | null
+          replacement_invoice_id?: string | null
           /** sale-delivery 20270122100100 */
           includes_delivery?: boolean
           delivery_description?: string | null
@@ -5655,6 +5682,8 @@ export type Database = {
       }
       leads: {
         Row: {
+          /** service-to-sale 20270129100100 */
+          source_ticket_id: string | null
           is_test: boolean
           id: string
           org_id: string
@@ -5719,6 +5748,8 @@ export type Database = {
           referred_by_customer_id: string | null
         }
         Insert: {
+          /** service-to-sale 20270129100100 */
+          source_ticket_id?: string | null
           is_test?: boolean
           id?: string
           org_id: string
@@ -5763,6 +5794,8 @@ export type Database = {
           referred_by_customer_id?: string | null
         }
         Update: {
+          /** service-to-sale 20270129100100 */
+          source_ticket_id?: string | null
           is_test?: boolean
           id?: string
           org_id?: string
@@ -7900,6 +7933,14 @@ export type Database = {
       }
     }
     Functions: {
+      convert_ticket_to_sale: {
+        Args: { p_ticket_id: string; p_reason: string; p_product_id?: string | null; p_old_unit?: string; p_note?: string | null; p_photo_path?: string | null }
+        Returns: string
+      }
+      reopen_converted_ticket: {
+        Args: { p_ticket_id: string }
+        Returns: undefined
+      }
       tech_mark_delivery_picked_up: {
         Args: { p_ticket_id: string }
         Returns: string
@@ -9146,7 +9187,7 @@ export type Database = {
       payment_status: "paid" | "partial" | "due"
       ticket_type: "paid" | "warranty" | "amc" | "installation" | "rental" | "rework" | "delivery"
       priority_level: "very_urgent" | "urgent" | "normal"
-      ticket_status: "open" | "assigned" | "in_progress" | "completed" | "cancelled"
+      ticket_status: "open" | "assigned" | "in_progress" | "completed" | "cancelled" | "converted"
       ticket_channel: "call" | "whatsapp" | "walk_in" | "customer_app" | "field"
       appointment_mode: "always" | "datetime"
       appointment_status: "scheduled" | "in_progress" | "completed" | "cancelled"

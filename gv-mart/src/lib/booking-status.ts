@@ -7,4 +7,5 @@ export const BOOKING_STATUS_TONE: Record<Enums<"ticket_status">, StatusTone> = {
   in_progress: "warning",
   completed: "success",
   cancelled: "neutral",
+  converted: "info",
 }

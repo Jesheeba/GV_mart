@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { isClosedTicketStatus } from "@/lib/ticketStatus"
 import { PostServiceCallsCard } from "./PostServiceCallsCard"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams, useSearchParams } from "react-router-dom"
@@ -240,7 +241,7 @@ export function TicketDetailPage() {
   const totalMinutes = resolveVisitDurationMinutes(visit)
   const lateSopSteps = visit?.service_sop_steps?.filter((s) => (s.overdue_minutes ?? 0) > 0)
   const canManage = profile?.role === "master" || profile?.role === "operation_admin"
-  const canCancelOrDelete = canManage && ticket.status !== "completed" && ticket.status !== "cancelled"
+  const canCancelOrDelete = canManage && !isClosedTicketStatus(ticket.status)
   const reworkWindowDays = settings?.rework_window_days ?? 30
   const canMarkRework =
     canManage && ticket.status === "completed" && !reworkChild.data && isWithinReworkWindow(ticketCompletedAt(ticket), reworkWindowDays)

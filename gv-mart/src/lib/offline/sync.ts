@@ -222,6 +222,18 @@ async function runJob(job: OutboxJob): Promise<void> {
       if (error) throw error
       return
     }
+    case "ticket.convert_to_sale": {
+      // convert_ticket_to_sale returns the same lead on a replay, so a retried item never makes a second lead
+      const { error } = await supabase.rpc("convert_ticket_to_sale", {
+        p_ticket_id: p.ticketId as string,
+        p_reason: p.reason as string,
+        p_product_id: (p.productId as string) ?? null,
+        p_old_unit: (p.oldUnit as string) ?? "unsure",
+        p_note: (p.note as string) ?? null,
+      })
+      if (error) throw error
+      return
+    }
     case "rating.mark_review_clicked": {
       const { error } = await supabase.rpc("mark_google_review_clicked", {
         p_org_id: p.orgId as string,

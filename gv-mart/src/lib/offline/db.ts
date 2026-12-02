@@ -30,6 +30,8 @@ export type OutboxKind =
   | "rating.submit"
   | "rating.mark_review_clicked"
   | "lead.generate"
+  // service-to-sale (2026-12-02): technician marks "customer wants a new product" on the visit
+  | "ticket.convert_to_sale"
   | "location.ping"
   | "amc.sell_onsite"
   // Group C (technician arrival geofence, 2026-09-15) — see MapPage.tsx's

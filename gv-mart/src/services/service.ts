@@ -821,3 +821,21 @@ export async function listTicketDisplayNames(ticketIds: string[]): Promise<Ticke
     productName: (row.products as { name: string } | null)?.name ?? null,
   }))
 }
+
+// ── service-to-sale (2026-12-02): office "Convert to sale" + "Reopen service" ─────────────────────────────
+export async function convertTicketToSale(input: { ticketId: string; reason: string; productId?: string | null; oldUnit: string; note?: string | null }): Promise<string> {
+  const { data, error } = await supabase.rpc("convert_ticket_to_sale", {
+    p_ticket_id: input.ticketId,
+    p_reason: input.reason,
+    p_product_id: input.productId || null,
+    p_old_unit: input.oldUnit,
+    p_note: input.note?.trim() || null,
+  })
+  if (error) throw error
+  return data
+}
+
+export async function reopenConvertedTicket(ticketId: string): Promise<void> {
+  const { error } = await supabase.rpc("reopen_converted_ticket", { p_ticket_id: ticketId })
+  if (error) throw error
+}
