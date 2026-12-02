@@ -112,13 +112,18 @@ export async function listTechnicians(orgId: string, range?: DateRange): Promise
     rangeEndIso = new Date().toISOString()
   }
 
-  const [visitsRes, ratings, attendanceRes] = await Promise.all([
-    supabase
-      .from("service_visits")
-      .select("technician_id, service_charge, timer_end")
-      .eq("org_id", orgId)
-      .gte("timer_end", rangeStartIso)
-      .lte("timer_end", rangeEndIso),
+  const [visits, ratings, attendanceRes] = await Promise.all([
+    // paged (audit 2026-12-01): a month/all-time range can exceed max_rows = 1000 and undercount jobs/revenue
+    fetchAllPages((from, to) =>
+      supabase
+        .from("service_visits")
+        .select("technician_id, service_charge, timer_end")
+        .eq("org_id", orgId)
+        .gte("timer_end", rangeStartIso)
+        .lte("timer_end", rangeEndIso)
+        .order("id")
+        .range(from, to)
+    ),
     // Every rating ever: paged, or max_rows = 1000 silently skews the average.
     fetchAllPages((from, to) =>
       supabase
@@ -144,13 +149,12 @@ export async function listTechnicians(orgId: string, range?: DateRange): Promise
       .not("check_in_at", "is", null)
       .is("check_out_at", null),
   ])
-  if (visitsRes.error) throw visitsRes.error
   if (attendanceRes.error) throw attendanceRes.error
   const onDutyTechIds = new Set((attendanceRes.data ?? []).map((a) => a.technician_id))
 
   const jobCountByTech = new Map<string, number>()
   const revenueByTech = new Map<string, number>()
-  for (const v of visitsRes.data ?? []) {
+  for (const v of visits) {
     jobCountByTech.set(v.technician_id, (jobCountByTech.get(v.technician_id) ?? 0) + 1)
     revenueByTech.set(v.technician_id, (revenueByTech.get(v.technician_id) ?? 0) + (v.service_charge ?? 0))
   }

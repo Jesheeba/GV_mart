@@ -82,31 +82,33 @@ async function idsMatchingAddressFilter(
 async function idsMatchingSearchTerm(orgId: string, term: string): Promise<string[]> {
   const q = term.trim().replace(/[%,]/g, "")
   if (!q) return []
+  // paged (audit 2026-12-01): a broad term like an area name can match more than 1000 rows
   const [byNameOrMobile, byAddress] = await Promise.all([
-    supabase.from("customers").select("id").eq("org_id", orgId).or(`name.ilike.%${q}%,mobile.ilike.%${q}%,email.ilike.%${q}%`),
-    supabase.from("addresses").select("customer_id").eq("org_id", orgId).or(`area.ilike.%${q}%,pincode.ilike.%${q}%`),
+    fetchAllPages((from, to) =>
+      supabase.from("customers").select("id").eq("org_id", orgId).or(`name.ilike.%${q}%,mobile.ilike.%${q}%,email.ilike.%${q}%`).order("id").range(from, to)
+    ),
+    fetchAllPages((from, to) =>
+      supabase.from("addresses").select("customer_id").eq("org_id", orgId).or(`area.ilike.%${q}%,pincode.ilike.%${q}%`).order("id").range(from, to)
+    ),
   ])
-  if (byNameOrMobile.error) throw byNameOrMobile.error
-  if (byAddress.error) throw byAddress.error
-  return [...new Set([...(byNameOrMobile.data ?? []).map((r) => r.id), ...(byAddress.data ?? []).map((r) => r.customer_id)])]
+  return [...new Set([...byNameOrMobile.map((r) => r.id), ...byAddress.map((r) => r.customer_id)])]
 }
 
 async function idsWithAmc(orgId: string): Promise<string[]> {
-  const { data, error } = await supabase.from("amc_contracts").select("customer_id").eq("org_id", orgId)
-  if (error) throw error
-  return [...new Set((data ?? []).map((r) => r.customer_id))]
+  const data = await fetchAllPages((from, to) => supabase.from("amc_contracts").select("customer_id").eq("org_id", orgId).order("id").range(from, to))
+  return [...new Set(data.map((r) => r.customer_id))]
 }
 
 async function idsWithWarranty(orgId: string): Promise<string[]> {
-  const { data, error } = await supabase.from("warranties").select("customer_id").eq("org_id", orgId)
-  if (error) throw error
-  return [...new Set((data ?? []).map((r) => r.customer_id))]
+  const data = await fetchAllPages((from, to) => supabase.from("warranties").select("customer_id").eq("org_id", orgId).order("id").range(from, to))
+  return [...new Set(data.map((r) => r.customer_id))]
 }
 
 async function idsByAmcStatus(orgId: string, status: Enums<"amc_status">): Promise<string[]> {
-  const { data, error } = await supabase.from("amc_contracts").select("customer_id").eq("org_id", orgId).eq("status", status)
-  if (error) throw error
-  return [...new Set((data ?? []).map((r) => r.customer_id))]
+  const data = await fetchAllPages((from, to) =>
+    supabase.from("amc_contracts").select("customer_id").eq("org_id", orgId).eq("status", status).order("id").range(from, to)
+  )
+  return [...new Set(data.map((r) => r.customer_id))]
 }
 
 /**

@@ -9,7 +9,7 @@ PostgREST `max_rows = 1000`: un-ranged list queries silently drop rows past 1000
 
 ## Known remaining (recorded, not fixed here)
 - customers list passes the matched ids to `.in("id", ids)`: past ~300 ids the GET URL can be rejected (414). Needs a SQL function returning one page + count (like `customer_filter_counts`). Was already broken before (up to 1000 ids).
-- Same cap pattern in customers `idsMatchingSearchTerm`, `idsWithAmc`, `idsWithWarranty`, `idsByAmcStatus`, and the `service_visits` read in listTechnicians.
+- (Fixed 2026-12-02, follow-up commit) customers `idsMatchingSearchTerm`, `idsWithAmc`, `idsWithWarranty`, `idsByAmcStatus`, and the `service_visits` read in listTechnicians now page too.
 
 ## Acceptance criteria
 - AC1 helper: 0 rows, exactly 1000 (2nd empty page), 2500 over 3 pages with correct ranges, page error thrown, cap throws.

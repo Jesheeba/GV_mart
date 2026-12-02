@@ -1,5 +1,8 @@
 # TESTING — Leads Dashboard Enhancement
 
+## audit-row-cap follow-up (2026-12-02)
+- 4 more customer id filters + listTechnicians service_visits read paged via fetchAllPages. tsc clean; full suite 1648 passed. No new unit tests (private helpers; paging logic covered by fetchAllPages.test.ts).
+
 ## audit-campaigns-removal (2026-12-02)
 - tsc clean; full vitest 1621 passed, 0 failed (nav.test role map updated with the removed entry).
 - SQL drop_campaigns_table.test.sql rehearsal 2/2; live table still present afterwards (rolled back).
