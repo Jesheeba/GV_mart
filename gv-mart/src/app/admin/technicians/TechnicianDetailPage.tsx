@@ -39,7 +39,7 @@ import { useLeads } from "@/hooks/useAutomation"
 import type { LeadListItem } from "@/services/automation"
 import { PriorityBadge, TicketTypeBadge } from "@/app/admin/service/TicketBadges"
 import { pickHistoryVisit, TECHNICIAN_SKILL_OPTIONS } from "@/services/techniciansAdmin"
-import { tierOverridePatch } from "@/lib/validation/techniciansAdmin"
+import { DAILY_CAPACITY_MAX, DAILY_CAPACITY_MIN, isValidDailyCapacity, tierOverridePatch } from "@/lib/validation/techniciansAdmin"
 import type { AttendanceRow, TechnicianCurrentJob, TechnicianHistoryTicket, TechnicianKpiSummary, TechnicianRewardItem, TechnicianVisitForDate } from "@/services/techniciansAdmin"
 import { formatDurationMinutes, minutesBetween, resolveVisitDurationMinutes } from "@/lib/visit-duration"
 import { cn, focusChoice } from "@/lib/utils"
@@ -171,7 +171,7 @@ export function TechnicianDetailPage() {
   function toggleSkill(skill: string) {
     setEditSkills((prev) => (prev.includes(skill) ? prev.filter((s) => s !== skill) : [...prev, skill]))
   }
-  const capacityValid = /^\d+$/.test(editCapacity.trim()) && Number(editCapacity) > 0
+  const capacityValid = isValidDailyCapacity(editCapacity)
   // Phone is optional (cleared -> null, see patch below) but if a value is
   // entered it must be a valid Indian mobile number, same rule as the rest
   // of the app (lib/validation/technician.ts, lib/validation/customer.ts).
@@ -413,12 +413,15 @@ export function TechnicianDetailPage() {
                   type="number"
                   inputMode="numeric"
                   className={FIELD_W.qty}
-                  min={1}
+                  min={DAILY_CAPACITY_MIN}
+                  max={DAILY_CAPACITY_MAX}
                   step={1}
                   value={editCapacity}
                   onChange={(e) => setEditCapacity(e.target.value)}
                   aria-invalid={!capacityValid}
+                  aria-describedby="tech-daily-capacity-hint"
                 />
+                <p id="tech-daily-capacity-hint" className={cn("text-xs", capacityValid ? "text-text-muted" : "text-danger")}>{t("technicians.list.dailyCapacityHint")}</p>
               </div>
               {isMaster ? (
                 <ChoiceSelect

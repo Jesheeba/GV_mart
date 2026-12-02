@@ -326,7 +326,8 @@ export type JobCard = AppointmentRow & {
   }
 }
 
-export async function listTodaysJobs(technicianId: string): Promise<JobCard[]> {
+/** Every open (scheduled / in_progress) appointment of this technician, any date. Cached for offline use. */
+async function listOpenJobs(technicianId: string): Promise<JobCard[]> {
   if (navigator.onLine) {
     const { data, error } = await supabase
       .from("appointments")
@@ -338,12 +339,33 @@ export async function listTodaysJobs(technicianId: string): Promise<JobCard[]> {
       .order("scheduled_at", { ascending: true, nullsFirst: true })
     if (!error && data) {
       const rows = data as unknown as JobCard[]
-      await db.jobsCache.bulkPut(rows.map((r) => ({ id: r.id, ticketId: r.ticket_id, data: r, updatedAt: Date.now() })))
+      // F5: replace the cache, so a job completed/reassigned since the last fetch doesn't come back offline
+      await db.transaction("rw", db.jobsCache, async () => {
+        await db.jobsCache.clear()
+        await db.jobsCache.bulkPut(rows.map((r) => ({ id: r.id, ticketId: r.ticket_id, data: r, updatedAt: Date.now() })))
+      })
       return rows
     }
   }
   const cached = await db.jobsCache.toArray()
   return cached.map((c) => c.data as JobCard)
+}
+
+/** F5: a job belongs on "Today" when it is dated today or earlier (overdue / carried over) or has no time ("always"). */
+export function isDueByToday(job: { scheduled_at: string | null }, endOfTodayMs: number): boolean {
+  return job.scheduled_at == null || Date.parse(job.scheduled_at) <= endOfTodayMs
+}
+
+/** Today's work for the home list, counts and the Map route — never a visit dated days/months ahead. */
+export async function listTodaysJobs(technicianId: string): Promise<JobCard[]> {
+  const endOfToday = Date.parse(istDayEndIso(getIstNow().date))
+  return (await listOpenJobs(technicianId)).filter((j) => isDueByToday(j, endOfToday))
+}
+
+/** Jobs already assigned for later days (read-only "Upcoming" list on home). */
+export async function listUpcomingJobs(technicianId: string): Promise<JobCard[]> {
+  const endOfToday = Date.parse(istDayEndIso(getIstNow().date))
+  return (await listOpenJobs(technicianId)).filter((j) => !isDueByToday(j, endOfToday))
 }
 
 /**
@@ -365,8 +387,8 @@ export type TodaysJobCounts = {
 /**
  * Requirement 6 — Today's Jobs / Pending / Completed / Cancelled / Overdue
  * counts row on TechnicianHomePage. `listTodaysJobs` only ever returns
- * appointments still in status scheduled/in_progress (no date filter — "all
- * currently open jobs" for this technician), so total/pending/overdue are
+ * appointments still in status scheduled/in_progress dated today or earlier
+ * (F5: future-dated ones are "Upcoming", not today's), so total/pending/overdue are
  * derived from that same result: pending = every open job (scheduled or
  * in_progress both count as "not yet completed today"), overdue = the subset
  * whose ticket already breached SLA. completed/cancelled appointments don't

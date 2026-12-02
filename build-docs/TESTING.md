@@ -1,5 +1,20 @@
 # TESTING — Leads Dashboard Enhancement
 
+## tech-assignment-fixes F5 (2026-12-02)
+- supabase/tests/assignment_fixes.test.sql, rehearsal (helpers + F6 + F5 + tests, rolled back): **18/18 PASS**. Covers:
+  - capacity 5/1500 refused, 60/480 accepted, and the constraint is NOT VALID;
+  - an open visit past its slot keeps the tech busy now but free for a job 3 h later;
+  - a job starting now goes to the farther free tech, not the nearer one still on site;
+  - closing the visit frees him;
+  - a visit beyond the window gets notYetDue, stays unassigned and raises no alert;
+  - the daily run binds a non-AMC visit 3 days out and leaves a future delivery alone;
+  - a booking 2 days out is still assigned at once;
+  - a visit start marks only the assigned tech's appointment in progress;
+  - the F6 split and G1 are kept, and the trigger fn is not client-callable.
+- Rollback rehearsal: `_auto_assign_ticket_internal` back to the F6 body (md5 392db5a6…, the predicted value), `_tech_conflict_appt` 798ccfdc… and `assign_due_amc_visits` 643f5e48… = live, trigger + constraint gone. Leak check clean (0 test orgs, live md5s unchanged, the 2 stale AMC visits still unassigned).
+- vitest: technician.assignmentFixes.test.ts (Today vs Upcoming split 5 cases, capacity 13 cases + schema). tsc clean. Full suite 1724 passed, 0 failed.
+- Not applied (waits for "go apply", after F6). Not browser-checked.
+
 ## tech-test-technicians F6 (2026-12-02)
 - supabase/tests/test_technicians.test.sql, rehearsal (helpers + migration + tests, rolled back): **16/16 PASS**. Covers:
   - a real ticket goes to the real tech even when the test tech is nearer, and the reverse;

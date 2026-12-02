@@ -205,6 +205,15 @@ export function useTodaysJobs(technicianId: string | undefined) {
   })
 }
 
+export function useUpcomingJobs(technicianId: string | undefined) {
+  return useQuery({
+    queryKey: ["jobs", "upcoming", technicianId],
+    queryFn: () => tech.listUpcomingJobs(technicianId!),
+    enabled: !!technicianId,
+    refetchInterval: 300_000,
+  })
+}
+
 /** Requirement 6 — counts row (Today's Jobs/Pending/Completed/Cancelled/Overdue) on TechnicianHomePage. */
 export function useTodaysJobCounts(orgId: string | undefined, technicianId: string | undefined) {
   return useQuery({

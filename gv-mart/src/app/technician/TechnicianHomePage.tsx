@@ -10,13 +10,20 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { JobTypeBadge, OverdueBadge, OverrunBadge, PriorityBadge } from "./components/JobBadges"
-import { useMyTechnician, usePendingReviews, useTechnicianSettings, useTodayAttendance, useTodaysJobCounts, useTodaysJobs } from "@/hooks/useTechnician"
+import { useMyTechnician, usePendingReviews, useTechnicianSettings, useTodayAttendance, useTodaysJobCounts, useTodaysJobs, useUpcomingJobs } from "@/hooks/useTechnician"
+import { getIstNow, istDateOf } from "@/lib/ist"
 import { countDueOrOverdueParts, useDueParts } from "@/hooks/useDueParts"
 import { computeJobOverrun } from "@/lib/job-overrun"
 import { computeTicketAllowedDuration, findOpenVisit, isOverdueJob, type JobCard } from "@/services/technician"
 import type { Tables } from "@/types/database"
 import { cn } from "@/lib/utils"
-import { formatTime } from "@/lib/formatDate"
+import { formatShortDateTime, formatTime } from "@/lib/formatDate"
+
+/** F5: today's jobs show the time; an overdue / carried-over / upcoming job also shows its date, so "9:15 am" is never ambiguous. */
+function jobWhen(iso: string | null): string {
+  if (!iso) return ""
+  return istDateOf(iso) === getIstNow().date ? formatTime(iso) : formatShortDateTime(iso)
+}
 import { addressLine as buildAddressLine } from "@/lib/address"
 
 
@@ -46,23 +53,25 @@ function formatOverdueDuration(slaDueAt: string, now: number, t: TFunction) {
  * very_urgent/urgent/normal (see JobBadges.tsx's PRIORITY_CLASS), so the
  * mapping used here is:
  *   bucket 0 = overdue (any priority — an SLA breach always outranks priority)
- *   bucket 1 = priority "very_urgent"
- *   bucket 2 = priority "urgent"
- *   bucket 3 = priority "normal" (or missing/unjoined ticket)
+ *   bucket 1 = carried over from an earlier day (appointments.next_day_priority, F5)
+ *   bucket 2 = priority "very_urgent"
+ *   bucket 3 = priority "urgent"
+ *   bucket 4 = priority "normal" (or missing/unjoined ticket)
  * Within a bucket, jobs are secondary-sorted by scheduled_at ascending with
  * nulls first — the same ordering the underlying listTodaysJobs query already
  * uses server-side, just re-applied after the bucket sort takes priority.
  */
-function priorityBucket(job: JobCard, now: number): 0 | 1 | 2 | 3 {
+function priorityBucket(job: JobCard, now: number): 0 | 1 | 2 | 3 | 4 {
   const ticket = job.service_tickets
   if (ticket && isOverdueJob(ticket, now)) return 0
+  if (job.next_day_priority) return 1
   switch (ticket?.priority) {
     case "very_urgent":
-      return 1
-    case "urgent":
       return 2
-    default:
+    case "urgent":
       return 3
+    default:
+      return 4
   }
 }
 
@@ -128,7 +137,7 @@ function JobListItem({
   if (!ticket) return null
   const address = ticket.addresses
   const addressLine = buildAddressLine(address)
-  const time = formatTime(job.scheduled_at)
+  const time = jobWhen(job.scheduled_at)
   const openVisit = findOpenVisit(ticket.service_visits ?? [])
   // GV.md 1.2 — see JobDetailPage's identical comment; keeps the home list's
   // red state in agreement with the job-detail page's.
@@ -157,6 +166,9 @@ function JobListItem({
           <JobTypeBadge type={ticket.type} />
           <PriorityBadge priority={ticket.priority} />
           {overdue ? <OverdueBadge /> : null}
+          {job.next_day_priority ? (
+            <span className="rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-medium text-warning">{t("technician.home.carriedOver")}</span>
+          ) : null}
           {job.status === "in_progress" ? (
             <span className="rounded-full bg-info/10 px-2.5 py-0.5 text-xs font-medium text-info">{t("technician.home.inProgress")}</span>
           ) : null}
@@ -185,6 +197,7 @@ export function TechnicianHomePage() {
   const { data: profile, isLoading, isError, refetch } = useProfile()
   const technician = useMyTechnician()
   const jobs = useTodaysJobs(technician.data?.id)
+  const upcoming = useUpcomingJobs(technician.data?.id)
   const now = useNowTick()
   const counts = useTodaysJobCounts(profile?.org_id, technician.data?.id)
   const settings = useTechnicianSettings(profile?.org_id)
@@ -342,6 +355,28 @@ export function TechnicianHomePage() {
               </div>
             )}
           </div>
+
+          {/* F5: jobs already assigned for later days — kept off Today and the Map route */}
+          {upcoming.data && upcoming.data.length > 0 ? (
+            <details className="group space-y-2.5">
+              <summary className="flex cursor-pointer items-center justify-between rounded-xl px-1 py-1 text-sm font-semibold text-text">
+                {t("technician.home.upcoming", { count: upcoming.data.length })}
+                <ChevronRight className="size-4 text-text-muted transition-transform group-open:rotate-90" />
+              </summary>
+              <div className="space-y-2">
+                {upcoming.data.map((job) => (
+                  <button key={job.id} type="button" onClick={() => navigate(`/technician/jobs/${job.ticket_id}`)} className="block w-full text-left">
+                    <Card size="sm" className="gap-0.5 px-3.5 hover:bg-surface-alt">
+                      <p className="truncate text-sm font-medium text-text">{job.service_tickets?.customers?.name ?? t("technician.home.unknownCustomer")}</p>
+                      <p className="truncate text-xs text-text-muted">
+                        {jobWhen(job.scheduled_at) || t("service.appointment.always")} · {job.service_tickets?.products?.name ?? job.service_tickets?.name_of_complaint ?? "—"}
+                      </p>
+                    </Card>
+                  </button>
+                ))}
+              </div>
+            </details>
+          ) : null}
         </>
       )}
     </div>

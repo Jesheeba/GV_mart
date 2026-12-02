@@ -17,6 +17,7 @@ import { TECHNICIAN_SKILL_OPTIONS } from "@/services/techniciansAdmin"
 import type { TechnicianListItem } from "@/services/techniciansAdmin"
 import { defaultPeriodValue, periodToRange, type PeriodValue } from "@/services/reports"
 import { cn } from "@/lib/utils"
+import { DAILY_CAPACITY_MAX, DAILY_CAPACITY_MIN, isValidDailyCapacity } from "@/lib/validation/techniciansAdmin"
 import { fileToDataUrl } from "@/lib/offline/capture"
 import { PeriodFilter } from "@/app/admin/reports/PeriodFilter"
 import { PasswordRevealDialog } from "@/app/admin/technicians/PasswordRevealDialog"
@@ -267,7 +268,7 @@ function AddTechnicianPanel({
     }
   }
 
-  const capacityValid = /^\d+$/.test(dailyCapacity.trim()) && Number(dailyCapacity) > 0
+  const capacityValid = isValidDailyCapacity(dailyCapacity)
   const phoneValid = MOBILE_REGEX.test(phone.trim())
   const typedPasswordValid = passwordMode === "generate" || new TextEncoder().encode(typedPassword).length >= 10
   const formValid =
@@ -402,12 +403,15 @@ function AddTechnicianPanel({
             type="number"
             inputMode="numeric"
             className={FIELD_W.qty}
-            min={1}
+            min={DAILY_CAPACITY_MIN}
+            max={DAILY_CAPACITY_MAX}
             step={1}
             value={dailyCapacity}
             onChange={(e) => setDailyCapacity(e.target.value)}
             aria-invalid={!capacityValid}
+            aria-describedby="new-tech-capacity-hint"
           />
+          <p id="new-tech-capacity-hint" className={cn("text-xs", capacityValid ? "text-text-muted" : "text-danger")}>{t("technicians.list.dailyCapacityHint")}</p>
         </div>
         <div className="space-y-1">
           <Label>{t("technicians.list.fields.photo")}</Label>

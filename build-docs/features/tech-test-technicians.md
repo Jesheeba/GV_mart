@@ -27,7 +27,7 @@ Customers already have `is_test` (+ `_ticket_is_test`, `_visit_is_test`, KPI exc
 - technicians (column + guard), engine (3 functions + tick), assign_ticket_technician, `_visit_is_test`, KPI/report/payroll/tier readers, TechniciansList/Detail, assign pickers, live map, i18n.
 
 ## Edge cases
-- No test technician present → a test ticket stays unassigned (alert only to master, not operation_admin, to avoid noise).
+- No test technician present → a test ticket stays unassigned (the normal "needs manual assignment" ops alert).
 - A technician switched from test to real keeps his history flagged by visit date? No: history is recomputed on the flag. Accepted, documented.
 
 ## Status / deviations (2026-12-02 build)

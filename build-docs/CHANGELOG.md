@@ -1,5 +1,15 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## tech-assignment-fixes F5 — 2026-12-02 (built, NOT applied)
+- Migration 20270128110000_assignment_fixes.sql (needs F6 live first):
+  - capacity check 60..1440 (NOT VALID);
+  - `_tech_conflict_appt`: an open visit = busy until ≥ now+15 min;
+  - `_auto_assign_ticket_internal`: notYetDue beyond `amc_assign_window_days`;
+  - `assign_due_amc_visits` also binds non-AMC, non-delivery visits for future days inside the window;
+  - trigger `zz_visit_start_marks_appointment` (a visit start, online or replayed offline, sets the appointment in_progress).
+- Rollback in supabase/rollbacks. Data step supabase/ops/20270128110000_assignment_fixes.data.sql un-assigns the 9 visits bound months ahead (guarded).
+- App: Today list/counts/Map only show jobs dated ≤ today; collapsible "Upcoming (n)" on home; carried-over jobs sort right after overdue ones with a chip; dates shown for non-today jobs; the offline jobs cache is replaced on each online fetch (completed jobs no longer reappear offline); capacity 60..1440 with a hint on both technician forms (shared `isValidDailyCapacity`).
+
 ## tech-test-technicians F6 — 2026-12-02 (built, NOT applied)
 - Migration 20270128100000_test_technicians.sql:
   - `technicians.is_test` + master-only guard trigger;

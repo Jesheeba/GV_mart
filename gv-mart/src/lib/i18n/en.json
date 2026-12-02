@@ -2494,6 +2494,7 @@
     },
     "assign": {
       "testMismatch": "Test/real mismatch: a test technician on a real customer's job (or a real technician on a test job). Use \"Force reassign\" only if this is deliberate.",
+      "notYetDue": "This visit is more than a week away. It will be assigned automatically 7 days before.",
       "noneAvailable": "No technicians available for auto-assign.",
       "technicianBusy": "Technician is busy at scheduled time.",
       "technicianBusyDetail": "Technician is busy with \"{{job}}\" from {{from}} to {{to}}.",
@@ -3476,6 +3477,8 @@
       "pendingReviews": "Pending Reviews",
       "searchCustomers": "Search customers",
       "todaysJobs": "Today's jobs",
+      "carriedOver": "Carried over",
+      "upcoming": "Upcoming ({{count}})",
       "jobCount_one": "{{count}} job",
       "jobCount_other": "{{count}} jobs",
       "noJobsTitle": "No jobs today",
@@ -4863,6 +4866,7 @@
       "editTitle": "Edit Technician",
       "skills": "Skills",
       "dailyCapacity": "Daily Capacity (minutes)",
+      "dailyCapacityHint": "Between 60 and 1440 minutes (480 = 8 hours).",
       "skillOptions": {
         "ro": "RO",
         "ac": "AC",
