@@ -1,5 +1,19 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## tech-pass-job F2 — 2026-12-02 (built, NOT applied)
+- Migration 20270128120000_pass_job.sql:
+  - `service_visits.outcome` ('passed');
+  - `appointment_passes` (RLS read only, writes via RPC);
+  - `_pass_job_internal` (shared with F4 end-of-day) + `technician_pass_job`;
+  - report_performance / report_performance_efficiency / get_technician_public_stats skip passed visits.
+- Rollback in supabase/rollbacks.
+- App:
+  - "Can't finish today" on JobDetailPage and OnSiteVisitPage (hidden once the bill is queued): reason radios + note (required for parts / other);
+  - queued through the outbox (`appointment.pass`), so it works offline;
+  - the visit draft and the cached job are cleared;
+  - office ticket page shows the pass history.
+- i18n technician.pass.*, service.detail.passHistory.*, notifications.types.job_passed (en/ta).
+
 ## tech-assignment-fixes F5 — 2026-12-02 (built, NOT applied)
 - Migration 20270128110000_assignment_fixes.sql (needs F6 live first):
   - capacity check 60..1440 (NOT VALID);

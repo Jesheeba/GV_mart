@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabase"
 import { getIstNow, istDayStartIso, istDayEndIso } from "@/lib/ist"
 import { db } from "@/lib/offline/db"
 import { enqueue } from "@/lib/offline/outbox"
+import { flushOutbox } from "@/lib/offline/sync"
 import { distanceKm, expectedMinutes, type GeoPoint } from "@/lib/offline/geo"
 import { computeAllowedDurationMinutes, sumItemStandardMinutes } from "@/lib/job-allowance"
 import { isTicketOverdue } from "@/lib/ticketOverdue"
@@ -466,9 +467,11 @@ export type JobDetail = ServiceTicketRow & {
   brands: { name: string } | null
   models: { name: string } | null
   appointments: {
+    id: string
     scheduled_at: string | null
     mode: Enums<"appointment_mode">
     status: Enums<"appointment_status">
+    next_day_priority: boolean
     technician_id: string | null
     // Task 5 (2026-07-30/31) — admin-logged, phone-confirmed availability
     // (exception path on top of unchanged auto-assignment); most recent
@@ -513,7 +516,7 @@ export type JobDetail = ServiceTicketRow & {
 const JOB_DETAIL_CUSTOMER_COLUMNS_BASE = "id,name,mobile,customer_members(id,name,mobile,is_primary,google_review_stars,google_review_photo_url)"
 const JOB_DETAIL_CUSTOMER_COLUMNS_WITH_WATER = "id,name,mobile,water_source,water_source_other,water_tds_ppm,water_ph,water_hardness_ppm,household_problems,water_recommended_solution,customer_members(id,name,mobile,is_primary,google_review_stars,google_review_photo_url)"
 const JOB_DETAIL_REST =
-  "addresses(*), products(name, warranty_months, category), brands(name), models(name), appointments(scheduled_at, mode, status, technician_id, appointment_availability_calls(id, reason, confirmed_date, confirmed_from, confirmed_to, note, created_at)), service_visits(id, timer_start, timer_end, service_charge, before_image_url, after_image_url, arrival_selfie_url, evidence_photo_urls, service_spares_used(qty, spares(standard_time_minutes)), ratings(google_review_clicked), leads(id))"
+  "addresses(*), products(name, warranty_months, category), brands(name), models(name), appointments(id, scheduled_at, mode, status, technician_id, next_day_priority, appointment_availability_calls(id, reason, confirmed_date, confirmed_from, confirmed_to, note, created_at)), service_visits(id, timer_start, timer_end, service_charge, before_image_url, after_image_url, arrival_selfie_url, evidence_photo_urls, service_spares_used(qty, spares(standard_time_minutes)), ratings(google_review_clicked), leads(id))"
 
 /** sale-delivery: a delivery job hides its route/arrival button until the office pick-up is recorded (unless a visit already started). */
 export function deliveryPickUpPending(
@@ -977,6 +980,35 @@ export async function queueStartVisit(visit: {
       .eq("technician_id", visit.technicianId)
       .in("status", ["scheduled", "in_progress"])
   }
+}
+
+// ── F2 "Can't finish today" ───────────────────────────────────────────────
+/** Reasons a technician may pick (safety/emergency/needs_helper come with F7's problem menu; end_of_day is system-only). */
+/** The ticket's open appointment (a ticket keeps old completed/cancelled ones in the list). */
+export function openAppointmentOf<T extends { status: Enums<"appointment_status"> }>(appointments: T[] | null | undefined): T | null {
+  return appointments?.find((a) => a.status === "scheduled" || a.status === "in_progress") ?? null
+}
+
+export const PASS_REASONS = ["parts_short", "more_work", "customer_unavailable", "customer_asked_later", "other"] as const
+export type PassReason = (typeof PASS_REASONS)[number]
+/** Same rule as the server: a note is required for these. */
+export function passNoteRequired(reason: PassReason | ""): boolean {
+  return reason === "parts_short" || reason === "other"
+}
+
+/**
+ * Queues technician_pass_job through the outbox (works offline; the client-made passId makes a replay idempotent),
+ * then tidies local state so the job doesn't linger: the visit draft is dropped (nothing was billed, no stock moved)
+ * and the job leaves the offline Today cache until the next online fetch shows it on its new date.
+ */
+export async function queuePassJob(input: { appointmentId: string; ticketId: string; reason: PassReason; note: string }) {
+  const note = input.note.trim()
+  if (passNoteRequired(input.reason) && !note) throw new Error("technician.pass.noteRequired")
+  if (note.length > 1000) throw new Error("technician.pass.noteTooLong")
+  await enqueue("appointment.pass", { passId: crypto.randomUUID(), appointmentId: input.appointmentId, reason: input.reason, note: note || null })
+  await db.visitFormDrafts.delete(input.ticketId)
+  await db.jobsCache.delete(input.appointmentId)
+  if (navigator.onLine) await flushOutbox()
 }
 
 export async function queueVisitImage(visitId: string, kind: "before" | "after", url: string) {

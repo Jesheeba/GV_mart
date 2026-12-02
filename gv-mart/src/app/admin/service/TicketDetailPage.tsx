@@ -37,6 +37,7 @@ import {
   useUpdateTicketAddress,
   useUpdateTicketEstimatedDuration,
   useUpdateTicketProduct,
+  useTicketPasses,
 } from "@/hooks/useService"
 import type { ConfirmedAvailabilityReason } from "@/services/service"
 import { ticketPhotoSignedUrl } from "@/services/ticketPhotos"
@@ -122,6 +123,7 @@ export function TicketDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { data: profile } = useProfile()
   const { data: ticket, isLoading, isError, refetch } = useTicket(id)
+  const { data: passes } = useTicketPasses(id)
   const { data: evidence, isLoading: evidenceLoading, isError: evidenceError, refetch: refetchEvidence } = useTicketEvidence(id)
   const { data: technicians } = useTechnicians(ticket?.org_id)
   // GV.md 1.2 — allowed-time inputs (review/enquiry allowance minutes).
@@ -471,6 +473,29 @@ export function TicketDetailPage() {
       ) : null}
 
       <ReworkBanners ticket={ticket} technicians={technicians} />
+
+      {/* F2: technician "Can't finish today" history (reason, note, new date) */}
+      {passes && passes.length > 0 ? (
+        <Card className="gap-2 px-5">
+          <h2 className="text-sm font-semibold text-text">{t("service.detail.passHistory.title", { count: passes.length })}</h2>
+          <ul className="space-y-1.5">
+            {passes.map((p) => (
+              <li key={p.id} className="rounded-lg bg-surface-alt px-3 py-2 text-sm">
+                <p className="text-text">
+                  <span className="font-medium">{t(`technician.pass.reasons.${p.reason}`, p.reason)}</span>
+                  {" · "}
+                  {(technicians ?? []).find((tc) => tc.id === p.technician_id)?.full_name ?? "—"}
+                  {p.auto ? ` · ${t("service.detail.passHistory.auto")}` : ""}
+                </p>
+                {p.note ? <p className="text-xs text-text-muted">{p.note}</p> : null}
+                <p className="text-xs text-text-muted">
+                  {formatDateTime(p.created_at)} → {t("service.detail.passHistory.movedTo", { date: formatDate(p.to_date) })}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       {ticket.status === "cancelled" && ticket.cancellation_reason ? (
         <Card className="gap-1.5 px-5">

@@ -2013,6 +2013,52 @@ export type Database = {
           },
         ]
       }
+      // F2 pass job (20270128120000): written only by technician_pass_job / _pass_job_internal.
+      appointment_passes: {
+        Row: {
+          id: string
+          org_id: string
+          appointment_id: string
+          ticket_id: string
+          technician_id: string
+          visit_id: string | null
+          reason: string
+          note: string | null
+          from_date: string
+          to_date: string
+          auto: boolean
+          created_at: string
+        }
+        Insert: {
+          id: string
+          org_id: string
+          appointment_id: string
+          ticket_id: string
+          technician_id: string
+          visit_id?: string | null
+          reason: string
+          note?: string | null
+          from_date: string
+          to_date: string
+          auto?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          org_id?: string
+          appointment_id?: string
+          ticket_id?: string
+          technician_id?: string
+          visit_id?: string | null
+          reason?: string
+          note?: string | null
+          from_date?: string
+          to_date?: string
+          auto?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
       appointment_availability_calls: {
         Row: {
           id: string
@@ -4171,6 +4217,7 @@ export type Database = {
           discount: number
           otp_verified: boolean
           needs_revisit: boolean
+          outcome: string | null
           enquiry_generated: boolean | null
           notes: string | null
           voice_note_url: string | null
@@ -4200,6 +4247,7 @@ export type Database = {
           discount?: number
           otp_verified?: boolean
           needs_revisit?: boolean
+          outcome?: string | null
           enquiry_generated?: boolean | null
           notes?: string | null
           voice_note_url?: string | null
@@ -4225,6 +4273,7 @@ export type Database = {
           discount?: number
           otp_verified?: boolean
           needs_revisit?: boolean
+          outcome?: string | null
           enquiry_generated?: boolean | null
           notes?: string | null
           voice_note_url?: string | null
@@ -7903,6 +7952,11 @@ export type Database = {
       }
     }
     Functions: {
+      // F2 pass job (20270128120000)
+      technician_pass_job: {
+        Args: { p_pass_id: string; p_appointment_id: string; p_reason: string; p_note?: string | null }
+        Returns: Json
+      }
       tech_mark_delivery_picked_up: {
         Args: { p_ticket_id: string }
         Returns: string

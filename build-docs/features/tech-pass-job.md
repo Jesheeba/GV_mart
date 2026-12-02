@@ -29,6 +29,13 @@ A technician can't finish because parts are short, more work is needed, or the c
 - Success: clears the local visit draft (spares are not deducted: stock moves only at invoice) and goes home. Home sorts `next_day_priority` jobs first with a "Carried over: reason" chip.
 - Admin TicketDetailPage: pass history (who, when, reason, note).
 
+## Status / deviations (2026-12-02 build)
+- BUILT, not applied (waits for "go apply", after F6 + F5). Tests: TESTING.md.
+- Technician reasons now: parts_short, more_work, customer_unavailable, customer_asked_later, other. The DB also accepts needs_helper / safety / emergency (F7's problem menu) and end_of_day (system-only, F4).
+- Passing a job already dated tomorrow moves it to the working day after that date (never backwards).
+- Ticket status is deliberately left alone: going back to 'assigned' would re-send the customer the "technician assigned" WhatsApp.
+- SLA is not extended, so a carried-over job usually also shows as overdue. That is honest, and it sorts first.
+
 ## Impact map
 - appointments (date/flags), service_visits (closing), notifications, `_auto_assign_next_ticket_to_technician` (called), reports performance function (one filter), offline outbox contract (+1 type), OnSiteVisitPage/JobDetailPage/TechnicianHomePage/TicketDetailPage, i18n en/ta.
 - AMC/warranty `next_service_date` uses min open appointment date → follows the new date automatically.

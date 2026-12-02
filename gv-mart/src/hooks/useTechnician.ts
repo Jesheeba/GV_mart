@@ -408,6 +408,17 @@ export function useTodaysVisitTimings(technicianId: string | undefined) {
  * a duplicate visit once the confirm window re-ran. The optimistic patch
  * above is already the correct state; nothing needs to re-fetch it.
  */
+export function usePassJob() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: tech.queuePassJob,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["jobs"] })
+      void qc.invalidateQueries({ queryKey: ["jobDetail"] })
+    },
+  })
+}
+
 export function useStartVisit() {
   const qc = useQueryClient()
   return useMutation({

@@ -509,6 +509,14 @@ export async function getConflictAppointmentInfo(appointmentId: string): Promise
   }
 }
 
+// ── F2 pass history (appointment_passes; staff read via RLS) ─────────────
+export type TicketPass = Tables<"appointment_passes">
+export async function listTicketPasses(ticketId: string): Promise<TicketPass[]> {
+  const { data, error } = await supabase.from("appointment_passes").select("*").eq("ticket_id", ticketId).order("created_at")
+  if (error) throw error
+  return data ?? []
+}
+
 // ── Technicians (for filters / assignment panel) ─────────────────────────
 /** is_test (F6): test technician, labelled TEST in pickers; the server warns on a test/real mismatch. */
 export type TechnicianOption = { id: string; full_name: string; is_on_duty: boolean; is_test: boolean }

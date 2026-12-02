@@ -146,6 +146,16 @@ async function runJob(job: OutboxJob): Promise<void> {
       if (error) throw error
       return
     }
+    case "appointment.pass": {
+      const { error } = await supabase.rpc("technician_pass_job", {
+        p_pass_id: p.passId as string,
+        p_appointment_id: p.appointmentId as string,
+        p_reason: p.reason as string,
+        p_note: (p.note as string | null) ?? null,
+      })
+      if (error) throw error
+      return
+    }
     case "service_visit.start": {
       const { error } = await supabase.from("service_visits").upsert(p as unknown as TablesInsert<"service_visits">, { onConflict: "id" })
       if (error) throw error

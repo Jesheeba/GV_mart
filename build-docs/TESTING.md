@@ -1,5 +1,18 @@
 # TESTING — Leads Dashboard Enhancement
 
+## tech-pass-job F2 (2026-12-02)
+- supabase/tests/pass_job.test.sql, rehearsal (helpers + F6 + F5 + F2 + tests, rolled back): **26/26 PASS**. Covers:
+  - refusals that change nothing: another tech, a missing note for parts_short/other, end_of_day from a tech, an unknown reason, a non-technician;
+  - the pass itself: visit closed as passed with ~40 min; same tech, next working day at work start, scheduled, priority, from-date kept; ticket status untouched; pass logged; ops + master notified with reason and note; next job assigned at once;
+  - the same pass id is idempotent, and a pass id can't be reused for another job;
+  - a pass with no visit works, and the 3rd pass gets a "please review" title;
+  - a completed job is refused;
+  - public "jobs completed" excludes passed visits, and both performance reports filter them;
+  - grants: the internal fn is private, the RPC is authenticated-only, there are no client writes to appointment_passes, and RLS separates other techs from office staff.
+- Rollback rehearsal: report_performance ab30ea8c…, report_performance_efficiency 7a1aa12d…, get_technician_public_stats 0970fcd0… back to live, pass objects + outcome column gone. Leak check clean.
+- vitest: technician.passJob.test.ts 8 (reasons, note rule, outbox payload = contract, idempotency key per pass, offline queue, local tidy-up, openAppointmentOf) + outbox golden snapshot. tsc clean. Full suite 1732 passed, 0 failed.
+- Not applied (waits for "go apply", after F6 + F5). Not browser-checked.
+
 ## tech-assignment-fixes F5 (2026-12-02)
 - supabase/tests/assignment_fixes.test.sql, rehearsal (helpers + F6 + F5 + tests, rolled back): **18/18 PASS**. Covers:
   - capacity 5/1500 refused, 60/480 accepted, and the constraint is NOT VALID;

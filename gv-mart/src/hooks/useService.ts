@@ -269,6 +269,14 @@ export function useUpdateAppointmentSchedule() {
   })
 }
 
+export function useTicketPasses(ticketId: string | undefined) {
+  return useQuery({
+    queryKey: ["appointment_passes", ticketId],
+    queryFn: () => service.listTicketPasses(ticketId!),
+    enabled: !!ticketId,
+  })
+}
+
 export function useTechnicians(orgId: string | undefined) {
   return useQuery({
     queryKey: ["technicians", "list", orgId],

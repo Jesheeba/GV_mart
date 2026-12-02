@@ -14,7 +14,8 @@ import { useProfile } from "@/hooks/useProfile"
 import { computeJobOverrun } from "@/lib/job-overrun"
 import { WaterHouseholdSummary, waterValuesFromCustomer } from "@/components/shared/WaterHouseholdSummary"
 import { cn } from "@/lib/utils"
-import { computeTicketAllowedDuration, deliveryPickUpPending, findOpenVisit, isChargeableTicketType, isTicketClosed } from "@/services/technician"
+import { computeTicketAllowedDuration, deliveryPickUpPending, findOpenVisit, isChargeableTicketType, isTicketClosed, openAppointmentOf } from "@/services/technician"
+import { PassJobButton } from "./components/PassJobButton"
 import { formatDate, formatDateTime } from "@/lib/formatDate"
 import { addressLocalityText } from "@/lib/address"
 
@@ -373,6 +374,10 @@ export function JobDetailPage() {
               {t("technician.jobDetail.navigateConfirmArrival")}
             </Button>
           )}
+          {/* F2: customer called to postpone, or he can't reach today — pass before (or after) arriving */}
+          {openAppointmentOf(ticket.appointments) ? (
+            <PassJobButton appointmentId={openAppointmentOf(ticket.appointments)!.id} ticketId={ticket.id} />
+          ) : null}
         </>
       )}
     </div>

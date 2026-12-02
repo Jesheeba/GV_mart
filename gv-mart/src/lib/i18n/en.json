@@ -2348,6 +2348,11 @@
       "noTechnicianAssigned": "Not yet assigned"
     },
     "detail": {
+      "passHistory": {
+        "title": "Passed by technician ({{count}})",
+        "movedTo": "moved to {{date}}",
+        "auto": "automatic"
+      },
       "deliveryPickedUp": "Picked up from office",
       "deliveryNotPickedUp": "Not yet",
       "createdFromInvoice": "Created from invoice #{{id}}",
@@ -3211,6 +3216,31 @@
     }
   },
   "technician": {
+    "pass": {
+      "button": "Can't finish today",
+      "title": "Can't finish this job today?",
+      "body": "The job moves to your next working day and stays with you, at the top of your list. The office is told why, and your next job is assigned now.",
+      "reasonLabel": "Why?",
+      "reasons": {
+        "parts_short": "Parts / spares not available",
+        "more_work": "Needs more work than one visit",
+        "customer_unavailable": "Customer not available",
+        "customer_asked_later": "Customer asked for another day",
+        "other": "Other",
+        "needs_helper": "Needs a second technician",
+        "safety": "Unsafe site",
+        "emergency": "Personal emergency",
+        "end_of_day": "Left open at end of day"
+      },
+      "noteLabel": "Note (optional)",
+      "noteLabelRequired": "Note (required)",
+      "notePlaceholder": "Anything the office should know",
+      "notePlaceholderParts": "Which parts are needed? e.g. membrane 75 GPD x1",
+      "confirm": "Pass to next working day",
+      "done": "Job moved to your next working day.",
+      "noteRequired": "Please add a note for this reason.",
+      "noteTooLong": "Note is too long (max 1000 characters)."
+    },
     "delivery": {
       "title": "Delivery",
       "pickUpFirst": "Pick the products up at the office first, then head to the customer.",
@@ -6146,6 +6176,7 @@
       "callback_requested": "Callback requested",
       "wa_lead_captured": "New WhatsApp lead",
       "customer_needs_review": "Customer needs account review",
+      "job_passed": "Job passed to another day",
       "arrival_location_mismatch": "Address may need a recheck",
       "pin_autocorrected": "Customer pin corrected by technician",
       "arrival_location_mismatch_flood": "Multiple addresses need a recheck",

@@ -48,7 +48,8 @@ import {
   useVerifyVisitOtp,
   useVisitPaymentState,
 } from "@/hooks/useTechnician"
-import { findOpenVisit, isChargeableTicketType, isTicketClosed } from "@/services/technician"
+import { findOpenVisit, isChargeableTicketType, isTicketClosed, openAppointmentOf } from "@/services/technician"
+import { PassJobButton } from "../components/PassJobButton"
 import { discountNeedsApproval, isDiscountBlocked, roChecklistSchema, servicePaymentSchema, enquiryLeadSchema, fromYesNo, toYesNo, ENQUIRY_TYPE_REQUIRED, type YesNo } from "@/lib/validation/technician"
 import { billBreakdown, defaultGstMode, formatCurrency, gstModeParts, toGstMode, type GstMode } from "@/lib/sale-calc"
 import { isReworkChargeable, type ReworkChoice } from "@/lib/rework"
@@ -1147,6 +1148,11 @@ export function OnSiteVisitPage() {
           <OverrunBadge overrunByMinutes={overrun.overrunByMinutes!} />
           <p className="text-xs text-danger">{t("technician.onsite.overrunBanner")}</p>
         </Card>
+      ) : null}
+
+      {/* F2: hidden once the bill is queued — after that the job is being completed, not passed */}
+      {!invoiceQueued && openAppointmentOf(ticket.appointments) ? (
+        <PassJobButton appointmentId={openAppointmentOf(ticket.appointments)!.id} ticketId={ticket.id} className="w-full" />
       ) : null}
 
       <div className="flex items-center justify-between gap-2 px-1">

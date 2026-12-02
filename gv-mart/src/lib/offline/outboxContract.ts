@@ -29,6 +29,7 @@ export const OUTBOX_REQUIRED_FIELDS: Record<OutboxKind, readonly string[]> = {
   "attendance.mark": ["org_id", "technician_id", "date", "check_in_at", "inside_geofence", "selfie_url", "is_late", "affirmation", "pledge", "meeting"],
   "attendance.lunch": ["technicianId", "date", "patch"],
   "attendance.checkout": ["technicianId", "date", "checkOutAt"],
+  "appointment.pass": ["passId", "appointmentId", "reason", "note"],
   "spare_handover.confirm": ["handoverId", "techSignUrl", "adminSignUrl"],
   "spare_handover.report_discrepancy": ["orgId", "itemId", "receivedQty"],
   "service_visit.start": ["id", "org_id", "ticket_id", "technician_id", "timer_start"],
