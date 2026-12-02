@@ -163,6 +163,8 @@ export async function itemNameLookup(orgId: string, items: { item_type: Enums<"i
 }
 
 export type InvoiceAddress = {
+  /** sale-cancellation: the pick-up address picker needs the id */
+  id: string
   full_address: string | null
   door_no: string | null
   flat_no: string | null
@@ -189,7 +191,7 @@ export async function getInvoice(orgId: string, id: string): Promise<InvoiceDeta
   const { data, error } = await supabase
     .from("invoices")
     .select(
-      "*, customers(name,mobile,addresses(full_address,door_no,flat_no,building_no,building_name,plot_no,street_cross,area,pincode,is_primary)), gifts(name), invoice_items(*)"
+      "*, customers(name,mobile,addresses(id,full_address,door_no,flat_no,building_no,building_name,plot_no,street_cross,area,pincode,is_primary)), gifts(name), invoice_items(*)"
     )
     .eq("id", id)
     .single()

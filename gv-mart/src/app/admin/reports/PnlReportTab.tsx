@@ -112,7 +112,7 @@ export function PnlReportTab() {
     <div className="space-y-4">
       <PeriodFilter value={period} onChange={setPeriod} onExport={handleExport} />
 
-      <KpiTileStrip range={range} only={["invoiced", "collected", "spend", "cashProfit", "itemMargin"]} />
+      <KpiTileStrip range={range} only={["invoiced", "collected", "salesReturns", "spend", "cashProfit", "itemMargin"]} />
 
       <div className="flex items-center gap-2">
         <span className="text-sm font-medium text-text">{t("reports.pnl.gstToggle")}</span>

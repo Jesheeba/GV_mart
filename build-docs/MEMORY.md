@@ -230,3 +230,5 @@
 - Approval is blocked while the sale has a pending (uncleared) cheque (payment modes is live).
 - Pre-existing, not fixed: create_sale `v_gift is not null` is false when any gifts column is null → a gift without cost_price is never given. Live gifts all have a cost price.
 - C3 decisions: returns are negative rows in `_report_invoice_base` (is_return), so every report built on it nets them; counts and "first/last purchase" skip them. Deductions split across a sale's bills by amount paid (largest bill takes the paisa remainder). Technician attributed sales clamp at 0 (threshold rule; a negative month has nothing to take back, so the excess isn't carried). Known limits: a scrapped return's stock loss and a returned gift's cost aren't in item profit.
+- C4: refund methods offered = cash / transfer / UPI. Card + cheque exist in the live enum but not in the app's types yet (payment-modes UI stream); add them to REFUND_METHODS when that lands.
+- C4: a master's "Cancel sale" = request + approve. If the approve step fails, the request stays and a retry approves only (never a second request).

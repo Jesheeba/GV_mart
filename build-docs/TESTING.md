@@ -1,5 +1,17 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sale-cancellation C4 — screens (2026-12-02)
+- src/lib/saleCancellation.test.ts (12 tests):
+  - AC1: deduction line rules, trimming, 10-line cap, loading proposed deductions back.
+  - AC3: owner's ₹20,000 example, part-paid write-off, cap at paid, paise exact, credit note number.
+  - AC2: non-cash refund needs a reference.
+  - AC5/AC10: returned-item state.
+  - Server message prefix stripped.
+- src/app/admin/kpi/kpiTilesView.test.ts (+4): Sales returns tile hidden with none / no data; shown after Collected with refund value; a returns-only period isn't "no sales"; en+ta keys exist.
+- i18n completeness 72/72 (en + ta). tsc -b clean, oxlint clean on changed files, `npm run build` OK.
+- Full vitest: 1671 passed, 28 failed. All 28 are in the same 4 WA-dispatch/OTA files already failing on main (see sale-stock-review entry). None touch sales.
+- **Not browser-checked.** Signing in means typing the test password into a page that sends it to the live Supabase auth host, so it was skipped. The dev server ran but no screen was opened.
+
 ## sale-cancellation C3 — reports, accounts, incentives (2026-12-02)
 - supabase/tests/sale_cancellation_reports.test.sql, rehearsal (rolled back): **24/24 PASS**. A sale backdated 40 days and cancelled today shows that:
   - the original month is unchanged (KPI, P&L, top customers, technician sales);

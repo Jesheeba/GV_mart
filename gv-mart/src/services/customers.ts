@@ -1120,6 +1120,8 @@ export type CustomerTimelineEntry =
       invoiceType: Enums<"invoice_type">
       itemsLabel: string
       amount: number
+      /** sale-cancellation: the bill was cancelled (credit note issued) */
+      cancelled: boolean
     }
 
 /**
@@ -1156,7 +1158,7 @@ export async function getCustomerTimeline(orgId: string, customerId: string, lim
       .limit(limit),
     supabase
       .from("invoices")
-      .select("id, type, total, created_at, invoice_items(item_type, item_id)")
+      .select("id, type, total, created_at, cancelled_at, invoice_items(item_type, item_id)")
       .eq("org_id", orgId)
       .eq("customer_id", customerId)
       .order("created_at", { ascending: false })
@@ -1232,6 +1234,7 @@ export async function getCustomerTimeline(orgId: string, customerId: string, lim
     type: Enums<"invoice_type">
     total: number
     created_at: string
+    cancelled_at: string | null
     invoice_items: { item_type: Enums<"item_type">; item_id: string }[]
   }
   const allInvoices = (invoicesRes.data ?? []) as unknown as InvoiceRow[]
@@ -1250,6 +1253,7 @@ export async function getCustomerTimeline(orgId: string, customerId: string, lim
     invoiceType: r.type,
     itemsLabel: r.invoice_items.map((i) => names.get(i.item_id) ?? "—").join(" + ") || "—",
     amount: Number(r.total),
+    cancelled: !!r.cancelled_at,
   }))
 
   // No final cap: the detail page filters this list into Service / AMC tabs, and a merged cap would
@@ -1317,7 +1321,8 @@ export type CustomerLifetimeSummary = {
  */
 export async function getCustomerLifetimeSummary(orgId: string, customerId: string): Promise<CustomerLifetimeSummary> {
   const [invoicesRes, amcRes, pointsRes] = await Promise.all([
-    supabase.from("invoices").select("total, type").eq("org_id", orgId).eq("customer_id", customerId),
+    // sale-cancellation: a cancelled sale is not lifetime spend
+    supabase.from("invoices").select("total, type").eq("org_id", orgId).eq("customer_id", customerId).is("cancelled_at", null),
     supabase
       .from("amc_contracts")
       .select("expiry_date, products(name), amc_plans(name)")

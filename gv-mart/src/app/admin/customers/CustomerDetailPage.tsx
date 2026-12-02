@@ -284,7 +284,7 @@ export function CustomerDetailPage() {
                   defaultValue: "{{type}} invoice",
                   type: t(`reports.invoiceType.${entry.invoiceType}`),
                 })
-                metaParts = [entry.itemsLabel, formatDate(entry.date), formatCurrency(entry.amount)]
+                metaParts = [entry.itemsLabel, formatDate(entry.date), formatCurrency(entry.amount), ...(entry.cancelled ? [t("saleCancel.cancelledBadge")] : [])]
               }
               return (
                 <div key={`${entry.kind}-${entry.id}`} className="flex gap-3.25">
