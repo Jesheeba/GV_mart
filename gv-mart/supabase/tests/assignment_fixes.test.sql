@@ -1,4 +1,4 @@
--- DB tests for 20270128110000_assignment_fixes (F5). Run after the shared helpers, 20270128100000_test_technicians and
+-- DB tests for 20270130110000_assignment_fixes (F5). Run after the shared helpers, 20270130100000_test_technicians and
 -- the F5 migration body, in ONE request; ends in RAISE (everything rolls back).
 do $t$
 declare

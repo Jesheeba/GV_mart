@@ -86,7 +86,7 @@ begin
     raise exception 'pass_job: this job is not assigned to you';
   end if;
   select * into v_ticket from public.service_tickets where id = v_appt.ticket_id;
-  if v_appt.status not in ('scheduled', 'in_progress') or v_ticket.status in ('completed', 'cancelled') then
+  if v_appt.status not in ('scheduled', 'in_progress') or v_ticket.status in ('completed', 'cancelled', 'converted') then
     raise exception 'pass_job: this job is already closed';
   end if;
 

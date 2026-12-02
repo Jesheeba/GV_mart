@@ -11,6 +11,7 @@ const sales: NonNullable<KpiTiles["sales"]> = {
   invoiceCount: 8,
   collectedTotal: 17576,
   collectedNet: 14894.92,
+  salesReturns: null,
   outstandingAmount: 5906,
   outstandingInvoiceCount: 4,
   oldestOutstandingDate: "2026-09-30",
@@ -172,5 +173,38 @@ describe("every translation key the view-model emits exists in en.json and ta.js
     ;["kpi.noSales", "kpi.noData", "kpi.live", "kpi.period", "kpi.error", "kpi.helpButton", "kpi.exactAmount", "kpi.updating", "kpi.toggleGroup", "kpi.todaySales", "kpi.outstanding.none", "kpi.itemMargin.sub", "kpi.itemMargin.subWithCost"].forEach((k) => keys.add(k))
     const missing = [...keys].filter((k) => !has(en, k) || !has(ta, k))
     expect(missing).toEqual([])
+  })
+})
+
+// sale-cancellation (build-docs/features/sale-cancellation.md AC8): the Sales returns tile
+describe("buildKpiView - sales returns tile", () => {
+  const withReturns = (r: NonNullable<KpiTiles["sales"]>["salesReturns"], over: Partial<NonNullable<KpiTiles["sales"]>> = {}): KpiTiles => ({
+    ...master,
+    sales: { ...sales, ...over, salesReturns: r },
+  })
+  const all = (v: ReturnType<typeof buildKpiView>) => [...v.headline, ...v.groups.flatMap((g) => g.tiles)]
+
+  it("AC8 hidden when the server sends nothing or no cancellation happened", () => {
+    expect(ids(all(buildKpiView(master)))).not.toContain("salesReturns")
+    expect(ids(all(buildKpiView(withReturns({ count: 0, creditTotal: 0, refunded: 0, kept: 0, writtenOff: 0 }))))).not.toContain("salesReturns")
+  })
+  it("AC8 shown after Collected with the refund as value and count / credit / kept underneath", () => {
+    const v = buildKpiView(withReturns({ count: 2, creditTotal: 23280, refunded: 14480, kept: 1500, writtenOff: 8800 }))
+    const salesGroup = v.groups.find((g) => g.group === "sales")!
+    expect(ids(salesGroup.tiles).indexOf("salesReturns")).toBe(0) // invoiced/collected sit in the headline
+    const tile = all(v).find((x) => x.id === "salesReturns")!
+    expect(tile.value).toEqual({ kind: "currency", amount: 14480 })
+    expect(tile.sub?.key).toBe("kpi.salesReturns.sub")
+    expect(tile.sub?.params?.count).toBe(2)
+  })
+  it("edge: a period with only cancellations is not 'no sales' (its figures are real, negative)", () => {
+    const v = buildKpiView(withReturns({ count: 1, creditTotal: 11980, refunded: 11980, kept: 1000, writtenOff: 0 }, { invoiceCount: 0, invoicedNet: -10152.54 }))
+    expect(all(v).find((x) => x.id === "invoiced")?.empty).toBe(false)
+  })
+  it("the tile's title/help/sub exist in English and Tamil", () => {
+    for (const lang of [en, ta] as Record<string, unknown>[]) {
+      const k = (lang.kpi as Record<string, Record<string, string>>).salesReturns
+      expect(k.title && k.help && k.sub).toBeTruthy()
+    }
   })
 })

@@ -1,4 +1,4 @@
--- DB tests for 20270128100000_test_technicians (F6). Run after the shared helpers (pg_temp.chk/mkuser/as_user/as_pg)
+-- DB tests for 20270130100000_test_technicians (F6). Run after the shared helpers (pg_temp.chk/mkuser/as_user/as_pg)
 -- and the migration body, in ONE request; ends in RAISE (everything rolls back).
 do $t$
 declare

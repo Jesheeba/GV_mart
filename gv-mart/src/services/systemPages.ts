@@ -205,6 +205,7 @@ export async function listReturns(orgId: string): Promise<ReturnListItem[]> {
       .from("returns")
       .select("*, invoices(customers(name))")
       .eq("org_id", orgId)
+      .is("cancellation_id", null) // sale-cancellation rows live in the Cancellations tab
       .order("created_at", { ascending: false })
       .order("id")
       .range(from, to)

@@ -391,3 +391,28 @@ export function usePaymentProofs(invoiceId: string | undefined) {
     enabled: !!invoiceId,
   })
 }
+
+// service-to-sale (2026-12-02)
+export function useConvertTicketToSale() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: service.convertTicketToSale,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["service_tickets"] })
+      void qc.invalidateQueries({ queryKey: ["appointments"] })
+      void qc.invalidateQueries({ queryKey: ["leads"] })
+    },
+  })
+}
+
+export function useReopenConvertedTicket() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: service.reopenConvertedTicket,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["service_tickets"] })
+      void qc.invalidateQueries({ queryKey: ["appointments"] })
+      void qc.invalidateQueries({ queryKey: ["leads"] })
+    },
+  })
+}

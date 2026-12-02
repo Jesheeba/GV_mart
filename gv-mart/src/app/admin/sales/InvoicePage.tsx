@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
 import { MessageCircle, Printer } from "lucide-react"
@@ -14,6 +14,9 @@ import { amountInWords } from "@/lib/amount-in-words"
 import { toWhatsappLink } from "@/lib/whatsapp-link"
 import { addressLocalityText } from "@/lib/address"
 import { RecordPaymentDialog } from "./RecordPaymentDialog"
+import { CancelSaleButton, CancellationBanner, CreditNotePrint } from "./SaleCancellationPanel"
+import { useCancellationForBill } from "@/hooks/useSaleCancellations"
+import { creditNoteNo } from "@/lib/saleCancellation"
 import type { StatusTone } from "@/components/shared/StatusDot"
 
 const PAYMENT_STATUS_TONE: Record<string, StatusTone> = { paid: "success", partial: "warning", due: "danger" }
@@ -31,6 +34,19 @@ export function InvoicePage() {
   const { data: org } = useOrganization(orgId)
   const { data: extras } = useInvoiceExtras(id)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
+  const { data: cancellation } = useCancellationForBill(id)
+  // sale-cancellation: "Print credit note" swaps the printed page for the credit note, then puts the bill back
+  const [printWhat, setPrintWhat] = useState<"invoice" | "creditNote">("invoice")
+  useEffect(() => {
+    if (printWhat !== "creditNote") return
+    const back = () => setPrintWhat("invoice")
+    window.addEventListener("afterprint", back, { once: true })
+    const frame = requestAnimationFrame(() => window.print())
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener("afterprint", back)
+    }
+  }, [printWhat])
 
   if (isLoading) return <FullPageLoader label={t("common.loading")} />
   if (isError || !invoice) {
@@ -66,7 +82,8 @@ export function InvoicePage() {
         <Button type="button" variant="outline" onClick={() => navigate(-1)}>
           {t("sales.newSale.back")}
         </Button>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {orgId ? <CancelSaleButton invoice={invoice} orgId={orgId} role={profile?.role} /> : null}
           <Button type="button" variant="outline" onClick={() => window.print()}>
             <Printer className="size-4" />
             {t("sales.invoice.print")}
@@ -91,11 +108,16 @@ export function InvoicePage() {
         </div>
       </div>
 
+      {orgId ? (
+        <CancellationBanner invoice={invoice} orgId={orgId} role={profile?.role} userId={profile?.id} onPrintCreditNote={() => setPrintWhat("creditNote")} />
+      ) : null}
+      <CreditNotePrint org={org} invoice={invoice} cancellation={cancellation} visible={printWhat === "creditNote"} />
+
       {/* Customer-facing printout — matches the shop's standard bill format
           (letterhead + bordered fields table + items table + amount in
           words) rather than the staff-facing card below, which carries
           internal margin/profit data that has no place on a printed bill. */}
-      <div className="hidden bg-white text-black print:block">
+      <div className={printWhat === "creditNote" ? "hidden" : "hidden bg-white text-black print:block"}>
         <table className="w-full border-collapse">
           <tbody>
             <tr>
@@ -108,7 +130,7 @@ export function InvoicePage() {
                 <h3 className="m-1 text-lg font-bold">{t(`sales.invoice.printTitle.${invoice.type}`)}</h3>
               </td>
               <td className="p-2 text-right align-top">
-                (ORIGINAL)
+                {invoice.cancelled_at ? `(${t("saleCancel.print.cancelledStamp", { cn: creditNoteNo(cancellation?.credit_note_seq) })})` : "(ORIGINAL)"}
                 {org?.phone ? (
                   <>
                     <br />
@@ -342,7 +364,7 @@ export function InvoicePage() {
           </div>
           <div className="flex items-center gap-2">
             <StatusDot tone={paymentTone} label={t(`sales.invoice.paymentStatus.${invoice.payment_status}`)} />
-            {invoice.payment_status !== "paid" ? (
+            {invoice.payment_status !== "paid" && !invoice.cancelled_at ? (
               <Button type="button" size="sm" variant="outline" onClick={() => setRecordPaymentOpen(true)}>
                 {t("sales.invoice.recordPayment")}
               </Button>

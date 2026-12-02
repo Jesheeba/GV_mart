@@ -394,6 +394,8 @@ export type KpiTilesRpc = {
   sales: {
     invoiced: { count: number; total: number; gst: number; net: number }
     collected: { total: number; net: number }
+    /** sale-cancellation C3 (20270128100100): absent on servers without that migration */
+    sales_returns?: { count: number; credit_total: number; refunded: number; deductions_kept: number; written_off: number } | null
     outstanding: { amount: number; invoice_count: number; oldest_invoice_date: string | null }
     streams: { product: number; spare_counter: number; gst_and_adjustments: number; service: number; amc: number; rental: number; note: string }
     units_sold: number
@@ -427,6 +429,8 @@ export type KpiTiles = {
     invoiceCount: number
     collectedTotal: number
     collectedNet: number
+    /** sale-cancellation: credit notes approved in the period (null when the server doesn't send it) */
+    salesReturns: { count: number; creditTotal: number; refunded: number; kept: number; writtenOff: number } | null
     outstandingAmount: number
     outstandingInvoiceCount: number
     oldestOutstandingDate: string | null
@@ -468,6 +472,15 @@ export function mapKpiTiles(d: KpiTilesRpc): KpiTiles {
           invoiceCount: num(s.invoiced.count),
           collectedTotal: num(s.collected.total),
           collectedNet: num(s.collected.net),
+          salesReturns: s.sales_returns
+            ? {
+                count: num(s.sales_returns.count),
+                creditTotal: num(s.sales_returns.credit_total),
+                refunded: num(s.sales_returns.refunded),
+                kept: num(s.sales_returns.deductions_kept),
+                writtenOff: num(s.sales_returns.written_off),
+              }
+            : null,
           outstandingAmount: num(s.outstanding.amount),
           outstandingInvoiceCount: num(s.outstanding.invoice_count),
           oldestOutstandingDate: s.outstanding.oldest_invoice_date ?? null,

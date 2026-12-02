@@ -210,6 +210,18 @@
 - Audit item 13b (2026-12-02): feat/login-activity (60f2a7b, migration 20261213100000 already LIVE) merged into fix/audit-gaps-2026-12-01; only build-docs conflicted (union for CHANGELOG/TESTING/MEMORY, PLAN kept as this batch's plan). Full suite 1648 passed.
 - 2026-12-02 APPLIED LIVE (owner: "Apply DB, then merge"): 20270125100000..20270125160000, each in its own transaction with its schema_migrations row. Drift check first (renew/guard/normaliser md5 = rehearsal). Postcheck = every test file re-run alone against live: 82/82 PASS. No test rows left. 20270125170000 (drop campaigns) waits until the frontend is deployed.
 - Merge note: main's unapplied 20270124100000_payment_followup_tasks.sql copied create_sale with the old "â€”" text (3 places); corrected in the file at merge so applying it later does not bring the mojibake back. Its rollback file moved to supabase/rollbacks.
+
+## Sale cancellation (2026-12-02, owner)
+- Existing Returns page (ADM-37) only logs a status; nothing reverses. New feature builds on it (doc: features/sale-cancellation.md).
+- Accounting: refund month (credit note). Original bill stays in its month; "Sales returns"/"Refunds" deducted in the cancellation month. Reason: closed months, filed GST, paid salaries never change.
+- Flow: sales admin requests (proposes deductions), master approves + records the refund at approval. App never moves money, only records it.
+- Refund = amount paid − deductions (usage, delivery/travel, installation, damage, other; note required). Deductions capped at amount paid (customer never owes after a cancel). Deducted money kept as income; unpaid balance written off.
+- Incentives reversed (sales attributed / referral bonus); technician work already done stays paid.
+- Pick-up: tick per cancel → pickup ticket (new ticket_type `pickup`).
+- Sale key = (customer_id, created_at) of create_sale's bills (same transaction → same now()). No link column added.
+- Phase 2 (not now): partial return, replacement/exchange, service/rent bill cancel.
+- Returned stock (owner): master chooses per line "Add to inventory" or "Needs service first". Service = a task (ref_type sale_return_service) with assignee + due date; completing it restocks once, cancelling it never restocks (scrapped), postponing is normal task due-date change.
+
 ## Customer primary member (2026-12-01, owner)
 - Every customer must have a primary member row (it IS the customer for editing). Enforced by a deferred DB rule, not per screen. Owner chose "both" (app fallback + backfill); app fallback dropped as dead code once the rule exists.
 - 72 customers with members but no primary left for the Family panel's "make primary".
@@ -222,3 +234,18 @@
 - Owner 2026-12-02: "handle all types of problems on site" → F7 catalogue of 15 situations behind one "Problem?" button, plus F8 on-site part payment (owner's 2026-12-01 choice, previously not built).
 - F6 (2026-12-02): test/real split lives in the engine via `_ticket_is_test(ticket) = technicians.is_test`. Any future engine re-issue must keep it (and G1). Pickers label instead of hiding. Salary/tier functions deliberately untouched.
 - F5 (2026-12-02): late binding is enforced inside `_auto_assign_ticket_internal` (notYetDue beyond `amc_assign_window_days`), so every caller is covered. The 06:30 `assign_due_amc_visits` now binds all non-delivery types for future days. An open visit = busy (in `_tech_conflict_appt`). Apply order: F6 migration → F6 data → F5 migration → F5 data.
+
+- Build (2026-12-02): pick-up is a TASK (ref_type sale_return_pickup), not a `pickup` ticket type. As a ticket it would send the "service completed" WhatsApp milestone, create a post-service follow-up, and need the 8-step visit/bill flow. No enum change.
+- Service-task restock fires on FINAL completion (done + verified when verification is required; self-assigned = on done). A send-back after restock reverses it, and is refused if the units are already gone.
+- Approval is blocked while the sale has a pending (uncleared) cheque (payment modes is live).
+- Pre-existing, not fixed: create_sale `v_gift is not null` is false when any gifts column is null → a gift without cost_price is never given. Live gifts all have a cost price.
+- C3 decisions: returns are negative rows in `_report_invoice_base` (is_return), so every report built on it nets them; counts and "first/last purchase" skip them. Deductions split across a sale's bills by amount paid (largest bill takes the paisa remainder). Technician attributed sales clamp at 0 (threshold rule; a negative month has nothing to take back, so the excess isn't carried). Known limits: a scrapped return's stock loss and a returned gift's cost aren't in item profit.
+- C4: refund methods offered = cash / transfer / UPI. Card + cheque exist in the live enum but not in the app's types yet (payment-modes UI stream); add them to REFUND_METHODS when that lands.
+- C4: a master's "Cancel sale" = request + approve. If the approve step fails, the request stays and a retry approves only (never a second request).
+## New Sale simplifications (2026-12-02, owner)
+- Delivery details: date only, no time. create_sale still requires a time, so the UI sends 09:00 IST (AMC-visit precedent) — no DB change. If the time must truly be optional, change create_sale later.
+- "Did you discuss the warranty?" question removed; AMC + Google review questions stay.
+
+## Second FK between two tables breaks PostgREST embeds (2026-12-02)
+- Adding a 2nd foreign key between tables A and B makes every un-hinted `B(...)` embed from A (and vice versa) fail with PGRST201. Before adding one, grep `src` for embeds between them; prefer no FK for bookkeeping links, or hint embeds with `!constraint_name`.
+- 2026-12-02 version collision: other sessions had applied 20270128100000 (sale_cancellation) … 20270129100300 live. The technician day-flow migrations were renumbered to 20270130100000/110000/120000 before apply. Always check `supabase_migrations.schema_migrations` for the version before applying.

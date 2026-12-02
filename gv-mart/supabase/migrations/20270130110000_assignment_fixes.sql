@@ -1,4 +1,34 @@
--- Rollback for 20270128110000_assignment_fixes: restores F6's _auto_assign_ticket_internal and the live bodies.
+-- F5 assignment fixes (2026-12-02 QA audit). build-docs/features/tech-assignment-fixes.md.
+-- REQUIRES 20270130100000_test_technicians live first: _auto_assign_ticket_internal is re-issued from that file's body
+-- (expected live md5 before this apply: 392db5a61da8061324a9953c3ea81043). _tech_conflict_appt 798ccfdc…, assign_due_amc_visits 643f5e48… from LIVE.
+-- Data (un-assigning visits already bound beyond the window) is NOT here: supabase/ops/20270130110000_assignment_fixes.data.sql.
+
+-- 1. capacity range. NOT VALID: existing rows are not re-checked here (the 3 test technicians at 5 are fixed by
+--    F6's data step); every insert/update from now on must be 60..1440.
+alter table public.technicians drop constraint if exists technicians_daily_capacity_range;
+alter table public.technicians add constraint technicians_daily_capacity_range
+  check (daily_capacity_minutes between 60 and 1440) not valid;
+
+-- 4. a visit start (online or replayed from the offline queue) marks the appointment in progress
+create or replace function public._trg_visit_start_marks_appointment()
+ returns trigger
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $function$
+begin
+  if new.timer_start is not null and new.timer_end is null then
+    update public.appointments set status = 'in_progress'
+     where ticket_id = new.ticket_id and technician_id = new.technician_id and status = 'scheduled';
+  end if;
+  return null;
+end;
+$function$;
+revoke execute on function public._trg_visit_start_marks_appointment() from public, anon, authenticated;
+drop trigger if exists zz_visit_start_marks_appointment on public.service_visits;
+create trigger zz_visit_start_marks_appointment after insert on public.service_visits
+  for each row execute function public._trg_visit_start_marks_appointment();
+
 CREATE OR REPLACE FUNCTION public._auto_assign_ticket_internal(p_ticket_id uuid, p_org_id uuid, p_skip_rating_logic boolean DEFAULT false)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -41,6 +71,15 @@ begin
   end if;
   if v_appointment.technician_id is not null then
     return jsonb_build_object('assigned', false, 'reason_key', 'service.assign.alreadyAssigned');
+  end if;
+
+  -- F5 late binding: a visit dated beyond the assign window stays unassigned (no alert); the daily
+  -- assign_due_amc_visits run binds it once it is inside the window.
+  if v_appointment.scheduled_at is not null
+     and (v_appointment.scheduled_at at time zone 'Asia/Kolkata')::date
+         > (now() at time zone 'Asia/Kolkata')::date
+           + coalesce((select s.amc_assign_window_days from public.settings s where s.org_id = p_org_id), 7) then
+    return jsonb_build_object('assigned', false, 'reason_key', 'service.assign.notYetDue');
   end if;
 
   if v_ticket.product_id is null and v_ticket.unlisted_product_name is null then
@@ -201,6 +240,7 @@ begin
   return jsonb_build_object('assigned', true, 'technician_id', v_tech_id, 'appointment_id', v_appointment.id);
 end;
 $function$;
+
 CREATE OR REPLACE FUNCTION public._tech_conflict_appt(p_tech uuid, p_scheduled timestamp with time zone, p_minutes integer, p_exclude uuid DEFAULT NULL::uuid)
  RETURNS uuid
  LANGUAGE sql
@@ -211,11 +251,18 @@ AS $function$
   where a.technician_id = p_tech
     and a.status in ('scheduled', 'in_progress')
     and (p_exclude is null or a.id <> p_exclude)
-    and public._appt_range(a.scheduled_at, a.ends_at)
+    -- F5: open visit (on site, possibly overrunning or left open from an earlier day) = busy until at least now+15 min
+    and public._appt_range(a.scheduled_at,
+          case when exists (select 1 from public.service_visits v
+                             where v.ticket_id = a.ticket_id and v.technician_id = p_tech
+                               and v.timer_start is not null and v.timer_end is null)
+               then greatest(coalesce(a.ends_at, a.scheduled_at + interval '60 minutes'), now() + interval '15 minutes')
+               else a.ends_at end)
         && public._appt_range(p_scheduled, case when p_scheduled is null then null else p_scheduled + make_interval(mins => greatest(coalesce(p_minutes, 60), 1)) end)
   order by a.scheduled_at nulls first
   limit 1
 $function$;
+
 CREATE OR REPLACE FUNCTION public.assign_due_amc_visits(p_now timestamp with time zone DEFAULT now())
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -235,9 +282,12 @@ begin
       from public.service_tickets t
       join public.appointments a on a.ticket_id = t.id
       join public.settings s on s.org_id = t.org_id
-     where t.contract_id is not null
-       and t.type = 'amc'
-       and t.status = 'open'
+     where t.status = 'open'
+       -- F5: AMC as before; every other type only for FUTURE days inside the window (today/overdue work is
+       -- left to the check-in pull, so this pre-check-in run doesn't alert on it). Deliveries keep assign_due_deliveries.
+       and ((t.contract_id is not null and t.type = 'amc')
+            or ((a.scheduled_at at time zone 'Asia/Kolkata')::date > (p_now at time zone 'Asia/Kolkata')::date
+                and not coalesce(t.includes_delivery, false)))
        and a.status = 'scheduled'
        and a.technician_id is null
        and a.scheduled_at is not null
@@ -268,6 +318,3 @@ begin
   return jsonb_build_object('tried', v_tried, 'assigned', v_assigned, 'still_unassigned', v_unassigned, 'errors', v_errors);
 end;
 $function$;
-drop trigger if exists zz_visit_start_marks_appointment on public.service_visits;
-drop function if exists public._trg_visit_start_marks_appointment();
-alter table public.technicians drop constraint if exists technicians_daily_capacity_range;

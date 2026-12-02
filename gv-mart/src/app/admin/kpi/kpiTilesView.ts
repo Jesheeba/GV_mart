@@ -12,6 +12,7 @@ export type KpiGroup = "sales" | "service" | "moneyOut"
 export type KpiTileId =
   | "invoiced"
   | "collected"
+  | "salesReturns"
   | "outstanding"
   | "spend"
   | "cashProfit"
@@ -64,7 +65,7 @@ const HEADLINE: Record<KpiTiles["role"], KpiTileId[]> = {
 }
 
 const GROUP_ORDER: Record<KpiGroup, KpiTileId[]> = {
-  sales: ["invoiced", "collected", "outstanding", "unitsSold", "avgSale", "leadsNew", "leadWon", "repeat"],
+  sales: ["invoiced", "collected", "salesReturns", "outstanding", "unitsSold", "avgSale", "leadsNew", "leadWon", "repeat"],
   service: ["openTickets", "resolved", "rating", "amc"],
   moneyOut: ["spend", "cashProfit", "itemMargin"],
 }
@@ -72,7 +73,9 @@ const GROUP_ORDER: Record<KpiGroup, KpiTileId[]> = {
 const text = (key: string, params?: Record<string, string | number>): KpiText => ({ key, params })
 
 function salesTiles(s: NonNullable<KpiTiles["sales"]>): KpiTileView[] {
-  const noSales = s.invoiceCount === 0
+  const returns = s.salesReturns && s.salesReturns.count > 0 ? s.salesReturns : null
+  // a period with only cancellations still has figures to show (negative), so it isn't "no sales"
+  const noSales = s.invoiceCount === 0 && !returns
   const base = (id: KpiTileId, partial: Partial<KpiTileView> & Pick<KpiTileView, "value">): KpiTileView => ({
     id,
     group: "sales",
@@ -103,6 +106,15 @@ function salesTiles(s: NonNullable<KpiTiles["sales"]>): KpiTileView[] {
           : text("kpi.outstanding.none"),
       live: true,
     }),
+    // sale-cancellation: only in a period that had cancellations
+    ...(returns
+      ? [
+          base("salesReturns", {
+            value: { kind: "currency", amount: returns.refunded },
+            sub: text("kpi.salesReturns.sub", { count: returns.count, credit: formatCurrency(returns.creditTotal), kept: formatCurrency(returns.kept) }),
+          }),
+        ]
+      : []),
     base("unitsSold", { value: { kind: "count", amount: s.unitsSold }, empty: noSales }),
     base("avgSale", { value: { kind: "currency", amount: s.avgSaleValue > 0 ? s.avgSaleValue : null }, sub: s.avgSaleValue > 0 ? null : text("kpi.noData"), empty: s.avgSaleValue <= 0 }),
     base("leadsNew", { value: { kind: "count", amount: s.leads.new }, empty: false }),

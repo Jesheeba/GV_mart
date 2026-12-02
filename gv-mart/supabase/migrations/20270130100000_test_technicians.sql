@@ -2,7 +2,7 @@
 -- build-docs/features/tech-test-technicians.md. Function bodies copied from LIVE (md5 pins in the generator):
 --   _auto_assign_ticket_internal d14e7265…, _auto_assign_next_ticket_to_technician f5f57451…,
 --   _next_ticket_available_for_technician 11c3a78a…, assign_ticket_technician 51d06e79…, _visit_is_test 0e30028c….
--- Data (flagging the 3 technicians) is NOT here: supabase/ops/20270128100000_test_technicians.data.sql, applied only on "go apply".
+-- Data (flagging the 3 technicians) is NOT here: supabase/ops/20270130100000_test_technicians.data.sql, applied only on "go apply".
 
 alter table public.technicians add column if not exists is_test boolean not null default false;
 comment on column public.technicians.is_test is 'Test technician: real tickets are never auto-assigned to them, test tickets only to them; their visits count as test data. Master-only.';

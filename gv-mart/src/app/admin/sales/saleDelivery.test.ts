@@ -32,7 +32,7 @@ const line = (price: number, over: Partial<CartProductLine> = {}): CartProductLi
   ...over,
 })
 const TODAY = "2026-12-01"
-const ok: SaleDelivery = { date: "2026-12-02", time: "10:30", addressId: "a-1", charge: "500", description: " Gate 2 " }
+const ok: SaleDelivery = { date: "2026-12-02", addressId: "a-1", charge: "500", description: " Gate 2 " }
 const cart = (over: Partial<SaleCartState> = {}): SaleCartState => ({ productLines: [], spareLines: [], amc: null, ...over })
 
 describe("AC1 delivery tick + charge default ₹0", () => {
@@ -65,7 +65,7 @@ describe("AC3 charge on the product bill with discount + GST (same maths as crea
     expect(combinedSubtotal(c)).toBe(30000)
   })
   it("payload trims the description and sends the numeric charge", () => {
-    expect(deliveryPayload(c)).toEqual({ date: "2026-12-02", time: "10:30", address_id: "a-1", charge: 500, description: "Gate 2" })
+    expect(deliveryPayload(c)).toEqual({ date: "2026-12-02", time: "09:00", address_id: "a-1", charge: 500, description: "Gate 2" })
   })
   it("blank description is sent as null", () => {
     expect(deliveryPayload(cart({ productLines: [line(1, { delivery: true })], delivery: { ...ok, description: "  " } }))?.description).toBeNull()
@@ -79,14 +79,13 @@ describe("AC7 delivery form refusals (Next stays blocked)", () => {
   })
   it("old draft with ticked line but no delivery block -> every required field flagged", () => {
     const e = deliveryErrors(cart({ productLines: [line(100, { delivery: true })] }), TODAY)
-    expect(Object.keys(e).sort()).toEqual(["addressId", "date", "time"])
+    expect(Object.keys(e).sort()).toEqual(["addressId", "date"])
   })
   it("past date refused; today allowed", () => {
     expect(deliveryErrors(ticked({ date: "2026-11-30" }), TODAY).date).toBe("sales.delivery.errors.datePast")
     expect(deliveryErrors(ticked({ date: TODAY }), TODAY).date).toBeUndefined()
   })
-  it("missing time / address refused", () => {
-    expect(deliveryErrors(ticked({ time: "" }), TODAY).time).toBeTruthy()
+  it("missing address refused", () => {
     expect(deliveryErrors(ticked({ addressId: "" }), TODAY).addressId).toBeTruthy()
   })
   it("negative, non-number or over ₹1,00,000 charge refused", () => {

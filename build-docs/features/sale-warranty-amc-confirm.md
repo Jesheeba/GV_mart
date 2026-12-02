@@ -1,5 +1,7 @@
 # Sale: warranty / AMC discussed check (2026-12-01, owner)
 
+> **2026-12-02 owner: the "Did you discuss the warranty?" question is removed.** Only the AMC question (RO sale, no plan added) and the Google review question remain.
+
 ## Purpose
 Staff must confirm on New Sale that they discussed warranty and AMC with the customer. Yes → continue; No → reason required.
 

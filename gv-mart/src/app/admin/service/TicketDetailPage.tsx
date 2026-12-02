@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { isClosedTicketStatus } from "@/lib/ticketStatus"
 import { PostServiceCallsCard } from "./PostServiceCallsCard"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams, useSearchParams } from "react-router-dom"
@@ -50,6 +51,7 @@ import { cn, focusChoice } from "@/lib/utils"
 import { ChannelBadge, PriorityBadge, TicketTypeBadge } from "./TicketBadges"
 import { SlaCountdown } from "./SlaCountdown"
 import { InstallationChargeRow } from "./InstallationChargeRow"
+import { TicketConversionPanel } from "./TicketConversionPanel"
 import { MarkReworkCard, ReworkBanners } from "./ReworkPanel"
 import { useReworkChild } from "@/hooks/useRework"
 import { isWithinReworkWindow, ticketCompletedAt } from "@/lib/rework"
@@ -242,7 +244,7 @@ export function TicketDetailPage() {
   const totalMinutes = resolveVisitDurationMinutes(visit)
   const lateSopSteps = visit?.service_sop_steps?.filter((s) => (s.overdue_minutes ?? 0) > 0)
   const canManage = profile?.role === "master" || profile?.role === "operation_admin"
-  const canCancelOrDelete = canManage && ticket.status !== "completed" && ticket.status !== "cancelled"
+  const canCancelOrDelete = canManage && !isClosedTicketStatus(ticket.status)
   const reworkWindowDays = settings?.rework_window_days ?? 30
   const canMarkRework =
     canManage && ticket.status === "completed" && !reworkChild.data && isWithinReworkWindow(ticketCompletedAt(ticket), reworkWindowDays)
@@ -473,6 +475,12 @@ export function TicketDetailPage() {
       ) : null}
 
       <ReworkBanners ticket={ticket} technicians={technicians} />
+      {/* service-to-sale (2026-12-02): office "Convert to sale" / converted details / Reopen service */}
+      <TicketConversionPanel
+        ticket={ticket}
+        orgId={profile?.org_id}
+        canAct={profile?.role === "master" || profile?.role === "operation_admin" || profile?.role === "sales_admin"}
+      />
 
       {/* F2: technician "Can't finish today" history (reason, note, new date) */}
       {passes && passes.length > 0 ? (

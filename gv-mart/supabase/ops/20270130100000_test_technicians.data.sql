@@ -1,4 +1,4 @@
--- F6 data step. Apply ONLY after 20270128100000_test_technicians.sql is live, and only on the owner's "go apply".
+-- F6 data step. Apply ONLY after 20270130100000_test_technicians.sql is live, and only on the owner's "go apply".
 -- Owner 2026-12-02: Aakash, V.A.Subash, P.Barathan are test technicians. Capacity 5 -> 480 so they can take test jobs.
 -- Guarded: refuses unless exactly these 3 rows still match (id + name + capacity 5), so a re-run or drift changes nothing.
 do $d$

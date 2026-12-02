@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { isClosedTicketStatus } from "@/lib/ticketStatus"
 import { useTranslation } from "react-i18next"
 import { Loader2, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -25,7 +26,7 @@ export function InstallationChargeRow({
   const setCharge = useSetTicketInstallationCharge()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState("")
-  const editable = isMaster && status !== "completed" && status !== "cancelled"
+  const editable = isMaster && !isClosedTicketStatus(status)
 
   function save() {
     const trimmed = draft.trim()

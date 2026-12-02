@@ -1,4 +1,5 @@
 import type { Enums } from "@/types/database"
+import { isClosedTicketStatus } from "@/lib/ticketStatus"
 import { isTicketOverdue } from "@/lib/ticketOverdue"
 
 /**
@@ -45,7 +46,7 @@ export function isFutureAmcVisit(r: FilterableTicket, now: number, windowDays: n
 
 // Pending = anything not finished: open + assigned + in_progress. A visit that is not yet due is not "pending work".
 export function isPending(r: Pick<FilterableTicket, "status"> & Partial<FilterableTicket>, now?: number, windowDays?: number) {
-  if (r.status === "completed" || r.status === "cancelled") return false
+  if (isClosedTicketStatus(r.status)) return false
   if (now !== undefined && r.appointments && isFutureAmcVisit(r as FilterableTicket, now, windowDays)) return false
   return true
 }

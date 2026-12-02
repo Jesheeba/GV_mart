@@ -1,4 +1,4 @@
--- F5 data step. Apply ONLY after 20270128110000_assignment_fixes.sql is live, and only on the owner's "go apply".
+-- F5 data step. Apply ONLY after 20270130110000_assignment_fixes.sql is live, and only on the owner's "go apply".
 -- Un-assigns the 9 not-started visits that were bound months ahead (warranty x8, rental x1; Karthik e4b0986f, ranjan cee294f0;
 -- read 2026-12-02). The daily 06:30 run re-binds each one 7 days before its date. Guarded: refuses unless all 9 rows are
 -- still scheduled, assigned, beyond the window and without any visit, so drift changes nothing.

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { isClosedTicketStatus } from "@/lib/ticketStatus"
 import { useTranslation } from "react-i18next"
 import { StatusDot, type StatusTone } from "@/components/shared/StatusDot"
 
@@ -19,12 +20,12 @@ export function SlaCountdown({ slaDueAt, status }: { slaDueAt: string | null; st
   const prevToneRef = useRef<StatusTone | null>(null)
 
   useEffect(() => {
-    if (!slaDueAt || status === "completed" || status === "cancelled") return
+    if (!slaDueAt || isClosedTicketStatus(status)) return
     const id = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(id)
   }, [slaDueAt, status])
 
-  const active = Boolean(slaDueAt) && status !== "completed" && status !== "cancelled"
+  const active = Boolean(slaDueAt) && !isClosedTicketStatus(status)
   const diffMs = active ? new Date(slaDueAt as string).getTime() - now : 0
   const overdue = active && diffMs <= 0
   const dueSoon = active && !overdue && diffMs <= 2 * 60 * 60 * 1000

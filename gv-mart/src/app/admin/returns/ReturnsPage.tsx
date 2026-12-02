@@ -15,6 +15,7 @@ import { formatCurrency } from "@/lib/sale-calc"
 import { formatDate } from "@/lib/formatDate"
 import { FIELD_W } from "@/lib/fieldWidth"
 import { cn } from "@/lib/utils"
+import { CancellationsTab } from "./CancellationsTab"
 
 const STATUS_TONE: Record<ReturnStatus, StatusTone> = { requested: "warning", approved: "info", completed: "success", rejected: "danger" }
 const NEXT_STATUS: Record<ReturnStatus, ReturnStatus | null> = { requested: "approved", approved: "completed", completed: null, rejected: null }
@@ -24,6 +25,8 @@ const textareaClass =
 
 export function ReturnsPage() {
   const { t } = useTranslation()
+  // sale-cancellation: cancelled sales (with refund + returned items) are the main view; the old manual log stays as a tab
+  const [tab, setTab] = useState<"cancellations" | "log">("cancellations")
   const { data: profile } = useProfile()
   const { data, isLoading, isError, refetch } = useReturns(profile?.org_id)
   const invoices = useInvoicesForPicker(profile?.org_id)
@@ -140,13 +143,32 @@ export function ReturnsPage() {
           <h1 className="text-2xl font-bold text-text">{t("nav.returns")}</h1>
           <p className="text-sm text-text-muted">{t("returns.subtitle")}</p>
         </div>
-        <Button type="button" onClick={() => setFormOpen((v) => !v)}>
-          <Plus className="size-3.5" />
-          {t("returns.newReturn")}
-        </Button>
+        {tab === "log" ? (
+          <Button type="button" onClick={() => setFormOpen((v) => !v)}>
+            <Plus className="size-3.5" />
+            {t("returns.newReturn")}
+          </Button>
+        ) : null}
       </div>
 
-      {formOpen ? (
+      <div role="tablist" aria-label={t("nav.returns")} className="flex gap-1 border-b border-border">
+        {(["cancellations", "log"] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium", tab === k ? "border-accent text-accent" : "border-transparent text-text-muted hover:text-text")}
+          >
+            {t(`saleCancel.tabs.${k}`)}
+          </button>
+        ))}
+      </div>
+
+      {tab === "cancellations" ? <CancellationsTab /> : null}
+
+      {tab === "log" && formOpen ? (
         <Card size="default" className="gap-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1 sm:col-span-2">
@@ -217,7 +239,7 @@ export function ReturnsPage() {
         </Card>
       ) : null}
 
-      {isError ? (
+      {tab !== "log" ? null : isError ? (
         <Card className="items-center gap-2 py-8 text-center">
           <p className="text-sm text-danger">{t("returns.loadFailed")}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>

@@ -1,4 +1,4 @@
--- Rollback for 20270128100000_test_technicians: restores the 5 live bodies, drops the guard + column.
+-- Rollback for 20270130100000_test_technicians: restores the 5 live bodies, drops the guard + column.
 CREATE OR REPLACE FUNCTION public._auto_assign_ticket_internal(p_ticket_id uuid, p_org_id uuid, p_skip_rating_logic boolean DEFAULT false)
  RETURNS jsonb
  LANGUAGE plpgsql

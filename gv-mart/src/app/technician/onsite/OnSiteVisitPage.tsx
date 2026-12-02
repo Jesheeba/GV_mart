@@ -7,6 +7,8 @@ import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { ConvertToSaleDialog } from "@/components/shared/ConvertToSaleDialog"
+import { technicianCanConvert, type ConversionReason, type OldUnitHandover } from "@/lib/serviceToSale"
 import { cn } from "@/lib/utils"
 import { Stepper } from "@/components/shared/Stepper"
 import { SegButton } from "@/components/shared/SegButton"
@@ -47,6 +49,7 @@ import {
   useUploadPaymentProof,
   useVerifyVisitOtp,
   useVisitPaymentState,
+  useConvertTicketToSaleQueued,
 } from "@/hooks/useTechnician"
 import { findOpenVisit, isChargeableTicketType, isTicketClosed, openAppointmentOf } from "@/services/technician"
 import { PassJobButton } from "../components/PassJobButton"
@@ -292,6 +295,9 @@ export function OnSiteVisitPage() {
   // checkmark in the Stepper below. See Stepper's `maxCompletedIndex` doc.
   const [maxStepReached, setMaxStepReached] = useState(0)
   const [invoiceQueued, setInvoiceQueued] = useState(false)
+  // service-to-sale (2026-12-02): "Customer wants a new product" — ends the visit and hands it to sales
+  const [convertOpen, setConvertOpen] = useState(false)
+  const convertToSale = useConvertTicketToSaleQueued()
   const [showEnquiry, setShowEnquiry] = useState(false)
   const [enquiryName, setEnquiryName] = useState("")
   const [enquiryMobile, setEnquiryMobile] = useState("")
@@ -1142,6 +1148,38 @@ export function OnSiteVisitPage() {
         </div>
       ) : null}
       <p className="px-1 text-sm text-text-muted">{ticket.customers?.name} — {ticket.products?.name ?? ticket.name_of_complaint}</p>
+
+      {visitId && technicianCanConvert({ visitOpen: true, billMade: invoiceQueued, ticketStatus: ticket.status }) ? (
+        <div className="px-1">
+          <Button type="button" variant="outline" size="sm" onClick={() => setConvertOpen(true)}>
+            {t("serviceToSale.techButton")}
+          </Button>
+        </div>
+      ) : null}
+      {convertOpen ? (
+        <ConvertToSaleDialog
+          open
+          onOpenChange={setConvertOpen}
+          orgId={profile?.org_id}
+          busy={convertToSale.isPending}
+          error={convertToSale.isError ? t("common.actionFailed") : null}
+          onSubmit={async (f) => {
+            if (!ticketId) return
+            await convertToSale.mutateAsync({
+              ticketId,
+              reason: f.reason as ConversionReason,
+              productId: f.productId || undefined,
+              oldUnit: f.oldUnit as OldUnitHandover,
+              note: f.note.trim() || undefined,
+            })
+            // the visit ends here: the unsaved service form (spares etc.) is dropped — nothing was taken from stock
+            await discardDraft()
+            setConvertOpen(false)
+            toast.success(t("serviceToSale.sentToSales"))
+            navigate("/technician")
+          }}
+        />
+      ) : null}
 
       {overrun.isOverrun ? (
         <Card className="flex-row items-center gap-2 border-danger/40 bg-danger/5 px-4">

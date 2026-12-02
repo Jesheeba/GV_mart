@@ -206,6 +206,19 @@ export function TaskDetailDialog({
           </div>
         ) : null}
 
+        {/* sale-cancellation: pick-up / service-before-restock tasks point at the cancelled sale in Returns */}
+        {task.ref_type === "sale_return_pickup" || task.ref_type === "sale_return_service" ? (
+          <div className="rounded-xl border border-border bg-surface-alt px-3 py-2.5 text-sm">
+            <p className="font-medium text-text">{t(task.ref_type === "sale_return_pickup" ? "saleCancel.taskPickupTitle" : "saleCancel.taskServiceTitle")}</p>
+            <p className="text-xs text-text-muted">{t(task.ref_type === "sale_return_pickup" ? "saleCancel.taskPickupHint" : "saleCancel.taskServiceHint")}</p>
+            {profile?.role !== "technician" ? (
+              <Link to="/admin/returns" className="text-sm font-medium text-accent underline">
+                {t("saleCancel.openReturns")}
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
+
         {isCustomerOutstandingTask ? (
           <div className="rounded-xl border border-border bg-surface-alt px-3 py-2.5 text-sm">
             <p className="font-medium text-text">{t("tasks.outstandingLinkTitle")}</p>

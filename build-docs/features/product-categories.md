@@ -61,3 +61,11 @@
 - FK is NO ACTION, not RESTRICT: RESTRICT fires even when the org cascade deletes the products in the same statement.
 - **Order matters:** `listProducts` now embeds `product_categories(name)` and feeds every product picker. Apply the migration BEFORE merging, or every product list fails.
 - Inline add label: optional `createOptionLabel` on the shared creatable field ("+ Add New Category: …"); other creatable fields unchanged.
+
+**Follow-up (2026-12-02, owner): Category filter on New Complaint → Product step ("New" mode)**
+- Owner chose "Category filter first" over a read-only box next to Brand/Model.
+- Dropdown above the Product search: All categories (default) / Not set / each active category. Narrows the product suggestions via the shared `matchesCategoryFilter`.
+- Switching to a category the already-picked product isn't in clears that product. Filter is screen-only (not saved in the draft, not sent with the ticket).
+- Owned / Not-in-inventory modes unchanged (Owned list already shows the category name).
+- Impact: `NewComplaintPage.tsx` only. No DB change. Reuses existing i18n keys (en + ta).
+- Note: all 34 live products are "Not set" today, so picking a named category shows nothing until products are categorised in Masters → Products.

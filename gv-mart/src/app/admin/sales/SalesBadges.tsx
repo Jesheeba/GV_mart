@@ -44,8 +44,16 @@ const PAYMENT_STATUS_BADGE_CLASS: Record<Enums<"payment_status">, string> = {
   due: "text-danger bg-[#FCEAEA]",
 }
 
-export function PaymentStatusBadge({ status }: { status: Enums<"payment_status"> }) {
+export function PaymentStatusBadge({ status, cancelled = false }: { status: Enums<"payment_status">; cancelled?: boolean }) {
   const { t } = useTranslation()
+  // sale-cancellation: a cancelled bill keeps its payment status in the DB, but the list must say "Cancelled"
+  if (cancelled) {
+    return (
+      <Badge variant="outline" className="border-transparent bg-surface-alt font-bold text-text-muted line-through decoration-1">
+        {t("saleCancel.cancelledBadge")}
+      </Badge>
+    )
+  }
   return (
     <Badge variant="outline" className={cn("border-transparent font-bold", PAYMENT_STATUS_BADGE_CLASS[status])}>
       {t(`sales.invoice.paymentStatus.${status}`)}

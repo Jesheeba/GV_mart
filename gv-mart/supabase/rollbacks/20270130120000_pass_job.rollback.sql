@@ -1,4 +1,4 @@
--- Rollback for 20270128120000_pass_job: restores the 3 report bodies, drops the pass objects + visit outcome.
+-- Rollback for 20270130120000_pass_job: restores the 3 report bodies, drops the pass objects + visit outcome.
 CREATE OR REPLACE FUNCTION public.report_performance(p_from date, p_to date)
  RETURNS jsonb
  LANGUAGE plpgsql

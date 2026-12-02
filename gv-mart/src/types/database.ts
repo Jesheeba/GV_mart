@@ -2013,7 +2013,7 @@ export type Database = {
           },
         ]
       }
-      // F2 pass job (20270128120000): written only by technician_pass_job / _pass_job_internal.
+      // F2 pass job (20270130120000): written only by technician_pass_job / _pass_job_internal.
       appointment_passes: {
         Row: {
           id: string
@@ -3534,6 +3534,9 @@ export type Database = {
       }
       invoices: {
         Row: {
+          /** sale-cancellation 20270128100000: set only by approve_sale_cancellation */
+          cancelled_at: string | null
+          cancellation_id: string | null
           /** sale-delivery 20270122100100 */
           delivery_charge: number
           customer_gst_no: string | null
@@ -3749,6 +3752,15 @@ export type Database = {
       }
       service_tickets: {
         Row: {
+          /** service-to-sale 20270129100100 */
+          converted_at: string | null
+          converted_by: string | null
+          conversion_reason: string | null
+          conversion_note: string | null
+          old_unit_handover: string | null
+          old_unit_photo_path: string | null
+          replacement_lead_id: string | null
+          replacement_invoice_id: string | null
           /** sale-delivery 20270122100100 */
           includes_delivery: boolean
           delivery_description: string | null
@@ -3794,6 +3806,15 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          /** service-to-sale 20270129100100 */
+          converted_at?: string | null
+          converted_by?: string | null
+          conversion_reason?: string | null
+          conversion_note?: string | null
+          old_unit_handover?: string | null
+          old_unit_photo_path?: string | null
+          replacement_lead_id?: string | null
+          replacement_invoice_id?: string | null
           /** sale-delivery 20270122100100 */
           includes_delivery?: boolean
           delivery_description?: string | null
@@ -3839,6 +3860,15 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          /** service-to-sale 20270129100100 */
+          converted_at?: string | null
+          converted_by?: string | null
+          conversion_reason?: string | null
+          conversion_note?: string | null
+          old_unit_handover?: string | null
+          old_unit_photo_path?: string | null
+          replacement_lead_id?: string | null
+          replacement_invoice_id?: string | null
           /** sale-delivery 20270122100100 */
           includes_delivery?: boolean
           delivery_description?: string | null
@@ -5252,6 +5282,9 @@ export type Database = {
           start_date: string
           expiry_date: string
           next_service_date: string | null
+          /** sale-cancellation 20270128100000 */
+          voided_at: string | null
+          void_reason: string | null
           invoice_id: string | null
           created_at: string
           updated_at: string
@@ -5707,6 +5740,8 @@ export type Database = {
       }
       leads: {
         Row: {
+          /** service-to-sale 20270129100100 */
+          source_ticket_id: string | null
           is_test: boolean
           id: string
           org_id: string
@@ -5771,6 +5806,8 @@ export type Database = {
           referred_by_customer_id: string | null
         }
         Insert: {
+          /** service-to-sale 20270129100100 */
+          source_ticket_id?: string | null
           is_test?: boolean
           id?: string
           org_id: string
@@ -5815,6 +5852,8 @@ export type Database = {
           referred_by_customer_id?: string | null
         }
         Update: {
+          /** service-to-sale 20270129100100 */
+          source_ticket_id?: string | null
           is_test?: boolean
           id?: string
           org_id?: string
@@ -7797,6 +7836,15 @@ export type Database = {
           is_replacement: boolean
           created_at: string
           updated_at: string
+          /** sale-cancellation 20270128100000 (written only by the cancellation RPCs) */
+          cancellation_id: string | null
+          invoice_item_id: string | null
+          stock_action: "restock" | "service" | null
+          service_task_id: string | null
+          collected_at: string | null
+          restocked_at: string | null
+          decided_by: string | null
+          decided_at: string | null
         }
         Insert: {
           id?: string
@@ -7839,6 +7887,68 @@ export type Database = {
             referencedRelation: "invoices"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "returns_cancellation_id_fkey"
+            columns: ["cancellation_id"]
+            isOneToOne: false
+            referencedRelation: "sale_cancellations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "returns_service_task_id_fkey"
+            columns: ["service_task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      /** sale-cancellation 20270128100000: read-only for clients; written by the RPCs below */
+      sale_cancellations: {
+        Row: {
+          id: string
+          org_id: string
+          customer_id: string
+          sale_created_at: string
+          invoice_ids: string[]
+          status: "requested" | "approved" | "rejected"
+          reason: string
+          proposed_deductions: Json
+          pickup_requested: boolean
+          pickup_assignee_id: string | null
+          pickup_date: string | null
+          pickup_address_id: string | null
+          requested_by: string | null
+          requested_at: string
+          decided_by: string | null
+          decided_at: string | null
+          reject_reason: string | null
+          deductions: Json | null
+          bill_total: number | null
+          bill_gst: number | null
+          amount_paid: number | null
+          deduction_total: number | null
+          refund_amount: number | null
+          written_off: number | null
+          credit_total: number | null
+          credit_gst: number | null
+          credit_note_seq: number | null
+          refund_method: Database["public"]["Enums"]["payment_method"] | null
+          refund_reference: string | null
+          refunded_at: string | null
+          gift_returned: boolean
+          pickup_task_id: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: never
+        Update: never
+        Relationships: [
+          { foreignKeyName: "sale_cancellations_customer_id_fkey"; columns: ["customer_id"]; isOneToOne: false; referencedRelation: "customers"; referencedColumns: ["id"] },
+          { foreignKeyName: "sale_cancellations_requested_by_fkey"; columns: ["requested_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "sale_cancellations_decided_by_fkey"; columns: ["decided_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "sale_cancellations_pickup_assignee_id_fkey"; columns: ["pickup_assignee_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "sale_cancellations_pickup_task_id_fkey"; columns: ["pickup_task_id"]; isOneToOne: false; referencedRelation: "tasks"; referencedColumns: ["id"] },
         ]
       }
       // Accounts follow-up (20261115100000) — hand-patched, no Docker to regenerate.
@@ -7952,10 +8062,18 @@ export type Database = {
       }
     }
     Functions: {
-      // F2 pass job (20270128120000)
+      // F2 pass job (20270130120000)
       technician_pass_job: {
         Args: { p_pass_id: string; p_appointment_id: string; p_reason: string; p_note?: string | null }
         Returns: Json
+      }
+      convert_ticket_to_sale: {
+        Args: { p_ticket_id: string; p_reason: string; p_product_id?: string | null; p_old_unit?: string; p_note?: string | null; p_photo_path?: string | null }
+        Returns: string
+      }
+      reopen_converted_ticket: {
+        Args: { p_ticket_id: string }
+        Returns: undefined
       }
       tech_mark_delivery_picked_up: {
         Args: { p_ticket_id: string }
@@ -8332,6 +8450,49 @@ export type Database = {
       // 20260806098000_record_additional_payment.sql; Docker-based
       // `supabase gen types` isn't available in this environment (see
       // memory: hand-patch instead).
+      /** sale-cancellation 20270128100000 */
+      request_sale_cancellation: {
+        Args: {
+          p_invoice_id: string
+          p_reason: string
+          p_deductions?: Json
+          p_pickup?: boolean
+          p_pickup_assignee_id?: string | null
+          p_pickup_date?: string | null
+          p_pickup_address_id?: string | null
+        }
+        Returns: string
+      }
+      approve_sale_cancellation: {
+        Args: {
+          p_id: string
+          p_deductions?: Json | null
+          p_refund_method?: Database["public"]["Enums"]["payment_method"] | null
+          p_refund_reference?: string | null
+          p_gift_returned?: boolean
+          p_pickup?: boolean | null
+          p_pickup_assignee_id?: string | null
+          p_pickup_date?: string | null
+          p_pickup_address_id?: string | null
+        }
+        Returns: Json
+      }
+      reject_sale_cancellation: {
+        Args: { p_id: string; p_reason: string }
+        Returns: undefined
+      }
+      mark_return_collected: {
+        Args: { p_cancellation_id: string }
+        Returns: number
+      }
+      decide_returned_stock: {
+        Args: { p_return_id: string; p_action: string; p_assignee_id?: string | null; p_due_date?: string | null }
+        Returns: string | null
+      }
+      credit_note_no: {
+        Args: { p_seq: number }
+        Returns: string
+      }
       record_additional_payment: {
         Args: {
           p_org_id: string
@@ -9203,7 +9364,7 @@ export type Database = {
       payment_status: "paid" | "partial" | "due"
       ticket_type: "paid" | "warranty" | "amc" | "installation" | "rental" | "rework" | "delivery"
       priority_level: "very_urgent" | "urgent" | "normal"
-      ticket_status: "open" | "assigned" | "in_progress" | "completed" | "cancelled"
+      ticket_status: "open" | "assigned" | "in_progress" | "completed" | "cancelled" | "converted"
       ticket_channel: "call" | "whatsapp" | "walk_in" | "customer_app" | "field"
       appointment_mode: "always" | "datetime"
       appointment_status: "scheduled" | "in_progress" | "completed" | "cancelled"

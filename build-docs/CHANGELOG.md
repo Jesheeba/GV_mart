@@ -1,7 +1,7 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 ## tech-pass-job F2 — 2026-12-02 (built, NOT applied)
-- Migration 20270128120000_pass_job.sql:
+- Migration 20270130120000_pass_job.sql:
   - `service_visits.outcome` ('passed');
   - `appointment_passes` (RLS read only, writes via RPC);
   - `_pass_job_internal` (shared with F4 end-of-day) + `technician_pass_job`;
@@ -15,22 +15,22 @@
 - i18n technician.pass.*, service.detail.passHistory.*, notifications.types.job_passed (en/ta).
 
 ## tech-assignment-fixes F5 — 2026-12-02 (built, NOT applied)
-- Migration 20270128110000_assignment_fixes.sql (needs F6 live first):
+- Migration 20270130110000_assignment_fixes.sql (needs F6 live first):
   - capacity check 60..1440 (NOT VALID);
   - `_tech_conflict_appt`: an open visit = busy until ≥ now+15 min;
   - `_auto_assign_ticket_internal`: notYetDue beyond `amc_assign_window_days`;
   - `assign_due_amc_visits` also binds non-AMC, non-delivery visits for future days inside the window;
   - trigger `zz_visit_start_marks_appointment` (a visit start, online or replayed offline, sets the appointment in_progress).
-- Rollback in supabase/rollbacks. Data step supabase/ops/20270128110000_assignment_fixes.data.sql un-assigns the 9 visits bound months ahead (guarded).
+- Rollback in supabase/rollbacks. Data step supabase/ops/20270130110000_assignment_fixes.data.sql un-assigns the 9 visits bound months ahead (guarded).
 - App: Today list/counts/Map only show jobs dated ≤ today; collapsible "Upcoming (n)" on home; carried-over jobs sort right after overdue ones with a chip; dates shown for non-today jobs; the offline jobs cache is replaced on each online fetch (completed jobs no longer reappear offline); capacity 60..1440 with a hint on both technician forms (shared `isValidDailyCapacity`).
 
 ## tech-test-technicians F6 — 2026-12-02 (built, NOT applied)
-- Migration 20270128100000_test_technicians.sql:
+- Migration 20270130100000_test_technicians.sql:
   - `technicians.is_test` + master-only guard trigger;
   - the test/real split in `_auto_assign_ticket_internal` (4 candidate queries), `_auto_assign_next_ticket_to_technician` and `_next_ticket_available_for_technician`;
   - `assign_ticket_technician` returns `service.assign.testMismatch` unless forced;
   - `_visit_is_test` also covers a test technician's visits (feeds 11 report/KPI/incentive readers).
-- Rollback in supabase/rollbacks. Data step supabase/ops/20270128100000_test_technicians.data.sql: flags Aakash / V.A.Subash / P.Barathan, capacity 5 → 480, guarded to exactly those 3 rows.
+- Rollback in supabase/rollbacks. Data step supabase/ops/20270130100000_test_technicians.data.sql: flags Aakash / V.A.Subash / P.Barathan, capacity 5 → 480, guarded to exactly those 3 rows.
 - App: master-only "Technician type" on technician edit; TEST badge on the detail page, list and appointment lanes; " · TEST" in the ticket/appointment/new-complaint pickers; Force reassign also offered for testMismatch. i18n en/ta.
 
 ## tech-onsite-timer F1 — 2026-12-02
@@ -38,6 +38,51 @@
 - Red overrun limit = the whole checklist (untimed spares at 10 min, template steps, brand sticker), not just timed spares. Spare steps now count per-unit time × qty.
 - Step "completed late" is measured from the latest other tick (order-independent). Before, ticking out of order measured from the visit start.
 - New src/lib/onsite-timer.ts. i18n technician.onsite.timer.* (en/ta). Client only, no DB.
+
+## service-to-sale A — Convert to sale (2026-12-02)
+- Technician visit: "Customer wants a new product" (reason, optional product, old unit Yes/No/Not sure, note) — before the service bill only; queued offline; the visit draft is dropped (no stock was taken).
+- Ticket page: "Convert to sale" (master/ops/sales, also after a service bill), "Converted to sale" panel (reason, old unit, note, links to the replacement lead + sale), "Reopen service" once the lead is lost.
+- Lead page: "Replacement for service ticket …", "Start sale" (any open lead with a customer), "Reopen service" for a lost replacement lead.
+- New Sale `?leadId=`: customer + product prefilled, banner (+ AMC/warranty warning), sale linked to the lead (Won, finder credit).
+- "Converted" status everywhere (labels en/ta, customer app "Closed — new product"); one shared closed-status rule replaces 8 scattered "completed || cancelled" checks.
+- DB: 20270129100000 + 100100 LIVE, FK hotfix 100200 LIVE; 100300 (wa_identify_customer org guard) built.
+- Note: commit 6bae484 ("docs: record FK hotfix") also carries the first half of these screens (technician button, offline op, closed-status rule, DB types) — `git commit -a` swept them in; 9ce77ec has the rest.
+## sale-cancellation C4 — screens (2026-12-02)
+- Bill page:
+  - "Cancel sale" (sales admin asks; master cancels + records the refund in one step, confirms the amount once more).
+  - Waiting-for-master banner (Review & approve / Reject / Withdraw).
+  - CANCELLED card with credit note, refund, deductions and written-off amount; "Print credit note"; the printed bill says CANCELLED.
+  - "Record payment" is hidden on a cancelled bill.
+- Returns page:
+  - New "Cancelled sales" tab (default): waiting / items to handle / cancelled / rejected.
+  - Approve dialog; "Received at shop"; per item "Add to inventory" or "Needs service first" (assignee + due date); task status shown.
+  - The old manual log is its own tab and hides cancellation rows.
+- Elsewhere:
+  - "Cancelled" badge on the sales list and in customer history; customer lifetime spend excludes cancelled bills.
+  - Pick-up / service tasks link to Returns.
+  - "Sales returns" KPI tile on the dashboard and P&L (needs C3 live).
+
+## sale-cancellation C3 — reports (2026-12-02), APPLIED LIVE (post-apply 24/24 + C2 71/71)
+- Migration 20270128100100_sale_cancellation_reports.sql (+ rollback).
+  - `_report_invoice_base` adds negative return rows on the approval date (`is_return`). KPI tiles, P&L, sales & service, top customers and customer totals net them; counts skip them.
+  - KPI + P&L get a `sales_returns` block. Product sales and item profit subtract returned lines in the refund month.
+  - Technician attributed sales lose a cancelled sale in its cancellation month (never below 0).
+  - A cancelled bill never qualifies a referral.
+
+## sale-cancellation C2 — database (2026-12-02), APPLIED LIVE (post-apply 71/71)
+- Migration 20270128100000_sale_cancellation.sql (+ rollback in supabase/rollbacks):
+  - `sale_cancellations` table; `invoices.cancelled_at`; `warranties.voided_at`; `returns` gains stock/collection columns.
+  - RPCs: request, approve, reject/withdraw, mark collected, decide returned stock.
+  - Guards: a cancelled bill's money is frozen and takes no payments; returns rows of a cancellation can't be edited directly.
+  - Task trigger: pick-up done → collected; service final → restock; send-back → unstock; cancel → scrapped.
+  - The 5 Outstanding readers skip cancelled bills.
+- Pick-up is a task, not a new ticket type (C1 dropped).
+## complaint-category-filter (2026-12-02)
+- New Complaint → Product (New mode): Category dropdown above the product search narrows the list; clears a picked product that no longer fits. UI only, no DB change.
+
+## sale-delivery-no-time + sale-warranty-question-removed (2026-12-02)
+- Owner: New Sale Delivery details asks only the date (no time); 09:00 IST is sent to create_sale, no DB change.
+- Owner: "Did you discuss the warranty?" removed from New Sale; the AMC question stays.
 
 ## sale-stock-review (2026-12-02)
 - Owner: an out-of-stock product or spare can't be picked on New Sale (still listed in red "0 in stock"; selecting it shows why). Adding more than what's left (counting the cart) is refused; cart line quantities are capped at stock.

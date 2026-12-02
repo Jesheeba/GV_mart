@@ -1,4 +1,4 @@
--- DB tests for 20270128120000_pass_job (F2). Run after the shared helpers, 20270128100000 (F6), 20270128110000 (F5) and the
+-- DB tests for 20270130120000_pass_job (F2). Run after the shared helpers, 20270130100000 (F6), 20270130110000 (F5) and the
 -- F2 migration body, in ONE request; ends in RAISE (everything rolls back).
 do $t$
 declare
@@ -100,6 +100,11 @@ begin
   begin perform public.technician_pass_job(gen_random_uuid(), v_ap, 'more_work', null); v_err := 'no error'; exception when others then v_err := sqlerrm; end;
   perform pg_temp.as_pg();
   perform pg_temp.chk('AC3 completed job cannot be passed', v_err like '%already closed%', v_err);
+  update service_tickets set status = 'converted' where id = v_tk;
+  perform pg_temp.as_user(v_p1);
+  begin perform public.technician_pass_job(gen_random_uuid(), v_ap, 'more_work', null); v_err := 'no error'; exception when others then v_err := sqlerrm; end;
+  perform pg_temp.as_pg();
+  perform pg_temp.chk('AC3 job converted to a sale cannot be passed', v_err like '%already closed%', v_err);
 
   -- AC4 a passed visit is not a completed job
   perform pg_temp.as_user(v_p1);

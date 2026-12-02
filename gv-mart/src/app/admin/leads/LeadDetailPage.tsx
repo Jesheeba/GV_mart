@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useParams } from "react-router-dom"
-import { ArrowLeft, CalendarPlus, ClipboardCheck, MessageCircle, Phone, RotateCcw, UserRound } from "lucide-react"
+import { Link, useNavigate, useParams } from "react-router-dom"
+import { ArrowLeft, CalendarPlus, ClipboardCheck, Loader2, MessageCircle, Phone, RotateCcw, ShoppingCart, UserRound, Wrench } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -17,6 +17,8 @@ import { useLeadKindOptions, useLeadProductTypeOptions } from "@/hooks/useLeadLi
 import { LeadDetailFieldsCard } from "./LeadDetailFieldsCard"
 import { LeadDetailPanel } from "./LeadDetailPanel"
 import { LeadTimeline } from "./LeadTimeline"
+import { useReopenConvertedTicket } from "@/hooks/useService"
+import { useToast } from "@/components/ui/toast-context"
 import { LogInteractionSheet } from "./LogInteractionSheet"
 import { SetFollowupDialog } from "./SetFollowupDialog"
 import { FollowupChip, PostponeBadge, StuckBadge } from "./FollowupBadges"
@@ -30,6 +32,9 @@ export function LeadDetailPage() {
   const { t } = useTranslation()
   const { leadId } = useParams<{ leadId: string }>()
   const { data: profile } = useProfile()
+  const navigate = useNavigate()
+  const { toast } = useToast()
+  const reopen = useReopenConvertedTicket()
   const { label: sourceLabel } = useLeadSourceOptions()
   const { label: kindLabel } = useLeadKindOptions()
   const { label: productTypeLabel } = useLeadProductTypeOptions()
@@ -63,6 +68,9 @@ export function LeadDetailPage() {
   }
 
   const closed = l.status === "won" || l.status === "lost"
+  // service-to-sale (2026-12-02): any open lead with a customer can start a sale; a lost replacement lead can reopen its service ticket
+  const canStartSale = !closed && !!l.customer_id && ["master", "sales_admin"].includes(profile?.role ?? "")
+  const canReopenTicket = l.status === "lost" && !!l.source_ticket_id && ["master", "sales_admin", "operation_admin"].includes(profile?.role ?? "")
   const name = l.customers?.name ?? l.name
   const mobile = l.mobile ?? l.customers?.mobile ?? null
   const stuck = !closed && l.postpone_count >= schedule.lead_stuck_postpones
@@ -107,7 +115,42 @@ export function LeadDetailPage() {
                 {assigneeName ?? t("leads.assign.unassigned")}
               </span>
             </div>
+            {l.source_ticket_id ? (
+              <p className="flex items-center gap-1.5 pt-1 text-xs font-medium text-info">
+                <Wrench className="size-3" />
+                <Link to={`/admin/service/${l.source_ticket_id}`} className="underline">
+                  {t("serviceToSale.replacementFor", { ticket: l.source_ticket_id.slice(0, 8).toUpperCase() })}
+                </Link>
+              </p>
+            ) : null}
             {l.notes ? <p className="whitespace-pre-wrap pt-1.5 text-sm text-text">{l.notes}</p> : null}
+            {canStartSale || canReopenTicket ? (
+              <div className="flex flex-wrap gap-2 pt-2">
+                {canStartSale ? (
+                  <Button type="button" size="sm" onClick={() => navigate(`/admin/sales/new?leadId=${l.id}`)}>
+                    <ShoppingCart className="size-3.5" />
+                    {t("serviceToSale.startSale")}
+                  </Button>
+                ) : null}
+                {canReopenTicket ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={reopen.isPending}
+                    onClick={() =>
+                      reopen.mutate(l.source_ticket_id!, {
+                        onSuccess: () => toast.success(t("serviceToSale.reopened")),
+                        onError: (e) => toast.error(e instanceof Error && e.message ? e.message : t("common.actionFailed")),
+                      })
+                    }
+                  >
+                    {reopen.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Wrench className="size-3.5" />}
+                    {t("serviceToSale.reopen")}
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
           <div className="flex flex-wrap items-center justify-end gap-1.5">
             <StatusDot tone={tone} label={t(`leads.status.${l.status}`)} />

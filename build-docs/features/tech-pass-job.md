@@ -33,6 +33,7 @@ A technician can't finish because parts are short, more work is needed, or the c
 - BUILT, not applied (waits for "go apply", after F6 + F5). Tests: TESTING.md.
 - Technician reasons now: parts_short, more_work, customer_unavailable, customer_asked_later, other. The DB also accepts needs_helper / safety / emergency (F7's problem menu) and end_of_day (system-only, F4).
 - Passing a job already dated tomorrow moves it to the working day after that date (never backwards).
+- A ticket in the new `converted` status (service-to-sale, merged from main 2026-12-02) counts as closed and cannot be passed.
 - Ticket status is deliberately left alone: going back to 'assigned' would re-send the customer the "technician assigned" WhatsApp.
 - SLA is not extended, so a carried-over job usually also shows as overdue. That is honest, and it sorts first.
 

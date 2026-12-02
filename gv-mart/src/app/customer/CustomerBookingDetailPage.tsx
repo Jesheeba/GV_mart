@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { isClosedTicketStatus } from "@/lib/ticketStatus"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
 import { ArrowLeft, FileText, ImageIcon, Loader2, MapPin, Phone, Printer, Star } from "lucide-react"
@@ -270,7 +271,7 @@ export function CustomerBookingDetailPage() {
             ) : null}
           </div>
         </Card>
-      ) : appt && ticket.status !== "completed" && ticket.status !== "cancelled" ? (
+      ) : appt && !isClosedTicketStatus(ticket.status) ? (
         <div className="space-y-2 print:hidden">
           <BookingConfirmedStrip />
           <Card className="gap-2 lg:px-5">

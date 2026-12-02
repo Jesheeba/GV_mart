@@ -590,6 +590,17 @@ export function useCreateServiceInvoice() {
   })
 }
 
+export function useConvertTicketToSaleQueued() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: tech.queueConvertTicketToSale,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["jobs"] })
+      void qc.invalidateQueries({ queryKey: ["jobDetail"] })
+    },
+  })
+}
+
 export function useGenerateEnquiry() {
   return useMutation({ mutationFn: tech.queueGenerateEnquiry })
 }
