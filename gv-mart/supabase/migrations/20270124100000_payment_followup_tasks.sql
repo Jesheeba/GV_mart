@@ -1,7 +1,7 @@
 -- payment-followup (2026-12-01, owner). build-docs/features/payment-followup.md
 -- 1. create_sale: p_cart.payment_followup_date; every bill of the sale still owed money -> task(s)
 --    ref_type 'invoice_payment_followup' (ref_id = invoice), due that date, for the creator + master copy when the creator
---    isn't a master. Part-paid without a date (or a past date) is refused. Body = live md5 126851e21ed526d58f2f5f9b934e16be
+--    isn't a master. Part-paid without a date (or a past date) is refused. Body = live md5 212b4b6a85ab22cecbd050debfa489c4
 --    + those edits; same signature, grants kept.
 -- 2. invoices AFTER UPDATE: bill paid in full -> its open follow-up tasks done.
 -- 3. _sync_outstanding_tasks_for_org (live md5 3c5698c06995cb57dd64076303ae5e8d): no new customer-outstanding task while a
