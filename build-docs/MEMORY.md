@@ -220,3 +220,4 @@
 - Pick-up: tick per cancel → pickup ticket (new ticket_type `pickup`).
 - Sale key = (customer_id, created_at) of create_sale's bills (same transaction → same now()). No link column added.
 - Phase 2 (not now): partial return, replacement/exchange, service/rent bill cancel.
+- Returned stock (owner): master chooses per line "Add to inventory" or "Needs service first". Service = a task (ref_type sale_return_service) with assignee + due date; completing it restocks once, cancelling it never restocks (scrapped), postponing is normal task due-date change.
