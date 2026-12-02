@@ -1,5 +1,21 @@
 # TESTING — Leads Dashboard Enhancement
 
+## technician day-flow — APPLIED LIVE 2026-12-02 (owner: "go apply snd run test cases")
+- Re-rehearsed on top of the merged main (16 + 18 + 27 PASS), then applied in 5 steps, each one atomic:
+  1. 20270130100000 (test technicians): 5 md5 pins checked, version registered, post-checks.
+  2. F6 data: 3 technicians flagged test, capacity 480.
+  3. 20270130110000 (assignment fixes).
+  4. F5 data: 9 far-future visits unassigned, tickets back to open, 0 WhatsApp queued.
+  5. 20270130120000 (pass job).
+- First apply attempt refused by its own post-check: the apply file had been written with CRLF, which would have stored the function bodies with 
+. Rolled back, nothing changed; re-written LF and applied. Post-apply: 0 stored bodies contain CR.
+- Post-apply, each test file alone against live, rolled back: **test_technicians 16/16, assignment_fixes 18/18, pass_job 27/27 (61/61)**. The first live run of test_technicians showed 2 FAILs, both in the test, now fixed:
+  - (a) "test job, no test tech present": the slot was now()+5h, which after ~19:00 IST is tomorrow, and a future-day booking needs no check-in. The slot is now pinned to today. The real rule (never the real tech) held in that run too.
+  - (b) "existing technicians default to real": no longer true by design after the data step. It now checks that a newly created technician defaults to real.
+- Leak check: 0 test users; the 7 `__TEST_%` orgs are old (Oct 2026, other sessions), none from this run. 0 appointment_passes. The 2 stale AMC visits and Aakash's dc7fdf74 are untouched (office decision pending).
+- Live md5s now: `_auto_assign_ticket_internal` a5670925…, `_auto_assign_next_ticket_to_technician` 4692f002…, `_next_ticket_available_for_technician` 3890fec2…, `assign_ticket_technician` df381226…, `_visit_is_test` d4f7d94d…, `_tech_conflict_appt` 2fee0f67…, `assign_due_amc_visits` 36e8d139…, report_performance 50d7b167…, report_performance_efficiency 44fbcd1a…, get_technician_public_stats de5cf435…, `_pass_job_internal` ed5e1b82…, technician_pass_job 87692418…. These are the baselines for the next re-issue.
+- Backup before apply: `_local_only/backups/2026-12-02_technician_day_flow/precheck_backup.json` (3 technician rows, 9 appointments + tickets, 10 function bodies).
+
 ## tech-pass-job F2 (2026-12-02)
 - supabase/tests/pass_job.test.sql, rehearsal (helpers + F6 + F5 + F2 + tests, rolled back): **26/26 PASS**. Covers:
   - refusals that change nothing: another tech, a missing note for parts_short/other, end_of_day from a tech, an unknown reason, a non-technician;

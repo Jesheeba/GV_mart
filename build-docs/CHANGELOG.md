@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## technician day-flow F6 + F5 + F2 — APPLIED LIVE 2026-12-02
+- Migrations 20270130100000_test_technicians, 20270130110000_assignment_fixes and 20270130120000_pass_job are live, plus both data steps. These were renumbered from 20270128*, which other sessions had already used live. The app changes are on feat/technician-day-flow and are NOT deployed yet. The DB changes are backward compatible with the deployed app.
+
 ## tech-pass-job F2 — 2026-12-02 (built, NOT applied)
 - Migration 20270130120000_pass_job.sql:
   - `service_visits.outcome` ('passed');

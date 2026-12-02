@@ -46,10 +46,13 @@ begin
   update attendance set check_out_at = now() where technician_id = v_test;
   insert into service_tickets (org_id, customer_id, address_id, type, status, unlisted_product_name, name_of_complaint)
     values (v_org, v_c_test, v_a_test, 'paid', 'open', 'RO unit', '__TEST_ test job 2') returning id into v_t;
-  insert into appointments (org_id, ticket_id, scheduled_at, status) values (v_org, v_t, now() + interval '5 hours', 'scheduled') returning id into v_ap;
+  -- slot pinned to TODAY (IST): a slot after midnight is a future-day booking, which needs no check-in (test was time-of-day dependent)
+  insert into appointments (org_id, ticket_id, scheduled_at, status)
+    values (v_org, v_t, least(now() + interval '5 hours', ((v_today + 1)::timestamp at time zone 'Asia/Kolkata') - interval '20 minutes'), 'scheduled')
+    returning id into v_ap;
   v_res := public._auto_assign_ticket_internal(v_t, v_org, true);
-  perform pg_temp.chk('AC1 test ticket, no test tech present -> not given to the real tech',
-    coalesce((v_res ->> 'assigned')::boolean, false) = false and (select technician_id from appointments where id = v_ap) is null, v_res::text);
+  perform pg_temp.chk('AC1 test ticket today, no test tech present -> never the real tech, stays unassigned',
+    (select technician_id from appointments where id = v_ap) is null, v_res::text);
   -- AC1 check-in pull (attendance trigger): the test tech coming back takes the waiting TEST job
   update attendance set check_out_at = null where technician_id = v_test;
   perform pg_temp.chk('AC1 check-in pull: returning test tech is given the waiting test job',
@@ -112,8 +115,9 @@ begin
   perform pg_temp.chk('G1 kept: no required_skill filter in either engine function',
     position('required_skill' in pg_get_functiondef('public._auto_assign_ticket_internal(uuid,uuid,boolean)'::regprocedure)) = 0
     and position('required_skill' in pg_get_functiondef('public._auto_assign_next_ticket_to_technician(uuid,uuid)'::regprocedure)) = 0);
-  perform pg_temp.chk('existing technicians default to real (is_test false)',
-    (select count(*) from technicians where is_test and org_id <> v_org) = 0);
+  -- a technician created without the flag is real (post-apply, the owner's 3 test technicians are flagged on purpose)
+  insert into technicians (org_id, profile_id, is_active, daily_capacity_minutes) values (v_org, pg_temp.mkuser('technician', v_org), true, 480) returning id into v_t;
+  perform pg_temp.chk('a new technician defaults to real (is_test false)', (select not is_test from technicians where id = v_t));
 
   raise exception 'RESULTS%', E'\n' || (select string_agg(r2.line, E'\n' order by r2.n) from pg_temp.res r2);
 end $t$;

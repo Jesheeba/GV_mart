@@ -249,3 +249,5 @@
 ## Second FK between two tables breaks PostgREST embeds (2026-12-02)
 - Adding a 2nd foreign key between tables A and B makes every un-hinted `B(...)` embed from A (and vice versa) fail with PGRST201. Before adding one, grep `src` for embeds between them; prefer no FK for bookkeeping links, or hint embeds with `!constraint_name`.
 - 2026-12-02 version collision: other sessions had applied 20270128100000 (sale_cancellation) … 20270129100300 live. The technician day-flow migrations were renumbered to 20270130100000/110000/120000 before apply. Always check `supabase_migrations.schema_migrations` for the version before applying.
+- 2026-12-02 apply lesson: SQL files built with Python `open(p, "w")` on Windows get CRLF, and function bodies would be stored with . Write apply files with `newline="
+"`. The md5 post-check caught it.

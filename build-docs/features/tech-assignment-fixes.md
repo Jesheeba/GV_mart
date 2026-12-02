@@ -16,7 +16,7 @@ The audit items that make assignment wrong even when everyone is present.
 Not code (office action, listed in the hand-off): ranjan active but unused since 29 Oct → deactivate or keep. Today's stuck rows clear themselves once F4 runs (or the office reassigns them).
 
 ## Status / deviations (2026-12-02 build)
-- BUILT, not applied (waits for "go apply", after F6). Tests: TESTING.md.
+- APPLIED LIVE 2026-12-02 (migration renumbered to 20270130*). Post-apply tests in TESTING.md. App not deployed yet.
 - Item 5 done with a DB trigger on service_visits insert instead of a new outbox kind: it covers online and offline-replayed starts with no outbox contract change. The online client update stays (harmless, immediate).
 - Item 3: the daily run leaves deliveries alone (assign_due_deliveries keeps owning them) and handles non-AMC work only for future days, so the 06:30 run doesn't alert on today's/overdue jobs before anyone checks in.
 - Data step: 9 rows (8 warranty + 1 rental), not 10. The 10th was today's AMC visit, inside the window.
