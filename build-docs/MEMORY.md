@@ -208,3 +208,5 @@
 - Owner chose: login+logout+last active+duration; device only, **no IP**; **90-day** retention; customers in same HR tab with role filter.
 - Trigger must swallow its own errors: a failing trigger on `auth.sessions` would block every login.
 - Audit item 13b (2026-12-02): feat/login-activity (60f2a7b, migration 20261213100000 already LIVE) merged into fix/audit-gaps-2026-12-01; only build-docs conflicted (union for CHANGELOG/TESTING/MEMORY, PLAN kept as this batch's plan). Full suite 1648 passed.
+- 2026-12-02 APPLIED LIVE (owner: "Apply DB, then merge"): 20270125100000..20270125160000, each in its own transaction with its schema_migrations row. Drift check first (renew/guard/normaliser md5 = rehearsal). Postcheck = every test file re-run alone against live: 82/82 PASS. No test rows left. 20270125170000 (drop campaigns) waits until the frontend is deployed.
+- Merge note: main's unapplied 20270124100000_payment_followup_tasks.sql copied create_sale with the old "â€”" text (3 places); corrected in the file at merge so applying it later does not bring the mojibake back. Its rollback file moved to supabase/rollbacks.

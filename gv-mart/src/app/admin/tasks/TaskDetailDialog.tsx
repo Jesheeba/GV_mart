@@ -195,6 +195,17 @@ export function TaskDetailDialog({
           {task.assigner ? <p className="text-xs text-text-muted">{t("tasks.assignedBy", { name: task.assigner.full_name })}</p> : null}
         </div>
 
+        {/* payment-followup (2026-12-01): ref_id is the part-paid bill; the task closes itself when it's paid in full. */}
+        {task.ref_type === "invoice_payment_followup" && task.ref_id ? (
+          <div className="rounded-xl border border-border bg-surface-alt px-3 py-2.5 text-sm">
+            <p className="font-medium text-text">{t("tasks.paymentFollowupTitle")}</p>
+            <p className="text-xs text-text-muted">{t("tasks.paymentFollowupHint")}</p>
+            <Link to={`/admin/sales/invoices/${task.ref_id}`} className="text-sm font-medium text-accent underline">
+              {t("tasks.paymentFollowupOpenBill")}
+            </Link>
+          </div>
+        ) : null}
+
         {isCustomerOutstandingTask ? (
           <div className="rounded-xl border border-border bg-surface-alt px-3 py-2.5 text-sm">
             <p className="font-medium text-text">{t("tasks.outstandingLinkTitle")}</p>

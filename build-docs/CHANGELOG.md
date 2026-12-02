@@ -37,7 +37,7 @@
 - High fix: dispatcher now scans lead, quotation, amc_contract, payment, Segment Builder and purchase-order rows (queued but never sent before); 24 h freshness cutoff so a backlog never goes out in a burst. Migration 20270125110000 (normaliser covers the same types) built + rehearsed, NOT applied; edge functions need redeploy. Messages reach customers only once v2 is switched on (owner step).
 
 ## audit-segment-rpc-guard (2026-12-01)
-- Critical fix: Segment Builder count/preview/field-values RPCs now require the master of the same organisation; preview capped at 50. Before, any signed-in user could list every customer's name + mobile. Migration 20270125100000 built + rehearsed, NOT applied (waits GO APPLY).
+- Critical fix: Segment Builder count/preview/field-values RPCs now require the master of the same organisation; preview capped at 50. Before, any signed-in user could list every customer's name + mobile. Migration 20270125100000 APPLIED LIVE 2026-12-02 (postcheck 15/15).
 ## sale-delivery (2026-12-01)
 - Owner: Delivery option on New Sale next to Warranty/Installation. One Delivery details box per sale: date, time, address (primary preselected, or pick/add another), charge (₹0 default, on the product bill with discount + GST), description.
 - One task per sale: "Delivery + Installation" (type installation) or "Delivery" (new ticket type), scheduled at the chosen date/time and address. Today = assigned at sale; later = assigned on the day (check-in backlog + 09:30 IST job).
