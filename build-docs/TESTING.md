@@ -96,6 +96,9 @@
 - Test calls the daily sync through the master Refresh path: the cron path is blocked by a pre-existing bug (below).
 - Rollback rehearsal: create_sale md5 back to 126851e2…, sync md5 back to 3c5698c0…, trigger gone. Leak check clean.
 - FOUND (pre-existing, not fixed): cron `sync-outstanding-tasks` failed 30 Nov + 1 Dec — `_guard_customer_outstanding_task_ref` requires is_master(), the cron has no user. 0 customer_outstanding tasks ever created. Fixing it would create 1 task today.
+## customer-primary-member (2026-12-01)
+- supabase/tests/customer_primary_member.test.sql, rehearsal (live data, rolled back by RAISE): **10/10 PASS** — 15,630 backfilled, 0 left; mirrors name/mobile/profession/org; valid emails copied; customers + existing members fingerprints unchanged; the 72 untouched; rule adds a primary at commit with the latest name; create_customer_with_details gets no extra member; rule fn not callable by anon/authenticated.
+- Leak check after: still 15,630 without members (nothing applied), no trigger, no test org/users.
 
 ## sale-delivery D4 — technician pick-up (2026-12-01)
 - src/services/technician.deliveryPickUp.test.ts: 5 tests (AC5 gate: pending hides route button, picked up shows it, open visit never blocked, non-delivery unchanged, en+ta). Server side (only the assigned technician, once) covered by the DB test.
