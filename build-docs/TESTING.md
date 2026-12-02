@@ -1,5 +1,8 @@
 # TESTING — Leads Dashboard Enhancement
 
+## payment-followup apply (2026-12-02)
+- Rebased on live create_sale 212b4b6a (other session's mojibake fix): rehearsal 15/15, rollback → 212b4b6a/3c5698c0, applied, post-apply test 15/15, leak clean.
+
 ## payment-followup P2 — app (2026-12-02)
 - src/app/admin/sales/paymentFollowup.test.ts: 8 tests (AC1 asked only when >₹1 due, rounding edge ₹0.01/₹1, AC5 missing/past/malformed date, today ok, en+ta). Sales + tasks + i18n + task-rules: 132/132.
 - tsc clean. Full vitest: 1579 passed, 26 failed in the same 5 WA/OTA files.
