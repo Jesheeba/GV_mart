@@ -1,4 +1,4 @@
--- service-to-sale phase A (2026-12-02, owner). build-docs/features/service-to-sale.md. Needs 20270128100000 first.
+-- service-to-sale phase A (2026-12-02, owner). build-docs/features/service-to-sale.md. Needs 20270129100000 first.
 -- 1. service_tickets conversion fields; leads.source_ticket_id.
 -- 2. convert_ticket_to_sale: technician (own open visit, no service bill yet) or sales/ops staff (any open/assigned/
 --    in-progress/completed ticket). Closes the open visit with its real minutes, settles the appointment, ticket ->
@@ -194,7 +194,7 @@ begin
     select new.org_id, r, 'replacement_lead_lost', 'Replacement not bought — reopen service?',
            format('The customer didn''t buy a replacement for service ticket %s. Reopen it from the ticket page if they still need a repair.',
                   upper(left(new.source_ticket_id::text, 8))), new.source_ticket_id
-      from unnest(array['operation_admin', 'master']) r;
+      from unnest(array['operation_admin', 'master']::public.user_role[]) r;
   end if;
   return null;
 end;

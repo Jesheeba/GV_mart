@@ -1,4 +1,4 @@
--- ROLLBACK for 20270128100100_service_to_sale.sql. Restores create_sale (81a35e23…), refresh_operational_alerts
+-- ROLLBACK for 20270129100100_service_to_sale.sql. Restores create_sale (81a35e23…), refresh_operational_alerts
 -- (5b058644…), wa_identify_customer (99647e90…), delete_my_address (db53d9e1…) from their live definitions; drops the
 -- RPCs, trigger and columns. Run only while no ticket is 'converted' (reopen them first): the enum value stays
 -- (Postgres can't drop it).

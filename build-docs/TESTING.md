@@ -1,6 +1,7 @@
 # TESTING — Leads Dashboard Enhancement
 
 ## service-to-sale A — database (2026-12-02)
+- APPLY: gate rehearsal run 1 FAILED on a real bug — `_trg_replacement_lead_lost` inserted text into notifications.role (user_role) → cast added; gate run 2 25/25; applied; post-apply 25/25; leak check clean.
 - Pre-enum rehearsal (enum + migration + refusal tests, rolled back): compiles; 5/5 refusals PASS (no open visit, bad reason, unknown product, bill already made, another technician's visit).
 - Full test `supabase/tests/service_to_sale.test.sql` (22 checks: conversion fields, visit closed with real minutes, appointment settled, replacement lead + finder, replay = same lead, office conversion keeps a completed bill, AMC notifies master, sale from lead → Won + ticket shows sale, wrong customer refused, reopen rules + Lost notification, re-convert, closed-list fixes, grants) needs 'converted' committed → runs as the gate between the enum apply and the main apply.
 - Run 1 setup slip fixed in the TEST (not the feature): one open untimed appointment per technician → ticket 2's appointment moved to the second technician.

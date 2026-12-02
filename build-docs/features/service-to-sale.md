@@ -40,6 +40,6 @@ One action ends a service job as "the customer is buying a new one" and hands it
 5. Second conversion refused; converted tickets never auto-assigned; no "completed" WhatsApp.
 
 ## Status
-- A DB BUILT, NOT APPLIED: `20270128100000_ticket_status_converted.sql` + `20270128100100_service_to_sale.sql` (rollback in supabase/rollbacks). Apply = enum → full test as a gate (rolled back) → main → post-apply test. Safe before the app: nothing sets 'converted' until the screens exist.
+- A DB APPLIED LIVE 2026-12-02 (owner "go apply"): renumbered to `20270129100000_ticket_status_converted.sql` + `20270129100100_service_to_sale.sql` (20270128100000 was taken by another session's sale_cancellation). Enum applied → gate rehearsal caught a bug (notifications.role needs user_role cast) → fixed → gate 25/25 → main applied (4 md5 pins held, tickets/leads/invoices unchanged) → post-apply 25/25, leak clean. New md5: create_sale 3197127a70e4b65ebbdbc0c21c7d31a2, convert_ticket_to_sale 692dde53…, reopen_converted_ticket 4772d2e8….
 - Found while building: refresh_operational_alerts, wa_identify_customer, delete_my_address treat "not completed/cancelled" as open → patched to include 'converted'. App: 8 such checks (TicketBadges/SlaCountdown/ticketFilters/ticketOverdue/technician isTicketClosed/…) → one shared helper in the app part.
 - Changed from plan: no lead "priority" column exists; the Replacement badge comes from `source_ticket_id`. Repeat conversion returns the same lead (offline replay safe) instead of an error.
