@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## payment-modes P1 — database (2026-12-02)
+- supabase/tests/payment_modes.test.sql, rehearsal (enum + migration + tests, rolled back): **27/27 PASS** — card/cheque field rules (7 cases + length), cash sale unaffected, later transfer now stores reference + description, cheque row + 2 tasks due +3 days with a clear title, no duplicate billing-time cheque, technician can't decide, cleared closes tasks + can't re-mark, master-taken cheque → 1 task, bounce needs reason + future date, bounce reverses the bill to due + closes tasks + opens a payment follow-up, grants/table privileges.
+- Card/cheque rows can't be written in the transaction that adds the enum values → `payment_modes_postapply.test.sql` (real New Sale card/cheque, cheque at commit for the final amount, later cheque payment, later card refusal) runs right after apply.
+- Rollback rehearsal: cheque table, 4 triggers, payments.payment_description gone; record_additional_payment back to the same body (live copy has CRLF line endings → md5 9890129780… with CR, ef274dbf… without; restored = ef274dbf…). Leak check clean.
+
 ## audit-row-cap follow-up (2026-12-02)
 - 4 more customer id filters + listTechnicians service_visits read paged via fetchAllPages. tsc clean; full suite 1648 passed. No new unit tests (private helpers; paging logic covered by fetchAllPages.test.ts).
 

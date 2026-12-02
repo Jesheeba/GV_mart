@@ -47,3 +47,7 @@ Office billing offers exactly Cash, Transfer, Card, Cheque, each asking what it 
 3. Cheque → task "Has cheque #… cleared?" due +3 days, creator + master.
 4. Cleared closes it; Bounced reverses the amount, closes it, creates a payment follow-up.
 5. Later-payment transfer/card/cheque details are stored.
+
+## Status
+- P1 DB BUILT, NOT APPLIED: `20270127100000_payment_method_card_cheque.sql` (enum, apply first) + `20270127100100_payment_modes.sql` (+ rollback). Rehearsal 27/27. Apply order: DB first (today's app never sends card/cheque), then the app.
+- `_check_payment_details` takes the mode as text so it can be tested before the enum values are committed.
