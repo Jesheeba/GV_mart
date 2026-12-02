@@ -6,7 +6,7 @@ import { EMPTY_DISCUSSION, discussionGaps, needsQuestion, readDiscussion, type D
 
 /**
  * Owner 2026-12-01: Yes/No checks staff must answer before billing — "No"
- * needs a reason. Items step: warranty + AMC discussed with the customer.
+ * needs a reason. Items step: AMC discussed with the customer.
  * Review step: Google review taken. Screen check only, nothing is saved
  * (see SaleDiscussion in ./types).
  */

@@ -379,7 +379,7 @@ export function NewSalePage() {
       setPaymentError(PAYMENT_METHOD_REQUIRED)
       return
     }
-    // Warranty/AMC discussion check (owner 2026-12-01) — a restored draft must not skip it.
+    // AMC discussion check (owner 2026-12-01) — a restored draft must not skip it.
     if (!discussionComplete(cart) || !deliveryComplete(cart, localToday())) {
       setStep(1)
       return

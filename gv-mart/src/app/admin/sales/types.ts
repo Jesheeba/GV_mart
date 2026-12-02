@@ -34,22 +34,20 @@ export type CartAmc = {
 export type DiscussedAnswer = "yes" | "no"
 
 /**
- * Owner 2026-12-01: before billing, staff confirm they discussed warranty and
- * AMC with the customer; "No" needs a reason. Screen check only — not saved
+ * Owner 2026-12-01: before billing, staff confirm they discussed AMC with the
+ * customer (warranty question removed by owner 2026-12-02); "No" needs a reason. Screen check only — not saved
  * (owner chose this, knowing the reason is lost after billing).
  */
 export type SaleDiscussion = {
-  warranty: DiscussedAnswer | ""
-  warrantyReason: string
   amc: DiscussedAnswer | ""
   amcReason: string
   /** Owner 2026-12-01: "Google review taken?" on the Review step, every sale. */
   review: DiscussedAnswer | ""
   reviewReason: string
 }
-export type DiscussionKey = "warranty" | "amc" | "review"
+export type DiscussionKey = "amc" | "review"
 
-export const EMPTY_DISCUSSION: SaleDiscussion = { warranty: "", warrantyReason: "", amc: "", amcReason: "", review: "", reviewReason: "" }
+export const EMPTY_DISCUSSION: SaleDiscussion = { amc: "", amcReason: "", review: "", reviewReason: "" }
 
 /** Missing fields (drafts saved before a question existed) read as unanswered. */
 export function readDiscussion(cart: SaleCartState): SaleDiscussion {
@@ -70,15 +68,13 @@ export type SaleCartState = {
 export type SaleDelivery = {
   /** yyyy-mm-dd */
   date: string
-  /** HH:mm */
-  time: string
   addressId: string
   /** ₹, blank = 0 */
   charge: string
   description: string
 }
 
-export const EMPTY_DELIVERY: SaleDelivery = { date: "", time: "", addressId: "", charge: "0", description: "" }
+export const EMPTY_DELIVERY: SaleDelivery = { date: "", addressId: "", charge: "0", description: "" }
 export const DELIVERY_MAX_CHARGE = 100000
 export const DELIVERY_MAX_DESCRIPTION = 500
 
@@ -93,7 +89,7 @@ export function deliveryCharge(cart: SaleCartState): number {
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0
 }
 
-export type DeliveryField = "date" | "time" | "addressId" | "charge" | "description"
+export type DeliveryField = "date" | "addressId" | "charge" | "description"
 
 /** i18n error key per invalid field; empty when there are no delivery lines. `today` = yyyy-mm-dd (local). */
 export function deliveryErrors(cart: SaleCartState, today: string): Partial<Record<DeliveryField, string>> {
@@ -102,7 +98,6 @@ export function deliveryErrors(cart: SaleCartState, today: string): Partial<Reco
   const errors: Partial<Record<DeliveryField, string>> = {}
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) errors.date = "sales.delivery.errors.dateRequired"
   else if (d.date < today) errors.date = "sales.delivery.errors.datePast"
-  if (!/^\d{2}:\d{2}$/.test(d.time)) errors.time = "sales.delivery.errors.timeRequired"
   if (!d.addressId) errors.addressId = "sales.delivery.errors.addressRequired"
   const charge = d.charge.trim() === "" ? 0 : Number(d.charge)
   if (!Number.isFinite(charge) || charge < 0 || charge > DELIVERY_MAX_CHARGE) errors.charge = "sales.delivery.errors.chargeInvalid"
@@ -114,18 +109,19 @@ export function deliveryComplete(cart: SaleCartState, today: string): boolean {
   return Object.keys(deliveryErrors(cart, today)).length === 0
 }
 
-/** The create_sale `delivery` block, or null when nothing is delivered. */
+/**
+ * The create_sale `delivery` block, or null when nothing is delivered.
+ * Owner 2026-12-02: no delivery time on the form. create_sale still needs one, so 09:00 IST is sent (same default as
+ * date-only AMC visits); for a delivery today create_sale moves a past time up to "now".
+ */
+export const DELIVERY_DEFAULT_TIME = "09:00"
+
 export function deliveryPayload(cart: SaleCartState) {
   if (!hasDeliveryLines(cart) || !cart.delivery) return null
   const d = cart.delivery
-  return { date: d.date, time: d.time, address_id: d.addressId, charge: deliveryCharge(cart), description: d.description.trim() || null }
+  return { date: d.date, time: DELIVERY_DEFAULT_TIME, address_id: d.addressId, charge: deliveryCharge(cart), description: d.description.trim() || null }
 }
 
-
-/** Warranty is asked once per sale whenever it has a product. */
-export function needsWarrantyQuestion(cart: SaleCartState): boolean {
-  return cart.productLines.length > 0
-}
 
 /** AMC is asked for an RO sale with no AMC plan added — adding a plan counts as Yes (owner). */
 export function needsAmcQuestion(cart: SaleCartState): boolean {
@@ -139,23 +135,21 @@ function answered(answer: DiscussedAnswer | "", reason: string): boolean {
 }
 
 export function needsQuestion(cart: SaleCartState, key: DiscussionKey): boolean {
-  return key === "warranty" ? needsWarrantyQuestion(cart) : key === "amc" ? needsAmcQuestion(cart) : true
+  return key === "amc" ? needsAmcQuestion(cart) : true
 }
 
 /** Which questions still block: unanswered, or "No" without a reason. */
 export function discussionGaps(cart: SaleCartState): Record<DiscussionKey, boolean> {
   const d = readDiscussion(cart)
   return {
-    warranty: needsWarrantyQuestion(cart) && !answered(d.warranty, d.warrantyReason),
     amc: needsAmcQuestion(cart) && !answered(d.amc, d.amcReason),
     review: !answered(d.review, d.reviewReason),
   }
 }
 
-/** Items step: warranty + AMC. */
+/** Items step: AMC. */
 export function discussionComplete(cart: SaleCartState): boolean {
-  const gaps = discussionGaps(cart)
-  return !gaps.warranty && !gaps.amc
+  return !discussionGaps(cart).amc
 }
 
 /** Review step: Google review answered, every sale. */
