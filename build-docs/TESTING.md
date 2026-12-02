@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## tech-onsite-timer F1 (2026-12-02)
+- src/lib/onsite-timer.test.ts: 17 tests mapped to the doc's acceptance items: work left drops per tick, incl. the owner example 100 → 90 (1); order-independent step start (3); 1:40:00 not "100:00" (4). Acceptance 2 (limit = whole checklist) is covered by planMinutes + the page wiring (tsc).
+- tsc clean. Targeted (timer, job-allowance, job-overrun, i18n keys, technician pages) 109/109. Full vitest 1704 passed, 0 failed.
+- Not browser-checked: needs a live open visit (a DB write), so it waits for the owner's own on-site try.
+
 ## sale-stock-review (2026-12-02)
 - src/app/admin/sales/stockAndReview.test.ts: 11 tests (out of stock / no record refused, enough ok, cart-aware remaining, qty cap incl. junk/zero/fraction, review logged → skip, moved-out ignored, en+ta). Sales + i18n 121/121.
 - tsc clean. Full vitest: 1660 passed, 28 failed in 4 WA-dispatch/OTA files (set changed after the other session's audit merge; none touch sales). Not browser-checked.

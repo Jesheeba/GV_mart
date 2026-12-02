@@ -30,6 +30,9 @@ Big number = **work left** (sum of the expected minutes of not-done steps). Tick
 - Work left 0 but invoice not done → shows "0 min, finish billing".
 - Draft restore keeps doneAt → work left is correct after reload.
 
+## Status
+BUILT 2026-12-02 (see TESTING.md). Extra fix found while building: spare steps used per-unit time even at qty 2. Now time × qty.
+
 ## Acceptance
 1. 2 spares × 10 + sticker 10 → plan 30. Tick one spare → work left 20.
 2. Red overrun fires at plan + buffer, counting untimed spares (10) and template steps.

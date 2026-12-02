@@ -3812,7 +3812,14 @@
         "body": "This visit has gone {{minutes}} min over its allowed time. Please wrap up as soon as you can.",
         "acknowledge": "Got it"
       },
-      "overrunBanner": "This job is taking longer than its allowed time."
+      "overrunBanner": "This job is taking longer than its allowed time.",
+      "timer": {
+        "workLeft": "Work left",
+        "minutes": "{{minutes}} min",
+        "timeSpent": "Time spent {{time}}",
+        "progressLabel": "Checklist work done",
+        "ofPlan": "{{done}} of {{minutes}} min done"
+      }
     },
     "rating": {
       "noVisitTitle": "No visit found",

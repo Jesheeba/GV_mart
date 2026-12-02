@@ -1,5 +1,11 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## tech-onsite-timer F1 — 2026-12-02
+- On-site header now shows **Work left** (sum of not-ticked checklist steps; ticking a 10-min step drops it by 10) + **Time spent** (h:mm:ss) + a progress bar.
+- Red overrun limit = the whole checklist (untimed spares at 10 min, template steps, brand sticker), not just timed spares. Spare steps now count per-unit time × qty.
+- Step "completed late" is measured from the latest other tick (order-independent). Before, ticking out of order measured from the visit start.
+- New src/lib/onsite-timer.ts. i18n technician.onsite.timer.* (en/ta). Client only, no DB.
+
 ## sale-stock-review (2026-12-02)
 - Owner: an out-of-stock product or spare can't be picked on New Sale (still listed in red "0 in stock"; selecting it shows why). Adding more than what's left (counting the cart) is refused; cart line quantities are capped at stock.
 - Owner: the Google review question is skipped when anyone in the family (not moved out) already has a review logged — shows "Already reviewed (n★ logged…)".
