@@ -81,7 +81,8 @@
     - Deductions are kept as income and are shown as "Cancellation charges kept" (deduction_total). It's an info line only; nothing is subtracted for it.
     - Returned units are subtracted from product sales in that month.
   - Lifetime customer figures (`report_top_customers`, `report_customer_totals`, customer detail totals) exclude cancelled bills.
-  - Incentives: `technician_attributed_sales` subtracts the cancelled subtotal in the cancellation month. Before that month is computed, the effect is automatic. After it's computed, the reduction lands in the next computed month. Check during build that the master can override it with monthly adjustments; if not, add an adjustment target.
+  - Built (C3): returns are negative rows in `_report_invoice_base` (`is_return`); helpers `_sales_return_lines`, `_sales_returns_summary`.
+  - Incentives: `technician_attributed_sales` subtracts the cancelled subtotal in the cancellation month, never below 0. Before that month is computed, the effect is automatic. After it's computed, the reduction lands in the next computed month. Check during build that the master can override it with monthly adjustments; if not, add an adjustment target.
 
 ### App
 - Invoice page:

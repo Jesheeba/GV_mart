@@ -1,5 +1,21 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sale-cancellation C3 — reports, accounts, incentives (2026-12-02)
+- supabase/tests/sale_cancellation_reports.test.sql, rehearsal (rolled back): **24/24 PASS**. A sale backdated 40 days and cancelled today shows that:
+  - the original month is unchanged (KPI, P&L, top customers, technician sales);
+  - this month nets the credit notes (billed 12120, collected 12120, units 1, product sales per item, buyers);
+  - the sales_returns block is correct (credit 23280, refunded 14480, kept 1500, written off 8800);
+  - per-bill deduction split adds up exactly; KPI Outstanding skips the written-off bill;
+  - technician attributed sales: 20000 − 11000 = 9000, and another organisation gets 0;
+  - a cancelled bill doesn't qualify a referral; grants are correct.
+- Regression, each run without and with C3 (control):
+  - C2 suite 71/71 = 71/71; report_kpi_tiles 50/50 = 50/50; report_sales_service_by_kind 28/28 = 28/28; product_categories_report 10/10 = 10/10.
+  - reports_sql_aggregation_1 49/50 = 49/50 (the existing failure: report_spare_handover_discrepancy ACL).
+  - amc_and_test_flag 43/45 = 43/45 (existing failures: real-data snapshot checks).
+  - The old files need the runner to add the temp-schema EXECUTE default (project default privileges changed after they were written). The files themselves are unchanged.
+- Found and fixed while testing: my first helper names (`_report_*`) were caught by the report ACL whitelist test → renamed to `_sales_return_lines` / `_sales_returns_summary` (internal, postgres-only). definerOrgGuard flagged technician_attributed_sales (definer + p_org_id) → a signed-in caller gets 0 for another org; clients still have no EXECUTE.
+- Rollback rehearsal: all 11 functions back to their live md5s, helpers gone, `_report_invoice_base` ACL postgres-only. Leak check clean. vitest static guards 37/37.
+
 ## sale-cancellation C2 — database (2026-12-02)
 - supabase/tests/sale_cancellation.test.sql, rehearsal (migration + tests in one request, rolled back by RAISE): **71/71 PASS**. Covers:
   - AC1: who may ask, reason, deduction rules, cap at paid, second request refused, master notified.

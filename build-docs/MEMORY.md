@@ -229,3 +229,4 @@
 - Service-task restock fires on FINAL completion (done + verified when verification is required; self-assigned = on done). A send-back after restock reverses it, and is refused if the units are already gone.
 - Approval is blocked while the sale has a pending (uncleared) cheque (payment modes is live).
 - Pre-existing, not fixed: create_sale `v_gift is not null` is false when any gifts column is null → a gift without cost_price is never given. Live gifts all have a cost price.
+- C3 decisions: returns are negative rows in `_report_invoice_base` (is_return), so every report built on it nets them; counts and "first/last purchase" skip them. Deductions split across a sale's bills by amount paid (largest bill takes the paisa remainder). Technician attributed sales clamp at 0 (threshold rule; a negative month has nothing to take back, so the excess isn't carried). Known limits: a scrapped return's stock loss and a returned gift's cost aren't in item profit.

@@ -1,5 +1,12 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## sale-cancellation C3 — reports (2026-12-02), NOT applied
+- Migration 20270128100100_sale_cancellation_reports.sql (+ rollback).
+  - `_report_invoice_base` adds negative return rows on the approval date (`is_return`). KPI tiles, P&L, sales & service, top customers and customer totals net them; counts skip them.
+  - KPI + P&L get a `sales_returns` block. Product sales and item profit subtract returned lines in the refund month.
+  - Technician attributed sales lose a cancelled sale in its cancellation month (never below 0).
+  - A cancelled bill never qualifies a referral.
+
 ## sale-cancellation C2 — database (2026-12-02), APPLIED LIVE (post-apply 71/71)
 - Migration 20270128100000_sale_cancellation.sql (+ rollback in supabase/rollbacks):
   - `sale_cancellations` table; `invoices.cancelled_at`; `warranties.voided_at`; `returns` gains stock/collection columns.
