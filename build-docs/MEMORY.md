@@ -210,3 +210,13 @@
 - Audit item 13b (2026-12-02): feat/login-activity (60f2a7b, migration 20261213100000 already LIVE) merged into fix/audit-gaps-2026-12-01; only build-docs conflicted (union for CHANGELOG/TESTING/MEMORY, PLAN kept as this batch's plan). Full suite 1648 passed.
 - 2026-12-02 APPLIED LIVE (owner: "Apply DB, then merge"): 20270125100000..20270125160000, each in its own transaction with its schema_migrations row. Drift check first (renew/guard/normaliser md5 = rehearsal). Postcheck = every test file re-run alone against live: 82/82 PASS. No test rows left. 20270125170000 (drop campaigns) waits until the frontend is deployed.
 - Merge note: main's unapplied 20270124100000_payment_followup_tasks.sql copied create_sale with the old "â€”" text (3 places); corrected in the file at merge so applying it later does not bring the mojibake back. Its rollback file moved to supabase/rollbacks.
+
+## Sale cancellation (2026-12-02, owner)
+- Existing Returns page (ADM-37) only logs a status; nothing reverses. New feature builds on it (doc: features/sale-cancellation.md).
+- Accounting: refund month (credit note). Original bill stays in its month; "Sales returns"/"Refunds" deducted in the cancellation month. Reason: closed months, filed GST, paid salaries never change.
+- Flow: sales admin requests (proposes deductions), master approves + records the refund at approval. App never moves money, only records it.
+- Refund = amount paid − deductions (usage, delivery/travel, installation, damage, other; note required). Deductions capped at amount paid (customer never owes after a cancel). Deducted money kept as income; unpaid balance written off.
+- Incentives reversed (sales attributed / referral bonus); technician work already done stays paid.
+- Pick-up: tick per cancel → pickup ticket (new ticket_type `pickup`).
+- Sale key = (customer_id, created_at) of create_sale's bills (same transaction → same now()). No link column added.
+- Phase 2 (not now): partial return, replacement/exchange, service/rent bill cancel.
