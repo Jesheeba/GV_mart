@@ -15,5 +15,5 @@
 3. Lead fn: no U+FFFD, nothing else changed, grants kept.
 
 ## Status
-- BUILT, rehearsal 8/8, rollback restores guard md5 4f9e06b7…, leak clean. NOT applied: the apply was blocked by Claude Code's permission check — waits for owner "go apply". Pins at apply: guard 4f9e06b7028f3e76b1becb97568448f7, lead fn 85f2e95d52a2b12f174c2c959b935cf1.
+- APPLIED LIVE 2026-12-02 (owner "go apply"; first attempt had been blocked by the permission check, nothing ran). Pins held (guard 4f9e06b7…, lead fn 85f2e95d…), tasks unchanged by the apply, version registered. New md5: guard 82f057ca5220d96bbc71b577bb0c3df2, lead fn bfd14c48e477c549e1ddbf18014d4ed7. Post-apply test 8/8, leak clean.
 - After apply the next 06:00 IST run creates 1 task (1 customer qualifies today).
