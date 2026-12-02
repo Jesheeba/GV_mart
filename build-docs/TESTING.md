@@ -1,5 +1,9 @@
 # TESTING — Leads Dashboard Enhancement
 
+## outstanding-sync-guard (2026-12-02)
+- supabase/tests/outstanding_sync_guard.test.sql, rehearsal (rolled back): **8/8 PASS** — cron entry runs with no user + opens the task (master); sales direct insert refused; master allowed; lead fn: no U+FFFD, body otherwise identical, grants kept; guard not client-callable.
+- Rollback rehearsal: guard md5 back to 4f9e06b7…. Leak check: 0 test orgs, 0 customer_outstanding tasks, both live md5s unchanged.
+
 ## audit-row-cap follow-up (2026-12-02)
 - 4 more customer id filters + listTechnicians service_visits read paged via fetchAllPages. tsc clean; full suite 1648 passed. No new unit tests (private helpers; paging logic covered by fetchAllPages.test.ts).
 
