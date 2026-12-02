@@ -1,0 +1,40 @@
+# A — Service → Sale conversion (2026-12-02)
+
+## Purpose
+One action ends a service job as "the customer is buying a new one" and hands it to sales already started — no prices, no estimates on site.
+
+## Flow
+1. **Technician, on the visit** (from arrival until the service bill exists): **"Customer wants a new product"** → reason (Repair too costly / Product too old / Customer's choice / Other), optional product of interest (catalogue search with price + stock), "Will hand over the old unit?" (Yes / No / Not sure) + optional photo, optional note. Ticked spares are dropped (never deducted). Works offline (queued like other visit actions).
+2. **Office, on the ticket page**: the same **"Convert to sale"** (customer called back / technician forgot). Also allowed after a service bill exists — that bill stays.
+3. **Result**: ticket status **Converted** (not Completed, not Cancelled); the open visit is closed with its real time (no penalty); a **Replacement lead** (source "Service conversion", linked to ticket + visit, product, high priority) is assigned by the existing round robin; the finder is the converting technician.
+4. **Sales**: the lead shows **"Start sale"** → New Sale prefilled (customer, product, ticket/lead link); on Generate the lead is Won and the ticket shows the sale. Delivery + installation as today.
+5. **Customer doesn't buy**: lead marked Lost (existing reason) → ticket and lead show **"Reopen service"** → back to Open for a new visit.
+
+## Architecture
+- DB: `ticket_status` + `converted` (own migration file). `service_tickets`: converted_at, converted_by, conversion_reason, conversion_note, old_unit_handover (yes/no/unsure), old_unit_photo_path, replacement_lead_id.
+- RPC `convert_ticket_to_sale(ticket, reason, product_id?, old_unit, note?, photo?)`: the assigned technician with an open visit and no service bill, OR sales/ops staff on any non-cancelled ticket; once per ticket; closes the open visit/appointment; creates the lead; AMC/warranty → master notification.
+- RPC `reopen_converted_ticket(ticket)`: ops/sales; only when its lead is Lost and no sale exists; status → Open, ready for assignment.
+- `create_sale`: `p_cart.lead_id` (an open lead of the same customer) → lead Won + finder credit, same as the quotation path (re-issue, md5-pinned).
+- App: technician visit button + dialog; ticket page button, "Converted" badge, links; lead detail "Start sale" / "Reopen service"; New Sale `?leadId=` prefill + banner (incl. AMC/warranty warning).
+
+## Impact map
+- Every ticket-status label/filter (`TicketBadges`, `ticketFilters.ts`, technician lists, customer app bookings, reports counting open/completed): `converted` counts as closed, not completed.
+- Assignment engine / check-in backlog: converted tickets are closed → never picked.
+- WhatsApp "service completed" milestone: not sent for converted tickets.
+- Rework: only from completed tickets → unaffected.
+- Technician productivity: the converted visit keeps its actual minutes; finder credit via the existing lead path.
+- create_sale re-issue (+ create_sale_with_referrer wrapper unchanged).
+
+## Edge cases (tester view)
+- Spares ticked before converting → discarded, no stock change. Service bill already made → technician button hidden; the office path keeps the bill.
+- Double tap / two people → second conversion refused. Offline replay → idempotent.
+- Customer changes mind → Reopen service; lead closed Lost.
+- AMC/warranty → warning + master notified, never blocked.
+- Product not in catalogue → product of interest blank; the note carries it.
+
+## Acceptance criteria
+1. Technician converts from the visit before the bill; ticket = Converted, visit closed, no stock moved, lead created + assigned.
+2. Office converts from the ticket page, also after a service bill.
+3. "Start sale" opens New Sale prefilled; Generate marks the lead Won with finder credit.
+4. Lost lead → Reopen service → ticket Open again.
+5. Second conversion refused; converted tickets never auto-assigned; no "completed" WhatsApp.
