@@ -19,7 +19,8 @@ import { useSettings, giftsHooks, brandsHooks, modelsHooks, productsHooks, spare
 import { useInventoryList } from "@/hooks/useInventory"
 import { useCreateSale, useCustomerReferralBalance } from "@/hooks/useSales"
 import { useQuotation } from "@/hooks/useQuotations"
-import { useTechnicians } from "@/hooks/useService"
+import { useTechnicians, useTicket } from "@/hooks/useService"
+import { useLead } from "@/hooks/useAutomation"
 import { useLocalDraft } from "@/hooks/useLocalDraft"
 import { discountPercentOf } from "@/lib/quotationDiscount"
 import { discountNeedsApproval, isAmountPaidBlocked, isDiscountBlocked, paymentDetailsSchema, PAYMENT_METHOD_REQUIRED } from "@/lib/validation/sale"
@@ -84,6 +85,8 @@ export function NewSalePage() {
   const [searchParams] = useSearchParams()
   const quotationId = searchParams.get("fromQuotation")
   const prefillCustomerId = searchParams.get("customerId")
+  // service-to-sale (2026-12-02): "Start sale" on a lead opens New Sale with ?leadId=
+  const leadIdParam = searchParams.get("leadId")
 
   const { data: profile, isLoading: profileLoading } = useProfile()
   const orgId = profile?.org_id
@@ -171,7 +174,12 @@ export function NewSalePage() {
   // Launched from Customer Detail's "New Sale" button (?customerId=...) —
   // same preselect-only behavior as the quotation path above, just without
   // a cart to prefill.
-  const prefillCustomer = useCustomer(prefillCustomerId ?? undefined)
+  const fromLead = useLead(leadIdParam ?? undefined)
+  const leadOpen = !!fromLead.data && fromLead.data.status !== "won" && fromLead.data.status !== "lost"
+  const leadTicket = useTicket(fromLead.data?.source_ticket_id ?? undefined)
+  const leadTicketCovered = !!leadTicket.data && (!!leadTicket.data.contract_id || !!leadTicket.data.warranty_id || leadTicket.data.type === "amc" || leadTicket.data.type === "warranty")
+  const prefillCustomer = useCustomer(prefillCustomerId ?? (leadOpen ? fromLead.data?.customer_id ?? undefined : undefined))
+  const leadPrefilledRef = useRef(false)
   // sale-delivery: optional customer GSTIN on the bill; follows the customer's saved one until typed over.
   const selectedCustomer = useCustomer(customerId ?? undefined)
   const [gstNoInput, setGstNoInput] = useState<string | null>(null)
@@ -230,6 +238,34 @@ export function NewSalePage() {
   }, [quotationData.data, allProducts, allSpares, allBrands, allModels])
 
   useEffect(() => {
+    if (leadPrefilledRef.current || !leadOpen || !fromLead.data?.product_id || !allProducts) return
+    const p = allProducts.find((x) => x.id === fromLead.data!.product_id && x.is_active)
+    leadPrefilledRef.current = true
+    if (!p) return
+    const brand = allBrands?.find((b) => b.id === p.brand_id)
+    const model = allModels?.find((m) => m.id === p.model_id)
+    setCart((c) => ({
+      ...c,
+      productLines: [
+        ...c.productLines,
+        {
+          productId: p.id,
+          name: p.name,
+          brandName: brand?.name ?? "—",
+          modelName: model?.name ?? "—",
+          category: p.category,
+          price: Number(p.price),
+          qty: Math.max(1, fromLead.data!.qty ?? 1),
+          warranty: false,
+          warrantyMonths: p.warranty_months,
+          installation: false,
+        },
+      ],
+    }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromLead.data, allProducts, allBrands, allModels])
+
+  useEffect(() => {
     if (quotationCustomer.data && !customerId) {
       setCustomerId(quotationCustomer.data.id)
       setCustomerLabel(quotationCustomer.data.mobile ? `${quotationCustomer.data.name} — ${quotationCustomer.data.mobile}` : quotationCustomer.data.name)
@@ -250,7 +286,7 @@ export function NewSalePage() {
   // points (see NewSaleDraftData) — same reasoning as fromQuotation:
   // resurrecting an unrelated older draft would silently overwrite the
   // fresh preselected customer.
-  const draftKey = quotationId || prefillCustomerId ? null : DRAFT_KEY
+  const draftKey = quotationId || prefillCustomerId || leadIdParam ? null : DRAFT_KEY
   const draftSnapshot: NewSaleDraftData = {
     step,
     customerId,
@@ -424,6 +460,8 @@ export function NewSalePage() {
         delivery: deliveryPayload(cart),
         customerGstNo: normaliseGstin(customerGstNo) || null,
         paymentFollowupDate: needsPaymentFollowup(amountDue) ? paymentFollowupDate || null : null,
+        // only while the lead is still open and belongs to the customer on this sale (create_sale re-checks both)
+        leadId: leadOpen && fromLead.data?.customer_id === customerId ? leadIdParam : null,
       },
       quotationId,
       referredByTechnicianId: referrer.kind === "technician" ? referrer.userId || null : null,
@@ -475,6 +513,18 @@ export function NewSalePage() {
       <Card className="px-5">
         <Stepper steps={steps} currentIndex={step} maxCompletedIndex={maxStepReached} />
       </Card>
+
+      {/* service-to-sale (2026-12-02): sale started from a lead */}
+      {leadIdParam && fromLead.data ? (
+        <div role="status" className={`rounded-xl px-3.5 py-2.5 text-sm ${leadOpen ? "bg-info/10 text-info" : "bg-warning/10 text-warning"}`}>
+          {!leadOpen
+            ? t("serviceToSale.leadClosed", { status: t(`leads.status.${fromLead.data.status}`) })
+            : fromLead.data.source_ticket_id
+              ? t("serviceToSale.saleForTicket", { ticket: fromLead.data.source_ticket_id.slice(0, 8).toUpperCase() })
+              : t("serviceToSale.saleForLead", { name: fromLead.data.name })}
+          {leadOpen && leadTicketCovered ? <span className="mt-1 block font-medium text-warning">{t("serviceToSale.coveredWarning")}</span> : null}
+        </div>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="space-y-4">

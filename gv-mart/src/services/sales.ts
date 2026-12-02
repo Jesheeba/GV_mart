@@ -37,6 +37,8 @@ export type SaleCart = {
   customerGstNo?: string | null
   /** payment-followup: required by create_sale when a bill is left more than ₹1 unpaid. yyyy-mm-dd. */
   paymentFollowupDate?: string | null
+  /** service-to-sale: the open lead this sale comes from (Won + finder credit; a replacement lead also links its ticket). */
+  leadId?: string | null
 }
 
 export type SaleResult = {
@@ -88,6 +90,7 @@ export async function createSale(
       delivery: cart.delivery ?? null,
       customer_gst_no: cart.customerGstNo || null,
       payment_followup_date: cart.paymentFollowupDate || null,
+      lead_id: cart.leadId || null,
     },
     p_quotation_id: quotationId ?? null,
     p_redeem_points: cart.redeemPoints ?? 0,

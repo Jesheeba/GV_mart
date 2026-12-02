@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## service-to-sale A — screens (2026-12-02)
+- src/lib/serviceToSale.test.ts: 15 tests (form rules, technician button only on an open visit before the bill, office button incl. completed-with-bill and lost-lead cases, Reopen rules incl. deleted lead, one closed-status rule, en+ta). Offline outbox contract updated for `ticket.convert_to_sale`.
+- definerOrgGuard flagged wa_identify_customer (re-issued in 100100). An exemption edit to the guard test was blocked by the permission check (correctly — exempting a security guard is the owner's call) → instead 20270129100300 adds a real org guard (service_role passes, others only their own org); rehearsal: non-service caller refused, service_role ok, grants unchanged.
+- tsc clean; full vitest 1702/1702. Not browser-checked.
+
 ## service-to-sale A — database (2026-12-02)
 - APPLY: gate rehearsal run 1 FAILED on a real bug — `_trg_replacement_lead_lost` inserted text into notifications.role (user_role) → cast added; gate run 2 25/25; applied; post-apply 25/25; leak check clean.
 - Pre-enum rehearsal (enum + migration + refusal tests, rolled back): compiles; 5/5 refusals PASS (no open visit, bad reason, unknown product, bill already made, another technician's visit).

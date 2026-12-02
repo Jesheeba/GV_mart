@@ -50,6 +50,7 @@ import { cn, focusChoice } from "@/lib/utils"
 import { ChannelBadge, PriorityBadge, TicketTypeBadge } from "./TicketBadges"
 import { SlaCountdown } from "./SlaCountdown"
 import { InstallationChargeRow } from "./InstallationChargeRow"
+import { TicketConversionPanel } from "./TicketConversionPanel"
 import { MarkReworkCard, ReworkBanners } from "./ReworkPanel"
 import { useReworkChild } from "@/hooks/useRework"
 import { isWithinReworkWindow, ticketCompletedAt } from "@/lib/rework"
@@ -472,6 +473,12 @@ export function TicketDetailPage() {
       ) : null}
 
       <ReworkBanners ticket={ticket} technicians={technicians} />
+      {/* service-to-sale (2026-12-02): office "Convert to sale" / converted details / Reopen service */}
+      <TicketConversionPanel
+        ticket={ticket}
+        orgId={profile?.org_id}
+        canAct={profile?.role === "master" || profile?.role === "operation_admin" || profile?.role === "sales_admin"}
+      />
 
       {ticket.status === "cancelled" && ticket.cancellation_reason ? (
         <Card className="gap-1.5 px-5">

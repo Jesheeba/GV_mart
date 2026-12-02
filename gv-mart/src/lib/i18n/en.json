@@ -6658,5 +6658,47 @@
       "existingFound": "{{name}} already uses this mobile number.",
       "useExisting": "Use {{name}}"
     }
+  },
+  "serviceToSale": {
+    "title": "Customer wants a new product",
+    "subtitle": "The service ends here and goes to sales as a replacement sale. No price needed — sales will quote.",
+    "reason": "Why",
+    "reasons": {
+      "repair_too_costly": "Repair too costly",
+      "product_too_old": "Product too old",
+      "customer_choice": "Customer's choice",
+      "other": "Other"
+    },
+    "product": "Product they're interested in (optional)",
+    "productPlaceholder": "Search a product…",
+    "productHint": "Leave blank if not sure — sales will help them choose.",
+    "oldUnit": "Will they hand over the old unit?",
+    "oldUnitOptions": {
+      "yes": "Yes",
+      "no": "No",
+      "unsure": "Not sure"
+    },
+    "note": "Note (optional)",
+    "confirm": "Send to sales",
+    "errors": {
+      "reasonRequired": "Pick why.",
+      "oldUnitRequired": "Choose Yes, No or Not sure.",
+      "noteTooLong": "Keep the note under 500 characters."
+    },
+    "techButton": "Customer wants a new product",
+    "officeButton": "Convert to sale",
+    "sentToSales": "Sent to sales as a replacement sale.",
+    "panelTitle": "Converted to sale",
+    "openLead": "Open replacement lead",
+    "openSale": "Open the sale",
+    "reopen": "Reopen service",
+    "reopenHint": "The customer didn't buy. Reopening puts the ticket back for a new visit.",
+    "reopened": "Service reopened — assign a technician.",
+    "replacementFor": "Replacement for service ticket {{ticket}}",
+    "startSale": "Start sale",
+    "leadClosed": "This lead is {{status}} — the sale won't be linked to it.",
+    "saleForTicket": "Replacement sale for service ticket {{ticket}}. The lead will be marked Won.",
+    "saleForLead": "Sale for lead {{name}}. The lead will be marked Won.",
+    "coveredWarning": "This customer's product is under AMC/warranty — check before charging."
   }
 }

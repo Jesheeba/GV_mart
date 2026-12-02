@@ -1,5 +1,13 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## service-to-sale A — Convert to sale (2026-12-02)
+- Technician visit: "Customer wants a new product" (reason, optional product, old unit Yes/No/Not sure, note) — before the service bill only; queued offline; the visit draft is dropped (no stock was taken).
+- Ticket page: "Convert to sale" (master/ops/sales, also after a service bill), "Converted to sale" panel (reason, old unit, note, links to the replacement lead + sale), "Reopen service" once the lead is lost.
+- Lead page: "Replacement for service ticket …", "Start sale" (any open lead with a customer), "Reopen service" for a lost replacement lead.
+- New Sale `?leadId=`: customer + product prefilled, banner (+ AMC/warranty warning), sale linked to the lead (Won, finder credit).
+- "Converted" status everywhere (labels en/ta, customer app "Closed — new product"); one shared closed-status rule replaces 8 scattered "completed || cancelled" checks.
+- DB: 20270129100000 + 100100 LIVE, FK hotfix 100200 LIVE; 100300 (wa_identify_customer org guard) built.
+
 ## sale-delivery-no-time + sale-warranty-question-removed (2026-12-02)
 - Owner: New Sale Delivery details asks only the date (no time); 09:00 IST is sent to create_sale, no DB change.
 - Owner: "Did you discuss the warranty?" removed from New Sale; the AMC question stays.
