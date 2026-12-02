@@ -4,9 +4,7 @@ import { supabase } from "@/lib/supabase"
 import * as sys from "@/services/systemPages"
 import type {
   AuditLogFilters,
-  CreateCampaignInput,
   CreateReturnInput,
-  CampaignStatus,
   ReturnStatus,
 } from "@/services/systemPages"
 import type { Enums } from "@/types/database"
@@ -131,38 +129,6 @@ export function useOverdueSlaTickets(orgId: string | undefined) {
 }
 
 
-// ── Campaign Manager ───────────────────────────────────────────────────────
-export function useCampaigns(orgId: string | undefined) {
-  return useQuery({
-    queryKey: ["campaigns", "list", orgId],
-    queryFn: () => sys.listCampaigns(orgId!),
-    enabled: !!orgId,
-  })
-}
-
-export function useCreateCampaign() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (input: CreateCampaignInput) => sys.createCampaign(input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["campaigns"] }),
-  })
-}
-
-export function useUpdateCampaignStatus() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: CampaignStatus }) => sys.updateCampaignStatus(id, status),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["campaigns"] }),
-  })
-}
-
-export function useDeleteCampaign() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (id: string) => sys.deleteCampaign(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["campaigns"] }),
-  })
-}
 
 // ── Returns / Replacement ───────────────────────────────────────────────────
 export function useReturns(orgId: string | undefined) {

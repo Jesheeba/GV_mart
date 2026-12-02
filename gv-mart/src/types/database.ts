@@ -7702,56 +7702,6 @@ export type Database = {
           },
         ]
       }
-      campaigns: {
-        Row: {
-          id: string
-          org_id: string
-          name: string
-          channel: string
-          target_segment: string | null
-          status: string
-          start_date: string | null
-          end_date: string | null
-          message: string | null
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          org_id: string
-          name: string
-          channel: string
-          target_segment?: string | null
-          status?: string
-          start_date?: string | null
-          end_date?: string | null
-          message?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          org_id?: string
-          name?: string
-          channel?: string
-          target_segment?: string | null
-          status?: string
-          start_date?: string | null
-          end_date?: string | null
-          message?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "campaigns_org_id_fkey"
-            columns: ["org_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       returns: {
         Row: {
           id: string

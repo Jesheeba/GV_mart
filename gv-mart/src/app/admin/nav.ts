@@ -18,7 +18,6 @@ import {
   Bell,
   CheckSquare,
   ListChecks,
-  Megaphone,
   RotateCcw,
   ScrollText,
   CalendarClock,
@@ -162,7 +161,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { key: "expenses", labelKey: "nav.expenses", path: "/admin/expenses", icon: Fuel, roles: ["master", "operation_admin"], group: "money" },
 
   // Marketing & Messaging.
-  { key: "campaigns", labelKey: "nav.campaigns", path: "/admin/campaigns", icon: Megaphone, roles: ["master", "sales_admin"], group: "marketing" },
   { key: "automation", labelKey: "nav.automation", path: "/admin/automation", icon: Zap, roles: ["master", "sales_admin"], group: "marketing" },
 
   // Admin / Oversight.

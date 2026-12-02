@@ -1,5 +1,9 @@
 # TESTING — Leads Dashboard Enhancement
 
+## audit-campaigns-removal (2026-12-02)
+- tsc clean; full vitest 1621 passed, 0 failed (nav.test role map updated with the removed entry).
+- SQL drop_campaigns_table.test.sql rehearsal 2/2; live table still present afterwards (rolled back).
+
 ## audit-dependency-vulns (2026-12-02)
 - After npm audit fix: tsc clean, full vitest 1621 passed / 0 failed, vite build OK (8.4 s).
 - edgeFunctionNames AC3 timed out (6.6 s > 5 s default) once under full-suite load; passes alone in ~2 s. Root cause = test duration, not a finding: per-test timeout 60 s, assertions unchanged.

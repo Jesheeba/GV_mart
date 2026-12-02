@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## audit-campaigns-removal (2026-12-02)
+- Campaigns page removed as the owner decided on 2026-11-12 (old link opens Automation). Empty `campaigns` table drop: migration 20270125170000 built + rehearsed, NOT applied (apply after the frontend ships).
+
 ## audit-dependency-vulns (2026-12-02)
 - Library security updates within current versions (router, vite, zod, shadcn): production advisories 31 → 4 moderate (build-time PWA tooling only).
 

@@ -8,16 +8,6 @@ export const createTaskSchema = z.object({
 })
 export type CreateTaskFormInput = z.infer<typeof createTaskSchema>
 
-export const createCampaignSchema = z.object({
-  name: z.string().trim().min(3, "campaigns.errors.nameRequired").max(150),
-  channel: z.string().trim().min(1, "campaigns.errors.channelRequired"),
-  targetSegment: z.string().trim().max(200).optional().or(z.literal("")),
-  startDate: z.string().optional().or(z.literal("")),
-  endDate: z.string().optional().or(z.literal("")),
-  message: z.string().trim().max(1000).optional().or(z.literal("")),
-})
-export type CreateCampaignFormInput = z.infer<typeof createCampaignSchema>
-
 export const createReturnSchema = z.object({
   invoiceId: z.string().uuid("returns.errors.invoiceRequired"),
   itemType: z.enum(["product", "spare"], { message: "returns.errors.itemTypeRequired" }),

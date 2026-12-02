@@ -192,7 +192,6 @@
     "purchase": "Purchase",
     "notifications": "Notifications",
     "approvals": "Approvals",
-    "campaigns": "Campaigns",
     "returns": "Returns",
     "auditLog": "Audit Log",
     "myDay": "Daily Follow Up",
@@ -6071,48 +6070,6 @@
       "pending": "Pending",
       "approved": "Approved",
       "rejected": "Rejected"
-    }
-  },
-  "campaigns": {
-    "subtitle": "Track marketing campaigns from draft to completion.",
-    "loadFailed": "Could not load campaigns.",
-    "empty": "No campaigns yet.",
-    "newCampaign": "New Campaign",
-    "noSendIntegrationNote": "Log only: nothing is sent to customers from here. Campaigns logged on this page are for planning and tracking only — no WhatsApp, SMS, email or call is actually dispatched.",
-    "table": {
-      "name": "Name",
-      "channel": "Channel",
-      "segment": "Segment",
-      "status": "Status",
-      "dates": "Dates"
-    },
-    "form": {
-      "name": "Name",
-      "channel": "Channel",
-      "segment": "Target Segment",
-      "segmentPlaceholder": "e.g. AMC due this month",
-      "startDate": "Start Date",
-      "endDate": "End Date",
-      "message": "Message"
-    },
-    "channel": {
-      "whatsapp": "WhatsApp",
-      "sms": "SMS",
-      "email": "Email",
-      "call": "Call"
-    },
-    "status": {
-      "draft": "Draft",
-      "active": "Active",
-      "completed": "Completed"
-    },
-    "actions": {
-      "activate": "Activate",
-      "complete": "Mark Completed"
-    },
-    "errors": {
-      "nameRequired": "Enter a name (at least 3 characters)",
-      "channelRequired": "Select a channel"
     }
   },
   "returns": {

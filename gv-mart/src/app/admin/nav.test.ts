@@ -94,7 +94,6 @@ const ORIGIN_MAIN_ROLES: Record<string, UserRole[]> = {
   suppliers: ["master", "operation_admin"],
   purchase: ["master", "operation_admin"],
   automation: ["master", "sales_admin"],
-  campaigns: ["master", "sales_admin"],
   returns: ["master", "operation_admin"],
   hr: ["master"],
   expenses: ["master", "operation_admin"],

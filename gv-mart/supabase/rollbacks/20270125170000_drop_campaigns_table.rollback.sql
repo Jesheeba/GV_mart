@@ -1,0 +1,2 @@
+-- ROLLBACK for 20270125170000: the table was empty when dropped; recreate it from its original migration if ever needed
+-- (search supabase/migrations for "create table public.campaigns" / ADM-35). No data to restore.

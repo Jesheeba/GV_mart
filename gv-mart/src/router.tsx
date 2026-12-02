@@ -70,7 +70,6 @@ const HuddlePage = lazyPage(() => import("@/app/admin/huddle/HuddlePage"), "Hudd
 const NotificationsPage = lazyPage(() => import("@/app/admin/notifications/NotificationsPage"), "NotificationsPage")
 const ApprovalsPage = lazyPage(() => import("@/app/admin/approvals/ApprovalsPage"), "ApprovalsPage")
 const LeaveRequestsPage = lazyPage(() => import("@/app/admin/leaveRequests/LeaveRequestsPage"), "LeaveRequestsPage")
-const CampaignsPage = lazyPage(() => import("@/app/admin/campaigns/CampaignsPage"), "CampaignsPage")
 const ReturnsPage = lazyPage(() => import("@/app/admin/returns/ReturnsPage"), "ReturnsPage")
 const AuditLogPage = lazyPage(() => import("@/app/admin/audit-log/AuditLogPage"), "AuditLogPage")
 
@@ -253,10 +252,8 @@ export const router = createBrowserRouter([
                   { path: "notifications", element: <NotificationsPage /> },
                 ],
               },
-              {
-                element: <RequireRole roles={[...SALES_ROLES]} />,
-                children: [{ path: "campaigns", element: <CampaignsPage /> }],
-              },
+              // Campaigns removed (owner 2026-11-12; log-only page, nothing was ever sent). Old links land on Automation.
+              { path: "campaigns", element: <Navigate to="/admin/automation" replace /> },
             ],
           },
         ],

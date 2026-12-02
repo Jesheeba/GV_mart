@@ -193,61 +193,6 @@ export async function listOverdueSlaTickets(orgId: string): Promise<OverdueTicke
 
 
 // ══════════════════════════════════════════════════════════════════════
-// ADM-35 Campaign Manager (new `campaigns` table)
-// ══════════════════════════════════════════════════════════════════════
-export type CampaignStatus = "draft" | "active" | "completed"
-export type CampaignRow = Tables<"campaigns">
-
-export async function listCampaigns(orgId: string): Promise<CampaignRow[]> {
-  const { data, error } = await supabase
-    .from("campaigns")
-    .select("*")
-    .eq("org_id", orgId)
-    .order("created_at", { ascending: false })
-  if (error) throw error
-  return data ?? []
-}
-
-export type CreateCampaignInput = {
-  orgId: string
-  name: string
-  channel: string
-  targetSegment: string | null
-  startDate: string | null
-  endDate: string | null
-  message: string | null
-}
-
-export async function createCampaign(input: CreateCampaignInput): Promise<CampaignRow> {
-  const { data, error } = await supabase
-    .from("campaigns")
-    .insert({
-      org_id: input.orgId,
-      name: input.name,
-      channel: input.channel,
-      target_segment: input.targetSegment,
-      start_date: input.startDate,
-      end_date: input.endDate,
-      message: input.message,
-    })
-    .select()
-    .single()
-  if (error) throw error
-  return data
-}
-
-export async function updateCampaignStatus(id: string, status: CampaignStatus): Promise<CampaignRow> {
-  const { data, error } = await supabase.from("campaigns").update({ status }).eq("id", id).select().single()
-  if (error) throw error
-  return data
-}
-
-export async function deleteCampaign(id: string): Promise<void> {
-  const { error } = await supabase.from("campaigns").delete().eq("id", id)
-  if (error) throw error
-}
-
-// ══════════════════════════════════════════════════════════════════════
 // ADM-37 Returns / Replacement (new `returns` table)
 // ══════════════════════════════════════════════════════════════════════
 export type ReturnStatus = "requested" | "approved" | "completed" | "rejected"
