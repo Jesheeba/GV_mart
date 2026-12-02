@@ -1,7 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
+## payment-followup P2 — app (2026-12-02)
+- src/app/admin/sales/paymentFollowup.test.ts: 8 tests (AC1 asked only when >₹1 due, rounding edge ₹0.01/₹1, AC5 missing/past/malformed date, today ok, en+ta). Sales + tasks + i18n + task-rules: 132/132.
+- tsc clean. Full vitest: 1579 passed, 26 failed in the same 5 WA/OTA files.
+- Not browser-checked.
+
 ## payment-followup P1 — database (2026-12-01)
-- supabase/tests/payment_followup.test.sql, rehearsal (rolled back by RAISE): **14/14 PASS** — fully paid: no task, date ignored; part-paid w/o date or past date refused; sales person bill → 2 tasks (them + master) due tomorrow, title "Collect 6000.00 from … — bill …"; later part payment keeps them open; paid in full closes them; master bill → 1 task; 2 part-paid bills → 4 tasks; daily sync skips customers with an open follow-up, still opens one for others.
+- supabase/tests/payment_followup.test.sql, rehearsal (rolled back by RAISE): **15/15 PASS** (re-run after the ₹1 rule; +1 test: ₹1 short needs no date) — fully paid: no task, date ignored; part-paid w/o date or past date refused; sales person bill → 2 tasks (them + master) due tomorrow, title "Collect 6000.00 from … — bill …"; later part payment keeps them open; paid in full closes them; master bill → 1 task; 2 part-paid bills → 4 tasks; daily sync skips customers with an open follow-up, still opens one for others.
 - Run 1 failure, fixed in the code: expected a "Paid in full" status_reason, but guard_task_transitions keeps reasons for cancel/send-back only (owner rule) → the close no longer writes a reason; test now checks status done + completed_at.
 - Test calls the daily sync through the master Refresh path: the cron path is blocked by a pre-existing bug (below).
 - Rollback rehearsal: create_sale md5 back to 126851e2…, sync md5 back to 3c5698c0…, trigger gone. Leak check clean.

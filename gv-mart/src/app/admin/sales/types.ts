@@ -193,3 +193,16 @@ export function payableTotal(cart: SaleCartState, discountPercent: number, gstRa
   const grandTotal = spareTotal + productTotal + amcTotal
   return Math.max(0, grandTotal - Math.min(redeemAmount, grandTotal))
 }
+
+/** payment-followup (2026-12-01): more than ₹1 left unpaid = part-paid (paise rounding never counts, same as create_sale). */
+export const FOLLOWUP_MIN_BALANCE = 1
+export function needsPaymentFollowup(amountDue: number): boolean {
+  return amountDue > FOLLOWUP_MIN_BALANCE
+}
+/** i18n error key for the follow-up date, or null when fine / not needed. `today` = yyyy-mm-dd (local). */
+export function paymentFollowupError(amountDue: number, date: string, today: string): string | null {
+  if (!needsPaymentFollowup(amountDue)) return null
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "sales.payment.followupRequired"
+  if (date < today) return "sales.payment.followupPast"
+  return null
+}

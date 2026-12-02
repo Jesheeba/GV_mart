@@ -44,3 +44,6 @@ A bill created with less than full payment must get a follow-up date at billing,
 ## Status
 - P1 BUILT, NOT APPLIED: `20270124100000_payment_followup_tasks.sql` (+ rollback). Rehearsal 14/14. **Apply AFTER the app (P2) is live**: once applied, a part-paid sale without a date is refused, and today's app doesn't send one (the current DB ignores the extra field, so app-first is safe).
 - Changed from plan: closing a task writes no "Paid in full" reason (task guard rule).
+- Changed from plan: "part-paid" = more than ₹1 owed (screen + server), so paise rounding between the preview and the server totals never blocks a sale.
+- P2 BUILT: payment step shows a required "Payment follow-up date" (min today) when >₹1 is left; kept in the draft; Generate re-checks (restored drafts / date passed). Task dialog: "Payment follow-up" box with "Open the bill" link.
+- Deploy order: merge the app to main first (old DB ignores the date), THEN "go apply".

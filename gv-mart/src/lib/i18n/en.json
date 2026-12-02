@@ -1861,6 +1861,10 @@
       "thresholdNote": "eligible above {{amount}}"
     },
     "payment": {
+      "followupDate": "Payment follow-up date",
+      "followupHint": "The balance is chased on this date: a task goes to you (and the master).",
+      "followupRequired": "Pick the date to follow up the balance.",
+      "followupPast": "The follow-up date can't be in the past.",
       "method": "Payment method",
       "cash": "Cash",
       "transfer": "Bank transfer",
@@ -5835,6 +5839,9 @@
     "recentMeetings": "Recent meetings"
   },
   "tasks": {
+    "paymentFollowupTitle": "Payment follow-up",
+    "paymentFollowupHint": "Closes itself when the bill is paid in full.",
+    "paymentFollowupOpenBill": "Open the bill",
     "stage": {
       "open": "Open",
       "assigned": "Assigned",

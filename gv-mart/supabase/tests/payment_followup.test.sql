@@ -80,6 +80,18 @@ begin
     (select string_agg(status::text || '/' || coalesce(status_reason, 'null') || '/' || coalesce(completed_at::text, 'null'), '; ') from tasks where ref_type = 'invoice_payment_followup' and ref_id = v_inv)
       || ' inv=' || (select payment_status::text || ' ' || amount_paid::text || '/' || total::text from invoices where id = v_inv));
 
+  -- edge: ₹1 or less left (rounding) -> no date needed, no task
+  r := pg_temp.sale(v_sales, v_org, v_c1, v_base);
+  perform pg_temp.as_user(v_sales);
+  begin
+    r := public.create_sale(v_org, v_c1, v_base, null, 0, null, 9999);
+  exception when others then r := jsonb_build_object('error', sqlerrm);
+  end;
+  perform pg_temp.as_pg();
+  perform pg_temp.chk('edge: ₹1 short (rounding) -> no date needed, no task',
+    not r ? 'error' and not exists (select 1 from tasks where ref_type = 'invoice_payment_followup' and ref_id = (r ->> 'product_invoice_id')::uuid),
+    coalesce(r ->> 'error', ''));
+
   -- AC2 master makes the bill -> one task only
   perform pg_temp.as_user(v_master);
   r := public.create_sale(v_org, v_c2, v_base || jsonb_build_object('payment_followup_date', v_tomorrow), null, 0, null, 0);

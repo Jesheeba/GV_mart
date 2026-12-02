@@ -504,7 +504,8 @@ begin
     select unnest(array_remove(array[v_spare_invoice.id, v_product_invoice.id, v_amc_invoice.id], null))
   loop
     select total - amount_paid into v_balance from public.invoices where id = v_pay_invoice_id;
-    if v_balance > 0 then
+    -- more than ₹1 owed: paise-level rounding between the screen preview and these totals never demands a follow-up
+    if v_balance > 1 then
       if v_followup_date is null then
         raise exception 'create_sale: a payment follow-up date is required when the bill is not fully paid';
       end if;

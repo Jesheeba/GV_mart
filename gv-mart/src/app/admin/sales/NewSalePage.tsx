@@ -31,7 +31,7 @@ import { localToday } from "./DeliveryDetailsCard"
 import { gstinValid, normaliseGstin } from "@/lib/gstin"
 import { SaleFamilyReviewSection } from "./SaleFamilyReviewSection"
 import { SaleSummaryPanel } from "./SaleSummaryPanel"
-import { cartIsEmpty, combinedSubtotal, deliveryCharge, deliveryComplete, deliveryPayload, discussionComplete, payableTotal, reviewComplete, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
+import { cartIsEmpty, combinedSubtotal, deliveryCharge, deliveryComplete, deliveryPayload, discussionComplete, needsPaymentFollowup, payableTotal, paymentFollowupError, reviewComplete, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
 import type { Enums } from "@/types/database"
 
 const STEP_KEYS = ["customer", "items", "gift", "payment", "review"] as const
@@ -58,6 +58,8 @@ type NewSaleDraftData = {
   redeemPointsInput: string
   amountPaidInput: string
   amountPaidTouched: boolean
+  /** payment-followup: optional so older drafts restore (asked again). */
+  paymentFollowupDate?: string
   /** Optional so drafts saved before the GST switch existed still restore. */
   gstModeChoice?: GstMode | null
   /** Drafts saved before no-gst-bill (true = included). */
@@ -117,6 +119,7 @@ export function NewSalePage() {
   // fully-paid-now sale needs zero extra input; only a genuine partial/due
   // sale requires typing a smaller number.
   const [amountPaidInput, setAmountPaidInput] = useState("")
+  const [paymentFollowupDate, setPaymentFollowupDate] = useState("")
   const [amountPaidTouched, setAmountPaidTouched] = useState(false)
   const [gstModeChoice, setGstModeChoice] = useState<GstMode | null>(null)
   const [referrer, setReferrer] = useState<ReferrerValue>(EMPTY_REFERRER)
@@ -263,6 +266,7 @@ export function NewSalePage() {
     redeemPointsInput,
     amountPaidInput,
     amountPaidTouched,
+    paymentFollowupDate,
     gstModeChoice,
     referrer,
   }
@@ -289,6 +293,7 @@ export function NewSalePage() {
     if (restoredDraft.paymentDescription) setPaymentDescription(restoredDraft.paymentDescription)
     if (restoredDraft.redeemPointsInput != null) setRedeemPointsInput(restoredDraft.redeemPointsInput)
     if (restoredDraft.amountPaidInput != null) setAmountPaidInput(restoredDraft.amountPaidInput)
+    if (restoredDraft.paymentFollowupDate) setPaymentFollowupDate(restoredDraft.paymentFollowupDate)
     if (restoredDraft.amountPaidTouched != null) setAmountPaidTouched(restoredDraft.amountPaidTouched)
     const restoredGst = toGstMode(restoredDraft.gstModeChoice ?? restoredDraft.gstInclusiveChoice)
     if (restoredGst) setGstModeChoice(restoredGst)
@@ -343,6 +348,12 @@ export function NewSalePage() {
       setPaymentError("sales.errors.amountPaidExceedsTotal")
       return
     }
+    const followupError = paymentFollowupError(amountDue, paymentFollowupDate, localToday())
+    if (followupError) {
+      setPaymentError(followupError)
+      document.getElementById("sale-payment-followup")?.focus()
+      return
+    }
     setPaymentError(null)
     setStep(4)
     setMaxStepReached((m) => Math.max(m, 4))
@@ -369,6 +380,13 @@ export function NewSalePage() {
     // Warranty/AMC discussion check (owner 2026-12-01) — a restored draft must not skip it.
     if (!discussionComplete(cart) || !deliveryComplete(cart, localToday())) {
       setStep(1)
+      return
+    }
+    // payment-followup: a restored draft (or a date that has since passed) goes back to the payment step
+    const followupError = paymentFollowupError(amountDue, paymentFollowupDate, localToday())
+    if (followupError) {
+      setStep(3)
+      setPaymentError(followupError)
       return
     }
     if (!gstinValid(customerGstNo)) return // field on this step shows why; the button is disabled too
@@ -403,6 +421,7 @@ export function NewSalePage() {
         noGst,
         delivery: deliveryPayload(cart),
         customerGstNo: normaliseGstin(customerGstNo) || null,
+        paymentFollowupDate: needsPaymentFollowup(amountDue) ? paymentFollowupDate || null : null,
       },
       quotationId,
       referredByTechnicianId: referrer.kind === "technician" ? referrer.userId || null : null,
@@ -610,6 +629,28 @@ export function NewSalePage() {
                   </p>
                 ) : null}
               </div>
+
+              {/* payment-followup (2026-12-01, owner): a part-paid bill needs the date the balance will be chased; it
+                  becomes a task for whoever makes the bill (and the master). */}
+              {needsPaymentFollowup(amountDue) ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="sale-payment-followup">{t("sales.payment.followupDate")}</Label>
+                  <Input
+                    id="sale-payment-followup"
+                    type="date"
+                    min={localToday()}
+                    value={paymentFollowupDate}
+                    onChange={(e) => {
+                      setPaymentFollowupDate(e.target.value)
+                      if (paymentError?.startsWith("sales.payment.followup")) setPaymentError(null)
+                    }}
+                    className="w-48"
+                    aria-invalid={paymentError?.startsWith("sales.payment.followup") ? true : undefined}
+                    aria-describedby="sale-payment-followup-hint"
+                  />
+                  <p id="sale-payment-followup-hint" className="text-xs text-text-muted">{t("sales.payment.followupHint")}</p>
+                </div>
+              ) : null}
 
               {paymentError && paymentError !== PAYMENT_METHOD_REQUIRED ? <p className="text-xs text-danger">{t(paymentError)}</p> : null}
             </Card>
