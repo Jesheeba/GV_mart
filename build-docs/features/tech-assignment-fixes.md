@@ -4,8 +4,8 @@
 The audit items that make assignment wrong even when everyone is present.
 
 ## Items
-1. **Capacity typo**: Aakash, V.A.Subash, P.Barathan have `daily_capacity_minutes = 5`. Min job = 15, so they are never eligible.
-   - DB: data fix 5 → 480 (the form default), then `check (daily_capacity_minutes between 60 and 1440)`.
+1. **Capacity typo**: Aakash, V.A.Subash, P.Barathan (test technicians, see F6) have `daily_capacity_minutes = 5`. Min job = 15, so they are never eligible. The form accepted it.
+   - DB: their capacity → 480 (in F6's data step), then `check (daily_capacity_minutes between 60 and 1440)`.
    - UI/zod: same range, hint "480 = 8 hours".
 2. **Busy while on site**: `_tech_conflict_appt` uses only the booked slot. An appointment with an open visit (timer_start set, timer_end null) gets its range end extended to `greatest(ends_at, now() + 15 min)`. An overrunning technician, or one with an old job still open, is busy now. One-line change, all callers benefit.
 3. **Future visits assigned months ahead**: warranty (create_sale) and rental (create_service_invoice) visits are assigned at creation (e.g. Karthik holds 4 visits in 2027). Fix in one place: `_auto_assign_ticket_internal` returns `notYetDue` (no alert) when the appointment date > today + `amc_assign_window_days`. The daily 06:30 job is generalised from AMC-only to every open unassigned scheduled appointment inside the window (`assign_due_visits`, AMC cron entry repointed). Existing far-future assignments (> window, not started) are un-assigned by the migration (data change, listed for GO APPLY).

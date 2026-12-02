@@ -218,3 +218,5 @@
 - Owner decisions: timer = work left (drops per ticked item) + time spent. A passed job stays with the same tech, next working day, priority. Pass needs no approval, office notified. Break holds the un-started job, released past the lunch red threshold. vehicle_issue releases at once.
 - `service_visits.needs_revisit` belongs to rework (counts as not on time). A passed visit uses a new `outcome = 'passed'` instead.
 - Limitation kept: home/job-detail/admin overrun still uses the server spares sum (spares reach the server only at invoice).
+- Owner 2026-12-02: Aakash, V.A.Subash, P.Barathan are TEST technicians in the real org. → F6 `technicians.is_test`: real tickets never go to test techs, test tickets only to test techs. Aakash holds ticket 96838702 for a customer not flagged test: the office decides whether it's test or real.
+- Owner 2026-12-02: "handle all types of problems on site" → F7 catalogue of 15 situations behind one "Problem?" button, plus F8 on-site part payment (owner's 2026-12-01 choice, previously not built).
