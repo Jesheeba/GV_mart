@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## complaint-category-filter (2026-12-02)
+- New Complaint → Product (New mode): Category dropdown above the product search narrows the list; clears a picked product that no longer fits. UI only, no DB change.
+
 ## sale-delivery-no-time + sale-warranty-question-removed (2026-12-02)
 - Owner: New Sale Delivery details asks only the date (no time); 09:00 IST is sent to create_sale, no DB change.
 - Owner: "Did you discuss the warranty?" removed from New Sale; the AMC question stays.

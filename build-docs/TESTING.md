@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## complaint-category-filter (2026-12-02)
+- tsc clean; full vitest 1688 passed / 17 skipped / 0 failed. Filter logic covered by existing `matchesCategoryFilter` tests (all / Not set / id).
+- Browser check NOT done: Claude-in-Chrome could not reach the local dev server. Owner to check on the deploy.
+- ESLint not run: no eslint config found in the worktree (pre-existing).
+
 ## sale-stock-review (2026-12-02)
 - src/app/admin/sales/stockAndReview.test.ts: 11 tests (out of stock / no record refused, enough ok, cart-aware remaining, qty cap incl. junk/zero/fraction, review logged → skip, moved-out ignored, en+ta). Sales + i18n 121/121.
 - tsc clean. Full vitest: 1660 passed, 28 failed in 4 WA-dispatch/OTA files (set changed after the other session's audit merge; none touch sales). Not browser-checked.

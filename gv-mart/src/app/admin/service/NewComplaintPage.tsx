@@ -22,7 +22,8 @@ import { addressLine } from "@/lib/address"
 import type { TimeWindow } from "@/lib/booking-window"
 import { useProfile } from "@/hooks/useProfile"
 import { useCustomer, useCustomerAutocomplete, useCustomerExemptionWindows } from "@/hooks/useCustomers"
-import { complaintTypesHooks, productsHooks, useQuickAddComplaintType, useSettings } from "@/hooks/useMasters"
+import { complaintTypesHooks, productCategoriesHooks, productsHooks, useQuickAddComplaintType, useSettings } from "@/hooks/useMasters"
+import { matchesCategoryFilter } from "@/lib/productCategory"
 import { quickAddText } from "@/lib/quickAdd"
 import { useLocalDraft } from "@/hooks/useLocalDraft"
 import {
@@ -118,6 +119,9 @@ export function NewComplaintPage() {
   const [unlistedProductName, setUnlistedProductName] = useState("")
   const [notInInventoryDialogOpen, setNotInInventoryDialogOpen] = useState(false)
   const { data: products } = productsHooks.useList(orgId)
+  // Category filter above the product search (2026-12-02, owner): "" = all, "none" = Not set, else a product_categories.id.
+  const [categoryFilter, setCategoryFilter] = useState("")
+  const { data: productCategories } = productCategoriesHooks.useList(orgId)
 
   useEffect(() => {
     if (prefilledCustomer.data && !customerId) {
@@ -146,8 +150,11 @@ export function NewComplaintPage() {
   // Product first (2026-11-30, owner): every product row has exactly one brand + model, so they
   // follow from the product instead of being picked by hand. Skip/Revoke (20260923): active-only.
   const productSuggestions = useMemo(
-    () => (products ?? []).filter((p) => p.is_active && productMatchesQuery(p, newProductSearch)),
-    [products, newProductSearch]
+    () =>
+      (products ?? []).filter(
+        (p) => p.is_active && matchesCategoryFilter(p.product_category_id, categoryFilter) && productMatchesQuery(p, newProductSearch)
+      ),
+    [products, newProductSearch, categoryFilter]
   )
   const newProduct = (products ?? []).find((p) => p.id === newProductId)
 
@@ -559,6 +566,30 @@ export function NewComplaintPage() {
             )
           ) : (
             <div className="space-y-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="new-complaint-category">{t("masters.products.productCategory")}</Label>
+                <select
+                  id="new-complaint-category"
+                  value={categoryFilter}
+                  onChange={(e) => {
+                    const next = e.target.value
+                    setCategoryFilter(next)
+                    // A product already picked from another category no longer fits: clear it.
+                    if (newProduct && !matchesCategoryFilter(newProduct.product_category_id, next)) setNewProductId("")
+                  }}
+                  className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
+                >
+                  <option value="">{t("masters.products.productCategoryFilterAll")}</option>
+                  <option value="none">{t("common.notSet")}</option>
+                  {(productCategories ?? [])
+                    .filter((c) => c.is_active)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
               <div className="space-y-1.5">
                 <Label htmlFor="new-complaint-product">{t("service.newComplaint.product")}</Label>
                 <Autocomplete
