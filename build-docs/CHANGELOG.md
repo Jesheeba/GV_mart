@@ -1,6 +1,6 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
-## sale-cancellation C2 — database (2026-12-02), NOT applied
+## sale-cancellation C2 — database (2026-12-02), APPLIED LIVE (post-apply 71/71)
 - Migration 20270128100000_sale_cancellation.sql (+ rollback in supabase/rollbacks):
   - `sale_cancellations` table; `invoices.cancelled_at`; `warranties.voided_at`; `returns` gains stock/collection columns.
   - RPCs: request, approve, reject/withdraw, mark collected, decide returned stock.
