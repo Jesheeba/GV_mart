@@ -213,3 +213,6 @@
 ## Customer primary member (2026-12-01, owner)
 - Every customer must have a primary member row (it IS the customer for editing). Enforced by a deferred DB rule, not per screen. Owner chose "both" (app fallback + backfill); app fallback dropped as dead code once the rule exists.
 - 72 customers with members but no primary left for the Family panel's "make primary".
+## New Sale simplifications (2026-12-02, owner)
+- Delivery details: date only, no time. create_sale still requires a time, so the UI sends 09:00 IST (AMC-visit precedent) — no DB change. If the time must truly be optional, change create_sale later.
+- "Did you discuss the warranty?" question removed; AMC + Google review questions stay.

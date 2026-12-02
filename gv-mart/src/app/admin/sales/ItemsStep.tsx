@@ -401,7 +401,7 @@ export function ItemsStep({
 
       <DeliveryDetailsCard orgId={orgId} customerId={customerId} cart={cart} setCart={setCart} />
 
-      <SaleDiscussionCard cart={cart} setCart={setCart} keys={["warranty", "amc"]} title="sales.discussion.title" />
+      <SaleDiscussionCard cart={cart} setCart={setCart} keys={["amc"]} title="sales.discussion.title" />
     </div>
   )
 }

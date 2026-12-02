@@ -1781,11 +1781,10 @@
     "delivery": {
       "tick": "Delivery",
       "title": "Delivery details",
-      "subtitle": "The technician picks the products up at the office and delivers them on this date and time.",
-      "note": "A delivery task is created for the date and time below.",
+      "subtitle": "The technician picks the products up at the office and delivers them on this date.",
+      "note": "A delivery task is created for the date below.",
       "noteWithInstallation": "Delivered and installed on the same trip: one task.",
       "date": "Delivery date",
-      "time": "Delivery time",
       "address": "Delivery address",
       "primary": "primary",
       "noAddress": "No address saved for this customer yet.",
@@ -1800,7 +1799,6 @@
       "errors": {
         "dateRequired": "Pick the delivery date.",
         "datePast": "The delivery date can't be in the past.",
-        "timeRequired": "Pick the delivery time.",
         "addressRequired": "Choose or add a delivery address.",
         "chargeInvalid": "Enter a charge between ₹0 and ₹1,00,000.",
         "descriptionTooLong": "Keep the description under 500 characters."
@@ -1810,7 +1808,6 @@
       "reviewAlreadyGiven": "Already reviewed ({{stars}}★ logged for this family) — no need to ask again.",
       "title": "Discussed with the customer?",
       "hint": "Answer to continue. If No, give the reason.",
-      "warrantyQuestion": "Did you discuss the warranty?",
       "amcQuestion": "Did you discuss an AMC plan?",
       "reasonLabel": "Why not?",
       "reasonRequired": "Enter the reason (at least 3 characters).",

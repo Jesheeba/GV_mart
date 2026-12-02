@@ -7,7 +7,8 @@
 - The customer's GST number (optional) prints on the invoice (B2B bills).
 
 ## Owner decisions (2026-12-01)
-- Delivery is a tick **per product** (next to Warranty, Installation); one **Delivery details** box per sale: date, time, address, charge, description.
+- Delivery is a tick **per product** (next to Warranty, Installation); one **Delivery details** box per sale: date, address, charge, description.
+- **2026-12-02 owner: no delivery time on the form.** The screen sends 09:00 IST to `create_sale` (same default as date-only AMC visits; no DB change). For a delivery today, `create_sale` moves a past time up to "now".
 - Delivery + Installation on a product → **one combined task** ("Delivery + Installation"). Delivery only → a "Delivery" task. Installation only → unchanged (today's behaviour).
 - Assignment: delivery **today** → auto-assigned at sale (same engine as installation). **Future** date → stays unassigned; a daily morning job assigns it on the delivery day (attendance/leave respected), like AMC visits.
 - Delivery charge: **GST and discount apply**, same as the products.

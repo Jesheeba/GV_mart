@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import en from "@/lib/i18n/en.json"
 import ta from "@/lib/i18n/ta.json"
-import { discussionComplete, discussionGaps, reviewComplete, needsAmcQuestion, needsWarrantyQuestion, type CartProductLine, type SaleCartState, type SaleDiscussion } from "./types"
+import { discussionComplete, discussionGaps, reviewComplete, needsAmcQuestion, type CartProductLine, type SaleCartState, type SaleDiscussion } from "./types"
 
 const line = (category: CartProductLine["category"]): CartProductLine => ({
   productId: `p-${category}`,
@@ -17,24 +17,23 @@ const line = (category: CartProductLine["category"]): CartProductLine => ({
 })
 const amc = { productId: "p-ro", productName: "P", planId: "a", planName: "Gold", price: 500 }
 const cart = (over: Partial<SaleCartState> = {}): SaleCartState => ({ productLines: [], spareLines: [], amc: null, ...over })
-const d = (over: Partial<SaleDiscussion>): SaleDiscussion => ({ warranty: "", warrantyReason: "", amc: "", amcReason: "", review: "", reviewReason: "", ...over })
+const d = (over: Partial<SaleDiscussion>): SaleDiscussion => ({ amc: "", amcReason: "", review: "", reviewReason: "", ...over })
 
 describe("sale discussion: which questions are asked", () => {
   it("spares-only sale asks nothing and is complete", () => {
     const c = cart({ spareLines: [{ spareId: "s", name: "S", price: 10, qty: 1 }] })
-    expect(needsWarrantyQuestion(c)).toBe(false)
     expect(needsAmcQuestion(c)).toBe(false)
     expect(discussionComplete(c)).toBe(true)
   })
-  it("any product asks warranty once, however many products", () => {
-    expect(needsWarrantyQuestion(cart({ productLines: [line("ro"), line("ro")] }))).toBe(true)
+  it("warranty is no longer asked (owner 2026-12-02): a non-RO product sale is complete with no answers", () => {
+    expect(discussionComplete(cart({ productLines: [line("ac")] }))).toBe(true)
   })
   it("AMC is asked only for an RO sale", () => {
     expect(needsAmcQuestion(cart({ productLines: [line("ro")] }))).toBe(true)
     expect(needsAmcQuestion(cart({ productLines: [line("ac")] }))).toBe(false)
   })
   it("an added AMC plan counts as Yes — AMC not asked", () => {
-    const c = cart({ productLines: [line("ro")], amc, discussion: d({ warranty: "yes" }) })
+    const c = cart({ productLines: [line("ro")], amc })
     expect(needsAmcQuestion(c)).toBe(false)
     expect(discussionComplete(c)).toBe(true)
   })
@@ -44,21 +43,21 @@ describe("sale discussion: Yes continues, No needs a reason", () => {
   const ro = { productLines: [line("ro")] }
   it("unanswered blocks (incl. old drafts with no discussion field)", () => {
     expect(discussionComplete(cart(ro))).toBe(false)
-    expect(discussionGaps(cart(ro))).toEqual({ warranty: true, amc: true, review: true })
+    expect(discussionGaps(cart(ro))).toEqual({ amc: true, review: true })
   })
-  it("Yes to both continues", () => {
-    expect(discussionComplete(cart({ ...ro, discussion: d({ warranty: "yes", amc: "yes" }) }))).toBe(true)
+  it("Yes continues", () => {
+    expect(discussionComplete(cart({ ...ro, discussion: d({ amc: "yes" }) }))).toBe(true)
   })
   it("No without a reason blocks; blank or under 3 chars counts as none", () => {
     for (const r of ["", "   ", "ab"]) {
-      expect(discussionGaps(cart({ ...ro, discussion: d({ warranty: "no", warrantyReason: r, amc: "yes" }) })).warranty).toBe(true)
+      expect(discussionGaps(cart({ ...ro, discussion: d({ amc: "no", amcReason: r }) })).amc).toBe(true)
     }
   })
   it("No with a reason continues", () => {
-    expect(discussionComplete(cart({ ...ro, discussion: d({ warranty: "no", warrantyReason: "Customer in a hurry", amc: "no", amcReason: "Will decide later" }) }))).toBe(true)
+    expect(discussionComplete(cart({ ...ro, discussion: d({ amc: "no", amcReason: "Will decide later" }) }))).toBe(true)
   })
   it("only the unanswered question is flagged", () => {
-    expect(discussionGaps(cart({ ...ro, discussion: d({ warranty: "yes" }) }))).toEqual({ warranty: false, amc: true, review: true })
+    expect(discussionGaps(cart({ ...ro, discussion: d({ amc: "yes" }) }))).toEqual({ amc: false, review: true })
   })
 })
 
