@@ -31,7 +31,7 @@ import { localToday } from "./DeliveryDetailsCard"
 import { gstinValid, normaliseGstin } from "@/lib/gstin"
 import { SaleFamilyReviewSection } from "./SaleFamilyReviewSection"
 import { SaleSummaryPanel } from "./SaleSummaryPanel"
-import { cartIsEmpty, combinedSubtotal, deliveryCharge, deliveryComplete, deliveryPayload, discussionComplete, needsPaymentFollowup, payableTotal, paymentFollowupError, reviewComplete, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
+import { cartIsEmpty, combinedSubtotal, deliveryCharge, deliveryComplete, deliveryPayload, discussionComplete, needsPaymentFollowup, payableTotal, paymentFollowupError, loggedGoogleReview, reviewComplete, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
 import type { Enums } from "@/types/database"
 
 const STEP_KEYS = ["customer", "items", "gift", "payment", "review"] as const
@@ -177,6 +177,8 @@ export function NewSalePage() {
   const [gstNoInput, setGstNoInput] = useState<string | null>(null)
   useEffect(() => setGstNoInput(null), [customerId])
   const customerGstNo = gstNoInput ?? selectedCustomer.data?.gst_no ?? ""
+  const reviewStars = loggedGoogleReview(selectedCustomer.data?.customer_members)
+  const reviewDone = reviewStars != null || reviewComplete(cart)
   // A ref, not state: state set inside an effect isn't guaranteed visible to
   // a StrictMode-driven second invocation of the same effect (dev-only
   // double-invoke), which duplicated every prefilled line the first time
@@ -390,7 +392,7 @@ export function NewSalePage() {
       return
     }
     if (!gstinValid(customerGstNo)) return // field on this step shows why; the button is disabled too
-    if (!reviewComplete(cart)) return // Google review question sits on this step; the button is disabled too.
+    if (!reviewDone) return // Google review question sits on this step; the button is disabled too.
     const gap = stockGapMessage()
     if (gap) {
       setStockError(gap)
@@ -787,7 +789,16 @@ export function NewSalePage() {
             </Card>
           ) : null}
 
-          {step === 4 ? <SaleDiscussionCard cart={cart} setCart={setCart} keys={["review"]} title="sales.discussion.reviewTitle" /> : null}
+          {step === 4 ? (
+            reviewStars != null ? (
+              <Card size="sm" className="gap-1 px-4">
+                <p className="px-1 text-sm font-semibold text-text">{t("sales.discussion.reviewTitle")}</p>
+                <p className="px-1 text-sm text-success">{t("sales.discussion.reviewAlreadyGiven", { stars: reviewStars })}</p>
+              </Card>
+            ) : (
+              <SaleDiscussionCard cart={cart} setCart={setCart} keys={["review"]} title="sales.discussion.reviewTitle" />
+            )
+          ) : null}
         </div>
 
         <SaleSummaryPanel
@@ -822,7 +833,7 @@ export function NewSalePage() {
             {t("sales.newSale.next")}
           </Button>
         ) : (
-          <Button type="button" onClick={handleGenerate} disabled={createSale.isPending || isDiscountBlocked(discountPercent, adminMax) || !reviewComplete(cart) || !gstinValid(customerGstNo)}>
+          <Button type="button" onClick={handleGenerate} disabled={createSale.isPending || isDiscountBlocked(discountPercent, adminMax) || !reviewDone || !gstinValid(customerGstNo)}>
             {createSale.isPending ? <Loader2 className="size-4 animate-spin" /> : t("sales.newSale.generate")}
           </Button>
         )}

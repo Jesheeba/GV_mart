@@ -1,5 +1,9 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sale-stock-review (2026-12-02)
+- src/app/admin/sales/stockAndReview.test.ts: 11 tests (out of stock / no record refused, enough ok, cart-aware remaining, qty cap incl. junk/zero/fraction, review logged → skip, moved-out ignored, en+ta). Sales + i18n 121/121.
+- tsc clean. Full vitest: 1660 passed, 28 failed in 4 WA-dispatch/OTA files (set changed after the other session's audit merge; none touch sales). Not browser-checked.
+
 ## audit-row-cap follow-up (2026-12-02)
 - 4 more customer id filters + listTechnicians service_visits read paged via fetchAllPages. tsc clean; full suite 1648 passed. No new unit tests (private helpers; paging logic covered by fetchAllPages.test.ts).
 
