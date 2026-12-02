@@ -25,10 +25,10 @@ Branch `feat/sale-return`. Worktree `_local_only/worktrees/sale-return`, base or
 ## 4. Build order
 | Step | What | Needs go apply |
 |---|---|---|
-| C1 | Migration A: `ticket_type` + `pickup` (own file) | yes |
+| C1 | Dropped (2026-12-02): the pick-up is a task, so no enum change | — |
 | C2 | Migration B: `sale_cancellations`, the new columns, the 4 RPCs, payment-RPC guards, outstanding readers. SQL tests for acceptance criteria 1–7, 10, 11 | yes |
 | C3 | Migration C: report functions (KPI, P&L, sales/service, product sales, customer totals), attributed sales, voided-warranty readers. SQL tests for criteria 8–9 | yes |
-| C4 | App: invoice page cancel dialog + stamp + credit note print; Returns "Cancellations" tab; badges; report lines; technician pick-up job. Vitest + tsc + build | no |
+| C4 | App: invoice page cancel dialog + stamp + credit note print; Returns "Cancellations" tab; badges; report lines; pick-up/service tasks. Vitest + tsc + build | no |
 | C5 | Regression: full vitest suite, report parity tests, rolled-back SQL suite | — |
 
 - Each step gets its own commit (`feat(sale-cancellation): …`) and stops for your review, the same as before.

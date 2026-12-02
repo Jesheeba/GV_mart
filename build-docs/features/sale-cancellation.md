@@ -8,7 +8,8 @@
 - Accounts: refund month (credit-note way). The original bill stays in its own month. "Sales returns" and "Refunds" are deducted in the month of cancellation.
 - Flow: sales admin (or master) **requests**, and the master **approves** and records the refund. A master's own request can be approved in the same step.
 - Incentives: **reverse**. A cancelled sale stops counting toward the salesperson's sales incentive and the referral bonus. Technician installation and delivery work that's already done stays paid.
-- Pick-up: a **tick on each cancel**. When it's ticked, a technician pick-up job is created. When it isn't, the customer brings the product to the shop.
+- Pick-up: a **tick on each cancel**. When it's ticked, the person who collects (usually a technician) gets a **task** with the date, address, phone and items. When it isn't, the customer brings the product to the shop.
+  - Build change (2026-12-02, recorded in MEMORY): it's a task, not a new `pickup` ticket type. As a ticket it would send the customer the "service completed" WhatsApp, create a post-service follow-up, and force the 8-step visit + bill screens.
 - Scope: whole-sale cancel only. Partial return and replacement come in phase 2.
 - Refund (owner, 2026-12-02, later): **not automatic**. The app never moves money; it records the refund the master pays outside the app.
   - Refund = amount paid − deductions.
@@ -35,14 +36,14 @@
   - `written_off` = bill_total − amount_paid (the unpaid balance)
   - `credit_note_no` (CN-0001, per org, given at approval), `credit_total` = bill_total − deduction_total (= refund + written off), `credit_gst` in proportion
   - The proposed deductions from the request are kept separately (`proposed_deductions`), so a master change can be seen
-  - `gift_returned`, `pickup_ticket_id`, `points_restored`
+  - `gift_returned`, `pickup_task_id`
   - Unique open request per sale. RLS: staff select only; writes go through RPCs.
 - `returns` gains `cancellation_id`, `stock_action` (restock | service | null = not decided yet), `service_task_id` and `restocked_at`. Approval writes one row per invoice line.
 - `invoices` gains `cancelled_at` and `cancellation_id`. Only the RPC writes them (the invoice write lock still applies).
 - `warranties` gains `voided_at` and `void_reason`.
-- `ticket_type` gains `pickup`. It's an enum change in its own migration file, applied first.
+- No enum change (the pick-up is a task, `ref_type 'sale_return_pickup'`).
 - RPCs (SECURITY DEFINER; org and role checked; invoices locked `for update`):
-  - `request_sale_cancellation(invoice_id, reason, proposed_deductions, pickup, pickup_date, pickup_address_id)`
+  - `request_sale_cancellation(invoice_id, reason, proposed_deductions, pickup, pickup_assignee_id, pickup_date, pickup_address_id)`. Address defaults to the customer's primary one.
     - Allowed for master and sales_admin.
     - Rejects the request if the sale is already cancelled or has an open request, if it's a service bill, or if any of its tickets is `in_progress` (a technician is on site).
     - Notifies the masters.
@@ -52,15 +53,17 @@
     3. Voids warranties. Cancels the AMC contract (reusing `cancel_amc_contract` logic: tickets, appointments, `cancelled_at`).
     4. Stock:
        - Pick-up not ticked: the master chooses per line (see "Returned stock" below), and the stock action runs now.
-       - Pick-up ticked: the return row is `approved` (awaiting the product), and the master chooses on "Mark received".
+       - Pick-up ticked: the return row is `approved` with `collected_at` empty. Completing the pick-up task (or the master's "Received at shop") fills it, and then the master chooses.
        - Gift returned: +1 gift stock (`gift_returned`).
     5. Points: restores redeemed points (+N, `restored_on_cancel`). Takes back the referrer's customer-referral points if the customer has no other paid, uncancelled bill.
     6. Referral bonus event qualified by these bills: voided if not yet paid. If already paid, the master is told.
     7. Cancels payment follow-up tasks and pending discount approvals. The quotation and lead are left as history.
-    8. When ticked, creates the pick-up ticket (type `pickup`, date and address) and auto-assigns it the same way as delivery.
+    8. When ticked, creates the pick-up task (assignee, due date, address, phone, items). It belongs to the master who approved (assigner).
+    - Blocked while the sale has an uncleared cheque (payment modes, live): mark it cleared or bounced first.
     - Refund method and reference are required when `refund_amount` > 0; a bank transfer needs a reference.
   - `reject_sale_cancellation(id, reason)`, master only.
-  - `mark_return_received(return_id, stock_action, service_assignee, service_due_date)`, master only. Runs the stock action.
+  - `mark_return_collected(cancellation_id)`, master or operations: the items reached the shop; an open pick-up task is cancelled ("Items received at the shop").
+  - `decide_returned_stock(return_id, 'restock' | 'service', assignee, due_date)`, master or operations, once the item is in the shop.
 - Returned stock (owner, 2026-12-02). For each returned line the master is asked: **"Add to inventory"** or **"Needs service first"**.
   - Add to inventory: warehouse stock +qty, movement `sale_return` (ref = return row). The return row is `completed`.
   - Needs service first:
@@ -88,11 +91,11 @@
   - The credit note prints from the same page.
 - Returns page: new **Cancellations** tab (pending, approved, rejected).
   - The master approves with the refund method, reference, "Add to inventory / Needs service first" per line (assignee + due date for service) and "Gift returned", or rejects with a reason.
-  - Return rows show "Mark received" while they're waiting for the pick-up, and "In service" with a link to the task.
+  - Return rows show "Received at shop" while they're waiting for the pick-up, and "In service" with a link to the task.
   - The old manual return form is unchanged.
 - Sales list, customer detail and customer app: a "Cancelled" badge.
 - Reports and Accounts: "Sales returns" and "Refunds" lines.
-- Technician app: the job shows "Return pick-up" with the product list. It's completed without a bill.
+- Tasks (staff and technician apps): the pick-up and service tasks show in the person's normal task list. No new technician screen.
 
 ## Impact map (what could break)
 - `create_sale`: not changed.
@@ -101,9 +104,9 @@
 - `audit_invoices` logs the cancel update, which is wanted.
 - Reports parity tests (`reports.parity.test.ts`, `reports.opsResolutionParity.test.ts`) must be updated for the returns line.
 - Warranty readers (customer warranty list, expiry automations) must skip voided warranties.
-- New ticket type `pickup`:
-  - Every TS `Record<ticket_type, …>` map, the skill/duration derivation trigger, the technician completion flow (no bill) and the auto-assign engine.
-  - Installation incentive credits only apply to `installation`, so pick-ups earn nothing (no incentive decided).
+- Tasks: two new `ref_type`s.
+  - `sale_return_pickup` completed → items collected, and the master is notified. Cancelled → the master is notified to mark them received.
+  - `sale_return_service` restocks when it's **finally** done: completed with no verification needed, or verified by the assigner (task accountability rule). A send-back after the restock takes the units out again, and is refused if they were already used or sold.
 - `inventory_auto_draft_po` fires only on a stock drop. A restock never triggers it.
 - `compute_incentives` flat rows are written once per period, so the incentive is reversed only through the attributed-sales function (see above).
 - `customer_installed_products`: not created by sales, so not touched.
@@ -121,6 +124,8 @@
 - The referrer has already spent the points: their balance can go negative, which only blocks further redemption.
 - A referral bonus has already been paid out: the bonus isn't clawed back automatically, and the master gets a notification.
 - Bills of a test customer: same flow.
+- Grouping: the bills of one sale share `created_at` because they're made in one transaction. Two sales are always separate transactions, so they never group together.
+- A service bill is one with no salesperson whose ticket it completed. It's refused.
 - Security: every RPC checks the role, the org and `p_org_id = current_org_id()`. EXECUTE is revoked from anon (default-privileges leak).
 
 ## Acceptance criteria
@@ -134,11 +139,11 @@
    - credit = bill total − deductions;
    - deductions over the amount paid, or without a note, are refused.
 4. Open installation, delivery and warranty tickets and their appointments are cancelled, and completed ones are untouched. Warranties are voided and the AMC contract is cancelled.
-5. "Add to inventory" lines go back to warehouse stock with a `sale_return` movement. "Needs service first" lines create a task: completing it restocks once, cancelling it never restocks, and a changed due date doesn't restock. With pick-up ticked, nothing happens until "Mark received".
+5. "Add to inventory" lines go back to warehouse stock with a `sale_return` movement. "Needs service first" lines create a task: final completion restocks once, cancelling never restocks, a send-back after restock takes the units out again, and a changed due date doesn't restock. With pick-up ticked, nothing happens until the items are collected.
 6. Redeemed points are restored. The referrer's points are reversed when no other paid bill remains.
 7. Payment follow-up tasks are cancelled. Outstanding and the outstanding task sync no longer show the bill, and "Record payment" is refused.
 8. KPI tiles and P&L for the cancellation month show Sales returns and Refunds deducted. The sale's own month is unchanged.
 9. A cancelled sale no longer counts toward technician-attributed sales for the cancellation month.
-10. The pick-up ticket is created with the chosen date and address, and is completed without a bill.
+10. The pick-up task is created with the chosen person, date and address. Completing it marks the items collected.
 11. One `returns` row exists per line, linked to the cancellation and visible on the Returns page.
 12. The invoice page shows the CANCELLED stamp and credit note, and the credit note prints.

@@ -1,5 +1,14 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## sale-cancellation C2 — database (2026-12-02), NOT applied
+- Migration 20270128100000_sale_cancellation.sql (+ rollback in supabase/rollbacks):
+  - `sale_cancellations` table; `invoices.cancelled_at`; `warranties.voided_at`; `returns` gains stock/collection columns.
+  - RPCs: request, approve, reject/withdraw, mark collected, decide returned stock.
+  - Guards: a cancelled bill's money is frozen and takes no payments; returns rows of a cancellation can't be edited directly.
+  - Task trigger: pick-up done → collected; service final → restock; send-back → unstock; cancel → scrapped.
+  - The 5 Outstanding readers skip cancelled bills.
+- Pick-up is a task, not a new ticket type (C1 dropped).
+
 ## sale-stock-review (2026-12-02)
 - Owner: an out-of-stock product or spare can't be picked on New Sale (still listed in red "0 in stock"; selecting it shows why). Adding more than what's left (counting the cart) is refused; cart line quantities are capped at stock.
 - Owner: the Google review question is skipped when anyone in the family (not moved out) already has a review logged — shows "Already reviewed (n★ logged…)".

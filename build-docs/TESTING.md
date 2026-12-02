@@ -1,5 +1,22 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sale-cancellation C2 — database (2026-12-02)
+- supabase/tests/sale_cancellation.test.sql, rehearsal (migration + tests in one request, rolled back by RAISE): **71/71 PASS**. Covers:
+  - AC1: who may ask, reason, deduction rules, cap at paid, second request refused, master notified.
+  - AC2: approve is master only, technician-on-site block, refund method + reference, withdraw / reject rules.
+  - AC3: money (₹12,980 paid − ₹2,500 → refund ₹10,480; part-paid write-off ₹8,800), CN-0001… sequence.
+  - AC4: visits, warranty and AMC cancelled.
+  - AC5: restock once; service task waits for verification; send-back takes the units out; cancel never restocks.
+  - AC6: points restored, referrer reversed.
+  - AC7: follow-ups cancelled, payment refused, Outstanding drops the bill.
+  - AC10: pick-up task, items collected on completion, "received at shop".
+  - AC11: returns rows.
+  - Edges: uncleared cheque blocks approval; rent and service bills refused; guards; grants; RLS.
+- Failures found while testing, all in the test, not the feature: setup used a ₹1 point value (minimum ₹50); the gift row already existed; the test technician had no `technicians` row (task RLS); 3 checks targeted the wrong bill or customer.
+- **Pre-existing bug found (not fixed, not in scope):** `create_sale` checks the gift with `v_gift is not null`. A PL/pgSQL record is "not null" only when every column is set, so a gift without a cost price is silently never given. Live: 4 gifts, all have a cost price → no current impact.
+- Rollback rehearsal: table, columns and 16 functions gone; the 5 Outstanding readers back to their live md5s (1bed97ea…, 93cf4b97…, 1c92824c…, e1a9a7a8…, f2957996…). Leak check: 0 test orgs or users; live unchanged.
+- vitest: definerOrgGuard + migrations-folder guards 37/37.
+
 ## sale-stock-review (2026-12-02)
 - src/app/admin/sales/stockAndReview.test.ts: 11 tests (out of stock / no record refused, enough ok, cart-aware remaining, qty cap incl. junk/zero/fraction, review logged → skip, moved-out ignored, en+ta). Sales + i18n 121/121.
 - tsc clean. Full vitest: 1660 passed, 28 failed in 4 WA-dispatch/OTA files (set changed after the other session's audit merge; none touch sales). Not browser-checked.

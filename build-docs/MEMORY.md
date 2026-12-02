@@ -225,3 +225,7 @@
 ## Customer primary member (2026-12-01, owner)
 - Every customer must have a primary member row (it IS the customer for editing). Enforced by a deferred DB rule, not per screen. Owner chose "both" (app fallback + backfill); app fallback dropped as dead code once the rule exists.
 - 72 customers with members but no primary left for the Family panel's "make primary".
+- Build (2026-12-02): pick-up is a TASK (ref_type sale_return_pickup), not a `pickup` ticket type. As a ticket it would send the "service completed" WhatsApp milestone, create a post-service follow-up, and need the 8-step visit/bill flow. No enum change.
+- Service-task restock fires on FINAL completion (done + verified when verification is required; self-assigned = on done). A send-back after restock reverses it, and is refused if the units are already gone.
+- Approval is blocked while the sale has a pending (uncleared) cheque (payment modes is live).
+- Pre-existing, not fixed: create_sale `v_gift is not null` is false when any gifts column is null → a gift without cost_price is never given. Live gifts all have a cost price.
