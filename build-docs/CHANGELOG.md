@@ -7,6 +7,7 @@
 - New Sale `?leadId=`: customer + product prefilled, banner (+ AMC/warranty warning), sale linked to the lead (Won, finder credit).
 - "Converted" status everywhere (labels en/ta, customer app "Closed — new product"); one shared closed-status rule replaces 8 scattered "completed || cancelled" checks.
 - DB: 20270129100000 + 100100 LIVE, FK hotfix 100200 LIVE; 100300 (wa_identify_customer org guard) built.
+- Note: commit 6bae484 ("docs: record FK hotfix") also carries the first half of these screens (technician button, offline op, closed-status rule, DB types) — `git commit -a` swept them in; 9ce77ec has the rest.
 
 ## sale-delivery-no-time + sale-warranty-question-removed (2026-12-02)
 - Owner: New Sale Delivery details asks only the date (no time); 09:00 IST is sent to create_sale, no DB change.
