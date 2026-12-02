@@ -17,7 +17,7 @@ export function localToday(): string {
 
 /**
  * sale-delivery (2026-12-01, owner): one Delivery details box per sale, shown when any product is ticked for
- * delivery. Date + time = when the technician delivers (the task is scheduled then); address = the customer's
+ * delivery. Date = the day the technician delivers (no time — owner 2026-12-02); address = the customer's
  * primary by default, or another saved / newly added one (shared AddressPickerModal, staff may write addresses);
  * charge (₹0 default) goes on the product bill with discount + GST; description for the technician.
  */
@@ -77,18 +77,6 @@ export function DeliveryDetailsCard({
             aria-describedby={errors.date ? "sale-delivery-date-error" : undefined}
           />
           {err("date")}
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="sale-delivery-time">{t("sales.delivery.time")}</Label>
-          <Input
-            id="sale-delivery-time"
-            type="time"
-            value={d.time}
-            onChange={(e) => update({ time: e.target.value })}
-            aria-invalid={errors.time ? true : undefined}
-            aria-describedby={errors.time ? "sale-delivery-time-error" : undefined}
-          />
-          {err("time")}
         </div>
       </div>
 

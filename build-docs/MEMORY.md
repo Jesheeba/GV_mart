@@ -232,3 +232,6 @@
 - C3 decisions: returns are negative rows in `_report_invoice_base` (is_return), so every report built on it nets them; counts and "first/last purchase" skip them. Deductions split across a sale's bills by amount paid (largest bill takes the paisa remainder). Technician attributed sales clamp at 0 (threshold rule; a negative month has nothing to take back, so the excess isn't carried). Known limits: a scrapped return's stock loss and a returned gift's cost aren't in item profit.
 - C4: refund methods offered = cash / transfer / UPI. Card + cheque exist in the live enum but not in the app's types yet (payment-modes UI stream); add them to REFUND_METHODS when that lands.
 - C4: a master's "Cancel sale" = request + approve. If the approve step fails, the request stays and a retry approves only (never a second request).
+## New Sale simplifications (2026-12-02, owner)
+- Delivery details: date only, no time. create_sale still requires a time, so the UI sends 09:00 IST (AMC-visit precedent) — no DB change. If the time must truly be optional, change create_sale later.
+- "Did you discuss the warranty?" question removed; AMC + Google review questions stay.

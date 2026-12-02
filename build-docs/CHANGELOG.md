@@ -30,6 +30,12 @@
   - Task trigger: pick-up done → collected; service final → restock; send-back → unstock; cancel → scrapped.
   - The 5 Outstanding readers skip cancelled bills.
 - Pick-up is a task, not a new ticket type (C1 dropped).
+## complaint-category-filter (2026-12-02)
+- New Complaint → Product (New mode): Category dropdown above the product search narrows the list; clears a picked product that no longer fits. UI only, no DB change.
+
+## sale-delivery-no-time + sale-warranty-question-removed (2026-12-02)
+- Owner: New Sale Delivery details asks only the date (no time); 09:00 IST is sent to create_sale, no DB change.
+- Owner: "Did you discuss the warranty?" removed from New Sale; the AMC question stays.
 
 ## sale-stock-review (2026-12-02)
 - Owner: an out-of-stock product or spare can't be picked on New Sale (still listed in red "0 in stock"; selecting it shows why). Adding more than what's left (counting the cart) is refused; cart line quantities are capped at stock.

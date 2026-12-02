@@ -47,6 +47,10 @@
 - vitest: definerOrgGuard + migrations-folder guards 37/37.
 - **APPLIED LIVE 2026-12-02** (owner "go apply"): one atomic block that pinned 9 live function md5s (the 5 readers, guard_task_transitions, cancel_amc_contract, record_additional_payment, create_sale), registered version 20270128100000, and checked the existing bills were unchanged. Post-apply: the same test file against live, rolled back: **71/71 PASS**. Leak check: 0 test orgs or users.
 - New live reader md5s: _sync_outstanding_tasks_for_org f00cde2f…, close_outstanding_reminders_if_zero 37964bb4…, _bulk 804fbad2…, report_customer_outstanding 1c91d209….
+## complaint-category-filter (2026-12-02)
+- tsc clean; full vitest 1688 passed / 17 skipped / 0 failed. Filter logic covered by existing `matchesCategoryFilter` tests (all / Not set / id).
+- Browser check NOT done: Claude-in-Chrome could not reach the local dev server. Owner to check on the deploy.
+- ESLint not run: no eslint config found in the worktree (pre-existing).
 
 ## sale-stock-review (2026-12-02)
 - src/app/admin/sales/stockAndReview.test.ts: 11 tests (out of stock / no record refused, enough ok, cart-aware remaining, qty cap incl. junk/zero/fraction, review logged → skip, moved-out ignored, en+ta). Sales + i18n 121/121.
