@@ -1807,6 +1807,7 @@
       }
     },
     "discussion": {
+      "reviewAlreadyGiven": "Already reviewed ({{stars}}★ logged for this family) — no need to ask again.",
       "title": "Discussed with the customer?",
       "hint": "Answer to continue. If No, give the reason.",
       "warrantyQuestion": "Did you discuss the warranty?",
@@ -1817,6 +1818,8 @@
       "reviewQuestion": "Did the customer give a Google review?"
     },
     "items": {
+      "outOfStock": "\"{{name}}\" is out of stock — it can't be added to this sale.",
+      "notEnoughStock": "Only {{count}} more of \"{{name}}\" in stock.",
       "productTab": "Product",
       "spareTab": "Spares",
       "selectBrand": "Select brand",

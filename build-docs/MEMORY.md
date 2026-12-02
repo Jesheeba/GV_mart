@@ -221,3 +221,7 @@
 - Sale key = (customer_id, created_at) of create_sale's bills (same transaction → same now()). No link column added.
 - Phase 2 (not now): partial return, replacement/exchange, service/rent bill cancel.
 - Returned stock (owner): master chooses per line "Add to inventory" or "Needs service first". Service = a task (ref_type sale_return_service) with assignee + due date; completing it restocks once, cancelling it never restocks (scrapped), postponing is normal task due-date change.
+
+## Customer primary member (2026-12-01, owner)
+- Every customer must have a primary member row (it IS the customer for editing). Enforced by a deferred DB rule, not per screen. Owner chose "both" (app fallback + backfill); app fallback dropped as dead code once the rule exists.
+- 72 customers with members but no primary left for the Family panel's "make primary".

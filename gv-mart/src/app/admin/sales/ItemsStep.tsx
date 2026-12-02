@@ -11,7 +11,7 @@ import { brandsHooks, modelsHooks, productsHooks, sparesHooks, amcPlansHooks } f
 import { useInventoryList } from "@/hooks/useInventory"
 import { formatCurrency } from "@/lib/sale-calc"
 import { productExtraParts, productMatchesQuery, productSearchLabel } from "@/lib/productSearch"
-import type { CartAmc, CartProductLine, SaleCartState } from "./types"
+import { capQty, stockAddError, type CartAmc, type CartProductLine, type SaleCartState } from "./types"
 import { SaleDiscussionCard } from "./SaleDiscussionCard"
 import { DeliveryDetailsCard } from "./DeliveryDetailsCard"
 import { FIELD_W } from "@/lib/fieldWidth"
@@ -91,8 +91,21 @@ export function ItemsStep({
     return list?.find((r) => r.item_id === itemId)?.stock_qty
   }
 
+  const [stockError, setStockError] = useState<{ key: string; count: number; name: string } | null>(null)
+  const inCart = (lines: { id: string; qty: number }[], id: string) => lines.filter((l) => l.id === id).reduce((n, l) => n + l.qty, 0)
+
   function addProduct() {
     if (!selectedProduct) return
+    const blocked = stockAddError(
+      stockFor(selectedProduct.id, productStock),
+      inCart(cart.productLines.map((l) => ({ id: l.productId, qty: l.qty })), selectedProduct.id),
+      Math.max(1, Math.floor(Number(productQty) || 1))
+    )
+    if (blocked) {
+      setStockError({ ...blocked, name: selectedProduct.name })
+      return
+    }
+    setStockError(null)
     const brand = (brands ?? []).find((b) => b.id === selectedProduct.brand_id)
     const model = (models ?? []).find((m) => m.id === selectedProduct.model_id)
     const qty = Math.max(1, Math.floor(Number(productQty) || 1))
@@ -119,6 +132,16 @@ export function ItemsStep({
   function addSpare() {
     if (!selectedSpare) return
     const qty = Math.max(1, Math.floor(Number(spareQty) || 1))
+    const blocked = stockAddError(
+      stockFor(selectedSpare.id, spareStock),
+      inCart(cart.spareLines.map((l) => ({ id: l.spareId, qty: l.qty })), selectedSpare.id),
+      qty
+    )
+    if (blocked) {
+      setStockError({ ...blocked, name: selectedSpare.name })
+      return
+    }
+    setStockError(null)
     setCart((c) => ({
       ...c,
       spareLines: [...c.spareLines, { spareId: selectedSpare.id, name: selectedSpare.name, price: Number(selectedSpare.price), qty }],
@@ -175,6 +198,13 @@ export function ItemsStep({
                   setProductId("")
                 }}
                 onSelect={(p) => {
+                  // out of stock: shown in the list (red "0 in stock") but can't be picked
+                  if ((stockFor(p.id, productStock) ?? 0) <= 0) {
+                    setStockError({ key: "sales.items.outOfStock", count: 0, name: p.name })
+                    setProductQuery("")
+                    return
+                  }
+                  setStockError(null)
                   setProductId(p.id)
                   setProductLabel(productSearchLabel(p))
                 }}
@@ -217,7 +247,16 @@ export function ItemsStep({
                 inputClassName="h-8"
                 spares={activeSpares}
                 value={spareId}
-                onChange={setSpareId}
+                onChange={(id) => {
+                  const spare = (spares ?? []).find((s) => s.id === id)
+                  if (id && spare && (stockFor(id, spareStock) ?? 0) <= 0) {
+                    setStockError({ key: "sales.items.outOfStock", count: 0, name: spare.name })
+                    setSpareId("")
+                    return
+                  }
+                  setStockError(null)
+                  setSpareId(id)
+                }}
                 placeholder={t("sales.items.selectSpare")}
                 renderMeta={(s) => `${formatCurrency(Number(s.price))} (${t("sales.items.stockShort", { count: stockFor(s.id, spareStock) ?? 0 })})`}
               />
@@ -231,6 +270,11 @@ export function ItemsStep({
             </div>
           </TabsContent>
         </Tabs>
+        {stockError ? (
+          <p role="alert" className="mx-1 rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger">
+            {t(stockError.key, { name: stockError.name, count: stockError.count })}
+          </p>
+        ) : null}
       </Card>
 
       {cart.productLines.length === 0 && cart.spareLines.length === 0 ? (
@@ -256,7 +300,11 @@ export function ItemsStep({
               min={1}
               step={1}
               value={line.qty}
-              onChange={(e) => updateProductLine(i, { qty: Math.max(1, Math.floor(Number(e.target.value) || 1)) })}
+              onChange={(e) =>
+                updateProductLine(i, {
+                  qty: capQty(Number(e.target.value), stockFor(line.productId, productStock), cart.productLines.reduce((n, l, j) => (j !== i && l.productId === line.productId ? n + l.qty : n), 0)),
+                })
+              }
               className="w-20"
             />
             <span className="text-sm text-text-muted">{formatCurrency(line.price)} × {line.qty} = {formatCurrency(line.price * line.qty)}</span>
@@ -310,7 +358,9 @@ export function ItemsStep({
               min={1}
               step={1}
               value={line.qty}
-              onChange={(e) => updateSpareQty(i, Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+              onChange={(e) =>
+                updateSpareQty(i, capQty(Number(e.target.value), stockFor(line.spareId, spareStock), cart.spareLines.reduce((n, l, j) => (j !== i && l.spareId === line.spareId ? n + l.qty : n), 0)))
+              }
               className="w-20"
             />
             <span className="text-sm text-text-muted">{formatCurrency(line.price)} × {line.qty} = {formatCurrency(line.price * line.qty)}</span>

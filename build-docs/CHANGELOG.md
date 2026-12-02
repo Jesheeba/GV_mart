@@ -1,5 +1,9 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## sale-stock-review (2026-12-02)
+- Owner: an out-of-stock product or spare can't be picked on New Sale (still listed in red "0 in stock"; selecting it shows why). Adding more than what's left (counting the cart) is refused; cart line quantities are capped at stock.
+- Owner: the Google review question is skipped when anyone in the family (not moved out) already has a review logged — shows "Already reviewed (n★ logged…)".
+
 ## audit-campaigns-removal (2026-12-02)
 - Campaigns page removed as the owner decided on 2026-11-12 (old link opens Automation). Empty `campaigns` table drop: migration 20270125170000 built + rehearsed, NOT applied (apply after the frontend ships).
 

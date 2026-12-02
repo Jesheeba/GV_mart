@@ -1,4 +1,4 @@
--- ROLLBACK for 20270124100000_payment_followup_tasks.sql: restores create_sale (md5 126851e2…) and
+-- ROLLBACK for 20270124100000_payment_followup_tasks.sql: restores create_sale (md5 212b4b6a…) and
 -- _sync_outstanding_tasks_for_org (md5 3c5698c0…), drops the invoices trigger. Follow-up tasks already created stay (normal tasks).
 begin;
 
@@ -152,7 +152,7 @@ begin
     where customer_id = p_customer_id and org_id = p_org_id;
 
     if v_redeem_points > v_redeem_balance then
-      raise exception 'create_sale: cannot redeem % referral points â€” customer % has a balance of only %', v_redeem_points, p_customer_id, v_redeem_balance;
+      raise exception 'create_sale: cannot redeem % referral points — customer % has a balance of only %', v_redeem_points, p_customer_id, v_redeem_balance;
     end if;
 
     v_redeem_amount := round(v_redeem_points * v_settings.referral_point_value, 2);
@@ -322,7 +322,7 @@ begin
           insert into public.notifications (org_id, role, type, title, body, ref_id)
           values (
             p_org_id, 'operation_admin', 'installation_unassigned', 'Installation needs manual assignment',
-            'No on-duty technician is free right now â€” assign this installation manually.', v_ticket_id
+            'No on-duty technician is free right now — assign this installation manually.', v_ticket_id
           );
         end if;
       end if;
@@ -438,7 +438,7 @@ begin
 
   if v_redeem_points > 0 then
     if v_primary_invoice_id is null then
-      raise exception 'create_sale: cannot redeem referral points â€” the cart produced no invoice to apply them to';
+      raise exception 'create_sale: cannot redeem referral points — the cart produced no invoice to apply them to';
     end if;
 
     select total into v_primary_invoice_total from public.invoices where id = v_primary_invoice_id;

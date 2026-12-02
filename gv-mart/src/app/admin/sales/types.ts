@@ -206,3 +206,30 @@ export function paymentFollowupError(amountDue: number, date: string, today: str
   if (date < today) return "sales.payment.followupPast"
   return null
 }
+
+/**
+ * Owner 2026-12-02: an out-of-stock item can't be picked on a sale, and a quantity can't exceed what's in stock
+ * (counting what this cart already holds). Returns an i18n key + count, or null when it can be added.
+ * No inventory record counts as 0 in stock (create_sale refuses it too).
+ */
+export function stockAddError(available: number | undefined, alreadyInCart: number, qty: number): { key: string; count: number } | null {
+  const stock = Math.max(0, available ?? 0)
+  if (stock <= 0) return { key: "sales.items.outOfStock", count: 0 }
+  const left = Math.max(0, stock - alreadyInCart)
+  if (qty > left) return { key: "sales.items.notEnoughStock", count: left }
+  return null
+}
+
+/** A cart line's quantity edit: whole number ≥ 1, never above stock left after the cart's other lines of that item. */
+export function capQty(requested: number, available: number | undefined, otherLinesQty: number): number {
+  const want = Math.max(1, Math.floor(Number.isFinite(requested) ? requested : 1) || 1)
+  const left = Math.max(1, Math.max(0, available ?? 0) - otherLinesQty)
+  return Math.min(want, left)
+}
+
+/** Owner 2026-12-02: a Google review already logged for anyone in the family (still living there) answers the
+ * Review-step question — it isn't asked again. Returns the best logged stars, or null when none. */
+export function loggedGoogleReview(members: readonly { google_review_stars: number | null; moved_out_at: string | null }[] | undefined): number | null {
+  const stars = (members ?? []).filter((m) => m.moved_out_at == null && m.google_review_stars != null).map((m) => m.google_review_stars!)
+  return stars.length ? Math.max(...stars) : null
+}
