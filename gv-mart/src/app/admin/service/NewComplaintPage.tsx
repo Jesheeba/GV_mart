@@ -810,7 +810,7 @@ export function NewComplaintPage() {
                   <option value="">{t("service.detail.pickTechnician")}</option>
                   {(technicians ?? []).map((tech) => (
                     <option key={tech.id} value={tech.id}>
-                      {tech.full_name} {tech.is_on_duty ? "" : `(${t("service.detail.offDuty")})`}
+                      {tech.full_name} {tech.is_on_duty ? "" : `(${t("service.detail.offDuty")})`}{tech.is_test ? ` · ${t("technicians.test.badge")}` : ""}
                     </option>
                   ))}
                 </select>

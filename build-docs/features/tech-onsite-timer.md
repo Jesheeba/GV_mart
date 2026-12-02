@@ -27,7 +27,7 @@ Big number = **work left** (sum of the expected minutes of not-done steps). Tick
 ## Edge cases
 - No steps yet → work left = ticket estimate (or "—" if none).
 - A step is removed → totals recompute. A done step is never removed (existing rule).
-- Work left 0 but invoice not done → shows "0 min, finish billing".
+- Work left 0 but invoice not done → shows "0 min". The stepper already shows the billing steps left.
 - Draft restore keeps doneAt → work left is correct after reload.
 
 ## Status

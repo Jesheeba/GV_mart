@@ -30,6 +30,12 @@ Customers already have `is_test` (+ `_ticket_is_test`, `_visit_is_test`, KPI exc
 - No test technician present → a test ticket stays unassigned (alert only to master, not operation_admin, to avoid noise).
 - A technician switched from test to real keeps his history flagged by visit date? No: history is recomputed on the flag. Accepted, documented.
 
+## Status / deviations (2026-12-02 build)
+- BUILT, not applied (waits for "go apply"). Tests: TESTING.md.
+- Pickers **label** test technicians (" · TEST") instead of hiding them. The server's testMismatch warning + Force reassign is the guard, which is simpler and the same for every picker.
+- No master-only "unassigned" alert for test tickets: the existing ops alert is kept, so the engine change stays minimal.
+- compute_salary / tier eligibility not re-issued (incentive stream owns them). Test techs still get 0 incentive and no tier progress, because every visit they make is test (`_visit_is_test`). Base salary rows still list them; the master sets base 0 or ignores them.
+
 ## Acceptance
 1. A real ticket is never auto-assigned to a test tech. A test ticket is never auto-assigned to a real tech.
 2. A manual mismatch is warned, and the force override works.

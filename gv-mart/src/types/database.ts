@@ -167,6 +167,7 @@ export type Database = {
           is_on_duty: boolean
           zone: string | null
           is_active: boolean
+          is_test: boolean
           daily_capacity_minutes: number
           tier_id: string | null
           tier_changed_at: string | null
@@ -181,6 +182,7 @@ export type Database = {
           is_on_duty?: boolean
           zone?: string | null
           is_active?: boolean
+          is_test?: boolean
           daily_capacity_minutes?: number
           tier_id?: string | null
           tier_changed_at?: string | null
@@ -195,6 +197,7 @@ export type Database = {
           is_on_duty?: boolean
           zone?: string | null
           is_active?: boolean
+          is_test?: boolean
           daily_capacity_minutes?: number
           tier_id?: string | null
           tier_changed_at?: string | null

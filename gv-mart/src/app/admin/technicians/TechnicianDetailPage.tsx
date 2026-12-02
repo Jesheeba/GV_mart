@@ -128,6 +128,7 @@ export function TechnicianDetailPage() {
   const [editTierId, setEditTierId] = useState("")
   const [editSkills, setEditSkills] = useState<string[]>([])
   const [editCapacity, setEditCapacity] = useState("")
+  const [editIsTest, setEditIsTest] = useState<"real" | "test" | "">("")
   const [editPhone, setEditPhone] = useState("")
   const [editAddress, setEditAddress] = useState("")
   const [editCity, setEditCity] = useState("")
@@ -157,6 +158,7 @@ export function TechnicianDetailPage() {
     setEditTierId(technician!.tier_id ?? "")
     setEditSkills(technician!.skills ?? [])
     setEditCapacity(String(technician!.daily_capacity_minutes ?? 480))
+    setEditIsTest(technician!.is_test ? "test" : "real")
     setEditPhone(technician!.profiles?.phone ?? "")
     setEditAddress(technician!.address ?? "")
     setEditCity(technician!.city ?? "")
@@ -184,6 +186,8 @@ export function TechnicianDetailPage() {
         patch: {
           zone: editZone || null,
           ...(isMaster ? tierOverridePatch(editTierId, technician!.tier_id) : {}),
+          // F6: master-only (DB guard); sent only when changed
+          ...(isMaster && editIsTest !== "" && (editIsTest === "test") !== technician!.is_test ? { is_test: editIsTest === "test" } : {}),
           skills: editSkills,
           daily_capacity_minutes: Number(editCapacity),
           address: editAddress || null,
@@ -252,6 +256,11 @@ export function TechnicianDetailPage() {
                   tone={!technician.is_active ? "danger" : technician.is_on_duty ? "success" : "neutral"}
                   label={!technician.is_active ? t("technicians.list.statusInactive") : technician.is_on_duty ? t("technicians.list.onDuty") : t("technicians.list.offDuty")}
                 />
+                {technician.is_test ? (
+                  <span className="rounded-full bg-warning/15 px-2.75 py-1 text-[11px] font-bold text-warning" title={t("technicians.test.hint")}>
+                    {t("technicians.test.badge")}
+                  </span>
+                ) : null}
                 {tierProgress.data?.current_tier_name ? (
                   <span className="rounded-full bg-accent-soft px-2.75 py-1 text-[11px] font-bold text-accent">{tierProgress.data.current_tier_name}</span>
                 ) : null}
@@ -411,6 +420,19 @@ export function TechnicianDetailPage() {
                   aria-invalid={!capacityValid}
                 />
               </div>
+              {isMaster ? (
+                <ChoiceSelect
+                  id="tech-is-test"
+                  className="space-y-1"
+                  label={t("technicians.test.field")}
+                  value={editIsTest}
+                  options={[
+                    { value: "real", label: t("technicians.test.real") },
+                    { value: "test", label: t("technicians.test.test") },
+                  ]}
+                  onChange={setEditIsTest}
+                />
+              ) : null}
               {isMaster && (tiers ?? []).length > 0 ? (
                 <ChoiceSelect
                   id="tech-tier"

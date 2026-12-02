@@ -1,5 +1,19 @@
 # TESTING — Leads Dashboard Enhancement
 
+## tech-test-technicians F6 (2026-12-02)
+- supabase/tests/test_technicians.test.sql, rehearsal (helpers + migration + tests, rolled back): **16/16 PASS**. Covers:
+  - a real ticket goes to the real tech even when the test tech is nearer, and the reverse;
+  - a test ticket with no test tech present is not given to a real one;
+  - the check-in pull gives the returning test tech the test job;
+  - the pull and `_next_ticket_available` ignore real work for a test tech;
+  - manual mismatch → testMismatch, force works, real→real gets no warning;
+  - `_visit_is_test` is true for a visit by a test tech;
+  - operation_admin can't flip the flag, master can;
+  - the guard is not client-callable, G1 is kept (no required_skill), and existing technicians default to real.
+- Rollback rehearsal: all 5 function md5s back to live (d14e7265…, f5f57451…, 11c3a78a…, 51d06e79…, 0e30028c…), column + guard gone. Leak check: 0 test orgs, no column, live md5s unchanged.
+- vitest: service.listTechnicians.test.ts +1 (is_test selected and passed through). tsc clean. Full suite 1705 passed, 0 failed.
+- Not applied live: waits for "go apply". Not browser-checked.
+
 ## tech-onsite-timer F1 (2026-12-02)
 - src/lib/onsite-timer.test.ts: 17 tests mapped to the doc's acceptance items: work left drops per tick, incl. the owner example 100 → 90 (1); order-independent step start (3); 1:40:00 not "100:00" (4). Acceptance 2 (limit = whole checklist) is covered by planMinutes + the page wiring (tsc).
 - tsc clean. Targeted (timer, job-allowance, job-overrun, i18n keys, technician pages) 109/109. Full vitest 1704 passed, 0 failed.

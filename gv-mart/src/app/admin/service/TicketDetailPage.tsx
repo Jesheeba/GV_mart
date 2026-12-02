@@ -771,7 +771,7 @@ export function TicketDetailPage() {
               <option value="">{t("service.detail.pickTechnician")}</option>
               {(technicians ?? []).map((tc) => (
                 <option key={tc.id} value={tc.id}>
-                  {tc.full_name} {tc.is_on_duty ? "" : `(${t("service.detail.offDuty")})`}
+                  {tc.full_name} {tc.is_on_duty ? "" : `(${t("service.detail.offDuty")})`}{tc.is_test ? ` · ${t("technicians.test.badge")}` : ""}
                 </option>
               ))}
             </select>
@@ -807,7 +807,9 @@ export function TicketDetailPage() {
                 customerBusy case. */}
             {assign.data &&
             !assign.data.assigned &&
-            (assign.data.reason_key === "service.assign.technicianBusy" || assign.data.reason_key === "service.assign.customerBusy") ? (
+            (assign.data.reason_key === "service.assign.technicianBusy" ||
+              assign.data.reason_key === "service.assign.customerBusy" ||
+              assign.data.reason_key === "service.assign.testMismatch") ? (
               <Button
                 size="sm"
                 variant="outline"

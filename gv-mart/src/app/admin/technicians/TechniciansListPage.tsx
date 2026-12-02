@@ -651,6 +651,7 @@ function TechniciansTable({
                   {initialsOf(name)}
                 </span>
                 <span className="text-[13px] font-semibold text-text">{name}</span>
+                {r.is_test ? <span className="rounded-full bg-warning/15 px-1.5 text-[10px] font-bold text-warning">{t("technicians.test.badge")}</span> : null}
               </div>
               <span className="text-xs font-medium tabular-nums text-text-muted">{r.profiles?.phone ?? "—"}</span>
               <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold", STATUS_TEXT_CLASS[tone])}>

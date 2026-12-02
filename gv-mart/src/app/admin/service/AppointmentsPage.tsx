@@ -166,6 +166,7 @@ export function AppointmentsPage() {
                   <div className="mb-2 flex items-center gap-2">
                     <span className={`size-1.5 rounded-full ${tc.is_on_duty ? "bg-success" : "bg-text-muted"}`} />
                     <span className="text-sm font-medium text-text">{tc.full_name}</span>
+                    {tc.is_test ? <span className="rounded-full bg-warning/15 px-1.5 text-[10px] font-bold text-warning">{t("technicians.test.badge")}</span> : null}
                     {!tc.is_on_duty ? <span className="text-xs text-text-muted">({t("service.detail.offDuty")})</span> : null}
                     {assign.isPending && assign.variables?.technicianId === tc.id ? (
                       <Loader2 className="size-3.5 animate-spin text-text-muted" />
@@ -310,7 +311,7 @@ export function AppointmentsPage() {
                   <option value="">{t("service.detail.pickTechnician")}</option>
                   {(technicians ?? []).map((tc) => (
                     <option key={tc.id} value={tc.id}>
-                      {tc.full_name} {tc.is_on_duty ? "" : `(${t("service.detail.offDuty")})`}
+                      {tc.full_name} {tc.is_on_duty ? "" : `(${t("service.detail.offDuty")})`}{tc.is_test ? ` · ${t("technicians.test.badge")}` : ""}
                     </option>
                   ))}
                 </select>

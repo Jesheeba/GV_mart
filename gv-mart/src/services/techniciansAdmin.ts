@@ -185,6 +185,8 @@ export async function updateTechnician(
     zone?: string | null
     skills?: string[]
     is_active?: boolean
+    /** F6: master-only (DB guard) */
+    is_test?: boolean
     is_on_duty?: boolean
     daily_capacity_minutes?: number
     tier_id?: string | null

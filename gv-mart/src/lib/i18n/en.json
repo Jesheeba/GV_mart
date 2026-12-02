@@ -2493,6 +2493,7 @@
       "loadFailed": "Couldn't load ticket. Check your connection and try again."
     },
     "assign": {
+      "testMismatch": "Test/real mismatch: a test technician on a real customer's job (or a real technician on a test job). Use \"Force reassign\" only if this is deliberate.",
       "noneAvailable": "No technicians available for auto-assign.",
       "technicianBusy": "Technician is busy at scheduled time.",
       "technicianBusyDetail": "Technician is busy with \"{{job}}\" from {{from}} to {{to}}.",
@@ -4827,6 +4828,13 @@
     }
   },
   "technicians": {
+    "test": {
+      "badge": "TEST",
+      "field": "Technician type",
+      "real": "Real technician",
+      "test": "Test technician",
+      "hint": "Test technician: never given real customers' jobs; their visits are left out of reports and incentives."
+    },
     "list": {
       "title": "Technicians",
       "subtitle": "Field technicians, duty status and today's performance",

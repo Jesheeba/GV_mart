@@ -1,5 +1,14 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## tech-test-technicians F6 — 2026-12-02 (built, NOT applied)
+- Migration 20270128100000_test_technicians.sql:
+  - `technicians.is_test` + master-only guard trigger;
+  - the test/real split in `_auto_assign_ticket_internal` (4 candidate queries), `_auto_assign_next_ticket_to_technician` and `_next_ticket_available_for_technician`;
+  - `assign_ticket_technician` returns `service.assign.testMismatch` unless forced;
+  - `_visit_is_test` also covers a test technician's visits (feeds 11 report/KPI/incentive readers).
+- Rollback in supabase/rollbacks. Data step supabase/ops/20270128100000_test_technicians.data.sql: flags Aakash / V.A.Subash / P.Barathan, capacity 5 → 480, guarded to exactly those 3 rows.
+- App: master-only "Technician type" on technician edit; TEST badge on the detail page, list and appointment lanes; " · TEST" in the ticket/appointment/new-complaint pickers; Force reassign also offered for testMismatch. i18n en/ta.
+
 ## tech-onsite-timer F1 — 2026-12-02
 - On-site header now shows **Work left** (sum of not-ticked checklist steps; ticking a 10-min step drops it by 10) + **Time spent** (h:mm:ss) + a progress bar.
 - Red overrun limit = the whole checklist (untimed spares at 10 min, template steps, brand sticker), not just timed spares. Spare steps now count per-unit time × qty.
