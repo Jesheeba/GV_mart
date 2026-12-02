@@ -6,7 +6,7 @@ One action ends a service job as "the customer is buying a new one" and hands it
 ## Flow
 1. **Technician, on the visit** (from arrival until the service bill exists): **"Customer wants a new product"** → reason (Repair too costly / Product too old / Customer's choice / Other), optional product of interest (catalogue search with price + stock), "Will hand over the old unit?" (Yes / No / Not sure) + optional photo, optional note. Ticked spares are dropped (never deducted). Works offline (queued like other visit actions).
 2. **Office, on the ticket page**: the same **"Convert to sale"** (customer called back / technician forgot). Also allowed after a service bill exists — that bill stays.
-3. **Result**: ticket status **Converted** (not Completed, not Cancelled); the open visit is closed with its real time (no penalty); a **Replacement lead** (source "Service conversion", linked to ticket + visit, product, high priority) is assigned by the existing round robin; the finder is the converting technician.
+3. **Result**: ticket status **Converted** (not Completed, not Cancelled); the open visit is closed with its real time (no penalty); a **Replacement lead** (source "field" like other technician leads, `source_ticket_id` marks it as a replacement; linked to ticket + visit + product) is assigned by the existing round robin; the finder is the converting technician.
 4. **Sales**: the lead shows **"Start sale"** → New Sale prefilled (customer, product, ticket/lead link); on Generate the lead is Won and the ticket shows the sale. Delivery + installation as today.
 5. **Customer doesn't buy**: lead marked Lost (existing reason) → ticket and lead show **"Reopen service"** → back to Open for a new visit.
 
@@ -38,3 +38,8 @@ One action ends a service job as "the customer is buying a new one" and hands it
 3. "Start sale" opens New Sale prefilled; Generate marks the lead Won with finder credit.
 4. Lost lead → Reopen service → ticket Open again.
 5. Second conversion refused; converted tickets never auto-assigned; no "completed" WhatsApp.
+
+## Status
+- A DB BUILT, NOT APPLIED: `20270128100000_ticket_status_converted.sql` + `20270128100100_service_to_sale.sql` (rollback in supabase/rollbacks). Apply = enum → full test as a gate (rolled back) → main → post-apply test. Safe before the app: nothing sets 'converted' until the screens exist.
+- Found while building: refresh_operational_alerts, wa_identify_customer, delete_my_address treat "not completed/cancelled" as open → patched to include 'converted'. App: 8 such checks (TicketBadges/SlaCountdown/ticketFilters/ticketOverdue/technician isTicketClosed/…) → one shared helper in the app part.
+- Changed from plan: no lead "priority" column exists; the Replacement badge comes from `source_ticket_id`. Repeat conversion returns the same lead (offline replay safe) instead of an error.

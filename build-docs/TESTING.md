@@ -1,5 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
+## service-to-sale A — database (2026-12-02)
+- Pre-enum rehearsal (enum + migration + refusal tests, rolled back): compiles; 5/5 refusals PASS (no open visit, bad reason, unknown product, bill already made, another technician's visit).
+- Full test `supabase/tests/service_to_sale.test.sql` (22 checks: conversion fields, visit closed with real minutes, appointment settled, replacement lead + finder, replay = same lead, office conversion keeps a completed bill, AMC notifies master, sale from lead → Won + ticket shows sale, wrong customer refused, reopen rules + Lost notification, re-convert, closed-list fixes, grants) needs 'converted' committed → runs as the gate between the enum apply and the main apply.
+- Run 1 setup slip fixed in the TEST (not the feature): one open untimed appointment per technician → ticket 2's appointment moved to the second technician.
+- Rollback rehearsal: create_sale 81a35e23…, delete_my_address db53d9e1…, refresh_operational_alerts 5b058644…, wa_identify_customer 99647e90… all restored exactly; new RPCs dropped. Leak check clean.
+
 ## sale-stock-review (2026-12-02)
 - src/app/admin/sales/stockAndReview.test.ts: 11 tests (out of stock / no record refused, enough ok, cart-aware remaining, qty cap incl. junk/zero/fraction, review logged → skip, moved-out ignored, en+ta). Sales + i18n 121/121.
 - tsc clean. Full vitest: 1660 passed, 28 failed in 4 WA-dispatch/OTA files (set changed after the other session's audit merge; none touch sales). Not browser-checked.
