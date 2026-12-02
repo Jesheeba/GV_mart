@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sale-cancellation — merge to main (2026-12-02, owner: "merge in to main and run test cases")
+- Merged origin/main (3bf6e38: complaint category filter, delivery-time removal) into feat/sale-return; only build-docs conflicted (union).
+- On the merged tree: `npm run build` OK; full vitest **1704 passed, 0 failed** (17 skipped). The 28 WA-dispatch/OTA failures seen earlier passed on this run. oxlint clean on the changed files.
+- DB suites on live, rolled back: sale_cancellation **71/71**, sale_cancellation_reports **24/24**. Leak check: 0 test users, orgs or cancellations.
+
 ## sale-cancellation C4 — screens (2026-12-02)
 - src/lib/saleCancellation.test.ts (12 tests):
   - AC1: deduction line rules, trimming, 10-line cap, loading proposed deductions back.
