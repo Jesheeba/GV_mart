@@ -12,6 +12,8 @@ export type CartProductLine = {
   warranty: boolean
   warrantyMonths: number
   installation: boolean
+  /** sale-delivery (2026-12-01): technician picks it up at the office and delivers it. Optional = old drafts/quotation carts. */
+  delivery?: boolean
 }
 
 export type CartSpareLine = {
@@ -60,7 +62,65 @@ export type SaleCartState = {
   amc: CartAmc | null
   /** Optional so older drafts and quotation-built carts still type-check; missing = not answered. */
   discussion?: SaleDiscussion
+  /** sale-delivery: one delivery block per sale, used when any product line has `delivery`. */
+  delivery?: SaleDelivery
 }
+
+/** Form values as typed (strings), validated by deliveryErrors and re-checked by create_sale. */
+export type SaleDelivery = {
+  /** yyyy-mm-dd */
+  date: string
+  /** HH:mm */
+  time: string
+  addressId: string
+  /** ₹, blank = 0 */
+  charge: string
+  description: string
+}
+
+export const EMPTY_DELIVERY: SaleDelivery = { date: "", time: "", addressId: "", charge: "0", description: "" }
+export const DELIVERY_MAX_CHARGE = 100000
+export const DELIVERY_MAX_DESCRIPTION = 500
+
+export function hasDeliveryLines(cart: SaleCartState): boolean {
+  return cart.productLines.some((l) => l.delivery)
+}
+
+/** ₹ added to the product bill (discount + GST apply to it — owner 2026-12-01). 0 without delivery lines or for bad input. */
+export function deliveryCharge(cart: SaleCartState): number {
+  if (!hasDeliveryLines(cart)) return 0
+  const n = Number((cart.delivery?.charge ?? "").trim() || 0)
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0
+}
+
+export type DeliveryField = "date" | "time" | "addressId" | "charge" | "description"
+
+/** i18n error key per invalid field; empty when there are no delivery lines. `today` = yyyy-mm-dd (local). */
+export function deliveryErrors(cart: SaleCartState, today: string): Partial<Record<DeliveryField, string>> {
+  if (!hasDeliveryLines(cart)) return {}
+  const d = { ...EMPTY_DELIVERY, ...cart.delivery }
+  const errors: Partial<Record<DeliveryField, string>> = {}
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) errors.date = "sales.delivery.errors.dateRequired"
+  else if (d.date < today) errors.date = "sales.delivery.errors.datePast"
+  if (!/^\d{2}:\d{2}$/.test(d.time)) errors.time = "sales.delivery.errors.timeRequired"
+  if (!d.addressId) errors.addressId = "sales.delivery.errors.addressRequired"
+  const charge = d.charge.trim() === "" ? 0 : Number(d.charge)
+  if (!Number.isFinite(charge) || charge < 0 || charge > DELIVERY_MAX_CHARGE) errors.charge = "sales.delivery.errors.chargeInvalid"
+  if (d.description.trim().length > DELIVERY_MAX_DESCRIPTION) errors.description = "sales.delivery.errors.descriptionTooLong"
+  return errors
+}
+
+export function deliveryComplete(cart: SaleCartState, today: string): boolean {
+  return Object.keys(deliveryErrors(cart, today)).length === 0
+}
+
+/** The create_sale `delivery` block, or null when nothing is delivered. */
+export function deliveryPayload(cart: SaleCartState) {
+  if (!hasDeliveryLines(cart) || !cart.delivery) return null
+  const d = cart.delivery
+  return { date: d.date, time: d.time, address_id: d.addressId, charge: deliveryCharge(cart), description: d.description.trim() || null }
+}
+
 
 /** Warranty is asked once per sale whenever it has a product. */
 export function needsWarrantyQuestion(cart: SaleCartState): boolean {
@@ -116,14 +176,19 @@ export function spareSubtotal(cart: SaleCartState) {
 export function amcSubtotal(cart: SaleCartState) {
   return cart.amc ? cart.amc.price : 0
 }
+/** Goods only — gift thresholds never count the delivery charge (same as create_sale). */
 export function combinedSubtotal(cart: SaleCartState) {
   return productSubtotal(cart) + spareSubtotal(cart) + amcSubtotal(cart)
+}
+/** Product bill base = goods + delivery charge (discount and GST apply to both). */
+export function productBillSubtotal(cart: SaleCartState) {
+  return productSubtotal(cart) + deliveryCharge(cart)
 }
 
 /** Same per-invoice-type breakdown SaleSummaryPanel shows as "Amount payable" — shared so the payment step's amount-collected default can never drift from what the summary panel displays. Client-side preview only, create_sale recomputes authoritatively. */
 export function payableTotal(cart: SaleCartState, discountPercent: number, gstRatePercent: number, redeemAmount: number, gstInclusive = false) {
   const spareTotal = spareSubtotal(cart) > 0 ? billBreakdown(spareSubtotal(cart), discountPercent, gstRatePercent, gstInclusive).total : 0
-  const productTotal = productSubtotal(cart) > 0 ? billBreakdown(productSubtotal(cart), discountPercent, gstRatePercent, gstInclusive).total : 0
+  const productTotal = productSubtotal(cart) > 0 ? billBreakdown(productBillSubtotal(cart), discountPercent, gstRatePercent, gstInclusive).total : 0
   const amcTotal = amcSubtotal(cart) > 0 ? billBreakdown(amcSubtotal(cart), discountPercent, gstRatePercent, gstInclusive).total : 0
   const grandTotal = spareTotal + productTotal + amcTotal
   return Math.max(0, grandTotal - Math.min(redeemAmount, grandTotal))

@@ -71,6 +71,23 @@
 - Leak check before/after both runs identical (0 test orgs/users, customers 15853, live preview md5 unchanged, helper absent).
 - src/lib/definerOrgGuard.test.ts (static guard for new migrations): 2/2.
 - Live catalogue probe (read-only): 9 client-callable definer fns take p_org_id without current_org_id(); 3 fixed here, 6 reviewed safe (feature doc).
+## sale-delivery D4 — technician pick-up (2026-12-01)
+- src/services/technician.deliveryPickUp.test.ts: 5 tests (AC5 gate: pending hides route button, picked up shows it, open visit never blocked, non-delivery unchanged, en+ta). Server side (only the assigned technician, once) covered by the DB test.
+- tsc clean. Full vitest: 1571 passed, 26 failed in the same 5 WA/OTA files.
+- Not browser-checked.
+
+## sale-delivery D2 — New Sale UI (2026-12-01)
+- src/app/admin/sales/saleDelivery.test.ts: 18 tests — AC1 (no tick = nothing sent, ₹0 default/blank), AC3 (product bill = goods + charge; 5%/18% case = ₹34,190.50, identical to the DB rehearsal; gift base excludes charge; payload trims), AC7 (old draft, past date, today ok, time/address missing, charge -1/abc/>1,00,000, description >500), AC6 GSTIN (blank ok, normalise, wrong shapes), en+ta keys. Sales + i18n: 103/103.
+- tsc clean (TicketBadges/JobBadges maps got `delivery`). Full vitest: 1566 passed, 26 failed in the same 5 WA/OTA files; waOutboxSentGuard still only flags 20261204220000.
+- D3: GSTIN helpers moved to src/lib/gstin.ts (tests unchanged, still pass). Invoice + customer GST field are render-only (no DOM test setup); tsc clean; sales/lib/services tests: only the 2 known failures (otaManager, waOutboxSentGuard).
+- Not browser-checked.
+
+## sale-delivery D1 — database (2026-12-01)
+- supabase/tests/sale_delivery.test.sql, rehearsal (enum + migration + tests in one request, rolled back by RAISE): **31/31 PASS** — invoice maths with charge (discount + GST), GSTIN snapshot, combined ticket, future = unassigned, today = engine tried, installation-only gets primary address, 9 refusals, pick-up RPC (master/other tech refused, once only), daily job scope, cron + heartbeat, grants.
+- Delivery-only ticket (type `delivery`) can't be created in the same transaction that adds the enum value ("unsafe use of new value") → re-run that case after the enum file is applied.
+- Leak check after: 0 test orgs/users, 0 new columns, no cron job, create_sale md5 still 6df514a5….
+- POST-APPLY (live, rolled back): 31/31 PASS; delivery-only now creates a `delivery` ticket. Leak check: 0 test orgs/users.
+- Rollback rehearsal (migration + rollback, rolled back): create_sale md5 back to 6df514a5…, 0 columns, 0 functions, 0 cron jobs.
 
 ## sale-google-review-check + referrer-search-width (2026-12-01)
 - saleDiscussion.test.ts: +4 review tests (asked on spares-only, Yes completes without touching Items check, No needs 3+ char reason, old draft without the field = unanswered); 2 gap-shape assertions updated for the new `review` key (shape changed, not weakened). Sales + i18n + referrer: 121/121.

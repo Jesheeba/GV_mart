@@ -466,6 +466,7 @@
       "next": "Next"
     },
     "detail": {
+      "gstSaved": "GST number saved.",
       "backToList": "Back to Customers",
       "breadcrumbList": "Customers",
       "call": "Call",
@@ -1777,6 +1778,34 @@
       "notFound": "Don't see this customer?",
       "addNew": "Add a new customer"
     },
+    "delivery": {
+      "tick": "Delivery",
+      "title": "Delivery details",
+      "subtitle": "The technician picks the products up at the office and delivers them on this date and time.",
+      "note": "A delivery task is created for the date and time below.",
+      "noteWithInstallation": "Delivered and installed on the same trip: one task.",
+      "date": "Delivery date",
+      "time": "Delivery time",
+      "address": "Delivery address",
+      "primary": "primary",
+      "noAddress": "No address saved for this customer yet.",
+      "addressNoText": "Saved address (no text)",
+      "changeAddress": "Change / add address",
+      "addAddress": "Add address",
+      "charge": "Delivery charge (₹)",
+      "chargeHint": "Added to the product bill; discount and GST apply. Leave 0 for free delivery.",
+      "description": "Delivery description",
+      "descriptionPlaceholder": "e.g. 2nd floor, call before coming",
+      "inclCharge": "incl. delivery charge",
+      "errors": {
+        "dateRequired": "Pick the delivery date.",
+        "datePast": "The delivery date can't be in the past.",
+        "timeRequired": "Pick the delivery time.",
+        "addressRequired": "Choose or add a delivery address.",
+        "chargeInvalid": "Enter a charge between ₹0 and ₹1,00,000.",
+        "descriptionTooLong": "Keep the description under 500 characters."
+      }
+    },
     "discussion": {
       "title": "Discussed with the customer?",
       "hint": "Answer to continue. If No, give the reason.",
@@ -1844,6 +1873,9 @@
       "willBeDue": "No payment recorded yet — this sale will be marked Payment due."
     },
     "review": {
+      "customerGst": "Customer GST number (optional)",
+      "customerGstHint": "Printed on the bill. Saved to the customer for next time.",
+      "customerGstInvalid": "Enter a valid 15-character GSTIN, or leave it blank.",
       "title": "Review",
       "customer": "Customer: {{customer}}",
       "discount": "Discount: {{percent}}%",
@@ -1946,6 +1978,8 @@
       "balanceDue": "{{amount}} due"
     },
     "invoice": {
+      "deliveryCharges": "Delivery charges",
+      "customerGst": "Customer GSTIN: {{gst}}",
       "loadFailed": "Couldn't load this invoice. Check your connection and try again.",
       "print": "Print",
       "shareWhatsapp": "Share on WhatsApp",
@@ -2184,6 +2218,7 @@
     },
     "type": {
       "rework": "Rework",
+      "delivery": "Delivery",
       "paid": "Paid",
       "warranty": "Warranty",
       "amc": "AMC",
@@ -2306,6 +2341,8 @@
       "noTechnicianAssigned": "Not yet assigned"
     },
     "detail": {
+      "deliveryPickedUp": "Picked up from office",
+      "deliveryNotPickedUp": "Not yet",
       "createdFromInvoice": "Created from invoice #{{id}}",
       "status": "Status",
       "assignment": "Assignment",
@@ -3165,6 +3202,12 @@
     }
   },
   "technician": {
+    "delivery": {
+      "title": "Delivery",
+      "pickUpFirst": "Pick the products up at the office first, then head to the customer.",
+      "markPickedUp": "Picked up from office",
+      "pickedUpAt": "Picked up from office at {{time}}"
+    },
     "deactivated": {
       "title": "Account deactivated",
       "body": "Your account has been deactivated. You won't see active bookings or receive new assignments. Please contact the office — call or visit in person to sort this out.",
@@ -3324,6 +3367,7 @@
     },
     "jobType": {
       "rework": "Rework",
+      "delivery": "Delivery",
       "paid": "Paid service",
       "warranty": "Warranty",
       "amc": "AMC",

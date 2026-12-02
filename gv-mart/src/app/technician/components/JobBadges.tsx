@@ -10,6 +10,7 @@ const TYPE_VARIANT: Record<Enums<"ticket_type">, "default" | "secondary" | "outl
   installation: "default",
   rental: "outline",
   rework: "default",
+  delivery: "default",
 }
 
 export function JobTypeBadge({ type }: { type: Enums<"ticket_type"> | null }) {

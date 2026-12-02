@@ -131,6 +131,12 @@ export function InvoicePage() {
                     {addressLine}
                   </>
                 ) : null}
+                {invoice.customer_gst_no ? (
+                  <>
+                    <br />
+                    <b>GSTIN:</b> {invoice.customer_gst_no}
+                  </>
+                ) : null}
               </td>
               <td className="p-0 align-top">
                 <table className="w-full border-collapse">
@@ -174,6 +180,15 @@ export function InvoicePage() {
                 <td className={`${CELL} text-right`}>{(item.qty * item.price - item.discount).toFixed(2)}</td>
               </tr>
             ))}
+            {invoice.delivery_charge > 0 ? (
+              <tr>
+                <td className={CELL}>{invoice.invoice_items.length + 1}</td>
+                <td className={CELL}>{t("sales.invoice.deliveryCharges")}</td>
+                <td className={`${CELL} text-right`}>1</td>
+                <td className={`${CELL} text-right`}>{invoice.delivery_charge.toFixed(2)}</td>
+                <td className={`${CELL} text-right`}>{invoice.delivery_charge.toFixed(2)}</td>
+              </tr>
+            ) : null}
             <tr>
               <td colSpan={4} className={`${CELL} text-right`}>
                 <b>{t("sales.summary.subtotal")}</b>
@@ -230,6 +245,7 @@ export function InvoicePage() {
           <p className="text-xs font-medium text-text-muted">{t("sales.invoice.billedTo")}</p>
           <p className="text-sm font-semibold text-text">{invoice.customers?.name}</p>
           <p className="text-sm text-text-muted">{invoice.customers?.mobile}</p>
+          {invoice.customer_gst_no ? <p className="text-sm text-text-muted">{t("sales.invoice.customerGst", { gst: invoice.customer_gst_no })}</p> : null}
         </div>
 
         {invoice.invoice_items.length > 0 ? (
@@ -266,6 +282,12 @@ export function InvoicePage() {
         )}
 
         <div className="ml-auto w-full max-w-64 space-y-1 px-1">
+          {invoice.delivery_charge > 0 ? (
+            <div className="flex justify-between text-xs text-text-muted">
+              <span>{t("sales.invoice.deliveryCharges")}</span>
+              <span>{formatCurrency(invoice.delivery_charge)}</span>
+            </div>
+          ) : null}
           <div className="flex justify-between text-sm text-text">
             <span>{t("sales.summary.subtotal")}</span>
             <span>{formatCurrency(invoice.subtotal)}</span>

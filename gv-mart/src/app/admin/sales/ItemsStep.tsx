@@ -13,12 +13,24 @@ import { formatCurrency } from "@/lib/sale-calc"
 import { productExtraParts, productMatchesQuery, productSearchLabel } from "@/lib/productSearch"
 import type { CartAmc, CartProductLine, SaleCartState } from "./types"
 import { SaleDiscussionCard } from "./SaleDiscussionCard"
+import { DeliveryDetailsCard } from "./DeliveryDetailsCard"
 import { FIELD_W } from "@/lib/fieldWidth"
 import { cn } from "@/lib/utils"
 
 const selectClass = "h-8 w-full rounded-xl border border-border bg-surface px-3.5 text-sm text-text outline-none disabled:opacity-50"
 
-export function ItemsStep({ orgId, cart, setCart }: { orgId: string; cart: SaleCartState; setCart: (updater: (c: SaleCartState) => SaleCartState) => void }) {
+export function ItemsStep({
+  orgId,
+  customerId,
+  cart,
+  setCart,
+}: {
+  orgId: string
+  /** Delivery address picker lists this customer's addresses. */
+  customerId?: string
+  cart: SaleCartState
+  setCart: (updater: (c: SaleCartState) => SaleCartState) => void
+}) {
   const { t } = useTranslation()
 
   const { data: brands } = brandsHooks.useList(orgId)
@@ -271,8 +283,16 @@ export function ItemsStep({ orgId, cart, setCart }: { orgId: string; cart: SaleC
               <input type="checkbox" checked={line.installation} onChange={(e) => updateProductLine(i, { installation: e.target.checked })} />
               {t("sales.items.installation")}
             </label>
+            <label className="flex items-center gap-2 text-sm text-text">
+              <input type="checkbox" checked={!!line.delivery} onChange={(e) => updateProductLine(i, { delivery: e.target.checked })} />
+              {t("sales.delivery.tick")}
+            </label>
           </div>
-          {line.installation ? <p className="px-1 text-xs text-info">{t("sales.items.installationNote")}</p> : null}
+          {line.delivery ? (
+            <p className="px-1 text-xs text-info">{t(line.installation ? "sales.delivery.noteWithInstallation" : "sales.delivery.note")}</p>
+          ) : line.installation ? (
+            <p className="px-1 text-xs text-info">{t("sales.items.installationNote")}</p>
+          ) : null}
         </Card>
       ))}
 
@@ -328,6 +348,8 @@ export function ItemsStep({ orgId, cart, setCart }: { orgId: string; cart: SaleC
           )}
         </Card>
       ) : null}
+
+      <DeliveryDetailsCard orgId={orgId} customerId={customerId} cart={cart} setCart={setCart} />
 
       <SaleDiscussionCard cart={cart} setCart={setCart} keys={["warranty", "amc"]} title="sales.discussion.title" />
     </div>

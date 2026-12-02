@@ -13,6 +13,8 @@ export type SaleCartProductItem = {
   warranty: boolean
   warrantyMonths?: number
   installation: boolean
+  /** sale-delivery (20270122100100): delivered with this sale's delivery block. */
+  delivery?: boolean
 }
 export type SaleCart = {
   spareItems: SaleCartSpareItem[]
@@ -29,6 +31,10 @@ export type SaleCart = {
   gstInclusive: boolean
   /** No GST on this bill (no-gst-bill, 2026-11-26): create_sale uses rate 0. Absent = false. */
   noGst?: boolean
+  /** sale-delivery: one block for every product with `delivery`; create_sale re-validates it. */
+  delivery?: { date: string; time: string; address_id: string; charge: number; description: string | null } | null
+  /** Optional customer GSTIN printed on the bills (and saved on the customer). */
+  customerGstNo?: string | null
 }
 
 export type SaleResult = {
@@ -37,6 +43,8 @@ export type SaleResult = {
   amc_invoice_id: string | null
   warranty_ids: string[]
   ticket_ids: string[]
+  /** sale-delivery: the one delivery ticket, if any. */
+  delivery_ticket_id?: string | null
   approval_id: string | null
   redeemed_points: number
   redeemed_amount: number
@@ -65,6 +73,7 @@ export async function createSale(
         warranty: i.warranty,
         warranty_months: i.warrantyMonths ?? null,
         installation: i.installation,
+        delivery: i.delivery ?? false,
       })),
       amc: cart.amc ? { product_id: cart.amc.productId, plan_id: cart.amc.planId } : null,
       discount_percent: cart.discountPercent,
@@ -74,6 +83,8 @@ export async function createSale(
       payment_description: cart.paymentDescription,
       gst_inclusive: cart.gstInclusive,
       no_gst: cart.noGst ?? false,
+      delivery: cart.delivery ?? null,
+      customer_gst_no: cart.customerGstNo || null,
     },
     p_quotation_id: quotationId ?? null,
     p_redeem_points: cart.redeemPoints ?? 0,

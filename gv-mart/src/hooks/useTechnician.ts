@@ -217,6 +217,14 @@ export function useTodaysJobCounts(orgId: string | undefined, technicianId: stri
 
 // ── TECH-04/05/06 ─────────────────────────────────────────────────────────
 
+export function useMarkDeliveryPickedUp(ticketId: string | undefined) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => tech.markDeliveryPickedUp(ticketId!),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["jobDetail", ticketId] }),
+  })
+}
+
 export function useJobDetail(ticketId: string | undefined) {
   return useQuery({
     queryKey: ["jobDetail", ticketId],

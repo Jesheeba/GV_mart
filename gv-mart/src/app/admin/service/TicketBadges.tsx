@@ -22,6 +22,8 @@ export const TYPE_BADGE_CLASS: Record<TicketType, string> = {
   rental: "text-info bg-info/10",
   // Rework: a completed job's problem came back - danger tone so it stands out in every list.
   rework: "text-danger bg-danger/10",
+  // sale-delivery (2026-12-01): same family as installation (a delivery+installation job is type installation).
+  delivery: "text-accent bg-accent/10",
 }
 
 /** Only WhatsApp gets its own visual treatment (green, matching this

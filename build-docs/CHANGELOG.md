@@ -38,6 +38,13 @@
 
 ## audit-segment-rpc-guard (2026-12-01)
 - Critical fix: Segment Builder count/preview/field-values RPCs now require the master of the same organisation; preview capped at 50. Before, any signed-in user could list every customer's name + mobile. Migration 20270125100000 built + rehearsed, NOT applied (waits GO APPLY).
+## sale-delivery (2026-12-01)
+- Owner: Delivery option on New Sale next to Warranty/Installation. One Delivery details box per sale: date, time, address (primary preselected, or pick/add another), charge (₹0 default, on the product bill with discount + GST), description.
+- One task per sale: "Delivery + Installation" (type installation) or "Delivery" (new ticket type), scheduled at the chosen date/time and address. Today = assigned at sale; later = assigned on the day (check-in backlog + 09:30 IST job).
+- Technician app: delivery jobs show the description and a "Picked up from office" button that must be pressed before Navigate; admin ticket shows the pick-up time.
+- Optional customer GST number: Review step (prefilled), customer page, printed on the bill.
+- Installation-only tickets now carry the customer's primary address (was empty).
+- DB: 20270122100000 + 20270122100100 applied live.
 
 ## sale-google-review-check (2026-12-01)
 - Owner: New Sale Review step has a mandatory "Google review" section — "Did the customer give a Google review?" Yes/No; No needs a reason. Generate Invoice(s) stays disabled until answered. Every sale (incl. spares-only). Screen check only, like the warranty/AMC check. No DB change.

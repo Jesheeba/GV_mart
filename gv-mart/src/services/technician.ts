@@ -493,6 +493,21 @@ const JOB_DETAIL_CUSTOMER_COLUMNS_WITH_WATER = "id,name,mobile,water_source,wate
 const JOB_DETAIL_REST =
   "addresses(*), products(name, warranty_months, category), brands(name), models(name), appointments(scheduled_at, mode, status, technician_id, appointment_availability_calls(id, reason, confirmed_date, confirmed_from, confirmed_to, note, created_at)), service_visits(id, timer_start, timer_end, service_charge, before_image_url, after_image_url, arrival_selfie_url, evidence_photo_urls, service_spares_used(qty, spares(standard_time_minutes)), ratings(google_review_clicked), leads(id))"
 
+/** sale-delivery: a delivery job hides its route/arrival button until the office pick-up is recorded (unless a visit already started). */
+export function deliveryPickUpPending(
+  ticket: { includes_delivery?: boolean | null; delivery_picked_up_at?: string | null },
+  hasOpenVisit: boolean
+): boolean {
+  return !!ticket.includes_delivery && !ticket.delivery_picked_up_at && !hasOpenVisit
+}
+
+/** sale-delivery (20270122100100): the assigned technician records the office pick-up; the first press wins. */
+export async function markDeliveryPickedUp(ticketId: string): Promise<string> {
+  const { data, error } = await supabase.rpc("tech_mark_delivery_picked_up", { p_ticket_id: ticketId })
+  if (error) throw error
+  return data
+}
+
 export async function getJobDetail(ticketId: string): Promise<JobDetail> {
   if (navigator.onLine) {
     let { data, error } = await supabase

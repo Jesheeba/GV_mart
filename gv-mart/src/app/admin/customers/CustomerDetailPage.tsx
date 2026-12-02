@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { StatusDot, type StatusTone } from "@/components/shared/StatusDot"
 import { FullPageError, FullPageLoader } from "@/components/shared/FullPageLoader"
 import { PreferredLanguageSelect } from "@/components/shared/PreferredLanguageSelect"
+import { CustomerGstField } from "./CustomerGstField"
 import { AddressPinPreview } from "@/components/shared/AddressPinDialog"
 import { useToast } from "@/components/ui/toast-context"
 import {
@@ -483,6 +484,10 @@ export function CustomerDetailPage() {
                 />
               </div>
             </div>
+          </div>
+
+          <div className="px-1">
+            <CustomerGstField key={customer.gst_no ?? ""} customerId={customer.id} gstNo={customer.gst_no} canEdit={canEditCustomerRecord(profile?.role)} />
           </div>
 
           <div className="flex flex-wrap gap-2.25 border-t border-border px-1 pt-4">

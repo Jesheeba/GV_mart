@@ -172,6 +172,14 @@ export function useCustomerSpares(orgId: string | undefined, customerId: string 
   })
 }
 
+export function useSetCustomerGstNo(customerId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (gstNo: string) => customers.updateCustomerGstNo(customerId, gstNo),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["customers", "detail", customerId] }),
+  })
+}
+
 export function useSetCustomerFamilySize(customerId: string) {
   const queryClient = useQueryClient()
   return useMutation({
