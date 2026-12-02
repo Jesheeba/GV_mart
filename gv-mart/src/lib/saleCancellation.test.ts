@@ -81,3 +81,18 @@ describe("sale cancellation: server messages", () => {
     expect(rpcMessage(null, "fallback")).toBe("fallback")
   })
 })
+
+describe("sale cancellation: card and cheque refunds (follow-up 2026-12-02)", () => {
+  it("card and cheque refunds need their reference (machine ref / cheque no.)", () => {
+    expect(refundNeedsReference("card")).toBe(true)
+    expect(refundNeedsReference("cheque")).toBe(true)
+  })
+  it("every refund method has a label and a reference label in English and Tamil", async () => {
+    const en = (await import("@/lib/i18n/en.json")).default as unknown as Record<string, Record<string, Record<string, string>>>
+    const ta = (await import("@/lib/i18n/ta.json")).default as unknown as Record<string, Record<string, Record<string, string>>>
+    for (const lang of [en, ta]) {
+      for (const m of ["cash", "transfer", "upi", "card", "cheque"]) expect(lang.sales.payment[m], m).toBeTruthy()
+      for (const m of ["transfer", "upi", "card", "cheque"]) expect((lang.saleCancel.refundReferenceBy as unknown as Record<string, string>)[m], m).toBeTruthy()
+    }
+  })
+})

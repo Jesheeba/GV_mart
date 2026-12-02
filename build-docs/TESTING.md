@@ -1,5 +1,15 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sale-cancellation follow-ups (2026-12-02, owner: "fix them, and run test cases")
+- **Gift check (DB)**, supabase/tests/create_sale_gift_check.test.sql:
+  - Control run without the migration: 4/5 — the no-cost-price gift case FAILS, which proves the bug.
+  - With the migration: **5/5** (gift without cost now given; with cost, below threshold and no gift unchanged; grants kept).
+  - C2 suite with the fix: 71/71.
+  - Rollback rehearsal: create_sale md5 back to 3197127a… exactly. Leak check clean.
+- **Card/cheque refunds (app)**: 2 new tests (reference needed; labels and reference labels in en + ta). Related files 156/156, `npm run build` OK (real typecheck), oxlint clean.
+- Full vitest on origin/main eecdf12 + this branch: 1692 passed, **28 failed**. All 28 are in otaManager + 3 wa-milestone-dispatch test files: `admin.from(...).abortSignal is not a function`, i.e. their mocks lack `.abortSignal`. That arrived on main with the service-to-sale merge (another session's WhatsApp/OTP work); they passed at 4afe2b8. Not touched here: none of the changed files are involved.
+- Found: `npx tsc --noEmit -p .` checks nothing in this project (solution-style tsconfig); use `npx tsc -b` (what `npm run build` runs). Earlier "tsc clean" notes in this feature relied on the build step, which did run `tsc -b`.
+
 ## service-to-sale A — screens (2026-12-02)
 - src/lib/serviceToSale.test.ts: 15 tests (form rules, technician button only on an open visit before the bill, office button incl. completed-with-bill and lost-lead cases, Reopen rules incl. deleted lead, one closed-status rule, en+ta). Offline outbox contract updated for `ticket.convert_to_sale`.
 - definerOrgGuard flagged wa_identify_customer (re-issued in 100100). An exemption edit to the guard test was blocked by the permission check (correctly — exempting a security guard is the owner's call) → instead 20270129100300 adds a real org guard (service_role passes, others only their own org); rehearsal: non-service caller refused, service_role ok, grants unchanged.

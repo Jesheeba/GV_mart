@@ -1,5 +1,9 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## sale-cancellation follow-ups (2026-12-02)
+- Migration 20270129100400_create_sale_gift_check.sql (NOT applied): `create_sale` tests the gift by its id, so a gift with an empty column (e.g. no cost price) is given again. One line changed vs live.
+- Refunds can be recorded as card or cheque (with machine ref / cheque no.). Card/cheque now exist in the app's payment-method type (they were live since payment modes) and show on the Sales list.
+
 ## service-to-sale A — Convert to sale (2026-12-02)
 - Technician visit: "Customer wants a new product" (reason, optional product, old unit Yes/No/Not sure, note) — before the service bill only; queued offline; the visit draft is dropped (no stock was taken).
 - Ticket page: "Convert to sale" (master/ops/sales, also after a service bill), "Converted to sale" panel (reason, old unit, note, links to the replacement lead + sale), "Reopen service" once the lead is lost.

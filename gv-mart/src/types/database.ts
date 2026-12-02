@@ -9303,7 +9303,8 @@ export type Database = {
       quotation_status: "open" | "converted" | "lost"
       invoice_type: "product" | "spare" | "amc" | "rent"
       water_source_type: "corporation" | "borewater" | "other"
-      payment_method: "cash" | "transfer" | "upi"
+      /** card + cheque: payment-modes 20270127100000 (live) */
+      payment_method: "cash" | "transfer" | "upi" | "card" | "cheque"
       payment_status: "paid" | "partial" | "due"
       ticket_type: "paid" | "warranty" | "amc" | "installation" | "rental" | "rework" | "delivery"
       priority_level: "very_urgent" | "urgent" | "normal"

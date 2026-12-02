@@ -24,7 +24,7 @@ import type { Deduction } from "@/lib/saleCancellation"
 import type { PickupInput, SaleBill } from "@/services/saleCancellations"
 import type { Enums } from "@/types/database"
 
-const REFUND_METHODS = ["cash", "transfer", "upi"] as const
+const REFUND_METHODS = ["cash", "transfer", "upi", "card", "cheque"] as const
 const textareaClass =
   "w-full min-w-0 rounded-xl border border-input bg-surface px-3.5 py-2.5 text-sm text-text outline-none placeholder:text-text-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
 const selectClass = "h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
@@ -319,7 +319,7 @@ export function CancellationForm({
                 />
                 {refundNeedsReference(method) ? (
                   <div className="space-y-1">
-                    <Label htmlFor="sc-refund-ref">{t("saleCancel.refundReference")}</Label>
+                    <Label htmlFor="sc-refund-ref">{t(`saleCancel.refundReferenceBy.${method}`)}</Label>
                     <Input id="sc-refund-ref" maxLength={MAX_REFERENCE} value={reference} onChange={(e) => setReference(e.target.value)} className="sm:max-w-xs" />
                   </div>
                 ) : null}

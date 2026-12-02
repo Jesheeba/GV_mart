@@ -1873,6 +1873,8 @@
       "cash": "Cash",
       "transfer": "Bank transfer",
       "upi": "UPI",
+      "card": "Card",
+      "cheque": "Cheque",
       "txnId": "Transaction ID",
       "description": "Description",
       "noGatewayNote": "No payment gateway — cash or bank transfer only, recorded manually.",
@@ -6702,6 +6704,12 @@
     "noPickupHint": "Not ticked: the customer brings the product to the shop.",
     "refundMethod": "Refund paid by",
     "refundReference": "Refund reference (transaction / UPI ID)",
+    "refundReferenceBy": {
+      "transfer": "Transaction ID",
+      "upi": "UPI transaction ID",
+      "card": "Card machine reference no.",
+      "cheque": "Cheque number"
+    },
     "nothingToRefund": "Nothing to refund: the customer hasn't paid more than the deductions.",
     "giftReturned": "The free gift was returned",
     "sendRequest": "Send to master",
