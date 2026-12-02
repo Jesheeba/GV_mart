@@ -203,3 +203,8 @@
 - Constraint (audit item 7): invoices / invoice_items are client read-only. Any new invoice edit must be a SECURITY DEFINER RPC with its own role/org/discount checks.
 - D3 refinement while testing: "future" means more than 10 min ahead (not 2): phone clocks often run fast and a fast clock never helps avoid a late mark.
 - Note: 20270125160000 rewrites create_sale (text-only: â€” → —), so create_sale's md5 recorded in earlier notes changes once it is applied. supabase/migrations is now forward-only (rollbacks in supabase/rollbacks, apply/dry-run/verify records in supabase/ops; guarded by migrationsFolder.test.ts).
+## Login Activity decisions (2026-11-23)
+- No login history exists before this feature: `auth.audit_log_entries` is empty on this project, `auth.sessions` deletes rows on sign-out. Capture via triggers on `auth.sessions` → `public.login_sessions`.
+- Owner chose: login+logout+last active+duration; device only, **no IP**; **90-day** retention; customers in same HR tab with role filter.
+- Trigger must swallow its own errors: a failing trigger on `auth.sessions` would block every login.
+- Audit item 13b (2026-12-02): feat/login-activity (60f2a7b, migration 20261213100000 already LIVE) merged into fix/audit-gaps-2026-12-01; only build-docs conflicted (union for CHANGELOG/TESTING/MEMORY, PLAN kept as this batch's plan). Full suite 1648 passed.

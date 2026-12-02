@@ -348,3 +348,11 @@
 
 ## 2026-12-01 fix(purge-test-organisation): test organisations can be purged again
 - Migration 20270121100000 (+ rollback): expense-category system guard allows the purge's org cascade only. Rehearsed 19/19, APPLIED live 2026-12-01 (post-check: version row, 1 overload, gate present, 1 trigger, no anon/authenticated EXECUTE, 96 system rows intact).
+## login-activity (2026-11-23)
+- New `public.login_sessions` table filled by 3 triggers on `auth.sessions` (login / token refresh / sign-out); errors swallowed so logins can't be blocked. Backfills currently open sessions.
+- Master-only `list_login_activity()` RPC (IST date range ≤366 days, role filter, search, paging ≤200).
+- 90-day retention: `purge_login_sessions()` + pg_cron `purge-login-sessions` daily 02:30 IST.
+- HR → new "Login Activity" tab (`LoginActivityTab.tsx`): Name/phone, Role, Login, Last active, Logout or "Signed in", Duration, Device. en + ta strings.
+- No IP stored (owner decision). Migration applied live 2026-11-23.
+- fix: HR tab bar + role chips wrap at phone width (E2E found sideways overflow at 390px).
+- Branch `feat/login-activity`, worktree `_local_only/worktrees/login-activity`.
