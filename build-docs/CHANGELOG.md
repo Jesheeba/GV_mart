@@ -8,6 +8,38 @@
 - "Converted" status everywhere (labels en/ta, customer app "Closed — new product"); one shared closed-status rule replaces 8 scattered "completed || cancelled" checks.
 - DB: 20270129100000 + 100100 LIVE, FK hotfix 100200 LIVE; 100300 (wa_identify_customer org guard) built.
 - Note: commit 6bae484 ("docs: record FK hotfix") also carries the first half of these screens (technician button, offline op, closed-status rule, DB types) — `git commit -a` swept them in; 9ce77ec has the rest.
+## sale-cancellation C4 — screens (2026-12-02)
+- Bill page:
+  - "Cancel sale" (sales admin asks; master cancels + records the refund in one step, confirms the amount once more).
+  - Waiting-for-master banner (Review & approve / Reject / Withdraw).
+  - CANCELLED card with credit note, refund, deductions and written-off amount; "Print credit note"; the printed bill says CANCELLED.
+  - "Record payment" is hidden on a cancelled bill.
+- Returns page:
+  - New "Cancelled sales" tab (default): waiting / items to handle / cancelled / rejected.
+  - Approve dialog; "Received at shop"; per item "Add to inventory" or "Needs service first" (assignee + due date); task status shown.
+  - The old manual log is its own tab and hides cancellation rows.
+- Elsewhere:
+  - "Cancelled" badge on the sales list and in customer history; customer lifetime spend excludes cancelled bills.
+  - Pick-up / service tasks link to Returns.
+  - "Sales returns" KPI tile on the dashboard and P&L (needs C3 live).
+
+## sale-cancellation C3 — reports (2026-12-02), APPLIED LIVE (post-apply 24/24 + C2 71/71)
+- Migration 20270128100100_sale_cancellation_reports.sql (+ rollback).
+  - `_report_invoice_base` adds negative return rows on the approval date (`is_return`). KPI tiles, P&L, sales & service, top customers and customer totals net them; counts skip them.
+  - KPI + P&L get a `sales_returns` block. Product sales and item profit subtract returned lines in the refund month.
+  - Technician attributed sales lose a cancelled sale in its cancellation month (never below 0).
+  - A cancelled bill never qualifies a referral.
+
+## sale-cancellation C2 — database (2026-12-02), APPLIED LIVE (post-apply 71/71)
+- Migration 20270128100000_sale_cancellation.sql (+ rollback in supabase/rollbacks):
+  - `sale_cancellations` table; `invoices.cancelled_at`; `warranties.voided_at`; `returns` gains stock/collection columns.
+  - RPCs: request, approve, reject/withdraw, mark collected, decide returned stock.
+  - Guards: a cancelled bill's money is frozen and takes no payments; returns rows of a cancellation can't be edited directly.
+  - Task trigger: pick-up done → collected; service final → restock; send-back → unstock; cancel → scrapped.
+  - The 5 Outstanding readers skip cancelled bills.
+- Pick-up is a task, not a new ticket type (C1 dropped).
+## complaint-category-filter (2026-12-02)
+- New Complaint → Product (New mode): Category dropdown above the product search narrows the list; clears a picked product that no longer fits. UI only, no DB change.
 
 ## sale-delivery-no-time + sale-warranty-question-removed (2026-12-02)
 - Owner: New Sale Delivery details asks only the date (no time); 09:00 IST is sent to create_sale, no DB change.

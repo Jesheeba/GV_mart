@@ -1,5 +1,10 @@
 {
   "kpi": {
+    "salesReturns": {
+      "title": "Sales returns",
+      "sub": "{{count}} cancelled · credit {{credit}} · kept {{kept}}",
+      "help": "Money refunded for sales cancelled in this period. The original sale stays in its own month; the credit note is deducted here."
+    },
     "group": {
       "sales": "Sales",
       "service": "Service",
@@ -2204,12 +2209,12 @@
       "clear": "Clear filters"
     },
     "status": {
+      "converted": "Converted to sale",
       "open": "Open",
       "assigned": "Assigned",
       "in_progress": "In progress",
       "completed": "Completed",
-      "cancelled": "Cancelled",
-      "converted": "Converted to sale"
+      "cancelled": "Cancelled"
     },
     "priority": {
       "very_urgent": "Very urgent",
@@ -2872,12 +2877,12 @@
       "anytime": "Anytime",
       "generalService": "Service request",
       "status": {
+        "converted": "Closed — new product",
         "open": "Open",
         "assigned": "Assigned",
         "in_progress": "In progress",
         "completed": "Completed",
-        "cancelled": "Cancelled",
-        "converted": "Closed — new product"
+        "cancelled": "Cancelled"
       },
       "unassigned": "Unassigned",
       "raised": "Raised {{date}}",
@@ -6657,6 +6662,158 @@
       "save": "Add customer",
       "existingFound": "{{name}} already uses this mobile number.",
       "useExisting": "Use {{name}}"
+    }
+  },
+  "saleCancel": {
+    "button": "Cancel sale",
+    "requestTitle": "Ask to cancel this sale",
+    "cancelNowTitle": "Cancel sale and record refund",
+    "approveTitle": "Approve cancellation",
+    "requestHint": "The master approves it and records the refund. Nothing changes until then.",
+    "masterHint": "Every bill of this sale is cancelled, its open visits, warranty and AMC are stopped, and the refund is recorded. This can't be undone.",
+    "billsOfSale": "Bills of this sale ({{count}})",
+    "paidShort": "paid {{amount}}",
+    "reason": "Reason",
+    "reasonPlaceholder": "Why is the customer returning or cancelling?",
+    "deductions": "Deductions (optional)",
+    "deductionsHint": "Keep an amount for use, travel, installation or damage. Leave empty for a full refund. Deductions can't be more than the customer paid.",
+    "deductionType": "Deduction type",
+    "deductionAmount": "Amount",
+    "deductionNote": "Note",
+    "deductionNotePlaceholder": "e.g. used for 1 month",
+    "addDeduction": "Add deduction",
+    "removeDeduction": "Remove deduction",
+    "deductionTypes": {
+      "usage": "Usage",
+      "delivery_travel": "Delivery / travel",
+      "installation": "Installation",
+      "damage": "Damage / missing parts",
+      "other": "Other"
+    },
+    "customerPaid": "Customer paid",
+    "deductionsKept": "Deductions kept",
+    "refundToCustomer": "Refund to customer",
+    "writtenOff": "Unpaid balance cancelled",
+    "pickupTick": "Pick up the product from the customer",
+    "pickupWho": "Who collects",
+    "pickupDate": "Pick-up date",
+    "pickupAddress": "Pick-up address",
+    "noAddress": "No saved address",
+    "noPickupHint": "Not ticked: the customer brings the product to the shop.",
+    "refundMethod": "Refund paid by",
+    "refundReference": "Refund reference (transaction / UPI ID)",
+    "nothingToRefund": "Nothing to refund: the customer hasn't paid more than the deductions.",
+    "giftReturned": "The free gift was returned",
+    "sendRequest": "Send to master",
+    "approveButton": "Cancel sale & record refund",
+    "confirmButton": "Yes, cancel and refund",
+    "confirmText": "Refund {{refund}} and cancel {{count}} bill(s)? This can't be undone.",
+    "savedNotApproved": "The request is saved, but approving it failed: {{message}}",
+    "pendingTitle": "Cancellation requested",
+    "pendingBody": "Asked on {{date}}: {{reason}}",
+    "pendingWaiting": "Waiting for the master to approve.",
+    "review": "Review & approve",
+    "reject": "Reject",
+    "withdraw": "Withdraw request",
+    "rejectReason": "Reason for rejecting",
+    "withdrawReason": "Why are you withdrawing it?",
+    "lastRejected": "A cancellation request was not approved on {{date}}: {{reason}}",
+    "cancelledTitle": "Cancelled — credit note {{cn}}",
+    "cancelledBody": "Cancelled on {{date}}: {{reason}}",
+    "cancelledBadge": "Cancelled",
+    "printCreditNote": "Print credit note",
+    "seeReturnedItems": "Returned items in Returns",
+    "tabs": {
+      "cancellations": "Cancelled sales",
+      "log": "Returns log"
+    },
+    "filtersLabel": "Show",
+    "filter": {
+      "requested": "Waiting for approval",
+      "open": "Items to handle",
+      "approved": "Cancelled",
+      "rejected": "Rejected"
+    },
+    "empty": {
+      "requested": "No cancellation is waiting for approval.",
+      "open": "No returned item needs attention.",
+      "approved": "No sale has been cancelled.",
+      "rejected": "No rejected request."
+    },
+    "loadFailed": "Couldn't load cancellations.",
+    "status": {
+      "requested": "Waiting",
+      "approved": "Cancelled",
+      "rejected": "Rejected"
+    },
+    "requestedBy": "Asked by {{name}} on {{date}}",
+    "approvedBy": "approved by {{name}} on {{date}}",
+    "rejectedBy": "rejected by {{name}} on {{date}}",
+    "proposedDeductions": "Asks to keep {{amount}}",
+    "fullRefundAsked": "Full refund asked",
+    "pickupAsked": "pick-up by {{name}} on {{date}}",
+    "rejectedBecause": "Not approved: {{reason}}",
+    "refundLine": "Refunded {{refund}} by {{method}} · kept {{kept}}",
+    "returnedItems": "Returned items",
+    "receivedAtShop": "Received at shop",
+    "pickupTaskLine": "Pick-up: {{name}}, due {{date}} ({{status}})",
+    "gift": "free gift",
+    "itemState": {
+      "awaitingPickup": "Waiting for pick-up",
+      "toDecide": "In shop — decide",
+      "inService": "In service",
+      "inStock": "Back in stock",
+      "scrapped": "Not repairable"
+    },
+    "serviceTaskLine": "Service by {{name}}, due {{date}} ({{status}})",
+    "waitingVerify": "added to stock once verified",
+    "scrappedBecause": "Not added to stock: {{reason}}",
+    "addToInventory": "Add to inventory",
+    "needsService": "Needs service first",
+    "confirmRestock": "Add {{qty}} back to warehouse stock?",
+    "serviceWho": "Who services it",
+    "serviceDue": "Due",
+    "createServiceTask": "Create service task",
+    "taskStatus": {
+      "open": "open",
+      "rolled": "open",
+      "done": "done",
+      "cancelled": "cancelled"
+    },
+    "taskPickupTitle": "Collect returned items",
+    "taskPickupHint": "Complete this task once you have the items: the master then decides what goes back to stock.",
+    "taskServiceTitle": "Service a returned item",
+    "taskServiceHint": "Complete it when the item is repaired: it is added to inventory. Cancel it (with a reason) if it can't be repaired.",
+    "openReturns": "Open in Returns",
+    "errors": {
+      "reason": "Give the reason for cancelling.",
+      "reasonLong": "The reason is too long (max 500 characters).",
+      "deductionType": "Choose a deduction type.",
+      "deductionAmount": "Enter an amount above 0.",
+      "deductionNote": "Add a note for this deduction.",
+      "deductionNoteLong": "The note is too long (max 200 characters).",
+      "fixDeductions": "Fix the deduction lines.",
+      "overCap": "Deductions can't be more than the customer paid.",
+      "pickupWho": "Choose who collects the items.",
+      "pickupDate": "The pick-up date must be today or later.",
+      "pickupAddress": "Choose the pick-up address.",
+      "refundMethod": "Choose how the refund was paid.",
+      "refundReference": "Enter the refund reference."
+    },
+    "print": {
+      "title": "CREDIT NOTE",
+      "number": "Credit note no.",
+      "date": "Date",
+      "againstBills": "Against bill(s)",
+      "billDate": "Bill date",
+      "billValue": "Bill value",
+      "lessKept": "Less, kept",
+      "creditValue": "Credit value",
+      "gstReversed": "of which GST reversed",
+      "inWords": "Credit value in words",
+      "customerSign": "Customer's signature",
+      "authorisedSign": "Authorised signatory",
+      "cancelledStamp": "CANCELLED — {{cn}}"
     }
   },
   "serviceToSale": {

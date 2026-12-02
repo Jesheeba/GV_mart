@@ -11,6 +11,62 @@
 - Full test `supabase/tests/service_to_sale.test.sql` (22 checks: conversion fields, visit closed with real minutes, appointment settled, replacement lead + finder, replay = same lead, office conversion keeps a completed bill, AMC notifies master, sale from lead → Won + ticket shows sale, wrong customer refused, reopen rules + Lost notification, re-convert, closed-list fixes, grants) needs 'converted' committed → runs as the gate between the enum apply and the main apply.
 - Run 1 setup slip fixed in the TEST (not the feature): one open untimed appointment per technician → ticket 2's appointment moved to the second technician.
 - Rollback rehearsal: create_sale 81a35e23…, delete_my_address db53d9e1…, refresh_operational_alerts 5b058644…, wa_identify_customer 99647e90… all restored exactly; new RPCs dropped. Leak check clean.
+## sale-cancellation — merge to main (2026-12-02, owner: "merge in to main and run test cases")
+- Merged origin/main (3bf6e38: complaint category filter, delivery-time removal) into feat/sale-return; only build-docs conflicted (union).
+- On the merged tree: `npm run build` OK; full vitest **1704 passed, 0 failed** (17 skipped). The 28 WA-dispatch/OTA failures seen earlier passed on this run. oxlint clean on the changed files.
+- DB suites on live, rolled back: sale_cancellation **71/71**, sale_cancellation_reports **24/24**. Leak check: 0 test users, orgs or cancellations.
+
+## sale-cancellation C4 — screens (2026-12-02)
+- src/lib/saleCancellation.test.ts (12 tests):
+  - AC1: deduction line rules, trimming, 10-line cap, loading proposed deductions back.
+  - AC3: owner's ₹20,000 example, part-paid write-off, cap at paid, paise exact, credit note number.
+  - AC2: non-cash refund needs a reference.
+  - AC5/AC10: returned-item state.
+  - Server message prefix stripped.
+- src/app/admin/kpi/kpiTilesView.test.ts (+4): Sales returns tile hidden with none / no data; shown after Collected with refund value; a returns-only period isn't "no sales"; en+ta keys exist.
+- i18n completeness 72/72 (en + ta). tsc -b clean, oxlint clean on changed files, `npm run build` OK.
+- Full vitest: 1671 passed, 28 failed. All 28 are in the same 4 WA-dispatch/OTA files already failing on main (see sale-stock-review entry). None touch sales.
+- **Not browser-checked.** Signing in means typing the test password into a page that sends it to the live Supabase auth host, so it was skipped. The dev server ran but no screen was opened.
+
+## sale-cancellation C3 — reports, accounts, incentives (2026-12-02)
+- supabase/tests/sale_cancellation_reports.test.sql, rehearsal (rolled back): **24/24 PASS**. A sale backdated 40 days and cancelled today shows that:
+  - the original month is unchanged (KPI, P&L, top customers, technician sales);
+  - this month nets the credit notes (billed 12120, collected 12120, units 1, product sales per item, buyers);
+  - the sales_returns block is correct (credit 23280, refunded 14480, kept 1500, written off 8800);
+  - per-bill deduction split adds up exactly; KPI Outstanding skips the written-off bill;
+  - technician attributed sales: 20000 − 11000 = 9000, and another organisation gets 0;
+  - a cancelled bill doesn't qualify a referral; grants are correct.
+- Regression, each run without and with C3 (control):
+  - C2 suite 71/71 = 71/71; report_kpi_tiles 50/50 = 50/50; report_sales_service_by_kind 28/28 = 28/28; product_categories_report 10/10 = 10/10.
+  - reports_sql_aggregation_1 49/50 = 49/50 (the existing failure: report_spare_handover_discrepancy ACL).
+  - amc_and_test_flag 43/45 = 43/45 (existing failures: real-data snapshot checks).
+  - The old files need the runner to add the temp-schema EXECUTE default (project default privileges changed after they were written). The files themselves are unchanged.
+- Found and fixed while testing: my first helper names (`_report_*`) were caught by the report ACL whitelist test → renamed to `_sales_return_lines` / `_sales_returns_summary` (internal, postgres-only). definerOrgGuard flagged technician_attributed_sales (definer + p_org_id) → a signed-in caller gets 0 for another org; clients still have no EXECUTE.
+- Rollback rehearsal: all 11 functions back to their live md5s, helpers gone, `_report_invoice_base` ACL postgres-only. Leak check clean. vitest static guards 37/37.
+- **APPLIED LIVE 2026-12-02** (owner "go apply"): one atomic block that pinned all 11 live md5s, required C2 registered, and had no approved cancellations. The busiest real org's 90-day report-base totals were identical before and after; ACL and grants were checked. Post-apply on live, rolled back: C3 **24/24**, C2 **71/71**. Leak check: 0 test users, orgs or cancellations. New report_kpi_tiles md5 9d543c60….
+
+## sale-cancellation C2 — database (2026-12-02)
+- supabase/tests/sale_cancellation.test.sql, rehearsal (migration + tests in one request, rolled back by RAISE): **71/71 PASS**. Covers:
+  - AC1: who may ask, reason, deduction rules, cap at paid, second request refused, master notified.
+  - AC2: approve is master only, technician-on-site block, refund method + reference, withdraw / reject rules.
+  - AC3: money (₹12,980 paid − ₹2,500 → refund ₹10,480; part-paid write-off ₹8,800), CN-0001… sequence.
+  - AC4: visits, warranty and AMC cancelled.
+  - AC5: restock once; service task waits for verification; send-back takes the units out; cancel never restocks.
+  - AC6: points restored, referrer reversed.
+  - AC7: follow-ups cancelled, payment refused, Outstanding drops the bill.
+  - AC10: pick-up task, items collected on completion, "received at shop".
+  - AC11: returns rows.
+  - Edges: uncleared cheque blocks approval; rent and service bills refused; guards; grants; RLS.
+- Failures found while testing, all in the test, not the feature: setup used a ₹1 point value (minimum ₹50); the gift row already existed; the test technician had no `technicians` row (task RLS); 3 checks targeted the wrong bill or customer.
+- **Pre-existing bug found (not fixed, not in scope):** `create_sale` checks the gift with `v_gift is not null`. A PL/pgSQL record is "not null" only when every column is set, so a gift without a cost price is silently never given. Live: 4 gifts, all have a cost price → no current impact.
+- Rollback rehearsal: table, columns and 16 functions gone; the 5 Outstanding readers back to their live md5s (1bed97ea…, 93cf4b97…, 1c92824c…, e1a9a7a8…, f2957996…). Leak check: 0 test orgs or users; live unchanged.
+- vitest: definerOrgGuard + migrations-folder guards 37/37.
+- **APPLIED LIVE 2026-12-02** (owner "go apply"): one atomic block that pinned 9 live function md5s (the 5 readers, guard_task_transitions, cancel_amc_contract, record_additional_payment, create_sale), registered version 20270128100000, and checked the existing bills were unchanged. Post-apply: the same test file against live, rolled back: **71/71 PASS**. Leak check: 0 test orgs or users.
+- New live reader md5s: _sync_outstanding_tasks_for_org f00cde2f…, close_outstanding_reminders_if_zero 37964bb4…, _bulk 804fbad2…, report_customer_outstanding 1c91d209….
+## complaint-category-filter (2026-12-02)
+- tsc clean; full vitest 1688 passed / 17 skipped / 0 failed. Filter logic covered by existing `matchesCategoryFilter` tests (all / Not set / id).
+- Browser check NOT done: Claude-in-Chrome could not reach the local dev server. Owner to check on the deploy.
+- ESLint not run: no eslint config found in the worktree (pre-existing).
 
 ## sale-stock-review (2026-12-02)
 - src/app/admin/sales/stockAndReview.test.ts: 11 tests (out of stock / no record refused, enough ok, cart-aware remaining, qty cap incl. junk/zero/fraction, review logged → skip, moved-out ignored, en+ta). Sales + i18n 121/121.
