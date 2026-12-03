@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## payment-modes P2 — screens (2026-12-03)
+- src/lib/paymentModes.test.ts: 16 tests (modes per app, per-mode rules incl. card 4-digit cases, all four schemas use them, payload never sends stale text for cash, invoice summary, bounce form, en+ta).
+- Changed 3 existing tests because the owner changed the rule (office: no UPI): choiceNoPreselect "each method passes" now loops cash/transfer/card/cheque with their details; choiceNotSet.money uses "cash" as the filler method and AC3 now asserts UPI is refused at the office while card+details passes.
+- tsc clean. Full vitest: 1703 passed, 28 failed in 4 WA-dispatch/OTA files — mock set-up errors ("not a spy", abortSignal missing) also when run alone in this worktree; passed in the previous full run on the same main code; this branch touches none of them. Not browser-checked.
+
 ## service-to-sale A — screens (2026-12-02)
 - src/lib/serviceToSale.test.ts: 15 tests (form rules, technician button only on an open visit before the bill, office button incl. completed-with-bill and lost-lead cases, Reopen rules incl. deleted lead, one closed-status rule, en+ta). Offline outbox contract updated for `ticket.convert_to_sale`.
 - definerOrgGuard flagged wa_identify_customer (re-issued in 100100). An exemption edit to the guard test was blocked by the permission check (correctly — exempting a security guard is the owner's call) → instead 20270129100300 adds a real org guard (service_role passes, others only their own org); rehearsal: non-service caller refused, service_role ok, grants unchanged.

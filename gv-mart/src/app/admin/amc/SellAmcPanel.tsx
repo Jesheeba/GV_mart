@@ -1,4 +1,6 @@
 import { useState } from "react"
+import { OFFICE_PAYMENT_MODES, paymentDetailPayload } from "@/lib/paymentModes"
+import { PaymentModeFields } from "@/components/shared/PaymentModeFields"
 import { getIstNow } from "@/lib/ist"
 import { useTranslation } from "react-i18next"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -6,7 +8,6 @@ import { Controller, useForm } from "react-hook-form"
 import { Loader2, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
 import { GstSummary } from "@/components/shared/GstSummary"
 import { focusChoice } from "@/lib/utils"
@@ -85,8 +86,7 @@ export function SellAmcPanel({ onClose, onSold }: { onClose: () => void; onSold:
       referrer,
       confirmBackdated: needsBackdateConfirm && isMaster && confirmBackdated,
       paymentMethod: values.paymentMethod,
-      txnId: values.paymentMethod === "transfer" ? values.txnId : null,
-      paymentDescription: values.paymentMethod === "transfer" ? values.paymentDescription : null,
+      ...paymentDetailPayload(values.paymentMethod, values.txnId, values.paymentDescription),
       gstInclusive,
       noGst,
     })
@@ -207,26 +207,26 @@ export function SellAmcPanel({ onClose, onSold }: { onClose: () => void; onSold:
           id="sell-amc-payment-method"
           label={t("sales.payment.method")}
           value={paymentMethod}
-          options={(["cash", "transfer", "upi"] as const).map((m) => ({ value: m, label: t(`sales.payment.${m}`) }))}
+          options={OFFICE_PAYMENT_MODES.map((m) => ({ value: m, label: t(`sales.payment.${m}`) }))}
           // "" (Not set) is kept as-is so the schema rejects it with the method-required message.
           onChange={(v) => form.setValue("paymentMethod", v as SellAmcFormInput["paymentMethod"], { shouldValidate: true })}
           error={form.formState.errors.paymentMethod ? t(form.formState.errors.paymentMethod.message!) : undefined}
           className="sm:max-w-xs"
         />
-        {paymentMethod === "transfer" ? (
-          <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="sell-amc-txn">{t("sales.payment.txnId")}</Label>
-              <Input id="sell-amc-txn" aria-invalid={!!form.formState.errors.txnId} {...form.register("txnId")} />
-              {form.formState.errors.txnId ? <p className="text-xs text-danger">{t(form.formState.errors.txnId.message!)}</p> : null}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sell-amc-desc">{t("sales.payment.description")}</Label>
-              <Input id="sell-amc-desc" aria-invalid={!!form.formState.errors.paymentDescription} {...form.register("paymentDescription")} />
-              {form.formState.errors.paymentDescription ? <p className="text-xs text-danger">{t(form.formState.errors.paymentDescription.message!)}</p> : null}
-            </div>
-          </div>
-        ) : null}
+        <div className="pt-2">
+          <PaymentModeFields
+            idPrefix="sell-amc"
+            mode={paymentMethod}
+            refValue={form.watch("txnId") ?? ""}
+            descValue={form.watch("paymentDescription") ?? ""}
+            onRefChange={(v) => form.setValue("txnId", v, { shouldValidate: form.formState.isSubmitted })}
+            onDescChange={(v) => form.setValue("paymentDescription", v, { shouldValidate: form.formState.isSubmitted })}
+            errors={{
+              ref: form.formState.errors.txnId ? t(form.formState.errors.txnId.message!) : undefined,
+              desc: form.formState.errors.paymentDescription ? t(form.formState.errors.paymentDescription.message!) : undefined,
+            }}
+          />
+        </div>
       </div>
 
       <ReferrerField

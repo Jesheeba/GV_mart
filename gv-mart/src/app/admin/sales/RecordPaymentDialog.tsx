@@ -1,4 +1,6 @@
 import { useState } from "react"
+import { OFFICE_PAYMENT_MODES, paymentDetailPayload } from "@/lib/paymentModes"
+import { PaymentModeFields } from "@/components/shared/PaymentModeFields"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
@@ -53,8 +55,7 @@ export function RecordPaymentDialog({
         invoiceId,
         amount,
         paymentMethod: method,
-        txnId: method === "transfer" ? txnId : null,
-        paymentDescription: method === "transfer" ? description : null,
+        ...paymentDetailPayload(method, txnId, description),
       },
       {
         onSuccess: () => onClose(),
@@ -86,7 +87,7 @@ export function RecordPaymentDialog({
           id="record-payment-method"
           label={t("sales.payment.method")}
           value={method}
-          options={(["cash", "transfer"] as const).map((m) => ({ value: m, label: t(`sales.payment.${m}`) }))}
+          options={OFFICE_PAYMENT_MODES.map((m) => ({ value: m, label: t(`sales.payment.${m}`) }))}
           onChange={(v) => {
             setMethod(v || null)
             if (error === PAYMENT_METHOD_REQUIRED) setError(null)
@@ -95,18 +96,14 @@ export function RecordPaymentDialog({
           className="sm:max-w-xs"
         />
 
-        {method === "transfer" ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="recordTxnId">{t("sales.payment.txnId")}</Label>
-              <Input id="recordTxnId" value={txnId} onChange={(e) => setTxnId(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="recordDescription">{t("sales.payment.description")}</Label>
-              <Input id="recordDescription" value={description} onChange={(e) => setDescription(e.target.value)} />
-            </div>
-          </div>
-        ) : null}
+        <PaymentModeFields
+          idPrefix="record-payment"
+          mode={method}
+          refValue={txnId}
+          descValue={description}
+          onRefChange={setTxnId}
+          onDescChange={setDescription}
+        />
 
         {error && error !== PAYMENT_METHOD_REQUIRED ? <p className="text-xs text-danger">{t(error)}</p> : null}
 

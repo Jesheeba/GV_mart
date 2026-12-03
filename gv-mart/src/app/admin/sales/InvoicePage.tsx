@@ -7,7 +7,8 @@ import { Card } from "@/components/ui/card"
 import { StatusDot } from "@/components/shared/StatusDot"
 import { FullPageError, FullPageLoader } from "@/components/shared/FullPageLoader"
 import { useProfile } from "@/hooks/useProfile"
-import { useInvoice, useInvoiceExtras, useOrganization } from "@/hooks/useSales"
+import { useChequesForInvoice, useInvoice, useInvoiceExtras, useOrganization } from "@/hooks/useSales"
+import { paymentSummaryParts } from "@/lib/paymentModes"
 import { formatCurrency } from "@/lib/sale-calc"
 import { formatDate } from "@/lib/formatDate"
 import { amountInWords } from "@/lib/amount-in-words"
@@ -35,6 +36,8 @@ export function InvoicePage() {
   const { data: extras } = useInvoiceExtras(id)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const { data: cancellation } = useCancellationForBill(id)
+  // payment-modes (2026-12-02): cheques on this bill + their bank status
+  const cheques = useChequesForInvoice(id)
   // sale-cancellation: "Print credit note" swaps the printed page for the credit note, then puts the bill back
   const [printWhat, setPrintWhat] = useState<"invoice" | "creditNote">("invoice")
   useEffect(() => {
@@ -52,6 +55,7 @@ export function InvoicePage() {
   if (isError || !invoice) {
     return <FullPageError message={t("sales.invoice.loadFailed")} onRetry={() => refetch()} retryLabel={t("common.retry")} />
   }
+  const paymentDetails = paymentSummaryParts(invoice.payment_method, invoice.txn_id, invoice.payment_description)
 
   // total - gst is the taxable value in both GST modes (in "Included" mode subtotal - discount still contains the GST).
   const withoutGst = invoice.total - invoice.gst
@@ -165,7 +169,10 @@ export function InvoicePage() {
                   <tbody>
                     <tr>
                       <td className={CELL}>{t("sales.invoice.paymentMethod")}</td>
-                      <td className={CELL}>{invoice.payment_method ? t(`sales.payment.${invoice.payment_method}`) : "—"}</td>
+                      <td className={CELL}>
+                        {invoice.payment_method ? t(`sales.payment.${invoice.payment_method}`) : "—"}
+                        {paymentDetails.length ? ` — ${paymentDetails.join(" · ")}` : ""}
+                      </td>
                     </tr>
                     <tr>
                       <td className={CELL}>{t("sales.invoice.invoiceNoLabel")}</td>
@@ -359,8 +366,16 @@ export function InvoicePage() {
             <p>
               {t("sales.invoice.paymentMethod")}: <span className="font-medium">{invoice.payment_method ? t(`sales.payment.${invoice.payment_method}`) : "—"}</span>
             </p>
-            {invoice.txn_id ? <p className="text-xs text-text-muted">{t("sales.payment.txnId")}: {invoice.txn_id}</p> : null}
-            {invoice.payment_description ? <p className="text-xs text-text-muted">{invoice.payment_description}</p> : null}
+            {paymentDetails.length ? <p className="text-xs text-text-muted">{paymentDetails.join(" · ")}</p> : null}
+            {(cheques.data ?? []).map((c) => (
+              <p key={c.id} className="text-xs">
+                <span className="text-text-muted">{t("payment.chequeLine", { no: c.cheque_no, bank: c.bank, amount: formatCurrency(Number(c.amount)) })}</span>{" "}
+                <span className={c.status === "cleared" ? "font-medium text-success" : c.status === "bounced" ? "font-medium text-danger" : "font-medium text-warning"}>
+                  {t(`payment.chequeStatus.${c.status}`)}
+                </span>
+                {c.status === "bounced" && c.bounce_reason ? <span className="text-text-muted"> — {c.bounce_reason}</span> : null}
+              </p>
+            ))}
           </div>
           <div className="flex items-center gap-2">
             <StatusDot tone={paymentTone} label={t(`sales.invoice.paymentStatus.${invoice.payment_status}`)} />

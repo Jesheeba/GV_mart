@@ -51,3 +51,4 @@ Office billing offers exactly Cash, Transfer, Card, Cheque, each asking what it 
 ## Status
 - P1 DB BUILT, NOT APPLIED: `20270127100000_payment_method_card_cheque.sql` (enum, apply first) + `20270127100100_payment_modes.sql` (+ rollback). Rehearsal 27/27. Apply order: DB first (today's app never sends card/cheque), then the app.
 - `_check_payment_details` takes the mode as text so it can be tested before the enum values are committed.
+- P2 SCREENS BUILT 2026-12-03 (feat/payment-modes-ui). Cheque/card details: transfer/card/cheque reuse txn_id + payment_description; refund methods in the sale-cancellation form (other session) left as they are.

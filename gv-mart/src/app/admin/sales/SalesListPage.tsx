@@ -26,6 +26,8 @@ const PAYMENT_METHOD_KEY: Record<Enums<"payment_method">, string> = {
   cash: "sales.payment.cash",
   transfer: "sales.payment.transfer",
   upi: "sales.payment.upi",
+  card: "sales.payment.card",
+  cheque: "sales.payment.cheque",
 }
 
 type TypeFilter = "all" | Enums<"invoice_type">

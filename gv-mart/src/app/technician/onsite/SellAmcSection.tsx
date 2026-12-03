@@ -1,9 +1,10 @@
 import { useState } from "react"
+import { OFFICE_PAYMENT_MODES, paymentDetailErrors, paymentDetailPayload } from "@/lib/paymentModes"
+import { PaymentModeFields } from "@/components/shared/PaymentModeFields"
 import { useTranslation } from "react-i18next"
 import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
 import { GstSummary } from "@/components/shared/GstSummary"
@@ -57,7 +58,8 @@ export function SellAmcSection({
   const planPrice = selectedPlan ? (selectedPlan.price_per_year != null ? selectedPlan.price_per_year * selectedPlan.years : selectedPlan.price) : 0
   const payable = billBreakdown(planPrice, 0, billGstRate, gstInclusive).total
   // A missing method doesn't disable the button: tapping it shows why (inline error) instead.
-  const canSubmit = !!planId && (paymentMethod !== "transfer" || (txnId.trim() && paymentDescription.trim()))
+  // payment-modes (2026-12-02): card/cheque need their details too (same rules as every payment screen)
+  const canSubmit = !!planId && Object.keys(paymentDetailErrors(paymentMethod, txnId, paymentDescription, "technician")).length === 0
 
   async function handleSell() {
     if (!orgId || !planId) return
@@ -72,8 +74,8 @@ export function SellAmcSection({
       productId,
       planId,
       paymentMethod,
-      txnId: paymentMethod === "transfer" ? txnId : undefined,
-      paymentDescription: paymentMethod === "transfer" ? paymentDescription : undefined,
+      txnId: paymentDetailPayload(paymentMethod, txnId, paymentDescription).txnId ?? undefined,
+      paymentDescription: paymentDetailPayload(paymentMethod, txnId, paymentDescription).paymentDescription ?? undefined,
       gstInclusive,
       noGst,
     })
@@ -130,7 +132,7 @@ export function SellAmcSection({
                   id="amc-payment-method"
                   label={t("technician.onsite.payment.method")}
                   value={paymentMethod}
-                  options={(["cash", "transfer"] as const).map((m) => ({ value: m, label: t(`technician.onsite.payment.${m}`) }))}
+                  options={OFFICE_PAYMENT_MODES.map((m) => ({ value: m, label: t(`technician.onsite.payment.${m}`) }))}
                   onChange={(v) => {
                     setPaymentMethod(v || null)
                     setMethodError(false)
@@ -138,18 +140,14 @@ export function SellAmcSection({
                   error={methodError ? t(PAYMENT_METHOD_REQUIRED) : undefined}
                 />
 
-                {paymentMethod === "transfer" ? (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="amcTxnId">{t("technician.onsite.payment.txnId")}</Label>
-                      <Input id="amcTxnId" value={txnId} onChange={(e) => setTxnId(e.target.value)} />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="amcPaymentDescription">{t("technician.onsite.payment.description")}</Label>
-                      <Input id="amcPaymentDescription" value={paymentDescription} onChange={(e) => setPaymentDescription(e.target.value)} />
-                    </div>
-                  </div>
-                ) : null}
+                <PaymentModeFields
+                  idPrefix="amc-payment"
+                  mode={paymentMethod}
+                  refValue={txnId}
+                  descValue={paymentDescription}
+                  onRefChange={setTxnId}
+                  onDescChange={setPaymentDescription}
+                />
 
                 <Button type="button" variant="outline" onClick={handleSell} disabled={!canSubmit || sellAmc.isPending}>
                   {sellAmc.isPending ? <Loader2 className="size-4 animate-spin" /> : t("technician.onsite.sellAmc.sell", { amount: formatCurrency(payable) })}
