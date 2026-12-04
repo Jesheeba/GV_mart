@@ -21,6 +21,9 @@ export type OutboxKind =
   | "attendance.checkout"
   // F2 "Can't finish today" (technician_pass_job, idempotent on passId)
   | "appointment.pass"
+  // F3 breaks (technician_start_break / technician_end_break, idempotent on breakId)
+  | "break.start"
+  | "break.end"
   | "spare_handover.confirm"
   | "spare_handover.report_discrepancy"
   | "service_visit.start"

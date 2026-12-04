@@ -2036,6 +2036,46 @@ export type Database = {
           },
         ]
       }
+      // F3 breaks (20270130130000): written only by technician_start_break / technician_end_break.
+      technician_breaks: {
+        Row: {
+          id: string
+          org_id: string
+          technician_id: string
+          attendance_id: string | null
+          kind: string
+          note: string | null
+          started_at: string
+          ended_at: string | null
+          released_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id: string
+          org_id: string
+          technician_id: string
+          attendance_id?: string | null
+          kind: string
+          note?: string | null
+          started_at: string
+          ended_at?: string | null
+          released_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          org_id?: string
+          technician_id?: string
+          attendance_id?: string | null
+          kind?: string
+          note?: string | null
+          started_at?: string
+          ended_at?: string | null
+          released_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       // F2 pass job (20270130120000): written only by technician_pass_job / _pass_job_internal.
       appointment_passes: {
         Row: {
@@ -8091,6 +8131,15 @@ export type Database = {
       }
     }
     Functions: {
+      // F3 breaks (20270130130000)
+      technician_start_break: {
+        Args: { p_break_id: string; p_kind: string; p_note?: string | null; p_started_at?: string | null }
+        Returns: Json
+      }
+      technician_end_break: {
+        Args: { p_break_id: string; p_ended_at?: string | null }
+        Returns: Json
+      }
       // F2 pass job (20270130120000)
       technician_pass_job: {
         Args: { p_pass_id: string; p_appointment_id: string; p_reason: string; p_note?: string | null }

@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase"
 import { isClosedTicketStatus } from "@/lib/ticketStatus"
 import type { ConversionReason, OldUnitHandover } from "@/lib/serviceToSale"
 import { getIstNow, istDayStartIso, istDayEndIso } from "@/lib/ist"
-import { db } from "@/lib/offline/db"
+import { db, type OutboxKind } from "@/lib/offline/db"
 import { enqueue } from "@/lib/offline/outbox"
 import { flushOutbox } from "@/lib/offline/sync"
 import { distanceKm, expectedMinutes, type GeoPoint } from "@/lib/offline/geo"
@@ -153,26 +153,77 @@ export async function queueMarkAttendance(input: MarkAttendanceInput): Promise<A
   return merged
 }
 
+// ── F3 breaks (build-docs/features/tech-breaks.md) ─────────────────────────
+/** Lunch is one kind of break: technician_start_break also writes attendance.lunch_start/lunch_end (reports keep working). */
+export const BREAK_KINDS = ["lunch", "tea", "fuel", "parts_pickup", "vehicle_issue", "other"] as const
+export type BreakKind = (typeof BREAK_KINDS)[number]
+export type OpenBreak = { id: string; kind: BreakKind; started_at: string; note: string | null }
+export function breakNoteRequired(kind: BreakKind | ""): boolean {
+  return kind === "other"
+}
+
+// server refusal text -> i18n key (the RPCs raise "break: <reason>")
+const BREAK_ERRORS: readonly [string, string][] = [
+  ["not checked in", "technician.break.errors.notCheckedIn"],
+  ["finish or pass", "technician.break.errors.visitOpen"],
+  ["already on a break", "technician.break.errors.alreadyOnBreak"],
+  ["lunch already taken", "technician.break.errors.lunchTaken"],
+  ["note is required", "technician.break.errors.noteRequired"],
+  ["out of range", "technician.break.errors.outOfRange"],
+]
+export function breakErrorKey(message: string): string {
+  return BREAK_ERRORS.find(([m]) => message.includes(m))?.[1] ?? "common.actionFailed"
+}
+
+/** A fetch that never reached the server (offline / flaky network) — safe to queue; anything else is a real refusal. */
+function isNetworkError(error: { message: string; code?: string }): boolean {
+  return !error.code && /fetch|network|load failed/i.test(error.message)
+}
+
 /**
- * v2.2 §6.5 "30 min lunch allowed, red over 45" — start/end are queued patches
- * on today's attendance row. Returns the merged row for the same reason as
- * queueMarkAttendance above (avoids the invalidate-then-refetch race with the
- * offline outbox's delayed sync).
+ * Online: direct RPC, so a refusal ("finish or pass the current job first") shows at once. Offline or network failure:
+ * the outbox replays it later; the client-made id makes the replay idempotent.
  */
-export async function queueLunchToggle(
-  technicianId: string,
-  date: string,
-  patch: { lunch_start: string } | { lunch_end: string }
-): Promise<AttendanceRow | null> {
-  const cacheId = `${technicianId}:${date}`
-  const cached = await db.attendanceCache.get(cacheId)
-  let merged: AttendanceRow | null = null
-  if (cached) {
-    merged = { ...(cached.data as AttendanceRow), ...patch }
-    await db.attendanceCache.put({ ...cached, data: merged, updatedAt: Date.now() })
+async function sendOrQueue(kind: OutboxKind, payload: Record<string, unknown>, call: () => PromiseLike<{ error: { message: string; code?: string } | null }>) {
+  if (navigator.onLine) {
+    let error: { message: string; code?: string } | null = null
+    try {
+      error = (await call()).error
+    } catch (e) {
+      error = { message: e instanceof Error ? e.message : String(e) }
+    }
+    if (!error) return
+    if (!isNetworkError(error)) throw new Error(breakErrorKey(error.message))
   }
-  await enqueue("attendance.lunch", { technicianId, date, patch })
-  return merged
+  await enqueue(kind, payload)
+}
+
+export async function getOpenBreak(technicianId: string): Promise<OpenBreak | null> {
+  const { data, error } = await supabase
+    .from("technician_breaks")
+    .select("id, kind, started_at, note")
+    .eq("technician_id", technicianId)
+    .is("ended_at", null)
+    .gte("started_at", istDayStartIso(getIstNow().date))
+    .maybeSingle()
+  if (error) throw error
+  return (data as OpenBreak | null) ?? null
+}
+
+export async function startBreak(input: { kind: BreakKind; note: string }): Promise<OpenBreak> {
+  const note = input.note.trim()
+  if (breakNoteRequired(input.kind) && !note) throw new Error("technician.break.errors.noteRequired")
+  if (note.length > 500) throw new Error("technician.break.errors.noteTooLong")
+  const brk: OpenBreak = { id: crypto.randomUUID(), kind: input.kind, started_at: new Date().toISOString(), note: note || null }
+  await sendOrQueue("break.start", { breakId: brk.id, kind: brk.kind, note: brk.note, startedAt: brk.started_at }, () =>
+    supabase.rpc("technician_start_break", { p_break_id: brk.id, p_kind: brk.kind, p_note: brk.note, p_started_at: brk.started_at })
+  )
+  return brk
+}
+
+export async function endBreak(breakId: string): Promise<void> {
+  const endedAt = new Date().toISOString()
+  await sendOrQueue("break.end", { breakId, endedAt }, () => supabase.rpc("technician_end_break", { p_break_id: breakId, p_ended_at: endedAt }))
 }
 
 /**

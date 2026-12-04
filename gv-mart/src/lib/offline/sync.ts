@@ -146,6 +146,21 @@ async function runJob(job: OutboxJob): Promise<void> {
       if (error) throw error
       return
     }
+    case "break.start": {
+      const { error } = await supabase.rpc("technician_start_break", {
+        p_break_id: p.breakId as string,
+        p_kind: p.kind as string,
+        p_note: (p.note as string | null) ?? null,
+        p_started_at: p.startedAt as string,
+      })
+      if (error) throw error
+      return
+    }
+    case "break.end": {
+      const { error } = await supabase.rpc("technician_end_break", { p_break_id: p.breakId as string, p_ended_at: p.endedAt as string })
+      if (error) throw error
+      return
+    }
     case "appointment.pass": {
       const { error } = await supabase.rpc("technician_pass_job", {
         p_pass_id: p.passId as string,

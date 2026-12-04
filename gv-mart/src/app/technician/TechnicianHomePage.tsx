@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { JobTypeBadge, OverdueBadge, OverrunBadge, PriorityBadge } from "./components/JobBadges"
+import { BreakCard } from "./components/BreakCard"
 import { useMyTechnician, usePendingReviews, useTechnicianSettings, useTodayAttendance, useTodaysJobCounts, useTodaysJobs, useUpcomingJobs } from "@/hooks/useTechnician"
 import { getIstNow, istDateOf } from "@/lib/ist"
 import { countDueOrOverdueParts, useDueParts } from "@/hooks/useDueParts"
@@ -314,6 +315,13 @@ export function TechnicianHomePage() {
       ) : (
         <>
           {/* Requirement 6 — Today's Jobs / Pending / Completed / Cancelled / Overdue counts row. 2-2-1 wrap: first four cells pair up, Overdue spans the full width as the standout danger-tone cell. */}
+          {/* F3: while on a break the home screen says so, with End break right here */}
+          <BreakCard
+            compact
+            technicianId={technician.data?.id}
+            lunchTaken={!!attendance.data?.lunch_start}
+            redMinutes={settings.data?.lunch_minutes_red_threshold ?? 45}
+          />
           <div className="grid grid-cols-2 gap-2">
             <CountCell label={t("technician.home.counts.total")} value={counts.data?.total ?? 0} loading={counts.isLoading} />
             <CountCell label={t("technician.home.counts.pending")} value={counts.data?.pending ?? 0} loading={counts.isLoading} />

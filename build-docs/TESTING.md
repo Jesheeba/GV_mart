@@ -1,5 +1,21 @@
 # TESTING — Leads Dashboard Enhancement
 
+## tech-breaks F3 (2026-12-04)
+- supabase/tests/technician_breaks.test.sql, rehearsal against live (helpers + migration + tests, rolled back): **35/35 PASS**.
+- Covers:
+  - refusals: not checked in, unknown kind, other without a note, time 1 h ahead, non-technician, a second open break, an open visit;
+  - on a break, a new job today goes to the farther tech; a job 2 days out can still go to him; the pull says onBreak and `_next_ticket_available` is false;
+  - a held job waits, then past 45 min goes to T2 once (released_at stamped, 3 alerts, a re-run adds nothing);
+  - ending the break pulls his next job;
+  - vehicle_issue releases at once; rework and future jobs stay;
+  - lunch writes lunch_start/lunch_end, and a second lunch is refused;
+  - idempotent start/end; check-out ends an open break; a break open since yesterday doesn't block today;
+  - grants/RLS, the cron job, and F6/F5/G1 kept.
+- The first run had 3 FAILs, all from overlapping test slots, not break logic: the released job couldn't go to T2 because T2's slot overlapped, which also changed which job the pull picked. Slots are now fixed and non-overlapping (07:00/09:00/11:00/13:00 IST).
+- Rollback rehearsal: 3 engine md5s back to live (a5670925…, 4692f002…, 3890fec2…); table, 7 fns and cron gone. Leak check clean.
+- vitest: technician.breaks.test.ts 14 (kinds/note rule, refusal→message map, online RPC vs network-failure/offline queue, contract fields) + outbox golden. tsc clean. Full suite 1789 passed, 0 failed.
+- NOT applied (needs "go apply"). Not browser-checked.
+
 ## technician day-flow — APPLIED LIVE 2026-12-02 (owner: "go apply snd run test cases")
 - Re-rehearsed on top of the merged main (16 + 18 + 27 PASS), then applied in 5 steps, each one atomic:
   1. 20270130100000 (test technicians): 5 md5 pins checked, version registered, post-checks.

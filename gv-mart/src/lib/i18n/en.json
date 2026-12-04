@@ -2503,6 +2503,7 @@
       "loadFailed": "Couldn't load ticket. Check your connection and try again."
     },
     "assign": {
+      "onBreak": "Technician is on a break.",
       "testMismatch": "Test/real mismatch: a test technician on a real customer's job (or a real technician on a test job). Use \"Force reassign\" only if this is deliberate.",
       "notYetDue": "This visit is more than a week away. It will be assigned automatically 7 days before.",
       "noneAvailable": "No technicians available for auto-assign.",
@@ -3222,6 +3223,36 @@
     }
   },
   "technician": {
+    "break": {
+      "title": "Break",
+      "hint": "Going for lunch, tea, fuel or to pick up parts? Start a break — no new jobs come to you meanwhile.",
+      "kindLabel": "Break for",
+      "kinds": {
+        "lunch": "Lunch",
+        "tea": "Tea",
+        "fuel": "Fuel",
+        "parts_pickup": "Parts pick-up",
+        "vehicle_issue": "Vehicle problem",
+        "other": "Other"
+      },
+      "noteLabel": "Note (optional)",
+      "noteLabelRequired": "Note (required)",
+      "start": "Start break",
+      "end": "End break",
+      "onBreak": "On break: {{kind}} · {{minutes}} min",
+      "onBreakHint": "No new jobs while you are on a break. A job you have not started goes to another technician after {{red}} min.",
+      "overLimit": "Over the break limit — your un-started jobs are being given to other technicians.",
+      "vehicleHint": "Your un-started jobs for today will go to other technicians right away.",
+      "errors": {
+        "notCheckedIn": "Check in first to start a break.",
+        "visitOpen": "Finish or pass the current job before taking a break.",
+        "alreadyOnBreak": "You are already on a break.",
+        "lunchTaken": "Lunch is already taken today.",
+        "noteRequired": "Please add a note.",
+        "noteTooLong": "Note is too long (max 500 characters).",
+        "outOfRange": "Phone time looks wrong — check the date and time and try again."
+      }
+    },
     "pass": {
       "button": "Can't finish today",
       "title": "Can't finish this job today?",
@@ -4877,6 +4908,7 @@
       "hint": "Test technician: never given real customers' jobs; their visits are left out of reports and incentives."
     },
     "list": {
+      "onBreak": "On break ({{kind}}, {{minutes}} min)",
       "title": "Technicians",
       "subtitle": "Field technicians, duty status and today's performance",
       "stats": "{{total}} total · {{onDuty}} on duty · {{jobs}} jobs today",
@@ -6184,6 +6216,7 @@
       "callback_requested": "Callback requested",
       "wa_lead_captured": "New WhatsApp lead",
       "customer_needs_review": "Customer needs account review",
+      "jobs_released": "Jobs handed to other technicians",
       "job_passed": "Job passed to another day",
       "arrival_location_mismatch": "Address may need a recheck",
       "pin_autocorrected": "Customer pin corrected by technician",

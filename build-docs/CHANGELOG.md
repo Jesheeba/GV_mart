@@ -1,5 +1,20 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## tech-breaks F3 — 2026-12-04 (built, NOT applied)
+- Migration 20270130130000_technician_breaks.sql:
+  - `technician_breaks` (one open per tech, RLS read-only);
+  - `technician_start_break` / `technician_end_break` (idempotent; device time within the D3 window; lunch keeps attendance.lunch_start/end);
+  - `_tech_on_break` in `_auto_assign_ticket_internal` (today's work only), `_auto_assign_next_ticket_to_technician` (onBreak) and `_next_ticket_available_for_technician`;
+  - `_release_unstarted_jobs` (shared with F4; skips rework and started jobs);
+  - vehicle_issue releases at once;
+  - `release_long_breaks()` on pg_cron every 5 min (past lunch_minutes_red_threshold);
+  - check-out ends an open break.
+- App:
+  - Attendance "Break" card (kind dropdown + note, Start/End, red past the limit) replaces the lunch-only button;
+  - "On break" banner with End on home;
+  - office technician list shows "On break (Tea, 12 min)".
+- Online = direct RPC (a refusal shows at once); offline/network failure = outbox (`break.start` / `break.end`). useLunchToggle/queueLunchToggle removed; the `attendance.lunch` outbox kind is still replayed for already-queued jobs.
+
 ## technician day-flow F6 + F5 + F2 — APPLIED LIVE 2026-12-02
 - Migrations 20270130100000_test_technicians, 20270130110000_assignment_fixes and 20270130120000_pass_job are live, plus both data steps. These were renumbered from 20270128*, which other sessions had already used live. The app changes are on feat/technician-day-flow and are NOT deployed yet. The DB changes are backward compatible with the deployed app.
 

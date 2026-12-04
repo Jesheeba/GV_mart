@@ -70,6 +70,8 @@ export type TechnicianListItem = TechnicianRow & {
   periodJobCount: number
   periodRevenue: number
   avgRating: number | null
+  /** F3: today's open break (kind + start), null when working */
+  openBreak: { kind: string; started_at: string } | null
 }
 
 /**
@@ -112,7 +114,7 @@ export async function listTechnicians(orgId: string, range?: DateRange): Promise
     rangeEndIso = new Date().toISOString()
   }
 
-  const [visits, ratings, attendanceRes] = await Promise.all([
+  const [visits, ratings, attendanceRes, breaksRes] = await Promise.all([
     // paged (audit 2026-12-01): a month/all-time range can exceed max_rows = 1000 and undercount jobs/revenue
     fetchAllPages((from, to) =>
       supabase
@@ -148,6 +150,12 @@ export async function listTechnicians(orgId: string, range?: DateRange): Promise
       .eq("date", getIstNow().date)
       .not("check_in_at", "is", null)
       .is("check_out_at", null),
+    supabase
+      .from("technician_breaks")
+      .select("technician_id, kind, started_at")
+      .eq("org_id", orgId)
+      .is("ended_at", null)
+      .gte("started_at", istDayStartIso(getIstNow().date)),
   ])
   if (attendanceRes.error) throw attendanceRes.error
   const onDutyTechIds = new Set((attendanceRes.data ?? []).map((a) => a.technician_id))
@@ -167,6 +175,9 @@ export async function listTechnicians(orgId: string, range?: DateRange): Promise
     ratingCountByTech.set(techId, (ratingCountByTech.get(techId) ?? 0) + 1)
   }
 
+  if (breaksRes.error) throw breaksRes.error
+  const openBreakByTech = new Map((breaksRes.data ?? []).map((b) => [b.technician_id, { kind: b.kind, started_at: b.started_at }]))
+
   return rows.map((t) => {
     const count = ratingCountByTech.get(t.id) ?? 0
     return {
@@ -175,6 +186,7 @@ export async function listTechnicians(orgId: string, range?: DateRange): Promise
       periodJobCount: jobCountByTech.get(t.id) ?? 0,
       periodRevenue: revenueByTech.get(t.id) ?? 0,
       avgRating: count > 0 ? Math.round(((ratingSumByTech.get(t.id) ?? 0) / count) * 10) / 10 : null,
+      openBreak: openBreakByTech.get(t.id) ?? null,
     }
   })
 }

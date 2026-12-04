@@ -33,6 +33,12 @@ A technician can mark himself "On break". While he's on break the engine gives h
 - Home header chip "On break 12 min" + End button. Check-out is refused while a break is open (UI end-break first).
 - Admin technicians list: "On break (tea, 12 min)" status.
 
+## Status / deviations (2026-12-04 build)
+- BUILT, not applied (needs "go apply"). Tests: TESTING.md.
+- The long-break release runs on its own 5-minute cron (`technician-long-break-release`) instead of waiting for F4's tick. F4 can call `release_long_breaks()` from its tick and drop this job.
+- Start/end go straight to the server when online, so "finish or pass the current job first" shows at once. They are queued only when offline / on network failure (a queued refusal would otherwise sit as a stuck outbox job).
+- A break left open from an earlier day never blocks today (`_tech_on_break` only counts today's).
+
 ## Impact map
 - attendance (lunch columns written by RPC), assignment engine (3 functions), reports using lunch columns (unchanged), AttendancePage, TechnicianHomePage, TechniciansListPage, outbox contract, i18n.
 - Existing `attendance.lunch` outbox job stays for already-queued items (backward compatible), new UI uses break RPCs.

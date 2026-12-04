@@ -551,11 +551,13 @@ function initialsOf(name: string) {
 }
 
 const STATUS_TEXT_CLASS = {
+  warning: "text-warning",
   success: "text-success",
   danger: "text-danger",
   neutral: "text-text-muted",
 } as const
 const STATUS_DOT_CLASS = {
+  warning: "bg-warning",
   success: "bg-success",
   danger: "bg-danger",
   neutral: "bg-text-muted",
@@ -631,10 +633,17 @@ function TechniciansTable({
         </div>
       ) : (
         rows.map((r) => {
-          const tone = !r.is_active ? "danger" : r.is_on_duty ? "success" : "neutral"
+          // F3: an open break shows instead of "On duty" (no new jobs go to him meanwhile)
+          const onBreak = r.is_active && r.openBreak
+          const tone = !r.is_active ? "danger" : onBreak ? "warning" : r.is_on_duty ? "success" : "neutral"
           const statusLabel = !r.is_active
             ? t("technicians.list.statusInactive")
-            : r.is_on_duty
+            : onBreak
+              ? t("technicians.list.onBreak", {
+                  kind: t(`technician.break.kinds.${r.openBreak!.kind}`),
+                  minutes: Math.max(0, Math.round((Date.now() - Date.parse(r.openBreak!.started_at)) / 60_000)),
+                })
+              : r.is_on_duty
               ? t("technicians.list.onDuty")
               : t("technicians.list.offDuty")
           const name = r.profiles?.full_name ?? "—"
