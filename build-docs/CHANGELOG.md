@@ -1,5 +1,9 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## sale-review-member (2026-12-04)
+- New Sale, Review step: Google review "Yes" now asks which family member gave it + stars; Generate locked until both set. Saved to that member after the sale is created, with the sale's main invoice. Save failure after the sale → warning, sale kept.
+- "Already reviewed" message names the member. Customer Detail family card: "Logged {date} by {staff} · View sale".
+- Migration 20270205100000 (NOT applied): `customer_members.google_review_logged_by` + `google_review_invoice_id`, trigger sets staff from auth.uid() and rejects another customer's invoice. Apply BEFORE deploying the app (the sale screen writes the invoice column).
 ## sale-cancellation follow-ups (2026-12-02)
 - Migration 20270129100400_create_sale_gift_check.sql (APPLIED LIVE 2026-12-04): `create_sale` tests the gift by its id, so a gift with an empty column (e.g. no cost price) is given again. One line changed vs live.
 - Refunds can be recorded as card or cheque (with machine ref / cheque no.). Card/cheque now exist in the app's payment-method type (they were live since payment modes) and show on the Sales list.

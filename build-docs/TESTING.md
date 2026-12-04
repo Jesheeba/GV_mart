@@ -580,3 +580,9 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Bug found by E2E at 390px: HR tab bar (4 tabs, 386px) overflowed beside the sidebar rail, and selecting the last tab scrolled the content sideways. Fix: `flex-wrap` on HR `TabsList` (same as ReportsPage) and role chips. Re-check: no element wider than viewport.
 - Not tested live: customer login capture through the UI (no customer test account); covered by DB rehearsal AC1/AC4/AC5a. No ESLint config in repo.
 - Gotcha: vitest on Windows fails with "failed to find the runner" when cwd uses lowercase `c:`; run from `C:\...`.
+## sale-review-member (2026-12-04)
+- Unit: `saleDiscussion.test.ts` + `stockAndReview.test.ts` — AC1 (Yes blocked without member/stars, bad stars, member not on this customer, no members, old drafts), AC2 input (`reviewToLog`), AC5 (already-given names the member), AC7 (No + reason unchanged), en/ta keys. Sales/customers/i18n suites 142/142.
+- Replaced old test "Yes completes it" → "Yes completes it with a member + stars": owner changed the requirement; the old test encoded the superseded rule.
+- DB: `supabase/tests/member_google_review_attribution.test.sql` (AC2-4, logged_by not editable, insert can't fake it, clearing clears, grants). Rolled-back rehearsal NOT run yet — waits for owner's DB words.
+- Regression: `npx tsc -b` clean; full suite 1714 passed / 28 failed / 17 skipped. All 28 are the 4 known OTA/WA dispatcher files; same 28 fail on origin/main 82a1f1a with this change stashed.
+- Not browser-checked.

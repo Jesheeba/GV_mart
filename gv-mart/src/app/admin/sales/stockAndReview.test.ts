@@ -31,13 +31,15 @@ describe("cart line quantity can't exceed stock", () => {
 describe("Google review already logged for the family -> not asked again", () => {
   it("no members / none reviewed -> null (question asked)", () => {
     expect(loggedGoogleReview(undefined)).toBeNull()
-    expect(loggedGoogleReview([{ google_review_stars: null, moved_out_at: null }])).toBeNull()
+    expect(loggedGoogleReview([{ name: "A", google_review_stars: null, moved_out_at: null }])).toBeNull()
   })
-  it("any active member with stars -> best stars", () => {
-    expect(loggedGoogleReview([{ google_review_stars: 4, moved_out_at: null }, { google_review_stars: 5, moved_out_at: null }])).toBe(5)
+  it("AC5: any active member with stars -> names who gave the best stars", () => {
+    expect(loggedGoogleReview([{ name: "Ravi", google_review_stars: 4, moved_out_at: null }, { name: "Priya", google_review_stars: 5, moved_out_at: null }])).toEqual({ name: "Priya", stars: 5 })
+    expect(en.sales.discussion.reviewAlreadyGiven).toContain("{{name}}")
+    expect(ta.sales.discussion.reviewAlreadyGiven).toContain("{{name}}")
   })
   it("edge: a moved-out member's review doesn't count", () => {
-    expect(loggedGoogleReview([{ google_review_stars: 5, moved_out_at: "2026-11-01T00:00:00Z" }])).toBeNull()
+    expect(loggedGoogleReview([{ name: "A", google_review_stars: 5, moved_out_at: "2026-11-01T00:00:00Z" }])).toBeNull()
   })
   it("en + ta strings", () => {
     expect(ta.sales.items.outOfStock && ta.sales.items.notEnoughStock && ta.sales.discussion.reviewAlreadyGiven).toBeTruthy()

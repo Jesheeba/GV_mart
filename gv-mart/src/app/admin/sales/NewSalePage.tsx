@@ -16,7 +16,8 @@ import { Autocomplete } from "@/components/shared/Autocomplete"
 import { FullPageLoader } from "@/components/shared/FullPageLoader"
 import { DraftBanner } from "@/components/shared/DraftBanner"
 import { useProfile } from "@/hooks/useProfile"
-import { useCustomer, useCustomerAutocomplete } from "@/hooks/useCustomers"
+import { useCustomer, useCustomerAutocomplete, useLogMemberGoogleReview } from "@/hooks/useCustomers"
+import { useToast } from "@/components/ui/toast-context"
 import { useSettings, giftsHooks, brandsHooks, modelsHooks, productsHooks, sparesHooks } from "@/hooks/useMasters"
 import { useInventoryList } from "@/hooks/useInventory"
 import { useCreateSale, useCustomerReferralBalance } from "@/hooks/useSales"
@@ -34,7 +35,7 @@ import { localToday } from "./DeliveryDetailsCard"
 import { gstinValid, normaliseGstin } from "@/lib/gstin"
 import { SaleFamilyReviewSection } from "./SaleFamilyReviewSection"
 import { SaleSummaryPanel } from "./SaleSummaryPanel"
-import { cartIsEmpty, combinedSubtotal, deliveryCharge, deliveryComplete, deliveryPayload, discussionComplete, needsPaymentFollowup, payableTotal, paymentFollowupError, loggedGoogleReview, reviewComplete, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
+import { cartIsEmpty, combinedSubtotal, deliveryCharge, deliveryComplete, deliveryPayload, discussionComplete, needsPaymentFollowup, payableTotal, paymentFollowupError, loggedGoogleReview, reviewComplete, reviewToLog, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
 import type { Enums } from "@/types/database"
 
 const STEP_KEYS = ["customer", "items", "gift", "payment", "review"] as const
@@ -187,8 +188,13 @@ export function NewSalePage() {
   const [gstNoInput, setGstNoInput] = useState<string | null>(null)
   useEffect(() => setGstNoInput(null), [customerId])
   const customerGstNo = gstNoInput ?? selectedCustomer.data?.gst_no ?? ""
-  const reviewStars = loggedGoogleReview(selectedCustomer.data?.customer_members)
-  const reviewDone = reviewStars != null || reviewComplete(cart)
+  // getCustomer already drops moved-out members, so these are the ones a review can be credited to.
+  const activeMembers = selectedCustomer.data?.customer_members ?? []
+  const activeMemberIds = activeMembers.map((m) => m.id)
+  const givenReview = loggedGoogleReview(activeMembers)
+  const reviewDone = givenReview != null || reviewComplete(cart, activeMemberIds)
+  const logReview = useLogMemberGoogleReview(customerId ?? "")
+  const { toast } = useToast()
   // A ref, not state: state set inside an effect isn't guaranteed visible to
   // a StrictMode-driven second invocation of the same effect (dev-only
   // double-invoke), which duplicated every prefilled line the first time
@@ -471,6 +477,16 @@ export function NewSalePage() {
     })
     clearDraft()
     const primaryInvoiceId = result.product_invoice_id ?? result.spare_invoice_id ?? result.amc_invoice_id
+    // sale-review-member: the sale exists now, so the review can carry its invoice. A failure here must not
+    // undo or block the sale — staff are told to log it from Customer Detail instead.
+    const review = givenReview == null ? reviewToLog(cart, activeMemberIds) : null
+    if (review) {
+      try {
+        await logReview.mutateAsync({ ...review, invoiceId: primaryInvoiceId ?? null })
+      } catch {
+        toast.warning(t("sales.discussion.reviewSaveFailed"))
+      }
+    }
     if (primaryInvoiceId) navigate(`/admin/sales/invoices/${primaryInvoiceId}`)
     else navigate("/admin/sales")
   }
@@ -837,13 +853,13 @@ export function NewSalePage() {
           ) : null}
 
           {step === 4 ? (
-            reviewStars != null ? (
+            givenReview != null ? (
               <Card size="sm" className="gap-1 px-4">
                 <p className="px-1 text-sm font-semibold text-text">{t("sales.discussion.reviewTitle")}</p>
-                <p className="px-1 text-sm text-success">{t("sales.discussion.reviewAlreadyGiven", { stars: reviewStars })}</p>
+                <p className="px-1 text-sm text-success">{t("sales.discussion.reviewAlreadyGiven", { name: givenReview.name, stars: givenReview.stars })}</p>
               </Card>
             ) : (
-              <SaleDiscussionCard cart={cart} setCart={setCart} keys={["review"]} title="sales.discussion.reviewTitle" />
+              <SaleDiscussionCard cart={cart} setCart={setCart} keys={["review"]} title="sales.discussion.reviewTitle" members={activeMembers} />
             )
           ) : null}
         </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm } from "react-hook-form"
 import { Loader2, Pencil, Plus, Star, Trash2, UserMinus } from "lucide-react"
@@ -19,6 +19,8 @@ import {
   useSetPrimaryMember,
   useUpdateMember,
 } from "@/hooks/useCustomers"
+import { useTaskPeople } from "@/hooks/useTasks"
+import { formatDate } from "@/lib/formatDate"
 import type { MemberRow } from "@/services/customers"
 import { FIELD_W } from "@/lib/fieldWidth"
 import { cn } from "@/lib/utils"
@@ -227,6 +229,9 @@ export function FamilyMembersPanel({
   const setPrimary = useSetPrimaryMember(customerId)
   const moveOut = useMoveMemberOut(orgId, customerId)
   const logReview = useLogMemberGoogleReview(customerId)
+  // sale-review-member: names for "logged by" — the task people directory includes deactivated staff.
+  const people = useTaskPeople(orgId)
+  const personName = (id: string | null | undefined) => (id ? people.data?.find((p) => p.id === id)?.full_name : undefined)
 
   const {
     register,
@@ -413,6 +418,21 @@ export function FamilyMembersPanel({
                       />
                     </button>
                   )}
+                  {member.google_review_stars && member.google_review_logged_at ? (
+                    <p className="text-[11px] text-text-muted">
+                      {personName(member.google_review_logged_by)
+                        ? t("customers.detail.reviewLoggedOnBy", { date: formatDate(member.google_review_logged_at), name: personName(member.google_review_logged_by) })
+                        : t("customers.detail.reviewLoggedOn", { date: formatDate(member.google_review_logged_at) })}
+                      {member.google_review_invoice_id ? (
+                        <>
+                          {" · "}
+                          <Link to={`/admin/sales/invoices/${member.google_review_invoice_id}`} className="font-medium text-accent underline">
+                            {t("customers.detail.reviewViewSale")}
+                          </Link>
+                        </>
+                      ) : null}
+                    </p>
+                  ) : null}
 
                   <div className="flex justify-end">
                     <button
