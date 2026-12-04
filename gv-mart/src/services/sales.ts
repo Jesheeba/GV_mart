@@ -259,3 +259,28 @@ export async function updateOrganization(
   const { error } = await supabase.from("organizations").update(patch).eq("id", orgId)
   if (error) throw error
 }
+
+// ── payment-modes (2026-12-02): cheques waiting for the bank ─────────────────────────────────────────────────
+export type ChequeClearance = Tables<"cheque_clearances">
+
+export async function listChequesForInvoice(invoiceId: string): Promise<ChequeClearance[]> {
+  const { data, error } = await supabase.from("cheque_clearances").select("*").eq("invoice_id", invoiceId).order("taken_at")
+  if (error) throw error
+  return data ?? []
+}
+
+export async function getCheque(chequeId: string): Promise<ChequeClearance | null> {
+  const { data, error } = await supabase.from("cheque_clearances").select("*").eq("id", chequeId).maybeSingle()
+  if (error) throw error
+  return data
+}
+
+export async function markChequeCleared(chequeId: string): Promise<void> {
+  const { error } = await supabase.rpc("mark_cheque_cleared", { p_cheque_id: chequeId })
+  if (error) throw error
+}
+
+export async function markChequeBounced(input: { chequeId: string; reason: string; followupDate: string }): Promise<void> {
+  const { error } = await supabase.rpc("mark_cheque_bounced", { p_cheque_id: input.chequeId, p_reason: input.reason.trim(), p_followup_date: input.followupDate })
+  if (error) throw error
+}

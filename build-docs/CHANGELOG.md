@@ -3,6 +3,11 @@
 ## sale-cancellation follow-ups (2026-12-02)
 - Migration 20270129100400_create_sale_gift_check.sql (APPLIED LIVE 2026-12-04): `create_sale` tests the gift by its id, so a gift with an empty column (e.g. no cost price) is given again. One line changed vs live.
 - Refunds can be recorded as card or cheque (with machine ref / cheque no.). Card/cheque now exist in the app's payment-method type (they were live since payment modes) and show on the Sales list.
+## payment-modes P2 — screens (2026-12-03)
+- Office (New Sale, Record Payment, Sell AMC, Rent Out): Cash / Transfer / Card / Cheque (UPI removed from Sell AMC + Rent Out, owner). Technician on-site visit: Cash / Transfer / UPI (when online payments on) / Card / Cheque; on-site AMC: Cash / Transfer / Card / Cheque.
+- Card asks machine reference + last 4 digits; Cheque asks number + bank. One shared rule set (`lib/paymentModes.ts`) + one input component (`PaymentModeFields`) for every screen, same rules as the DB check.
+- Invoice (screen + print): "Card ••••1234 · ref …", "Cheque #… · bank", each cheque's status (Waiting for bank / Cleared / Bounced + reason).
+- "Has cheque #… cleared?" task: Cleared / Bounced (reason + follow-up date) buttons for master/sales.
 
 ## service-to-sale A — Convert to sale (2026-12-02)
 - Technician visit: "Customer wants a new product" (reason, optional product, old unit Yes/No/Not sure, note) — before the service bill only; queued offline; the visit draft is dropped (no stock was taken).

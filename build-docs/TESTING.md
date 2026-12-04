@@ -10,6 +10,10 @@
 - **Card/cheque refunds (app)**: 2 new tests (reference needed; labels and reference labels in en + ta). Related files 156/156, `npm run build` OK (real typecheck), oxlint clean.
 - Full vitest on origin/main eecdf12 + this branch: 1692 passed, **28 failed**. All 28 are in otaManager + 3 wa-milestone-dispatch test files: `admin.from(...).abortSignal is not a function`, i.e. their mocks lack `.abortSignal`. That arrived on main with the service-to-sale merge (another session's WhatsApp/OTP work); they passed at 4afe2b8. Not touched here: none of the changed files are involved.
 - Found: `npx tsc --noEmit -p .` checks nothing in this project (solution-style tsconfig); use `npx tsc -b` (what `npm run build` runs). Earlier "tsc clean" notes in this feature relied on the build step, which did run `tsc -b`.
+## payment-modes P2 — screens (2026-12-03)
+- src/lib/paymentModes.test.ts: 16 tests (modes per app, per-mode rules incl. card 4-digit cases, all four schemas use them, payload never sends stale text for cash, invoice summary, bounce form, en+ta).
+- Changed 3 existing tests because the owner changed the rule (office: no UPI): choiceNoPreselect "each method passes" now loops cash/transfer/card/cheque with their details; choiceNotSet.money uses "cash" as the filler method and AC3 now asserts UPI is refused at the office while card+details passes.
+- tsc clean. Full vitest: 1703 passed, 28 failed in 4 WA-dispatch/OTA files — mock set-up errors ("not a spy", abortSignal missing) also when run alone in this worktree; passed in the previous full run on the same main code; this branch touches none of them. Not browser-checked.
 
 ## service-to-sale A — screens (2026-12-02)
 - src/lib/serviceToSale.test.ts: 15 tests (form rules, technician button only on an open visit before the bill, office button incl. completed-with-bill and lost-lead cases, Reopen rules incl. deleted lead, one closed-status rule, en+ta). Offline outbox contract updated for `ticket.convert_to_sale`.

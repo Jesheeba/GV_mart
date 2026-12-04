@@ -111,3 +111,24 @@ export function useInvoiceExtras(invoiceId: string | undefined) {
     enabled: !!invoiceId,
   })
 }
+
+// payment-modes (2026-12-02)
+export function useChequesForInvoice(invoiceId: string | undefined) {
+  return useQuery({ queryKey: ["cheques", "invoice", invoiceId], queryFn: () => sales.listChequesForInvoice(invoiceId!), enabled: !!invoiceId })
+}
+export function useCheque(chequeId: string | undefined) {
+  return useQuery({ queryKey: ["cheques", "one", chequeId], queryFn: () => sales.getCheque(chequeId!), enabled: !!chequeId })
+}
+function useChequeDecision<T>(fn: (input: T) => Promise<void>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["cheques"] })
+      void qc.invalidateQueries({ queryKey: ["invoices"] })
+      void qc.invalidateQueries({ queryKey: ["tasks"] })
+    },
+  })
+}
+export const useMarkChequeCleared = () => useChequeDecision(sales.markChequeCleared)
+export const useMarkChequeBounced = () => useChequeDecision(sales.markChequeBounced)
