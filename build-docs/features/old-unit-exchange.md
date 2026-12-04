@@ -26,3 +26,9 @@ Take the customer's old unit as part payment, and make sure it actually comes ba
 1. The exchange line reduces the payable after GST; cap enforced for sales staff, master can exceed.
 2. A delivery job can't be finished without Collected/Kept; Collected creates a Used-stock unit.
 3. Kept → master notified; a report lists exchanges not collected.
+
+## Status
+- B DB BUILT, NOT APPLIED: `20270131100000_old_unit_exchange.sql` (+ rollback in supabase/rollbacks). Base = live create_sale 991b43d4… (includes another session's 20270129100400 gift check). Rehearsal 22/22.
+- ORDER: apply the DB BEFORE the app — today's create_sale ignores an unknown `exchange` key, so the screens going first would bill without the exchange.
+- Changed from plan: trade_ins has no FK to service_tickets (two ticket links → ambiguous embeds, 2026-12-02 lesson); photo on Collected is optional in the DB.
+- Open: accountant to confirm D4 (GST on full price, exchange after tax). Sale cancellation (other session) doesn't yet know about exchanges — a cancelled sale keeps its trade-in; to handle in C or with that session.
