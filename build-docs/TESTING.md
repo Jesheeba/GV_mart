@@ -1,5 +1,9 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sale AMC add-on price (2026-12-04)
+- New `src/app/admin/sales/amcAddonPrice.test.ts` (6 tests: multi-year total, different schemes differ, bill subtotal, string numerics, legacy flat price, duration in name) — pass. Sales + amc-window files 74/74, tsc clean.
+- Full vitest: 28 failures in otaManager + 3 wa-milestone-dispatch files — identical with the change stashed, so pre-existing on this checkout (node_modules junctioned from the shared folder), not from this fix.
+
 ## sale-cancellation follow-ups — merge to main (2026-12-04)
 - Main gained payment-modes P2 screens (69818b6). Both branches added card/cheque to the payment_method type and sales.payment labels: kept main's, dropped this branch's duplicate label lines (en + ta, duplicate-key check clean). No DB changes in that merge.
 - On the merged tree: `npm run build` OK; full vitest **1733 passed, 0 failed** (the 28 WA/OTA failures noted on 2026-12-02 are fixed on main).

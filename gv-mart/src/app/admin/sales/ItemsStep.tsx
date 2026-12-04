@@ -11,7 +11,7 @@ import { brandsHooks, modelsHooks, productsHooks, sparesHooks, amcPlansHooks } f
 import { useInventoryList } from "@/hooks/useInventory"
 import { formatCurrency } from "@/lib/sale-calc"
 import { productExtraParts, productMatchesQuery, productSearchLabel } from "@/lib/productSearch"
-import { capQty, stockAddError, type CartAmc, type CartProductLine, type SaleCartState } from "./types"
+import { capQty, cartAmcFromPlan, stockAddError, type CartProductLine, type SaleCartState } from "./types"
 import { SaleDiscussionCard } from "./SaleDiscussionCard"
 import { DeliveryDetailsCard } from "./DeliveryDetailsCard"
 import { FIELD_W } from "@/lib/fieldWidth"
@@ -172,7 +172,7 @@ export function ItemsStep({
     if (!roProductLine || !amcPlanId) return
     const plan = (amcPlans ?? []).find((p) => p.id === amcPlanId)
     if (!plan) return
-    const amc: CartAmc = { productId: roProductLine.productId, productName: roProductLine.name, planId: plan.id, planName: plan.name, price: Number(plan.price) }
+    const amc = cartAmcFromPlan(roProductLine, plan)
     setCart((c) => ({ ...c, amc }))
     setAmcPlanId("")
   }
@@ -386,7 +386,7 @@ export function ItemsStep({
                 <option value="">{t("sales.items.selectAmcPlan")}</option>
                 {(amcPlans ?? []).map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} ({p.years}y) — {formatCurrency(Number(p.price))}
+                    {p.name} ({p.years}y) — {formatCurrency(cartAmcFromPlan(roProductLine, p).price)}
                   </option>
                 ))}
               </select>

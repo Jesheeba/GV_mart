@@ -1,5 +1,9 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## sale AMC add-on price (2026-12-04, owner screenshot)
+- New Sale AMC add-on now charges per-year rate × years (same rule `create_sale` bills and the technician screen uses). Before, it showed `plan.price` — e.g. Silver 4y @ ₹999/yr showed ₹999, invoice billed ₹3,996, so the screen total was wrong.
+- Plan dropdown shows each scheme's real total; the cart line shows the duration ("Silver (4y)"). New `cartAmcFromPlan` in `sales/types.ts`. App-only, no DB change.
+
 ## sale-cancellation follow-ups (2026-12-02)
 - Migration 20270129100400_create_sale_gift_check.sql (APPLIED LIVE 2026-12-04): `create_sale` tests the gift by its id, so a gift with an empty column (e.g. no cost price) is given again. One line changed vs live.
 - Refunds can be recorded as card or cheque (with machine ref / cheque no.). Card/cheque now exist in the app's payment-method type (they were live since payment modes) and show on the Sales list.
