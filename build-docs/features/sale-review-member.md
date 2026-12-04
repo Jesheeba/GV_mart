@@ -1,6 +1,6 @@
 # Sale Google review → which family member
 
-Status: built 2026-12-04 on feat/sale-review-member; migration NOT applied; not browser-checked.
+Status: built 2026-12-04 on feat/sale-review-member; migration APPLIED LIVE 2026-12-04 (rehearsal 11/11, leak check clean, embeds 200); merged to main; not browser-checked.
 
 ## Purpose
 - New Sale Review step asks "Did the customer give a Google review?" Yes/No. "Yes" is screen-only today: not saved, no family member named. Owner (2026-12-04): must record **who** in the family gave it.

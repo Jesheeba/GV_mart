@@ -1,5 +1,9 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sale AMC add-on price (2026-12-04)
+- New `src/app/admin/sales/amcAddonPrice.test.ts` (6 tests: multi-year total, different schemes differ, bill subtotal, string numerics, legacy flat price, duration in name) — pass. Sales + amc-window files 74/74, tsc clean.
+- Full vitest: 28 failures in otaManager + 3 wa-milestone-dispatch files — identical with the change stashed, so pre-existing on this checkout (node_modules junctioned from the shared folder), not from this fix.
+
 ## sale-cancellation follow-ups — merge to main (2026-12-04)
 - Main gained payment-modes P2 screens (69818b6). Both branches added card/cheque to the payment_method type and sales.payment labels: kept main's, dropped this branch's duplicate label lines (en + ta, duplicate-key check clean). No DB changes in that merge.
 - On the merged tree: `npm run build` OK; full vitest **1733 passed, 0 failed** (the 28 WA/OTA failures noted on 2026-12-02 are fixed on main).
@@ -583,6 +587,8 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 ## sale-review-member (2026-12-04)
 - Unit: `saleDiscussion.test.ts` + `stockAndReview.test.ts` — AC1 (Yes blocked without member/stars, bad stars, member not on this customer, no members, old drafts), AC2 input (`reviewToLog`), AC5 (already-given names the member), AC7 (No + reason unchanged), en/ta keys. Sales/customers/i18n suites 142/142.
 - Replaced old test "Yes completes it" → "Yes completes it with a member + stars": owner changed the requirement; the old test encoded the superseded rule.
-- DB: `supabase/tests/member_google_review_attribution.test.sql` (AC2-4, logged_by not editable, insert can't fake it, clearing clears, grants). Rolled-back rehearsal NOT run yet — waits for owner's DB words.
+- DB: `supabase/tests/member_google_review_attribution.test.sql` (AC2-4, logged_by not editable, insert can't fake it, clearing clears, grants). Live rehearsal (migration + test as a real throwaway sales_admin through RLS, one txn, ends in RAISE): **11/11 PASS** (AC2, AC3, AC4 other customer + other org, E1-E5, grants, sibling triggers intact). Leak check: 0 columns/fn/trigger/test orgs/users left.
+- Applied live 2026-12-04 on owner's "go apply" (one txn + schema_migrations row). Post-check: 2 columns, trigger, 2 FKs, SECURITY DEFINER, no anon/authenticated EXECUTE, 0 existing rows changed. PostgREST smoke: customers+members, invoices+customers(+members), profiles embeds all 200.
 - Regression: `npx tsc -b` clean; full suite 1714 passed / 28 failed / 17 skipped. All 28 are the 4 known OTA/WA dispatcher files; same 28 fail on origin/main 82a1f1a with this change stashed.
+- After merging origin/main 9defd50: `npx tsc -b` clean, full suite **1748 passed / 0 failed** / 17 skipped (the 28 OTA/WA failures seen earlier did not recur).
 - Not browser-checked.

@@ -1,4 +1,5 @@
 import { billBreakdown } from "@/lib/sale-calc"
+import { planTotalOf } from "@/lib/amc-window"
 import type { Enums } from "@/types/database"
 
 export type CartProductLine = {
@@ -187,6 +188,21 @@ export function productSubtotal(cart: SaleCartState) {
 }
 export function spareSubtotal(cart: SaleCartState) {
   return cart.spareLines.reduce((sum, l) => sum + l.qty * l.price, 0)
+}
+/** AMC add-on cart line. Price = per-year rate × years (planTotalOf) — the same rule create_sale bills by,
+ * so the screen total matches the invoice. Was plan.price, which showed ₹999 for a ₹999/yr × 4y plan (2026-12-04). */
+export function cartAmcFromPlan(
+  line: { productId: string; name: string },
+  plan: { id: string; name: string; years: number; price: number | string; price_per_year?: number | string | null },
+): CartAmc {
+  const perYear = plan.price_per_year == null ? null : Number(plan.price_per_year)
+  return {
+    productId: line.productId,
+    productName: line.name,
+    planId: plan.id,
+    planName: `${plan.name} (${plan.years}y)`,
+    price: planTotalOf({ price: Number(plan.price), years: plan.years, price_per_year: perYear }),
+  }
 }
 export function amcSubtotal(cart: SaleCartState) {
   return cart.amc ? cart.amc.price : 0
