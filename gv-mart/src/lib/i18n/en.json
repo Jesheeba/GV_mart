@@ -2353,6 +2353,9 @@
       "noTechnicianAssigned": "Not yet assigned"
     },
     "detail": {
+      "issues": {
+        "title": "Problems reported ({{count}})"
+      },
       "passHistory": {
         "title": "Passed by technician ({{count}})",
         "movedTo": "moved to {{date}}",
@@ -3223,6 +3226,67 @@
     }
   },
   "technician": {
+    "issue": {
+      "button": "Problem?",
+      "title": "What's the problem?",
+      "body": "Tell the office what happened. The app moves the job if needed — no phone call required.",
+      "kindLabel": "Problem",
+      "kinds": {
+        "running_late": "Running late",
+        "customer_unavailable": "Customer not available",
+        "parts_short": "Parts not available",
+        "more_time": "Need more time",
+        "needs_helper": "Need a second technician",
+        "customer_cancelled": "Customer cancelled",
+        "safety": "Unsafe site",
+        "emergency": "Emergency — leave now",
+        "wrong_details": "Job details are wrong",
+        "extra_job": "Customer wants another job"
+      },
+      "hints": {
+        "running_late": "The office is told how late you will be.",
+        "customer_unavailable": "Call the customer twice (2+ minutes apart) or explain why not. The job moves to your next working day.",
+        "parts_short": "Say which parts. The office gets a task to arrange them and the job moves to your next working day.",
+        "more_time": "Adds time to this job. The office is told if you add more than 30 minutes.",
+        "needs_helper": "The office gets an urgent task to send help.",
+        "customer_cancelled": "The job leaves your list and the office confirms the cancellation or rebooks.",
+        "safety": "Leave now. The job moves to your next working day and the master is alerted.",
+        "emergency": "You are checked out, this job moves to your next working day, today's other jobs go to others, and the master is alerted.",
+        "wrong_details": "The office gets a task to correct it. You can carry on.",
+        "extra_job": "The office gets a task to book it."
+      },
+      "done": {
+        "running_late": "Office told you are running late.",
+        "customer_unavailable": "Job moved to your next working day. Office told.",
+        "parts_short": "Office will arrange the parts. Job moved to your next working day.",
+        "more_time": "Time added to this job.",
+        "needs_helper": "Office asked to send help.",
+        "customer_cancelled": "Office will confirm the cancellation.",
+        "safety": "Stay safe. Master alerted, job moved.",
+        "emergency": "Take care. You are checked out and the master is alerted.",
+        "wrong_details": "Office asked to fix the job details.",
+        "extra_job": "Office asked to book the extra job."
+      },
+      "callCustomer": "Call customer",
+      "callsMade": "Calls made: {{count}}",
+      "minutesLate": "How late?",
+      "minutesMore": "How much more time?",
+      "minutes": "{{minutes}} min",
+      "noteRequired": "Note (required)",
+      "noteOptional": "Note (optional)",
+      "photo": "Photo (optional)",
+      "send": "Send",
+      "errors": {
+        "callFirst": "Call the customer twice, at least 2 minutes apart, or add a note explaining why.",
+        "noteRequired": "Please add a note.",
+        "noteTooLong": "Note is too long (max 1000 characters).",
+        "noVisit": "Start the visit first.",
+        "closed": "This job is already closed.",
+        "notYours": "This job is not assigned to you.",
+        "photoTooLarge": "Photo is too large.",
+        "minutesRequired": "Choose the minutes."
+      }
+    },
     "break": {
       "title": "Break",
       "hint": "Going for lunch, tea, fuel or to pick up parts? Start a break — no new jobs come to you meanwhile.",
@@ -3259,6 +3323,7 @@
       "body": "The job moves to your next working day and stays with you, at the top of your list. The office is told why, and your next job is assigned now.",
       "reasonLabel": "Why?",
       "reasons": {
+        "customer_cancelled": "Customer cancelled",
         "parts_short": "Parts / spares not available",
         "more_work": "Needs more work than one visit",
         "customer_unavailable": "Customer not available",
@@ -3888,6 +3953,7 @@
       },
       "overrunBanner": "This job is taking longer than its allowed time.",
       "timer": {
+        "extra": "+{{minutes}} min added",
         "workLeft": "Work left",
         "minutes": "{{minutes}} min",
         "timeSpent": "Time spent {{time}}",
@@ -5970,6 +6036,10 @@
     "recentMeetings": "Recent meetings"
   },
   "tasks": {
+    "issue": {
+      "title": "Reported by the technician",
+      "viewTicket": "Open the job"
+    },
     "paymentFollowupTitle": "Payment follow-up",
     "paymentFollowupHint": "Closes itself when the bill is paid in full.",
     "paymentFollowupOpenBill": "Open the bill",
@@ -6217,6 +6287,10 @@
       "callback_requested": "Callback requested",
       "wa_lead_captured": "New WhatsApp lead",
       "customer_needs_review": "Customer needs account review",
+      "technician_running_late": "Technician running late",
+      "technician_more_time": "Job needs more time",
+      "technician_safety": "Technician safety issue",
+      "technician_emergency": "Technician emergency",
       "jobs_released": "Jobs handed to other technicians",
       "job_passed": "Job passed to another day",
       "arrival_location_mismatch": "Address may need a recheck",

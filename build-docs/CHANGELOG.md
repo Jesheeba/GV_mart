@@ -1,5 +1,23 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## tech-onsite-problems F7 — 2026-12-04 (built, NOT applied)
+- Migration 20270130150000_technician_issues.sql:
+  - `technician_issue_reports` (RLS read only);
+  - `technician_report_issue` RPC with 10 kinds;
+  - `_issue_task` (office task, ref_type technician_issue);
+  - `service_visits.extra_minutes`;
+  - pass reason `customer_cancelled` (constraint + `_pass_job_internal` re-issued from live).
+- App:
+  - "Problem?" on the job page (before / on-site lists) and on the on-site screen, next to "Can't finish today";
+  - call-customer button logs calls (the server checks the call log);
+  - photo for unavailable / wrong details / safety;
+  - minutes pickers;
+  - online = direct RPC, offline = outbox `issue.report`;
+  - the on-site limit includes "more time" minutes ("+N min added");
+  - office: task dialog shows the report, ticket page lists the problems.
+
+## pass-job free-slot fix + F4 dispatch — APPLIED LIVE 2026-12-04 (post-apply 6/6, 27/27, 16/16)
+
 ## tech-dispatch-tick F4 + pass-job free-slot fix — 2026-12-04 (built, NOT applied)
 - 20270130135000_pass_job_free_slot.sql: a passed job takes the technician's first free slot on the next working day (else the following one). Fixes the exclusion-constraint failure.
 - 20270130140000_dispatch_tick.sql:

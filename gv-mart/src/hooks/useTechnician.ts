@@ -108,6 +108,18 @@ export function useMarkAttendance() {
 }
 
 // F3 breaks — open break of today (null when none). Start/end write straight into the cache (offline-safe).
+export function useReportIssue() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: tech.reportIssue,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["jobs"] })
+      void qc.invalidateQueries({ queryKey: ["jobDetail"] })
+      void qc.invalidateQueries({ queryKey: ["attendance"] }) // emergency checks him out
+    },
+  })
+}
+
 export function useOpenBreak(technicianId: string | undefined) {
   return useQuery({
     queryKey: ["openBreak", technicianId],
@@ -463,6 +475,7 @@ export function useStartVisit() {
                   id: visit.id,
                   timer_start: visit.timerStart,
                   timer_end: null,
+                  extra_minutes: 0,
                   service_charge: 0,
                   before_image_url: null,
                   after_image_url: null,

@@ -39,6 +39,7 @@ import {
   useUpdateTicketEstimatedDuration,
   useUpdateTicketProduct,
   useTicketPasses,
+  useTicketIssues,
 } from "@/hooks/useService"
 import type { ConfirmedAvailabilityReason } from "@/services/service"
 import { ticketPhotoSignedUrl } from "@/services/ticketPhotos"
@@ -54,6 +55,7 @@ import { InstallationChargeRow } from "./InstallationChargeRow"
 import { TicketConversionPanel } from "./TicketConversionPanel"
 import { MarkReworkCard, ReworkBanners } from "./ReworkPanel"
 import { useReworkChild } from "@/hooks/useRework"
+import { IssueReportDetails } from "@/app/admin/tasks/IssueReportPanel"
 import { isWithinReworkWindow, ticketCompletedAt } from "@/lib/rework"
 import { productExtraParts, productSearchLabel } from "@/lib/productSearch"
 
@@ -126,6 +128,7 @@ export function TicketDetailPage() {
   const { data: profile } = useProfile()
   const { data: ticket, isLoading, isError, refetch } = useTicket(id)
   const { data: passes } = useTicketPasses(id)
+  const { data: issues } = useTicketIssues(id)
   const { data: evidence, isLoading: evidenceLoading, isError: evidenceError, refetch: refetchEvidence } = useTicketEvidence(id)
   const { data: technicians } = useTechnicians(ticket?.org_id)
   // GV.md 1.2 — allowed-time inputs (review/enquiry allowance minutes).
@@ -481,6 +484,20 @@ export function TicketDetailPage() {
         orgId={profile?.org_id}
         canAct={profile?.role === "master" || profile?.role === "operation_admin" || profile?.role === "sales_admin"}
       />
+
+      {/* F7: problems the technician reported on this job */}
+      {issues && issues.length > 0 ? (
+        <Card className="gap-2 px-5">
+          <h2 className="text-sm font-semibold text-text">{t("service.detail.issues.title", { count: issues.length })}</h2>
+          <ul className="space-y-1.5">
+            {issues.map((r) => (
+              <li key={r.id} className="rounded-lg bg-surface-alt px-3 py-2">
+                <IssueReportDetails report={r} technicianName={(technicians ?? []).find((tc) => tc.id === r.technician_id)?.full_name ?? "—"} />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       {/* F2: technician "Can't finish today" history (reason, note, new date) */}
       {passes && passes.length > 0 ? (

@@ -36,6 +36,14 @@ Owner: "handle all the types of problems technicians face on site or while doing
 - One **"Problem?"** button on JobDetailPage, MapPage and OnSiteVisitPage → a sheet listing only the kinds valid at that moment (e.g. "Customer cancelled" only after arrival; "Running late" only before). Each kind asks only what it needs. Queued via the outbox (`issue.report`).
 - Admin: the task dialog shows the report (photo, calls, parts). TicketDetailPage timeline lists reports.
 
+## Status / deviations (2026-12-04 build)
+- BUILT, not applied. Tests: TESTING.md.
+- Customer cancelled on site = the job is passed (same tech, next working day) with reason `customer_cancelled` + an urgent office task to cancel or rebook. An un-assigned job would have been picked up again by the dispatch tick.
+- "Customer not available" proof is checked server-side against `call_logs` (the existing call button logs), not a count sent by the phone.
+- Parts short: the parts are written in the note. There is no spare picker yet, to keep it small; the office task carries the note.
+- Needs a helper: urgent task only. To leave the job as well, the technician also uses "Can't finish today".
+- Visit charge on a cancelled-on-site job is not built; the office can bill it from the ticket if needed.
+
 ## Impact map
 - F2 (pass internal), F3/F4 (release, check-out), F1 (extra minutes), tasks + notifications, service_visits (+outcome value, + extra_minutes), invoice path for the visit charge, reports (cancelled visits are not completed jobs), outbox, i18n en/ta, 3 technician screens, task dialog, ticket timeline.
 

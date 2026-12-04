@@ -13,7 +13,7 @@ Assignment today only happens on events (check-in, job completed, shift-end "con
 - `reset_stale_shift_end_prompts` is called from the 23:30 job (today it isn't scheduled in pg_cron; its heartbeat last ran 1 Dec).
 
 ## Status / deviations (2026-12-04 build)
-- BUILT, not applied. Tests: TESTING.md.
+- APPLIED LIVE 2026-12-04 (post-apply 16/16). The first tick at 12:40 IST was ok.
 - The tick runs every 5 min (not 10) because it also took over F3's long-break release.
 - The morning release needs no `released_on` column: once released, an absent tech holds no today job, and the engine never gives today's work to someone not checked in, so re-runs are no-ops.
 - "Very late point" = late_cutoff + very_late_threshold (live: 09:20 + 120 = 11:20). Approved leave or an inactive tech releases at once.

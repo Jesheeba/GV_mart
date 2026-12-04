@@ -55,6 +55,7 @@ import {
 } from "@/hooks/useTechnician"
 import { findOpenVisit, isChargeableTicketType, isTicketClosed, openAppointmentOf } from "@/services/technician"
 import { PassJobButton } from "../components/PassJobButton"
+import { ProblemButton } from "../components/ProblemButton"
 import { discountNeedsApproval, isDiscountBlocked, roChecklistSchema, servicePaymentSchema, enquiryLeadSchema, fromYesNo, toYesNo, ENQUIRY_TYPE_REQUIRED, type YesNo } from "@/lib/validation/technician"
 import { billBreakdown, defaultGstMode, formatCurrency, gstModeParts, toGstMode, type GstMode } from "@/lib/sale-calc"
 import { isReworkChargeable, type ReworkChoice } from "@/lib/rework"
@@ -616,8 +617,11 @@ export function OnSiteVisitPage() {
     reviewCollected: false,
     enquiryLoggedThisVisit: enquirySent,
   })
+  // F7 "Need more time": minutes the technician added (office alerted past 30) extend the allowed time
+  const extraMinutes = openVisit?.extra_minutes ?? 0
+  const allowedWithExtra = allowedDuration != null ? allowedDuration + extraMinutes : null
   const overrun = computeJobOverrun(
-    { timerStart: openVisit?.timer_start, timerEnd: openVisit?.timer_end, estimatedDurationMinutes: allowedDuration },
+    { timerStart: openVisit?.timer_start, timerEnd: openVisit?.timer_end, estimatedDurationMinutes: allowedWithExtra },
     nowMs,
     settings.data?.job_overrun_buffer_minutes
   )
@@ -1133,6 +1137,7 @@ export function OnSiteVisitPage() {
           <p className="font-mono text-[11px] leading-tight opacity-90">
             {t("technician.onsite.timer.timeSpent", { time: formatElapsed(elapsedSec) })}
           </p>
+          {extraMinutes > 0 ? <p className="text-[11px] leading-tight opacity-90">{t("technician.onsite.timer.extra", { minutes: extraMinutes })}</p> : null}
         </div>
       </div>
       {hasPlannedWork && planTotalMinutes > 0 ? (
@@ -1193,7 +1198,18 @@ export function OnSiteVisitPage() {
 
       {/* F2: hidden once the bill is queued — after that the job is being completed, not passed */}
       {!invoiceQueued && openAppointmentOf(ticket.appointments) ? (
-        <PassJobButton appointmentId={openAppointmentOf(ticket.appointments)!.id} ticketId={ticket.id} className="w-full" />
+        <div className="grid grid-cols-2 gap-2">
+          <PassJobButton appointmentId={openAppointmentOf(ticket.appointments)!.id} ticketId={ticket.id} className="w-full" />
+          <ProblemButton
+            stage="onsite"
+            appointmentId={openAppointmentOf(ticket.appointments)!.id}
+            orgId={ticket.org_id}
+            technicianId={technician.data?.id ?? null}
+            ticketId={ticket.id}
+            customer={ticket.customers ? { id: ticket.customers.id, mobile: ticket.customers.mobile } : null}
+            className="w-full"
+          />
+        </div>
       ) : null}
 
       <div className="flex items-center justify-between gap-2 px-1">

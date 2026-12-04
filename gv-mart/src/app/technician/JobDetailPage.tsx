@@ -16,6 +16,7 @@ import { WaterHouseholdSummary, waterValuesFromCustomer } from "@/components/sha
 import { cn } from "@/lib/utils"
 import { computeTicketAllowedDuration, deliveryPickUpPending, findOpenVisit, isChargeableTicketType, isTicketClosed, openAppointmentOf } from "@/services/technician"
 import { PassJobButton } from "./components/PassJobButton"
+import { ProblemButton } from "./components/ProblemButton"
 import { formatDate, formatDateTime } from "@/lib/formatDate"
 import { addressLocalityText } from "@/lib/address"
 
@@ -376,7 +377,18 @@ export function JobDetailPage() {
           )}
           {/* F2: customer called to postpone, or he can't reach today — pass before (or after) arriving */}
           {openAppointmentOf(ticket.appointments) ? (
-            <PassJobButton appointmentId={openAppointmentOf(ticket.appointments)!.id} ticketId={ticket.id} />
+            <>
+              <PassJobButton appointmentId={openAppointmentOf(ticket.appointments)!.id} ticketId={ticket.id} />
+              {/* F7: on the way / not started yet -> before-arrival problems; visit running -> on-site problems */}
+              <ProblemButton
+                stage={openVisit ? "onsite" : "before"}
+                appointmentId={openAppointmentOf(ticket.appointments)!.id}
+                orgId={ticket.org_id}
+                technicianId={technician.data?.id ?? null}
+                ticketId={ticket.id}
+                customer={ticket.customers ? { id: ticket.customers.id, mobile: ticket.customers.mobile } : null}
+              />
+            </>
           ) : null}
         </>
       )}

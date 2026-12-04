@@ -2036,6 +2036,55 @@ export type Database = {
           },
         ]
       }
+      // F7 problems (20270130150000): written only by technician_report_issue.
+      technician_issue_reports: {
+        Row: {
+          id: string
+          org_id: string
+          technician_id: string
+          appointment_id: string | null
+          ticket_id: string | null
+          visit_id: string | null
+          kind: string
+          note: string | null
+          photo_url: string | null
+          minutes: number | null
+          call_attempts: number | null
+          task_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id: string
+          org_id: string
+          technician_id: string
+          appointment_id?: string | null
+          ticket_id?: string | null
+          visit_id?: string | null
+          kind: string
+          note?: string | null
+          photo_url?: string | null
+          minutes?: number | null
+          call_attempts?: number | null
+          task_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          org_id?: string
+          technician_id?: string
+          appointment_id?: string | null
+          ticket_id?: string | null
+          visit_id?: string | null
+          kind?: string
+          note?: string | null
+          photo_url?: string | null
+          minutes?: number | null
+          call_attempts?: number | null
+          task_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       // F3 breaks (20270130130000): written only by technician_start_break / technician_end_break.
       technician_breaks: {
         Row: {
@@ -4311,6 +4360,7 @@ export type Database = {
           otp_verified: boolean
           needs_revisit: boolean
           outcome: string | null
+          extra_minutes: number
           enquiry_generated: boolean | null
           notes: string | null
           voice_note_url: string | null
@@ -4341,6 +4391,7 @@ export type Database = {
           otp_verified?: boolean
           needs_revisit?: boolean
           outcome?: string | null
+          extra_minutes?: number
           enquiry_generated?: boolean | null
           notes?: string | null
           voice_note_url?: string | null
@@ -4367,6 +4418,7 @@ export type Database = {
           otp_verified?: boolean
           needs_revisit?: boolean
           outcome?: string | null
+          extra_minutes?: number
           enquiry_generated?: boolean | null
           notes?: string | null
           voice_note_url?: string | null
@@ -8131,6 +8183,11 @@ export type Database = {
       }
     }
     Functions: {
+      // F7 problems (20270130150000)
+      technician_report_issue: {
+        Args: { p_report_id: string; p_appointment_id: string | null; p_kind: string; p_note?: string | null; p_photo_url?: string | null; p_minutes?: number | null }
+        Returns: Json
+      }
       // F3 breaks (20270130130000)
       technician_start_break: {
         Args: { p_break_id: string; p_kind: string; p_note?: string | null; p_started_at?: string | null }

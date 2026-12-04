@@ -32,6 +32,7 @@ export const OUTBOX_REQUIRED_FIELDS: Record<OutboxKind, readonly string[]> = {
   "appointment.pass": ["passId", "appointmentId", "reason", "note"],
   "break.start": ["breakId", "kind", "note", "startedAt"],
   "break.end": ["breakId", "endedAt"],
+  "issue.report": ["reportId", "appointmentId", "kind", "note", "photoUrl", "minutes"],
   "spare_handover.confirm": ["handoverId", "techSignUrl", "adminSignUrl"],
   "spare_handover.report_discrepancy": ["orgId", "itemId", "receivedQty"],
   "service_visit.start": ["id", "org_id", "ticket_id", "technician_id", "timer_start"],

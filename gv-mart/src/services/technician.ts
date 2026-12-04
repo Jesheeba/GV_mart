@@ -184,7 +184,12 @@ function isNetworkError(error: { message: string; code?: string }): boolean {
  * Online: direct RPC, so a refusal ("finish or pass the current job first") shows at once. Offline or network failure:
  * the outbox replays it later; the client-made id makes the replay idempotent.
  */
-async function sendOrQueue(kind: OutboxKind, payload: Record<string, unknown>, call: () => PromiseLike<{ error: { message: string; code?: string } | null }>) {
+async function sendOrQueue(
+  kind: OutboxKind,
+  payload: Record<string, unknown>,
+  call: () => PromiseLike<{ error: { message: string; code?: string } | null }>,
+  errorKey: (message: string) => string = breakErrorKey
+) {
   if (navigator.onLine) {
     let error: { message: string; code?: string } | null = null
     try {
@@ -193,9 +198,66 @@ async function sendOrQueue(kind: OutboxKind, payload: Record<string, unknown>, c
       error = { message: e instanceof Error ? e.message : String(e) }
     }
     if (!error) return
-    if (!isNetworkError(error)) throw new Error(breakErrorKey(error.message))
+    if (!isNetworkError(error)) throw new Error(errorKey(error.message))
   }
   await enqueue(kind, payload)
+}
+
+// ── F7 "Problem?" (build-docs/features/tech-onsite-problems.md) ─────────────
+export const ISSUE_KINDS = [
+  "running_late", "customer_unavailable", "parts_short", "more_time", "needs_helper",
+  "customer_cancelled", "safety", "emergency", "wrong_details", "extra_job",
+] as const
+export type IssueKind = (typeof ISSUE_KINDS)[number]
+/** Which problems make sense at each moment: on the way / before starting vs. on site with the visit running. */
+export const ISSUE_KINDS_BEFORE: readonly IssueKind[] = ["running_late", "customer_unavailable", "customer_cancelled", "wrong_details", "emergency"]
+export const ISSUE_KINDS_ONSITE: readonly IssueKind[] = [
+  "parts_short", "more_time", "needs_helper", "customer_cancelled", "safety", "wrong_details", "extra_job", "emergency",
+]
+/** Same rules as technician_report_issue. */
+export function issueNoteRequired(kind: IssueKind | ""): boolean {
+  return kind === "parts_short" || kind === "more_time" || kind === "needs_helper" || kind === "customer_cancelled" || kind === "wrong_details" || kind === "extra_job"
+}
+export const ISSUE_MINUTES: Partial<Record<IssueKind, readonly number[]>> = { running_late: [10, 15, 20, 30, 45, 60], more_time: [15, 30, 45, 60] }
+export const ISSUE_TAKES_PHOTO: readonly IssueKind[] = ["customer_unavailable", "wrong_details", "safety"]
+/** Kinds after which the job is no longer his today (passed / he left). */
+export const ISSUE_LEAVES_JOB: readonly IssueKind[] = ["customer_unavailable", "parts_short", "customer_cancelled", "safety", "emergency"]
+
+const ISSUE_ERRORS: readonly [string, string][] = [
+  ["call the customer twice", "technician.issue.errors.callFirst"],
+  ["note is required", "technician.issue.errors.noteRequired"],
+  ["visit in progress", "technician.issue.errors.noVisit"],
+  ["already closed", "technician.issue.errors.closed"],
+  ["not assigned to you", "technician.issue.errors.notYours"],
+  ["photo is too large", "technician.issue.errors.photoTooLarge"],
+]
+export function issueErrorKey(message: string): string {
+  return ISSUE_ERRORS.find(([m]) => message.includes(m))?.[1] ?? "common.actionFailed"
+}
+
+export async function reportIssue(input: { appointmentId: string | null; kind: IssueKind; note: string; photoUrl: string | null; minutes: number | null }) {
+  const note = input.note.trim()
+  if (issueNoteRequired(input.kind) && !note) throw new Error("technician.issue.errors.noteRequired")
+  if (note.length > 1000) throw new Error("technician.issue.errors.noteTooLong")
+  const minutesNeeded = ISSUE_MINUTES[input.kind]
+  if (minutesNeeded && (input.minutes == null || !minutesNeeded.includes(input.minutes))) throw new Error("technician.issue.errors.minutesRequired")
+  const reportId = crypto.randomUUID()
+  const payload = { reportId, appointmentId: input.appointmentId, kind: input.kind, note: note || null, photoUrl: input.photoUrl, minutes: minutesNeeded ? input.minutes : null }
+  await sendOrQueue(
+    "issue.report",
+    payload,
+    () =>
+      supabase.rpc("technician_report_issue", {
+        p_report_id: reportId,
+        p_appointment_id: payload.appointmentId,
+        p_kind: payload.kind,
+        p_note: payload.note,
+        p_photo_url: payload.photoUrl,
+        p_minutes: payload.minutes,
+      }),
+    issueErrorKey
+  )
+  return { reportId, leavesJob: ISSUE_LEAVES_JOB.includes(input.kind) }
 }
 
 export async function getOpenBreak(technicianId: string): Promise<OpenBreak | null> {
@@ -544,6 +606,8 @@ export type JobDetail = ServiceTicketRow & {
     id: string
     timer_start: string | null
     timer_end: string | null
+    /** F7 "Need more time" minutes added to the allowed time */
+    extra_minutes: number
     service_charge: number
     before_image_url: string | null
     after_image_url: string | null
@@ -569,7 +633,7 @@ export type JobDetail = ServiceTicketRow & {
 const JOB_DETAIL_CUSTOMER_COLUMNS_BASE = "id,name,mobile,customer_members(id,name,mobile,is_primary,google_review_stars,google_review_photo_url)"
 const JOB_DETAIL_CUSTOMER_COLUMNS_WITH_WATER = "id,name,mobile,water_source,water_source_other,water_tds_ppm,water_ph,water_hardness_ppm,household_problems,water_recommended_solution,customer_members(id,name,mobile,is_primary,google_review_stars,google_review_photo_url)"
 const JOB_DETAIL_REST =
-  "addresses(*), products(name, warranty_months, category), brands(name), models(name), appointments(id, scheduled_at, mode, status, technician_id, next_day_priority, appointment_availability_calls(id, reason, confirmed_date, confirmed_from, confirmed_to, note, created_at)), service_visits(id, timer_start, timer_end, service_charge, before_image_url, after_image_url, arrival_selfie_url, evidence_photo_urls, service_spares_used(qty, spares(standard_time_minutes)), ratings(google_review_clicked), leads(id))"
+  "addresses(*), products(name, warranty_months, category), brands(name), models(name), appointments(id, scheduled_at, mode, status, technician_id, next_day_priority, appointment_availability_calls(id, reason, confirmed_date, confirmed_from, confirmed_to, note, created_at)), service_visits(id, timer_start, timer_end, extra_minutes, service_charge, before_image_url, after_image_url, arrival_selfie_url, evidence_photo_urls, service_spares_used(qty, spares(standard_time_minutes)), ratings(google_review_clicked), leads(id))"
 
 /** sale-delivery: a delivery job hides its route/arrival button until the office pick-up is recorded (unless a visit already started). */
 export function deliveryPickUpPending(

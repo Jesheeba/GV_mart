@@ -23,6 +23,7 @@ import { TaskActionsPanel, TaskProofsSection, TaskStageChip, TaskTimeline, usePr
 import { hasLookupableContact, isCustomerNeedsReviewTask } from "@/lib/customerNeedsReviewTask"
 import { TaskWorkLog } from "@/app/admin/tasks/TaskWorkLog"
 import { WaterFollowupTaskPanel } from "@/app/admin/tasks/WaterFollowupTaskPanel"
+import { IssueReportPanel } from "@/app/admin/tasks/IssueReportPanel"
 import { isWaterFollowupTask } from "@/lib/waterFollowup"
 
 const PRIORITIES: PriorityLevel[] = ["normal", "urgent", "very_urgent"]
@@ -289,6 +290,9 @@ export function TaskDetailDialog({
             </Button>
           </div>
         ) : null}
+
+        {/* F7: technician "Problem?" report behind this task */}
+        {task.ref_type === "technician_issue" && task.ref_id ? <IssueReportPanel reportId={task.ref_id} orgId={orgId} /> : null}
 
         {isWaterFollowup ? <WaterFollowupTaskPanel task={task} canAct={canEdit} onDone={onClose} /> : null}
 

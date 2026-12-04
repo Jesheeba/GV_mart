@@ -509,6 +509,19 @@ export async function getConflictAppointmentInfo(appointmentId: string): Promise
   }
 }
 
+// ── F7 problems reported by technicians (technician_issue_reports; staff read via RLS) ──
+export type IssueReport = Tables<"technician_issue_reports">
+export async function listTicketIssues(ticketId: string): Promise<IssueReport[]> {
+  const { data, error } = await supabase.from("technician_issue_reports").select("*").eq("ticket_id", ticketId).order("created_at")
+  if (error) throw error
+  return data ?? []
+}
+export async function getIssueReport(id: string): Promise<IssueReport | null> {
+  const { data, error } = await supabase.from("technician_issue_reports").select("*").eq("id", id).maybeSingle()
+  if (error) throw error
+  return data
+}
+
 // ── F2 pass history (appointment_passes; staff read via RLS) ─────────────
 export type TicketPass = Tables<"appointment_passes">
 export async function listTicketPasses(ticketId: string): Promise<TicketPass[]> {

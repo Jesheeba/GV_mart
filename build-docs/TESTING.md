@@ -1,5 +1,26 @@
 # TESTING — Leads Dashboard Enhancement
 
+## tech-onsite-problems F7 (2026-12-04)
+- supabase/tests/technician_issues.test.sql, rehearsal against live (rolled back): **23/23**. Covers:
+  - refusals that write nothing: non-tech, someone else's job, unknown kind, note missing, 500 min late, more time with no visit, customer-unavailable with no 2 calls and no note, no job;
+  - running late → alert with minutes only;
+  - customer unavailable with 2 logged calls 3 min apart → normal task + pass, calls + photo stored;
+  - more time 30 (no alert) then +15 = 45 → alert, values limited to 15/30/45/60;
+  - helper (urgent) / wrong details / extra job → 3 tasks, job untouched;
+  - customer cancelled → pass + urgent task;
+  - safety → visit closed + pass + very-urgent task + master alert;
+  - emergency → pass (auto) + check-out + the un-started job handed on + very-urgent task + master alert;
+  - idempotent; RLS; grants; free-slot + converted kept in the re-issued pass fn.
+- The first run had 1 FAIL, in the test: J2 had an open visit, so F5's trigger had correctly moved it to in_progress.
+- F2 suite re-run on F7: 27/27. Rollback rehearsal: `_pass_job_internal` back to 21222b9a…, the table/fns/column/new reason gone. Leak check clean.
+- vitest technician.issues.test.ts 14 + outbox golden. tsc clean. Full suite 1803 passed, 0 failed. NOT applied (needs "go apply"). Not browser-checked.
+
+## pass-job free-slot fix + tech-dispatch-tick F4 — APPLIED LIVE 2026-12-04 (owner: "go apply and continue")
+- Drift check clean (`_pass_job_internal` ed5e1b82…, the check-out trigger fn cae08f1d…), backup pre_f4_function_defs.json. Applied 20270130135000, then 20270130140000.
+- Post-apply against live (rolled back): free slot 6/6, pass_job 27/27, dispatch_tick 16/16. Leak check clean.
+- The first real tick ran 12:40 IST, status ok. As designed it released Karthik's overdue AMC visit 68b55677 (dated 2 Dec, not checked in). Nobody was present, so it stays unassigned; office + master + Karthik were alerted.
+- Live md5s: `_pass_job_internal` 21222b9a…, the check-out trigger fn dca490ff…, technician_dispatch_tick 554469b5…, technician_end_of_day a65627d8….
+
 ## fix pass-job free slot (2026-12-04)
 - Found by the F4 end-of-day test: `appointments_technician_no_overlap` is an EXCLUDE constraint (the 2026-12-02 audit wrongly called it a plain index). A passed job always went to work start on the next working day, so a second pass (or any job already at that time) failed with an exclusion violation. This was a live bug in F2.
 - supabase/tests/pass_job_free_slot.test.sql, rehearsal (rolled back): **6/6**. Covers: lands right after the clashing job; a second pass stacks; no overlaps; a full day rolls to the following working day; grants unchanged; converted still closed. F2 suite re-run on the fix: **27/27**.
