@@ -33,6 +33,8 @@ import { sopStepTemplatesHooks } from "@/hooks/useMasters"
 import { computeJobOverrun } from "@/lib/job-overrun"
 import { computeAllowedDurationMinutes } from "@/lib/job-allowance"
 import { formatElapsed, planMinutes, stepStartMs, workLeftMinutes } from "@/lib/onsite-timer"
+import { checkPartPayment } from "@/lib/partPayment"
+import { getIstNow } from "@/lib/ist"
 import {
   useCacheVisitSignature,
   useCacheVisitVoiceNote,
@@ -269,6 +271,9 @@ export function OnSiteVisitPage() {
   const [txnId, setTxnId] = useState("")
   const [paymentDescription, setPaymentDescription] = useState("")
   const [paymentError, setPaymentError] = useState<string | null>(null)
+  // F8 part payment: empty = paid in full; less than the total needs a follow-up date
+  const [amountCollected, setAmountCollected] = useState("")
+  const [paymentFollowupDate, setPaymentFollowupDate] = useState("")
   // Task 5 — mandatory "did you generate a new customer enquiry during this
   // visit?" confirmation. `null` means unanswered; verify_visit_otp rejects
   // a null value server-side, so this can never silently complete unanswered.
@@ -927,8 +932,15 @@ export function OnSiteVisitPage() {
         return
       }
     }
-    setPaymentError(null)
     const method = collectsPayment && paymentMethod ? paymentMethod : "cash"
+    // F8: checked here because the invoice is queued offline — a server refusal would only surface as a stuck job
+    const part = collectsPayment && method !== "upi" ? checkPartPayment(amountCollected, invoiceTotal, paymentFollowupDate, getIstNow().date) : null
+    if (part && !part.ok) {
+      setPaymentError(part.error)
+      document.getElementById("onsite-amount-collected")?.focus()
+      return
+    }
+    setPaymentError(null)
     await createInvoice.mutateAsync({
       orgId: profile.org_id,
       visitId,
@@ -940,7 +952,8 @@ export function OnSiteVisitPage() {
       txnId: paymentDetailPayload(method, txnId, paymentDescription).txnId ?? undefined,
       paymentDescription: paymentDetailPayload(method, txnId, paymentDescription).paymentDescription ?? undefined,
       isChargeable: chargeable,
-      amountPaid: method === "upi" ? 0 : undefined,
+      amountPaid: method === "upi" ? 0 : part?.ok ? part.amountPaid : undefined,
+      paymentFollowupDate: part?.ok ? part.followupDate : null,
       gstInclusive,
       noGst,
     })
@@ -1801,6 +1814,43 @@ export function OnSiteVisitPage() {
                   onRefChange={setTxnId}
                   onDescChange={setPaymentDescription}
                 />
+              ) : null}
+              {paymentMethod && paymentMethod !== "upi" && invoiceTotal > 0 ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="onsite-amount-collected">{t("technician.onsite.partPay.amountLabel")}</Label>
+                  <Input
+                    id="onsite-amount-collected"
+                    inputMode="decimal"
+                    placeholder={String(invoiceTotal)}
+                    value={amountCollected}
+                    onChange={(e) => {
+                      setAmountCollected(e.target.value)
+                      setPaymentError(null)
+                    }}
+                    className="w-40"
+                    aria-describedby="onsite-amount-hint"
+                  />
+                  <p id="onsite-amount-hint" className="text-xs text-text-muted">{t("technician.onsite.partPay.amountHint")}</p>
+                  {amountCollected.trim() !== "" && Number(amountCollected) < invoiceTotal - 1 ? (
+                    <div className="space-y-1">
+                      <p className="text-xs font-medium text-warning">
+                        {t("technician.onsite.partPay.balance", { amount: formatCurrency(Math.max(0, invoiceTotal - Number(amountCollected) || 0)) })}
+                      </p>
+                      <Label htmlFor="onsite-followup-date">{t("technician.onsite.partPay.dateLabel")}</Label>
+                      <Input
+                        id="onsite-followup-date"
+                        type="date"
+                        min={getIstNow().date}
+                        value={paymentFollowupDate}
+                        onChange={(e) => {
+                          setPaymentFollowupDate(e.target.value)
+                          setPaymentError(null)
+                        }}
+                        className="w-44"
+                      />
+                    </div>
+                  ) : null}
+                </div>
               ) : null}
               {paymentMethod === "cash" ? <p className="text-xs text-text-muted">{t("technician.onsite.payment.noGatewayNote")}</p> : null}
               {paymentMethod === "upi" ? <p className="text-xs text-text-muted">{t("technician.onsite.payment.upiAfterInvoiceNote")}</p> : null}

@@ -1,5 +1,13 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## tech-onsite-part-payment F8 — 2026-12-04 (built, NOT applied)
+- Migration 20270130160000_onsite_part_payment.sql: create_service_invoice (from live, old signature dropped) + optional `p_payment_followup_date`. When more than Rs 1 is left unpaid (not UPI), a date ≥ today is required and "Collect … — bill …" tasks go to the technician + master (same rule as create_sale). Paying in full later closes them through the existing trigger.
+- App:
+  - on-site invoice step: "Amount collected now" (empty = full);
+  - below the total, it shows the balance due and a required follow-up date;
+  - checked before queueing (offline-safe);
+  - outbox `service_invoice.create` + paymentFollowupDate (old queued jobs replay unchanged).
+
 ## tech-onsite-problems F7 — 2026-12-04 (built, NOT applied)
 - Migration 20270130150000_technician_issues.sql:
   - `technician_issue_reports` (RLS read only);

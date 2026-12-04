@@ -1318,6 +1318,8 @@ export type CreateServiceInvoiceInput = {
   gstInclusive?: boolean
   /** No GST on this bill (no-gst-bill): rate 0. Optional in the outbox payload. */
   noGst?: boolean
+  /** F8: required by the server when more than Rs 1 is left unpaid (not UPI). */
+  paymentFollowupDate?: string | null
 }
 
 export async function queueCreateServiceInvoice(input: CreateServiceInvoiceInput) {
@@ -1335,6 +1337,7 @@ export async function queueCreateServiceInvoice(input: CreateServiceInvoiceInput
     installations: (input.installations ?? []).map((i) => ({ product_id: i.productId, qty: i.qty })),
     gstInclusive: input.gstInclusive,
     noGst: input.noGst,
+    paymentFollowupDate: input.paymentFollowupDate ?? null,
   })
 }
 

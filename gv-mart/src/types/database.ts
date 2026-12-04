@@ -8738,6 +8738,7 @@ export type Database = {
           // gst-everywhere (20261230100000): null -> org default (settings.prices_include_gst).
           p_gst_inclusive?: boolean | null
           p_no_gst?: boolean | null
+          p_payment_followup_date?: string | null
         }
         Returns: Json
       }

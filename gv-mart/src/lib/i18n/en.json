@@ -3737,6 +3737,18 @@
       "noDataBody": "Location tracking hasn't recorded any movement for this job yet."
     },
     "onsite": {
+      "partPay": {
+        "amountLabel": "Amount collected now",
+        "amountHint": "Leave empty if the customer paid the full amount.",
+        "balance": "Balance due: {{amount}}",
+        "dateLabel": "Follow-up date to collect the balance",
+        "errors": {
+          "amountInvalid": "Enter the amount in rupees (up to 2 decimals).",
+          "amountTooHigh": "More than the bill total.",
+          "dateRequired": "Choose a follow-up date for the balance.",
+          "datePast": "The follow-up date cannot be in the past."
+        }
+      },
       "rework": {
         "question": "Is this the same problem as last time?",
         "free": "Same problem: free rework",

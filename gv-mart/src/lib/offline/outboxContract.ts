@@ -66,6 +66,7 @@ export const OUTBOX_REQUIRED_FIELDS: Record<OutboxKind, readonly string[]> = {
     "isChargeable",
     "amountPaid",
     "installations",
+    "paymentFollowupDate",
   ],
   "rating.submit": ["orgId", "visitId", "stars", "review", "lowRatingReason"],
   "lead.generate": ["orgId", "customerId", "name", "mobile", "enquiryType", "note", "visitId"],

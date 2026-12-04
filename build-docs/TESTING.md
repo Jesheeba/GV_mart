@@ -1,5 +1,16 @@
 # TESTING — Leads Dashboard Enhancement
 
+## tech-onsite-part-payment F8 (2026-12-04)
+- supabase/tests/onsite_part_payment.test.sql, rehearsal against live (rolled back): **10/10**. Covers:
+  - part paid with no date / a past date → refused, nothing billed;
+  - 200 of 500 with a date → part-paid invoice + 2 tasks (technician + master) "Collect 300.00 …" due that day, closed when paid in full later;
+  - fully paid (amount omitted) → no date, no task;
+  - UPI at 0 → no date, no task;
+  - exactly one create_service_invoice; grants unchanged.
+- The first run stopped on a test typo: task_status has no 'in_progress'.
+- Rollback rehearsal: back to the 13-arg function, md5 e683951f…, the same ACL. Leak check clean.
+- vitest src/lib/partPayment.test.ts 12 (empty = full, ≤ Rs 1 rounding, date required/past, too high, invalid formats). tsc clean. Full suite 1815 passed, 0 failed. NOT applied. Not browser-checked.
+
 ## tech-onsite-problems F7 (2026-12-04)
 - supabase/tests/technician_issues.test.sql, rehearsal against live (rolled back): **23/23**. Covers:
   - refusals that write nothing: non-tech, someone else's job, unknown kind, note missing, 500 min late, more time with no visit, customer-unavailable with no 2 calls and no note, no job;
