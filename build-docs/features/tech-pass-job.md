@@ -35,6 +35,7 @@ A technician can't finish because parts are short, more work is needed, or the c
 - Passing a job already dated tomorrow moves it to the working day after that date (never backwards).
 - A ticket in the new `converted` status (service-to-sale, merged from main 2026-12-02) counts as closed and cannot be passed.
 - Ticket status is deliberately left alone: going back to 'assigned' would re-send the customer the "technician assigned" WhatsApp.
+- 2026-12-04 fix (20270130135000): the new slot is his first free slot that day, else the next working day. The technician no-overlap EXCLUDE constraint refused clashes before.
 - SLA is not extended, so a carried-over job usually also shows as overdue. That is honest, and it sorts first.
 
 ## Impact map
