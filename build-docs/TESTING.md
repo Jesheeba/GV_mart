@@ -1,5 +1,9 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sale-cancellation follow-ups — merge to main (2026-12-04)
+- Main gained payment-modes P2 screens (69818b6). Both branches added card/cheque to the payment_method type and sales.payment labels: kept main's, dropped this branch's duplicate label lines (en + ta, duplicate-key check clean). No DB changes in that merge.
+- On the merged tree: `npm run build` OK; full vitest **1733 passed, 0 failed** (the 28 WA/OTA failures noted on 2026-12-02 are fixed on main).
+
 ## sale-cancellation follow-ups (2026-12-02, owner: "fix them, and run test cases")
 - **APPLIED LIVE 2026-12-04** (owner "go apply and merge to main"): 20270129100400 in one atomic block, pinned on create_sale md5 3197127a… (unchanged since the rehearsal), grants kept, new md5 991b43d4…. Post-apply on live, rolled back: gift **5/5**, sale_cancellation **71/71**, sale_cancellation_reports **24/24**. Leak check clean.
 - **Gift check (DB)**, supabase/tests/create_sale_gift_check.test.sql:
