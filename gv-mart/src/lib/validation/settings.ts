@@ -33,6 +33,8 @@ export const settingsSchema = z
     leave_notice_days: z.coerce.number().int().min(0, "settings.errors.nonNegative"),
     discount_tech_max: z.coerce.number().min(0).max(100, "settings.errors.percentRange"),
     discount_admin_max: z.coerce.number().min(0).max(100, "settings.errors.percentRange"),
+    // old-unit exchange (2026-12-04): sales staff can give at most this % of the product bill; a master can go above
+    max_exchange_percent: z.coerce.number().min(0).max(100, "settings.errors.percentRange"),
     amc_book_window_days: z.coerce.number().int().positive("settings.errors.positive"),
     referral_point_value: z.coerce.number().min(50, "settings.errors.referralMin"),
     review_link_min_stars: z.coerce.number().min(1).max(5, "settings.errors.starsRange"),

@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useSettings } from "@/hooks/useMasters"
 import { billBreakdown, formatCurrency, gstModeParts, type GstMode } from "@/lib/sale-calc"
-import { amcSubtotal, deliveryCharge, payableTotal, productBillSubtotal, productSubtotal, spareSubtotal, type SaleCartState } from "./types"
+import { amcSubtotal, deliveryCharge, exchangeValue, payableTotal, productBillSubtotal, productSubtotal, spareSubtotal, type SaleCartState } from "./types"
 
 export function SaleSummaryPanel({
   orgId,
@@ -35,7 +35,9 @@ export function SaleSummaryPanel({
   const delivery = deliveryCharge(cart)
   const productBill = productSubtotal(cart) > 0 ? billBreakdown(productBillSubtotal(cart), discountPercent, rate, gstInclusive) : null
   const amcBill = amcSubtotal(cart) > 0 ? billBreakdown(amcSubtotal(cart), discountPercent, rate, gstInclusive) : null
-  const grandTotal = (spareBill?.total ?? 0) + (productBill?.total ?? 0) + (amcBill?.total ?? 0)
+  // old-unit exchange: off the product bill after tax, same as create_sale
+  const exchange = productBill ? Math.min(exchangeValue(cart), productBill.total) : 0
+  const grandTotal = (spareBill?.total ?? 0) + (productBill?.total ?? 0) + (amcBill?.total ?? 0) - exchange
   const redeemDiscount = Math.min(redeemAmount ?? 0, grandTotal)
   const payable = payableTotal(cart, discountPercent, rate, redeemAmount ?? 0, gstInclusive)
 
@@ -90,6 +92,18 @@ export function SaleSummaryPanel({
                 <span>{t("sales.summary.total")}</span>
                 <span>{formatCurrency(bill!.total)}</span>
               </div>
+              {key === "product" && exchange > 0 ? (
+                <>
+                  <div className="flex justify-between text-sm text-success">
+                    <span>{t("exchange.summaryLine")}</span>
+                    <span>−{formatCurrency(exchange)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm font-semibold text-text">
+                    <span>{t("exchange.afterExchange")}</span>
+                    <span>{formatCurrency(bill!.total - exchange)}</span>
+                  </div>
+                </>
+              ) : null}
             </div>
           ))}
           {bills.length > 1 ? (

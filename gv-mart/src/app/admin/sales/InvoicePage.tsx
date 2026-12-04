@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { OldUnitCard } from "@/components/shared/OldUnitCard"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
 import { MessageCircle, Printer } from "lucide-react"
@@ -7,7 +8,7 @@ import { Card } from "@/components/ui/card"
 import { StatusDot } from "@/components/shared/StatusDot"
 import { FullPageError, FullPageLoader } from "@/components/shared/FullPageLoader"
 import { useProfile } from "@/hooks/useProfile"
-import { useChequesForInvoice, useInvoice, useInvoiceExtras, useOrganization } from "@/hooks/useSales"
+import { useChequesForInvoice, useRecordOldUnitCollection, useTradeInForInvoice, useInvoice, useInvoiceExtras, useOrganization } from "@/hooks/useSales"
 import { paymentSummaryParts } from "@/lib/paymentModes"
 import { formatCurrency } from "@/lib/sale-calc"
 import { formatDate } from "@/lib/formatDate"
@@ -38,6 +39,9 @@ export function InvoicePage() {
   const { data: cancellation } = useCancellationForBill(id)
   // payment-modes (2026-12-02): cheques on this bill + their bank status
   const cheques = useChequesForInvoice(id)
+  // old-unit exchange (2026-12-04): the old unit taken on this bill; collected at the counter when there's no delivery
+  const tradeIn = useTradeInForInvoice(id)
+  const recordOldUnit = useRecordOldUnitCollection()
   // sale-cancellation: "Print credit note" swaps the printed page for the credit note, then puts the bill back
   const [printWhat, setPrintWhat] = useState<"invoice" | "creditNote">("invoice")
   useEffect(() => {
@@ -58,7 +62,9 @@ export function InvoicePage() {
   const paymentDetails = paymentSummaryParts(invoice.payment_method, invoice.txn_id, invoice.payment_description)
 
   // total - gst is the taxable value in both GST modes (in "Included" mode subtotal - discount still contains the GST).
-  const withoutGst = invoice.total - invoice.gst
+  // old-unit exchange: total is after the exchange, so add it back to get the taxable value
+  const exchange = Number(invoice.exchange_value ?? 0)
+  const withoutGst = invoice.total + exchange - invoice.gst
   // gst 0 = a No GST bill (no-gst-bill) or an org rate of 0: either way no GST was charged.
   const gstLabel = t(invoice.gst === 0 ? "sales.gst.notCharged" : invoice.gst_inclusive ? "sales.gst.includedAmount" : "sales.invoice.gstAmount")
   const paymentTone = PAYMENT_STATUS_TONE[invoice.payment_status] ?? "neutral"
@@ -240,6 +246,14 @@ export function InvoicePage() {
               </td>
               <td className={`${CELL} text-right`}>{invoice.gst.toFixed(2)}</td>
             </tr>
+            {exchange > 0 ? (
+              <tr>
+                <td colSpan={4} className={`${CELL} text-right`}>
+                  {t("exchange.billLine", { description: tradeIn.data?.description ?? "" })}
+                </td>
+                <td className={`${CELL} text-right`}>−{exchange.toFixed(2)}</td>
+              </tr>
+            ) : null}
             <tr>
               <td colSpan={4} className={`${CELL} text-right`}>
                 <b>{t("sales.invoice.netAmount")}</b>
@@ -337,8 +351,20 @@ export function InvoicePage() {
           </div>
           <div className="flex justify-between border-t border-border pt-1 text-base font-bold text-text">
             <span>{t(invoice.gst === 0 ? "sales.summary.total" : "sales.invoice.totalWithGst")}</span>
-            <span>{formatCurrency(invoice.total)}</span>
+            <span>{formatCurrency(invoice.total + exchange)}</span>
           </div>
+          {exchange > 0 ? (
+            <>
+              <div className="flex justify-between text-sm text-success">
+                <span>{t("exchange.billLine", { description: tradeIn.data?.description ?? "" })}</span>
+                <span>−{formatCurrency(exchange)}</span>
+              </div>
+              <div className="flex justify-between text-sm font-semibold text-text">
+                <span>{t("exchange.afterExchange")}</span>
+                <span>{formatCurrency(invoice.total)}</span>
+              </div>
+            </>
+          ) : null}
           <div className="flex justify-between text-sm text-text-muted">
             <span>{t("sales.invoice.amountCollected")}</span>
             <span>{formatCurrency(invoice.amount_paid)}</span>
@@ -367,6 +393,20 @@ export function InvoicePage() {
               {t("sales.invoice.paymentMethod")}: <span className="font-medium">{invoice.payment_method ? t(`sales.payment.${invoice.payment_method}`) : "—"}</span>
             </p>
             {paymentDetails.length ? <p className="text-xs text-text-muted">{paymentDetails.join(" · ")}</p> : null}
+            {tradeIn.data ? (
+              <div className="mt-2 max-w-md">
+                <OldUnitCard
+                  unit={tradeIn.data}
+                  canAct={!tradeIn.data.delivery_ticket_id && ["master", "sales_admin", "operation_admin"].includes(profile?.role ?? "")}
+                  busy={recordOldUnit.isPending}
+                  onCollected={() => recordOldUnit.mutate({ tradeInId: tradeIn.data!.id, collected: true })}
+                  onKept={(reason) => recordOldUnit.mutate({ tradeInId: tradeIn.data!.id, collected: false, reason })}
+                />
+                {tradeIn.data.delivery_ticket_id && tradeIn.data.status === "awaiting_collection" ? (
+                  <p className="mt-1 text-xs text-text-muted">{t("exchange.collectedOnDelivery")}</p>
+                ) : null}
+              </div>
+            ) : null}
             {(cheques.data ?? []).map((c) => (
               <p key={c.id} className="text-xs">
                 <span className="text-text-muted">{t("payment.chequeLine", { no: c.cheque_no, bank: c.bank, amount: formatCurrency(Number(c.amount)) })}</span>{" "}

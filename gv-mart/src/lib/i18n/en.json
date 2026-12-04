@@ -1510,6 +1510,8 @@
     "receivesLeadsFailed": "Could not update this person."
   },
   "settings": {
+    "maxExchangePercentHint": "Sales staff can give at most this much for an old unit; a master can approve more.",
+    "maxExchangePercent": "Max exchange value (% of product bill)",
     "reworkPenaltyNotLive": "The salary side of the rework penalty is not switched on yet, so no deduction is taken even when X and Y are set. Reworks are still counted and reported.",
     "reworkPenaltyNotSet": "The rework penalty is not set, so no deduction applies. You get a notification for each finished rework until you set it.",
     "reworkHint": "A finished job can be marked as rework within this many days. Each month, every free rework after the limit deducts the amount from the responsible technician's salary. Rework-paid jobs and approved escalations never count.",
@@ -1529,6 +1531,7 @@
       "saved": "Saved"
     },
     "groups": {
+      "exchange": "Old unit exchange",
       "rework": "Rework",
       "travel": "Travel & Geofence",
       "attendance": "Work Hours & Attendance",
@@ -6894,6 +6897,44 @@
       "bounceReasonRequired": "Give the reason it bounced.",
       "bounceFollowupRequired": "Pick the date to follow up the payment.",
       "bounceFollowupPast": "The follow-up date can't be in the past."
+    }
+  },
+  "exchange": {
+    "toggle": "Customer is giving an old unit in exchange",
+    "description": "Old unit (brand / model)",
+    "descriptionPlaceholder": "e.g. Kent Grand RO, 5 years old",
+    "serial": "Serial no. (optional)",
+    "condition": "Condition",
+    "conditions": {
+      "working": "Working",
+      "not_working": "Not working",
+      "parts_only": "Parts only"
+    },
+    "value": "Exchange value (₹)",
+    "valueHint": "Taken off the product bill after GST. Sales staff can give up to the % set in Settings; a master can approve more.",
+    "summaryLine": "Old unit exchange",
+    "afterExchange": "To pay after exchange",
+    "billLine": "Exchange: {{description}}",
+    "cardTitle": "Old unit: {{description}} — exchange {{value}}",
+    "status": {
+      "awaiting_collection": "Not collected yet",
+      "collected": "Collected",
+      "kept_by_customer": "Customer kept it"
+    },
+    "keptReason": "Why did the customer keep it?",
+    "confirmKept": "Customer kept it",
+    "markCollected": "Collected",
+    "markKept": "Customer kept it",
+    "collectedOnDelivery": "The delivery technician records it on the delivery trip.",
+    "recordBeforeBill": "Record the old unit (collected or kept) before making the bill.",
+    "errors": {
+      "descriptionRequired": "Describe the old unit (brand / model).",
+      "serialTooLong": "Serial is too long (max 60 characters).",
+      "conditionRequired": "Pick the condition.",
+      "valueRequired": "Enter an exchange value above ₹0.",
+      "notBelowBill": "The exchange value must be less than the product bill.",
+      "aboveCap": "Exchange value is above the {{percent}}% limit (max {{cap}}). Ask a master to make this sale.",
+      "keptReasonRequired": "Give the reason."
     }
   }
 }

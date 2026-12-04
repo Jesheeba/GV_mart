@@ -234,6 +234,15 @@ async function runJob(job: OutboxJob): Promise<void> {
       if (error) throw error
       return
     }
+    case "trade_in.record": {
+      const { error } = await supabase.rpc("record_old_unit_collection", {
+        p_trade_in_id: p.tradeInId as string,
+        p_collected: p.collected as boolean,
+        p_reason: (p.reason as string) ?? null,
+      })
+      if (error) throw error
+      return
+    }
     case "rating.mark_review_clicked": {
       const { error } = await supabase.rpc("mark_google_review_clicked", {
         p_org_id: p.orgId as string,

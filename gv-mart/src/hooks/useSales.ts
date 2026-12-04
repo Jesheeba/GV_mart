@@ -132,3 +132,15 @@ function useChequeDecision<T>(fn: (input: T) => Promise<void>) {
 }
 export const useMarkChequeCleared = () => useChequeDecision(sales.markChequeCleared)
 export const useMarkChequeBounced = () => useChequeDecision(sales.markChequeBounced)
+
+// old-unit exchange (2026-12-04)
+export function useTradeInForInvoice(invoiceId: string | undefined) {
+  return useQuery({ queryKey: ["tradeIns", "invoice", invoiceId], queryFn: () => sales.getTradeInForInvoice(invoiceId!), enabled: !!invoiceId })
+}
+export function useTradeInForDeliveryTicket(ticketId: string | undefined) {
+  return useQuery({ queryKey: ["tradeIns", "delivery", ticketId], queryFn: () => sales.getTradeInForDeliveryTicket(ticketId!), enabled: !!ticketId })
+}
+export function useRecordOldUnitCollection() {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: sales.recordOldUnitCollection, onSuccess: () => void qc.invalidateQueries({ queryKey: ["tradeIns"] }) })
+}

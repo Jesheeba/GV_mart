@@ -581,6 +581,11 @@ export function useConvertTicketToSaleQueued() {
   })
 }
 
+export function useRecordOldUnitQueued() {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: tech.queueRecordOldUnit, onSuccess: () => void qc.invalidateQueries({ queryKey: ["tradeIns"] }) })
+}
+
 export function useGenerateEnquiry() {
   return useMutation({ mutationFn: tech.queueGenerateEnquiry })
 }

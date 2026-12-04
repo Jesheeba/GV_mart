@@ -16,6 +16,31 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      /** old-unit exchange 20270131100000: the customer's old unit taken as part payment. Read-only for clients. */
+      trade_ins: {
+        Row: {
+          id: string
+          org_id: string
+          customer_id: string | null
+          invoice_id: string
+          source_ticket_id: string | null
+          delivery_ticket_id: string | null
+          description: string
+          serial: string | null
+          condition: string
+          value: number
+          status: string
+          collected_by: string | null
+          collected_at: string | null
+          photo_path: string | null
+          kept_reason: string | null
+          created_by: string | null
+          created_at: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       /** payment-modes 20270127100100: cheques waiting for the bank. Read-only for staff (RPCs decide them). */
       cheque_clearances: {
         Row: {
@@ -3508,6 +3533,8 @@ export type Database = {
       }
       invoices: {
         Row: {
+          /** old-unit exchange 20270131100000 */
+          exchange_value: number
           /** sale-cancellation 20270128100000: set only by approve_sale_cancellation */
           cancelled_at: string | null
           cancellation_id: string | null
@@ -3534,6 +3561,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          /** old-unit exchange 20270131100000 */
+          exchange_value?: number
           /** sale-delivery 20270122100100 */
           delivery_charge?: number
           customer_gst_no?: string | null
@@ -3557,6 +3586,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          /** old-unit exchange 20270131100000 */
+          exchange_value?: number
           /** sale-delivery 20270122100100 */
           delivery_charge?: number
           customer_gst_no?: string | null
@@ -6956,6 +6987,8 @@ export type Database = {
       }
       settings: {
         Row: {
+          /** old-unit exchange 20270131100000 */
+          max_exchange_percent: number
           review_incentives_enabled: boolean
           // Hand-patched, see 20261108110000_standard_minutes_and_efficiency.sql
           job_overrun_buffer_minutes: number
@@ -7068,6 +7101,8 @@ export type Database = {
           default_accounts_owner_id: string | null
         }
         Insert: {
+          /** old-unit exchange 20270131100000 */
+          max_exchange_percent?: number
           review_incentives_enabled?: boolean
           job_overrun_buffer_minutes?: number
           ops_resolution_sla_hours?: number
@@ -7158,6 +7193,8 @@ export type Database = {
           default_accounts_owner_id?: string | null
         }
         Update: {
+          /** old-unit exchange 20270131100000 */
+          max_exchange_percent?: number
           review_incentives_enabled?: boolean
           job_overrun_buffer_minutes?: number
           ops_resolution_sla_hours?: number
@@ -8039,6 +8076,10 @@ export type Database = {
       }
     }
     Functions: {
+      record_old_unit_collection: {
+        Args: { p_trade_in_id: string; p_collected: boolean; p_photo_path?: string | null; p_reason?: string | null }
+        Returns: undefined
+      }
       mark_cheque_cleared: {
         Args: { p_cheque_id: string }
         Returns: undefined

@@ -27,14 +27,14 @@ import { useLocalDraft } from "@/hooks/useLocalDraft"
 import { discountPercentOf } from "@/lib/quotationDiscount"
 import { discountNeedsApproval, isAmountPaidBlocked, isDiscountBlocked, paymentDetailsSchema, PAYMENT_METHOD_REQUIRED } from "@/lib/validation/sale"
 import { focusChoice } from "@/lib/utils"
-import { formatCurrency, findStockGap, defaultGstMode, gstModeParts, saleDiscountPercent, toGstMode, type GstMode } from "@/lib/sale-calc"
+import { formatCurrency, findStockGap, defaultGstMode, gstModeParts, saleDiscountPercent, toGstMode, type GstMode, billBreakdown } from "@/lib/sale-calc"
 import { ItemsStep } from "./ItemsStep"
 import { SaleDiscussionCard } from "./SaleDiscussionCard"
 import { localToday } from "./DeliveryDetailsCard"
 import { gstinValid, normaliseGstin } from "@/lib/gstin"
 import { SaleFamilyReviewSection } from "./SaleFamilyReviewSection"
 import { SaleSummaryPanel } from "./SaleSummaryPanel"
-import { cartIsEmpty, combinedSubtotal, deliveryCharge, deliveryComplete, deliveryPayload, discussionComplete, needsPaymentFollowup, payableTotal, paymentFollowupError, loggedGoogleReview, reviewComplete, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
+import { cartIsEmpty, combinedSubtotal, deliveryCharge, deliveryComplete, deliveryPayload, discussionComplete, needsPaymentFollowup, payableTotal, paymentFollowupError, exchangeBillError, exchangeErrors, exchangePayload, exchangeValue, loggedGoogleReview, productBillSubtotal, reviewComplete, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
 import type { Enums } from "@/types/database"
 
 const STEP_KEYS = ["customer", "items", "gift", "payment", "review"] as const
@@ -243,6 +243,10 @@ export function NewSalePage() {
     if (leadPrefilledRef.current || !leadOpen || !fromLead.data?.product_id || !allProducts) return
     const p = allProducts.find((x) => x.id === fromLead.data!.product_id && x.is_active)
     leadPrefilledRef.current = true
+    // the conversion said the customer will hand over the old unit -> start the exchange section filled in
+    if (leadTicket.data?.old_unit_handover === "yes") {
+      setCart((c) => (c.exchange ? c : { ...c, exchange: { enabled: true, description: leadTicket.data?.products?.name ?? "", serial: "", condition: "", value: "" } }))
+    }
     if (!p) return
     const brand = allBrands?.find((b) => b.id === p.brand_id)
     const model = allModels?.find((m) => m.id === p.model_id)
@@ -372,7 +376,7 @@ export function NewSalePage() {
 
   function canAdvanceFrom(index: number) {
     if (index === 0) return !!customerId
-    if (index === 1) return !cartIsEmpty(cart) && discussionComplete(cart) && deliveryComplete(cart, localToday())
+    if (index === 1) return !cartIsEmpty(cart) && discussionComplete(cart) && deliveryComplete(cart, localToday()) && Object.keys(exchangeErrors(cart)).length === 0
     return true
   }
 
@@ -431,6 +435,21 @@ export function NewSalePage() {
     }
     if (!gstinValid(customerGstNo)) return // field on this step shows why; the button is disabled too
     if (!reviewDone) return // Google review question sits on this step; the button is disabled too.
+    // old-unit exchange: below the product bill and within the cap unless a master bills it (create_sale re-checks)
+    if (Object.keys(exchangeErrors(cart)).length > 0) {
+      setStep(1)
+      return
+    }
+    const exchangeErr = exchangeBillError(
+      exchangeValue(cart),
+      billBreakdown(productBillSubtotal(cart), discountPercent, billGstRate, gstInclusive).total,
+      Number(settings?.max_exchange_percent ?? 30),
+      profile?.role === "master"
+    )
+    if (exchangeErr) {
+      setStockError(t(exchangeErr.key, { cap: formatCurrency(exchangeErr.cap ?? 0), percent: Number(settings?.max_exchange_percent ?? 30) }))
+      return
+    }
     const gap = stockGapMessage()
     if (gap) {
       setStockError(gap)
@@ -463,6 +482,7 @@ export function NewSalePage() {
         paymentFollowupDate: needsPaymentFollowup(amountDue) ? paymentFollowupDate || null : null,
         // only while the lead is still open and belongs to the customer on this sale (create_sale re-checks both)
         leadId: leadOpen && fromLead.data?.customer_id === customerId ? leadIdParam : null,
+        exchange: exchangePayload(cart),
       },
       quotationId,
       referredByTechnicianId: referrer.kind === "technician" ? referrer.userId || null : null,

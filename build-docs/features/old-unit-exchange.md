@@ -32,3 +32,4 @@ Take the customer's old unit as part payment, and make sure it actually comes ba
 - ORDER: apply the DB BEFORE the app — today's create_sale ignores an unknown `exchange` key, so the screens going first would bill without the exchange.
 - Changed from plan: trade_ins has no FK to service_tickets (two ticket links → ambiguous embeds, 2026-12-02 lesson); photo on Collected is optional in the DB.
 - Open: accountant to confirm D4 (GST on full price, exchange after tax). Sale cancellation (other session) doesn't yet know about exchanges — a cancelled sale keeps its trade-in; to handle in C or with that session.
+- B SCREENS BUILT (see CHANGELOG). Photo on Collected not asked in the UI yet (DB column ready) — follow-up if wanted.

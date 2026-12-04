@@ -1,5 +1,9 @@
 # TESTING — Leads Dashboard Enhancement
 
+## old-unit-exchange B — screens (2026-12-04)
+- src/app/admin/sales/exchange.test.ts: 9 tests (off/no product → nothing sent, 11800 − 2000 = 9800 same as the DB, payload trim, item-step checks incl. serial cap, cap for sales / master above / never the full bill, en+ta). Offline contract updated for `trade_in.record`. Sales/offline/validation/i18n: 347/347.
+- tsc clean. Full vitest: 1713 passed, 28 failed in the same 4 WA-dispatch/OTA files (mock set-up; untouched). Not browser-checked.
+
 ## old-unit-exchange B — database (2026-12-04)
 - supabase/tests/old_unit_exchange.test.sql, rehearsal (rolled back): run 1 21/22 — FAIL "delivery technician can read the trade-in": the read policy only covered office staff (is_staff excludes technicians) → added policy for the technician assigned to the delivery job; run 2 **22/22 PASS** (refusals, 30% cap for sales + master override, exchange ≥ bill refused, GST on full price + exchange off after tax 11800→9800 fully paid, trade-in fields, counter: office records / technician can't, kept needs reason + notifies master, no double record, delivery + replacement links, delivery can't finish while undecided, other technician refused, technician reads + records Collected, grants, no FK to tickets).
 - Rollback rehearsal: create_sale back to 991b43d4…, table/trigger/columns gone. Leak check clean.

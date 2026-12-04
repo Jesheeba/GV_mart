@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react"
+import { OldUnitCard } from "@/components/shared/OldUnitCard"
+import { useTradeInForDeliveryTicket } from "@/hooks/useSales"
 import { paymentDetailPayload, technicianPaymentModes } from "@/lib/paymentModes"
 import { PaymentModeFields } from "@/components/shared/PaymentModeFields"
 import { useTranslation } from "react-i18next"
@@ -51,6 +53,7 @@ import {
   useVerifyVisitOtp,
   useVisitPaymentState,
   useConvertTicketToSaleQueued,
+  useRecordOldUnitQueued,
 } from "@/hooks/useTechnician"
 import { findOpenVisit, isChargeableTicketType, isTicketClosed } from "@/services/technician"
 import { discountNeedsApproval, isDiscountBlocked, roChecklistSchema, servicePaymentSchema, enquiryLeadSchema, fromYesNo, toYesNo, ENQUIRY_TYPE_REQUIRED, type YesNo } from "@/lib/validation/technician"
@@ -184,6 +187,11 @@ export function OnSiteVisitPage() {
   const settings = useTechnicianSettings(profile?.org_id)
   const paymentSettings = useTechnicianPaymentSettings(profile?.org_id)
   const jobDetail = useJobDetail(ticketId)
+  // old-unit exchange (2026-12-04): a delivery that takes the customer's old unit — record it before the bill
+  const tradeIn = useTradeInForDeliveryTicket(jobDetail.data?.includes_delivery ? ticketId : undefined)
+  const recordOldUnit = useRecordOldUnitQueued()
+  const [oldUnitDecided, setOldUnitDecided] = useState<string | null>(null)
+  const oldUnitPending = !!tradeIn.data && tradeIn.data.status === "awaiting_collection" && !oldUnitDecided
   const sopStepTemplatesQuery = sopStepTemplatesHooks.useList(profile?.org_id)
 
   const queueVisitImage = useQueueVisitImage()
@@ -1770,9 +1778,21 @@ export function OnSiteVisitPage() {
               <CheckCircle2 className="size-4" /> {t("technician.onsite.invoice.queued")}
             </p>
           ) : (
-            <Button type="button" onClick={handleCreateInvoice} disabled={createInvoice.isPending || !visitId || isDiscountBlocked(discountPercent, adminMax)}>
+            <>
+            {tradeIn.data ? (
+              <OldUnitCard
+                unit={{ ...tradeIn.data, status: oldUnitDecided ?? tradeIn.data.status }}
+                canAct
+                busy={recordOldUnit.isPending}
+                onCollected={() => recordOldUnit.mutate({ tradeInId: tradeIn.data!.id, collected: true }, { onSuccess: () => setOldUnitDecided("collected") })}
+                onKept={(reason) => recordOldUnit.mutate({ tradeInId: tradeIn.data!.id, collected: false, reason }, { onSuccess: () => setOldUnitDecided("kept_by_customer") })}
+              />
+            ) : null}
+            {oldUnitPending ? <p className="px-1 text-xs text-warning">{t("exchange.recordBeforeBill")}</p> : null}
+            <Button type="button" onClick={handleCreateInvoice} disabled={createInvoice.isPending || !visitId || isDiscountBlocked(discountPercent, adminMax) || oldUnitPending}>
               {createInvoice.isPending ? <Loader2 className="size-4 animate-spin" /> : t("technician.onsite.invoice.create")}
             </Button>
+            </>
           )}
           {createInvoice.isError ? <p className="px-1 text-xs text-danger">{t("technician.errors.loadFailed")}</p> : null}
         </Card>

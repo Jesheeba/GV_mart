@@ -1241,6 +1241,11 @@ export async function queueConvertTicketToSale(input: { ticketId: string; reason
   })
 }
 
+// old-unit exchange (2026-12-04): queued so the delivery technician can record it offline; must run before the job's bill
+export async function queueRecordOldUnit(input: { tradeInId: string; collected: boolean; reason?: string }) {
+  await enqueue("trade_in.record", { tradeInId: input.tradeInId, collected: input.collected, reason: input.reason })
+}
+
 export async function queueGenerateEnquiry(input: {
   orgId: string
   customerId?: string
