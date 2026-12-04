@@ -263,3 +263,7 @@
 - Attribution set by a BEFORE trigger on customer_members, not an RPC: covers all write paths, client can't fake logged_by. Re-log without an invoice clears the old sale link.
 - Saved after create_sale, not inside it (create_sale is shared across sessions). Failure = warning, sale stands.
 - Deploy order: migration 20270205100000 before app, else the sale-screen review save fails (warning shown).
+
+## Address type: Institutional + Industrial (2026-12-04, owner)
+- Added as address types (not ownership). Single source `ADDRESS_TYPES` in lib/validation/customer.ts — add future types there + enum migration + 3 i18n blocks.
+- Enum values can't be removed; apply DB before merging app.

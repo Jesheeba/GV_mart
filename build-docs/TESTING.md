@@ -1,5 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
+## address-type-institutional-industrial (2026-12-04)
+- New `src/lib/validation/addressTypes.test.ts` (AC1–AC3 + unknown value rejected): pass.
+- `choiceNoPreselect.test.ts` "rejects a value outside the enum" used "industrial" as its invalid example; now valid, so example changed to "farm" (test was out of date, check kept).
+- tsc -b clean. Full vitest: all pass except 28 in 4 files (otaManager, wa-milestone-dispatch-core ×3) — same 28 fail on unchanged origin/main 57863a3, pre-existing.
+- Migration not applied, so no SQL test run yet.
+
 ## technician day-flow F7 + F8 — APPLIED LIVE 2026-12-04, merged to main (owner: "go apply and merge to main")
 - Drift check clean (`_pass_job_internal` 21222b9a…, create_service_invoice e683951f…, 1 overload); backup pre_f7_f8_function_defs.json. Applied 20270130150000 then 20270130160000 (atomic, LF, post-checks). Another session had already applied 20270205100000 (member review attribution); it touches neither function, and the lower version numbers are registered, so nothing is pending out of order.
 - Full regression of every day-flow suite against live (rolled back): test_technicians 17, assignment_fixes 18, pass_job 27, pass_job_free_slot 6, technician_breaks 35, dispatch_tick 16, technician_issues 23, onsite_part_payment 10 = **152/152**.

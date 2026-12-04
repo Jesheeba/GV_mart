@@ -35,6 +35,7 @@ import {
   canSkipAddressPin,
   canEditCustomerRecord,
   FAMILY_RELATIONS,
+  ADDRESS_TYPES,
   MAX_FAMILY_SIZE,
   parseFamilySize,
   waterProfileSchema,
@@ -999,7 +1000,7 @@ export function CustomerFormPage() {
               id="address-type"
               label={t("customers.form.addressType")}
               value={addressForm.watch("addressType")}
-              options={(["residential", "commercial"] as const).map((v) => ({ value: v, label: t(`customers.form.${v}`) }))}
+              options={ADDRESS_TYPES.map((v) => ({ value: v, label: t(`customers.form.${v}`) }))}
               onChange={(v) => addressForm.setValue("addressType", v || undefined, { shouldValidate: true })}
               error={addressForm.formState.errors.addressType ? t(addressForm.formState.errors.addressType.message!) : undefined}
             />

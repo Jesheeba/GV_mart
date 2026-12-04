@@ -9498,7 +9498,7 @@ export type Database = {
       brand_category: "ro" | "ac" | "inverter" | "battery"
       item_type: "product" | "spare" | "gift"
       location_type: "warehouse" | "van"
-      address_type: "residential" | "commercial"
+      address_type: "residential" | "commercial" | "institutional" | "industrial"
       ownership_type: "own" | "rental"
       po_status: "draft" | "sent" | "received" | "paid" | "cancelled"
       quotation_status: "open" | "converted" | "lost"

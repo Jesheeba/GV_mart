@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## address-type-institutional-industrial — 2026-12-04 (built, migration NOT applied)
+- Address type adds Institutional + Industrial (admin form, customer app, customers filter, en/ta). Migration 20270206100000 adds the enum values.
+
 ## technician day-flow F1–F8 — SHIPPED 2026-12-04: all 8 DB migrations LIVE (20270130100000…160000), app merged to main
 
 ## tech-onsite-part-payment F8 — 2026-12-04 (built, NOT applied)

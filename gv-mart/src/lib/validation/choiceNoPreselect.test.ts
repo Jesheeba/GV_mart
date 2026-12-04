@@ -45,7 +45,7 @@ describe("addressStepSchema (admin customer form)", () => {
   })
 
   it("rejects a value outside the enum", () => {
-    expect(addressStepSchema.safeParse({ ...filled, addressType: "industrial", ownership: "own" }).success).toBe(false)
+    expect(addressStepSchema.safeParse({ ...filled, addressType: "farm", ownership: "own" }).success).toBe(false)
   })
 
   it("hasAddressDetails ignores whitespace-only text", () => {

@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { ADDRESS_TYPES } from "./customer"
 
 /**
  * Zod schemas for the Customer App (Phase 8). Messages are i18n *keys*, not
@@ -16,7 +17,7 @@ export const customerAddressSchema = z.object({
   district: z.string().trim().optional().or(z.literal("")),
   state: z.string().trim().optional().or(z.literal("")),
   // Optional, same as the admin form: "Not set" is saved as null (owner, 2026-11-26).
-  addressType: z.enum(["residential", "commercial"], { message: "customers.errors.addressTypeRequired" }).optional(),
+  addressType: z.enum(ADDRESS_TYPES, { message: "customers.errors.addressTypeRequired" }).optional(),
   ownership: z.enum(["own", "rental"], { message: "customers.errors.ownershipRequired" }).optional(),
   // Root-cause fix (technician map location bug): this address form never
   // captured coordinates at all — every customer-self-added address had
