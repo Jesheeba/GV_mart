@@ -7,6 +7,9 @@
 ## old-unit-exchange B — database (2026-12-04)
 - supabase/tests/old_unit_exchange.test.sql, rehearsal (rolled back): run 1 21/22 — FAIL "delivery technician can read the trade-in": the read policy only covered office staff (is_staff excludes technicians) → added policy for the technician assigned to the delivery job; run 2 **22/22 PASS** (refusals, 30% cap for sales + master override, exchange ≥ bill refused, GST on full price + exchange off after tax 11800→9800 fully paid, trade-in fields, counter: office records / technician can't, kept needs reason + notifies master, no double record, delivery + replacement links, delivery can't finish while undecided, other technician refused, technician reads + records Collected, grants, no FK to tickets).
 - Rollback rehearsal: create_sale back to 991b43d4…, table/trigger/columns gone. Leak check clean.
+## sale AMC add-on price (2026-12-04)
+- New `src/app/admin/sales/amcAddonPrice.test.ts` (6 tests: multi-year total, different schemes differ, bill subtotal, string numerics, legacy flat price, duration in name) — pass. Sales + amc-window files 74/74, tsc clean.
+- Full vitest: 28 failures in otaManager + 3 wa-milestone-dispatch files — identical with the change stashed, so pre-existing on this checkout (node_modules junctioned from the shared folder), not from this fix.
 
 ## sale-cancellation follow-ups — merge to main (2026-12-04)
 - Main gained payment-modes P2 screens (69818b6). Both branches added card/cheque to the payment_method type and sales.payment labels: kept main's, dropped this branch's duplicate label lines (en + ta, duplicate-key check clean). No DB changes in that merge.

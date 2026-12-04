@@ -5,6 +5,9 @@
 - Bill (screen + print): "Exchange: <old unit> −₹X"; taxable value adds the exchange back. Old-unit card with status; counter sales: office records Collected / Customer kept it (reason).
 - Technician delivery visit: old-unit card above Create invoice (queued offline); Create invoice disabled until recorded (DB enforces the same).
 - Masters → Settings: "Max exchange value (% of product bill)", default 30.
+## sale AMC add-on price (2026-12-04, owner screenshot)
+- New Sale AMC add-on now charges per-year rate × years (same rule `create_sale` bills and the technician screen uses). Before, it showed `plan.price` — e.g. Silver 4y @ ₹999/yr showed ₹999, invoice billed ₹3,996, so the screen total was wrong.
+- Plan dropdown shows each scheme's real total; the cart line shows the duration ("Silver (4y)"). New `cartAmcFromPlan` in `sales/types.ts`. App-only, no DB change.
 
 ## sale-cancellation follow-ups (2026-12-02)
 - Migration 20270129100400_create_sale_gift_check.sql (APPLIED LIVE 2026-12-04): `create_sale` tests the gift by its id, so a gift with an empty column (e.g. no cost price) is given again. One line changed vs live.
