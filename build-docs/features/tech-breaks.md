@@ -30,7 +30,7 @@ A technician can mark himself "On break". While he's on break the engine gives h
 - Release (in F4's tick): open break older than the threshold (or vehicle_issue) and `released_at` null → his today/overdue, scheduled, no-open-visit jobs → unassign + `_auto_assign_ticket_internal`; set released_at; notify ops + him.
 ### App
 - AttendancePage: the lunch card becomes "Break" (kind picker + Start/End, live minutes, red past the threshold). Outbox types `break.start` / `break.end`.
-- Home header chip "On break 12 min" + End button. Check-out is refused while a break is open (UI end-break first).
+- Home header chip "On break 12 min" + End button. Check-out is allowed during a break: it ends the break (trigger) instead of being refused, so nobody gets stuck.
 - Admin technicians list: "On break (tea, 12 min)" status.
 
 ## Status / deviations (2026-12-04 build)
