@@ -253,3 +253,13 @@
 . Write apply files with `newline="
 "`. The md5 post-check caught it.
 - 2026-12-04: `appointments_technician_no_overlap` is an EXCLUDE constraint (one technician, no overlapping scheduled/in_progress ranges). Any code that moves or creates a technician appointment must pick a free slot (see `_pass_job_internal`), or it will fail.
+
+- Typecheck: `npx tsc -b`, never `tsc --noEmit -p .` (solution tsconfig → checks nothing).
+- 2026-12-02: the 4 WA/OTA test files fail on main eecdf12 (mocks lack `.abortSignal`, from the service-to-sale merge). Not this stream's; tell the owner.
+
+## Google review → family member (2026-12-04)
+- Sale review "Yes" must name the member + stars (owner). No screenshot proof (owner). Staff + sale saved too (owner).
+- "Sale" = primary invoice (product ?? spare ?? AMC); no sales table.
+- Attribution set by a BEFORE trigger on customer_members, not an RPC: covers all write paths, client can't fake logged_by. Re-log without an invoice clears the old sale link.
+- Saved after create_sale, not inside it (create_sale is shared across sessions). Failure = warning, sale stands.
+- Deploy order: migration 20270205100000 before app, else the sale-screen review save fails (warning shown).

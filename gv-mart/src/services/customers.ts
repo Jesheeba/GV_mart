@@ -29,6 +29,9 @@ export type MemberRow = Tables<"customer_members"> & {
   google_review_ticket_id: string | null
   google_review_technician_id: string | null
   google_review_photo_url: string | null
+  /** sale-review-member (20270205100000): staff who logged the review + the sale's primary invoice, set by trigger. */
+  google_review_logged_by?: string | null
+  google_review_invoice_id?: string | null
 }
 export type AddressRow = Tables<"addresses">
 
@@ -816,10 +819,12 @@ export async function removeMember(memberId: string) {
  * family member can't be automated; this is manually entered after staff
  * checks the business's Google listing themselves.
  */
-export async function logMemberGoogleReview(memberId: string, stars: number) {
+/** sale-review-member: `invoiceId` ties the review to the sale it was logged on (New Sale only). Who logged it
+ * (google_review_logged_by) and when are set by the DB trigger, never by the client. */
+export async function logMemberGoogleReview(memberId: string, stars: number, invoiceId: string | null = null) {
   const { data, error } = await supabase
     .from("customer_members")
-    .update({ google_review_stars: stars, google_review_logged_at: new Date().toISOString() } as never)
+    .update({ google_review_stars: stars, google_review_logged_at: new Date().toISOString(), ...(invoiceId ? { google_review_invoice_id: invoiceId } : {}) } as never)
     .eq("id", memberId)
     .select()
     .single()

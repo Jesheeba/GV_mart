@@ -1,6 +1,6 @@
 # PLAN — 2026-12-02: Technician day flow (pass job, breaks, dispatch tick, timer, assignment fixes)
 
-Source: QA audit of live assignment on 2026-12-02 (read-only) + owner request "fix all the issues in the technician side". Status: **awaiting owner approval**. No code yet.
+Source: QA audit of live assignment on 2026-12-02 (read-only) + owner request "fix all the issues in the technician side". Status: **SHIPPED 2026-12-04**: F1–F8 built, all DB migrations live, app merged to main.
 
 ## Goal and scope
 - A technician can pass a job he can't finish (with a reason), take breaks without being given jobs, and see an on-site timer that drops as checklist items are ticked. Assignment stops leaving jobs with absent, on-break or on-site technicians.

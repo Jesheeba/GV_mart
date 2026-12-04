@@ -37,7 +37,7 @@ Owner: "handle all the types of problems technicians face on site or while doing
 - Admin: the task dialog shows the report (photo, calls, parts). TicketDetailPage timeline lists reports.
 
 ## Status / deviations (2026-12-04 build)
-- BUILT, not applied. Tests: TESTING.md.
+- APPLIED LIVE + merged to main 2026-12-04 (post-apply 23/23).
 - Customer cancelled on site = the job is passed (same tech, next working day) with reason `customer_cancelled` + an urgent office task to cancel or rebook. An un-assigned job would have been picked up again by the dispatch tick.
 - "Customer not available" proof is checked server-side against `call_logs` (the existing call button logs), not a count sent by the phone.
 - Parts short: the parts are written in the note. There is no spare picker yet, to keep it small; the office task carries the note.

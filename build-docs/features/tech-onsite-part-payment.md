@@ -8,7 +8,7 @@ A customer who can't pay the full amount on site blocks the job: the on-site bil
 - Payment step: "Amount collected" (default = total, editable, ≤ total). Below the total, a required follow-up date appears. The OTP/UPI rules are unchanged.
 
 ## Status / deviations (2026-12-04 build)
-- BUILT, not applied. Tests: TESTING.md.
+- APPLIED LIVE + merged to main 2026-12-04 (post-apply 10/10).
 - The date is checked on the phone before the bill is queued: the bill goes through the offline outbox, so a server refusal would only show up as a stuck job. The server checks again.
 - Within Rs 1 of the total counts as paid (same paise rule as create_sale).
 - The amount / date are not kept in the visit draft; the technician re-enters them if the app restarts mid-invoice.

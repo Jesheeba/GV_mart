@@ -1,5 +1,14 @@
 # TESTING — Leads Dashboard Enhancement
 
+## technician day-flow F7 + F8 — APPLIED LIVE 2026-12-04, merged to main (owner: "go apply and merge to main")
+- Drift check clean (`_pass_job_internal` 21222b9a…, create_service_invoice e683951f…, 1 overload); backup pre_f7_f8_function_defs.json. Applied 20270130150000 then 20270130160000 (atomic, LF, post-checks). Another session had already applied 20270205100000 (member review attribution); it touches neither function, and the lower version numbers are registered, so nothing is pending out of order.
+- Full regression of every day-flow suite against live (rolled back): test_technicians 17, assignment_fixes 18, pass_job 27, pass_job_free_slot 6, technician_breaks 35, dispatch_tick 16, technician_issues 23, onsite_part_payment 10 = **152/152**.
+  - The first run showed 3 FAILs, all tests that F4 had made out of date (fixed, committed separately):
+    - break cron: F4 folded the release into the tick;
+    - check-in pull: F4's check-out hand-over left 2 test jobs waiting. The real rule (a test tech never gets real work) is now asserted.
+- Leak check clean. Live md5s: `_pass_job_internal` 09cdadbb…, create_service_invoice a6d516a5…, technician_report_issue 14f580d9….
+- Merged with origin/main (docs conflicts only, union). tsc -b clean, vite build ok, full vitest 1832 passed, 0 failed.
+
 ## tech-onsite-part-payment F8 (2026-12-04)
 - supabase/tests/onsite_part_payment.test.sql, rehearsal against live (rolled back): **10/10**. Covers:
   - part paid with no date / a past date → refused, nothing billed;
@@ -696,6 +705,25 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 
 # TESTING — Leads Dashboard Enhancement
 
+
+## sale AMC add-on price (2026-12-04)
+- New `src/app/admin/sales/amcAddonPrice.test.ts` (6 tests: multi-year total, different schemes differ, bill subtotal, string numerics, legacy flat price, duration in name) — pass. Sales + amc-window files 74/74, tsc clean.
+- Full vitest: 28 failures in otaManager + 3 wa-milestone-dispatch files — identical with the change stashed, so pre-existing on this checkout (node_modules junctioned from the shared folder), not from this fix.
+
+## sale-cancellation follow-ups — merge to main (2026-12-04)
+- Main gained payment-modes P2 screens (69818b6). Both branches added card/cheque to the payment_method type and sales.payment labels: kept main's, dropped this branch's duplicate label lines (en + ta, duplicate-key check clean). No DB changes in that merge.
+- On the merged tree: `npm run build` OK; full vitest **1733 passed, 0 failed** (the 28 WA/OTA failures noted on 2026-12-02 are fixed on main).
+
+## sale-cancellation follow-ups (2026-12-02, owner: "fix them, and run test cases")
+- **APPLIED LIVE 2026-12-04** (owner "go apply and merge to main"): 20270129100400 in one atomic block, pinned on create_sale md5 3197127a… (unchanged since the rehearsal), grants kept, new md5 991b43d4…. Post-apply on live, rolled back: gift **5/5**, sale_cancellation **71/71**, sale_cancellation_reports **24/24**. Leak check clean.
+- **Gift check (DB)**, supabase/tests/create_sale_gift_check.test.sql:
+  - Control run without the migration: 4/5 — the no-cost-price gift case FAILS, which proves the bug.
+  - With the migration: **5/5** (gift without cost now given; with cost, below threshold and no gift unchanged; grants kept).
+  - C2 suite with the fix: 71/71.
+  - Rollback rehearsal: create_sale md5 back to 3197127a… exactly. Leak check clean.
+- **Card/cheque refunds (app)**: 2 new tests (reference needed; labels and reference labels in en + ta). Related files 156/156, `npm run build` OK (real typecheck), oxlint clean.
+- Full vitest on origin/main eecdf12 + this branch: 1692 passed, **28 failed**. All 28 are in otaManager + 3 wa-milestone-dispatch test files: `admin.from(...).abortSignal is not a function`, i.e. their mocks lack `.abortSignal`. That arrived on main with the service-to-sale merge (another session's WhatsApp/OTP work); they passed at 4afe2b8. Not touched here: none of the changed files are involved.
+- Found: `npx tsc --noEmit -p .` checks nothing in this project (solution-style tsconfig); use `npx tsc -b` (what `npm run build` runs). Earlier "tsc clean" notes in this feature relied on the build step, which did run `tsc -b`.
 ## payment-modes P2 — screens (2026-12-03)
 - src/lib/paymentModes.test.ts: 16 tests (modes per app, per-mode rules incl. card 4-digit cases, all four schemas use them, payload never sends stale text for cash, invoice summary, bounce form, en+ta).
 - Changed 3 existing tests because the owner changed the rule (office: no UPI): choiceNoPreselect "each method passes" now loops cash/transfer/card/cheque with their details; choiceNotSet.money uses "cash" as the filler method and AC3 now asserts UPI is refused at the office while card+details passes.
@@ -1262,3 +1290,11 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Bug found by E2E at 390px: HR tab bar (4 tabs, 386px) overflowed beside the sidebar rail, and selecting the last tab scrolled the content sideways. Fix: `flex-wrap` on HR `TabsList` (same as ReportsPage) and role chips. Re-check: no element wider than viewport.
 - Not tested live: customer login capture through the UI (no customer test account); covered by DB rehearsal AC1/AC4/AC5a. No ESLint config in repo.
 - Gotcha: vitest on Windows fails with "failed to find the runner" when cwd uses lowercase `c:`; run from `C:\...`.
+## sale-review-member (2026-12-04)
+- Unit: `saleDiscussion.test.ts` + `stockAndReview.test.ts` — AC1 (Yes blocked without member/stars, bad stars, member not on this customer, no members, old drafts), AC2 input (`reviewToLog`), AC5 (already-given names the member), AC7 (No + reason unchanged), en/ta keys. Sales/customers/i18n suites 142/142.
+- Replaced old test "Yes completes it" → "Yes completes it with a member + stars": owner changed the requirement; the old test encoded the superseded rule.
+- DB: `supabase/tests/member_google_review_attribution.test.sql` (AC2-4, logged_by not editable, insert can't fake it, clearing clears, grants). Live rehearsal (migration + test as a real throwaway sales_admin through RLS, one txn, ends in RAISE): **11/11 PASS** (AC2, AC3, AC4 other customer + other org, E1-E5, grants, sibling triggers intact). Leak check: 0 columns/fn/trigger/test orgs/users left.
+- Applied live 2026-12-04 on owner's "go apply" (one txn + schema_migrations row). Post-check: 2 columns, trigger, 2 FKs, SECURITY DEFINER, no anon/authenticated EXECUTE, 0 existing rows changed. PostgREST smoke: customers+members, invoices+customers(+members), profiles embeds all 200.
+- Regression: `npx tsc -b` clean; full suite 1714 passed / 28 failed / 17 skipped. All 28 are the 4 known OTA/WA dispatcher files; same 28 fail on origin/main 82a1f1a with this change stashed.
+- After merging origin/main 9defd50: `npx tsc -b` clean, full suite **1748 passed / 0 failed** / 17 skipped (the 28 OTA/WA failures seen earlier did not recur).
+- Not browser-checked.

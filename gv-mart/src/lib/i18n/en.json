@@ -529,6 +529,9 @@
       "remove": "Remove",
       "moveOut": "Move out to new customer",
       "logGoogleReview": "Log Google review",
+      "reviewLoggedOn": "Logged {{date}}",
+      "reviewLoggedOnBy": "Logged {{date}} by {{name}}",
+      "reviewViewSale": "View sale",
       "googleReview": "Google review",
       "rateStars": "Rate {{count}} star(s)",
       "confirm": "Confirm",
@@ -1810,7 +1813,13 @@
       }
     },
     "discussion": {
-      "reviewAlreadyGiven": "Already reviewed ({{stars}}★ logged for this family) — no need to ask again.",
+      "reviewAlreadyGiven": "Already reviewed by {{name}} ({{stars}}★) — no need to ask again.",
+      "reviewMemberLabel": "Who in the family gave the review?",
+      "reviewMemberRequired": "Choose the family member who gave the review.",
+      "reviewStarsLabel": "Stars they gave",
+      "reviewStarsRequired": "Tap the number of stars they gave.",
+      "reviewNoMembers": "No family members on record. Add the person on the Customer step first.",
+      "reviewSaveFailed": "Sale saved, but the Google review couldn't be saved. Log it from the customer's Family tab.",
       "title": "Discussed with the customer?",
       "hint": "Answer to continue. If No, give the reason.",
       "amcQuestion": "Did you discuss an AMC plan?",
@@ -6876,6 +6885,12 @@
     "noPickupHint": "Not ticked: the customer brings the product to the shop.",
     "refundMethod": "Refund paid by",
     "refundReference": "Refund reference (transaction / UPI ID)",
+    "refundReferenceBy": {
+      "transfer": "Transaction ID",
+      "upi": "UPI transaction ID",
+      "card": "Card machine reference no.",
+      "cheque": "Cheque number"
+    },
     "nothingToRefund": "Nothing to refund: the customer hasn't paid more than the deductions.",
     "giftReturned": "The free gift was returned",
     "sendRequest": "Send to master",
