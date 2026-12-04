@@ -1,6 +1,7 @@
 # TESTING — Leads Dashboard Enhancement
 
 ## sale-cancellation follow-ups (2026-12-02, owner: "fix them, and run test cases")
+- **APPLIED LIVE 2026-12-04** (owner "go apply and merge to main"): 20270129100400 in one atomic block, pinned on create_sale md5 3197127a… (unchanged since the rehearsal), grants kept, new md5 991b43d4…. Post-apply on live, rolled back: gift **5/5**, sale_cancellation **71/71**, sale_cancellation_reports **24/24**. Leak check clean.
 - **Gift check (DB)**, supabase/tests/create_sale_gift_check.test.sql:
   - Control run without the migration: 4/5 — the no-cost-price gift case FAILS, which proves the bug.
   - With the migration: **5/5** (gift without cost now given; with cost, below threshold and no gift unchanged; grants kept).
