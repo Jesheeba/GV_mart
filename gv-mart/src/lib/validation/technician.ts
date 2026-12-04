@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { addPaymentDetailIssues } from "@/lib/paymentModes"
 
 // Indian mobile: 10 digits, starts 6-9 — same rule as lib/validation/customer.ts.
 const MOBILE_REGEX = /^[6-9]\d{9}$/
@@ -94,18 +95,12 @@ export const fromYesNo = (v: YesNo | ""): boolean | null => (v === "" ? null : v
 export const servicePaymentSchema = z
   .object({
     // "upi" is offered on-site when online payments are enabled; it is collected after the invoice (OnSiteVisitPage).
-    method: z.enum(["cash", "transfer", "upi"]),
+    // payment-modes (2026-12-02): card + cheque added; same detail rules as the office screens
+    method: z.enum(["cash", "transfer", "upi", "card", "cheque"]),
     txnId: z.string().trim().max(120).optional().or(z.literal("")),
     description: z.string().trim().max(200).optional().or(z.literal("")),
   })
-  .refine((v) => v.method !== "transfer" || !!v.txnId, {
-    message: "technician.errors.txnIdRequired",
-    path: ["txnId"],
-  })
-  .refine((v) => v.method !== "transfer" || !!v.description, {
-    message: "technician.errors.paymentDescriptionRequired",
-    path: ["description"],
-  })
+  .superRefine((v, ctx) => addPaymentDetailIssues(ctx, v.method, v.txnId, v.description, { ref: "txnId", desc: "description" }, "technician"))
 export type ServicePaymentInput = z.infer<typeof servicePaymentSchema>
 
 // TECH-07 "Generate Enquiry"

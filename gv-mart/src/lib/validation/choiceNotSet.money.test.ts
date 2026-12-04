@@ -40,12 +40,14 @@ describe("payment method (Rent out)", () => {
   })
 
   it("AC2: Not set record pickers (product/plan/address \"\") keep their own required messages", () => {
-    const issues = rentOutSchema.safeParse({ ...base, productId: "", planId: "", addressId: "", paymentMethod: "upi" }).error?.issues ?? []
+    const issues = rentOutSchema.safeParse({ ...base, productId: "", planId: "", addressId: "", paymentMethod: "cash" }).error?.issues ?? []
     expect(issues.map((i) => i.message).sort()).toEqual(["rentals.errors.addressRequired", "rentals.errors.planRequired", "rentals.errors.productRequired"])
   })
 
-  it("AC3: UPI is accepted", () => {
-    expect(rentOutSchema.safeParse({ ...base, paymentMethod: "upi" }).success).toBe(true)
+  // payment-modes (owner 2026-12-02): office screens take cash / transfer / card / cheque only — UPI stays on the technician app
+  it("AC3: UPI is no longer offered at the office; card with its details is accepted", () => {
+    expect(rentOutSchema.safeParse({ ...base, paymentMethod: "upi" }).success).toBe(false)
+    expect(rentOutSchema.safeParse({ ...base, paymentMethod: "card", txnId: "R9", paymentDescription: "1234" }).success).toBe(true)
   })
 })
 

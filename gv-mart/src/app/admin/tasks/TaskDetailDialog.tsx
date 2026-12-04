@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { ChequeTaskPanel } from "./ChequeTaskPanel"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router-dom"
 import { Loader2 } from "lucide-react"
@@ -194,6 +195,11 @@ export function TaskDetailDialog({
           </select>
           {task.assigner ? <p className="text-xs text-text-muted">{t("tasks.assignedBy", { name: task.assigner.full_name })}</p> : null}
         </div>
+
+        {/* payment-modes (2026-12-02): "Has cheque #… cleared?" — Cleared / Bounced */}
+        {task.ref_type === "cheque_clearance" && task.ref_id ? (
+          <ChequeTaskPanel chequeId={task.ref_id} canDecide={profile?.role === "master" || profile?.role === "sales_admin"} />
+        ) : null}
 
         {/* payment-followup (2026-12-01): ref_id is the part-paid bill; the task closes itself when it's paid in full. */}
         {task.ref_type === "invoice_payment_followup" && task.ref_id ? (

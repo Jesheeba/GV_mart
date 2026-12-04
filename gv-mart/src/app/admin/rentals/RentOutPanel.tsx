@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react"
+import { OFFICE_PAYMENT_MODES, paymentDetailPayload } from "@/lib/paymentModes"
+import { PaymentModeFields } from "@/components/shared/PaymentModeFields"
 import { getIstNow } from "@/lib/ist"
 import { useTranslation } from "react-i18next"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -6,7 +8,6 @@ import { useForm } from "react-hook-form"
 import { Loader2, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Autocomplete } from "@/components/shared/Autocomplete"
@@ -22,7 +23,6 @@ import { addressLocalityText } from "@/lib/address"
 import { focusChoice } from "@/lib/utils"
 import { productSearchLabel } from "@/lib/productSearch"
 
-const PAYMENT_METHODS = ["cash", "transfer", "upi"] as const
 
 function addressLine(
   a: Parameters<typeof addressLocalityText>[0] & { area: string | null; pincode: string | null }
@@ -90,8 +90,7 @@ export function RentOutPanel({ onClose, onRented }: { onClose: () => void; onRen
       addressId: values.addressId,
       startDate: values.startDate,
       paymentMethod: values.paymentMethod,
-      txnId: values.paymentMethod === "transfer" ? values.txnId : null,
-      paymentDescription: values.paymentMethod === "transfer" ? values.paymentDescription : null,
+      ...paymentDetailPayload(values.paymentMethod, values.txnId, values.paymentDescription),
       gstInclusive,
       noGst,
     })
@@ -193,24 +192,26 @@ export function RentOutPanel({ onClose, onRented }: { onClose: () => void; onRen
           id="rent-payment-method"
           label={t("sales.payment.method")}
           value={paymentMethod}
-          options={PAYMENT_METHODS.map((m) => ({ value: m, label: t(`sales.payment.${m}`) }))}
+          options={OFFICE_PAYMENT_MODES.map((m) => ({ value: m, label: t(`sales.payment.${m}`) }))}
           // "" (Not set) is kept as-is so the schema rejects it with the method-required message.
           onChange={(v) => form.setValue("paymentMethod", v as RentOutInput["paymentMethod"], { shouldValidate: true })}
           error={form.formState.errors.paymentMethod ? t(form.formState.errors.paymentMethod.message!) : undefined}
           className="sm:max-w-xs"
         />
-        {paymentMethod === "transfer" ? (
-          <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="txnId">{t("sales.payment.txnId")}</Label>
-              <Input id="txnId" {...form.register("txnId")} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="paymentDescription">{t("sales.payment.description")}</Label>
-              <Input id="paymentDescription" {...form.register("paymentDescription")} />
-            </div>
-          </div>
-        ) : null}
+        <div className="pt-2">
+          <PaymentModeFields
+            idPrefix="rent-payment"
+            mode={paymentMethod}
+            refValue={form.watch("txnId") ?? ""}
+            descValue={form.watch("paymentDescription") ?? ""}
+            onRefChange={(v) => form.setValue("txnId", v, { shouldValidate: form.formState.isSubmitted })}
+            onDescChange={(v) => form.setValue("paymentDescription", v, { shouldValidate: form.formState.isSubmitted })}
+            errors={{
+              ref: form.formState.errors.txnId ? t(form.formState.errors.txnId.message!) : undefined,
+              desc: form.formState.errors.paymentDescription ? t(form.formState.errors.paymentDescription.message!) : undefined,
+            }}
+          />
+        </div>
       </div>
 
       {createRental.error ? <p className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{(createRental.error as Error).message}</p> : null}

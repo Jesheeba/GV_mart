@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react"
+import { paymentDetailPayload, technicianPaymentModes } from "@/lib/paymentModes"
+import { PaymentModeFields } from "@/components/shared/PaymentModeFields"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
 import { CheckCircle2, Loader2, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react"
@@ -779,7 +781,8 @@ export function OnSiteVisitPage() {
   const invoiceTotal = Math.max(0, bill.total)
   // Nothing to collect on a free / zero-total job, so no method is asked; the invoice records cash as before.
   const collectsPayment = invoiceTotal > 0
-  const paymentMethods = paymentSettings.data?.payment_enabled ? (["cash", "transfer", "upi"] as const) : (["cash", "transfer"] as const)
+  // payment-modes (2026-12-02): card + cheque added; UPI (QR) only when online payments are on
+  const paymentMethods = technicianPaymentModes(!!paymentSettings.data?.payment_enabled)
   // Technician-side payment QR: shown for both "transfer" and "upi" so the
   // technician can present their own screen when the customer doesn't have
   // their booking page open (previously the QR only ever rendered on the
@@ -930,8 +933,8 @@ export function OnSiteVisitPage() {
       spares: selectedSpares.map((s) => ({ spareId: s.spareId, qty: s.qty })),
       installations: selectedInstallations.map((s) => ({ productId: s.productId, qty: s.qty })),
       paymentMethod: method,
-      txnId: method === "transfer" ? txnId : undefined,
-      paymentDescription: method === "transfer" ? paymentDescription : undefined,
+      txnId: paymentDetailPayload(method, txnId, paymentDescription).txnId ?? undefined,
+      paymentDescription: paymentDetailPayload(method, txnId, paymentDescription).paymentDescription ?? undefined,
       isChargeable: chargeable,
       amountPaid: method === "upi" ? 0 : undefined,
       gstInclusive,
@@ -1772,6 +1775,16 @@ export function OnSiteVisitPage() {
                     </div>
                   </div>
                 </>
+              ) : null}
+              {paymentMethod === "card" || paymentMethod === "cheque" ? (
+                <PaymentModeFields
+                  idPrefix="onsite-payment"
+                  mode={paymentMethod}
+                  refValue={txnId}
+                  descValue={paymentDescription}
+                  onRefChange={setTxnId}
+                  onDescChange={setPaymentDescription}
+                />
               ) : null}
               {paymentMethod === "cash" ? <p className="text-xs text-text-muted">{t("technician.onsite.payment.noGatewayNote")}</p> : null}
               {paymentMethod === "upi" ? <p className="text-xs text-text-muted">{t("technician.onsite.payment.upiAfterInvoiceNote")}</p> : null}

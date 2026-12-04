@@ -1865,6 +1865,8 @@
       "thresholdNote": "eligible above {{amount}}"
     },
     "payment": {
+      "cheque": "Cheque",
+      "card": "Card",
       "followupDate": "Payment follow-up date",
       "followupHint": "The balance is chased on this date: a task goes to you (and the master).",
       "followupRequired": "Pick the date to follow up the balance.",
@@ -3755,6 +3757,8 @@
         "customerTitle": "Customer signature"
       },
       "payment": {
+        "cheque": "Cheque",
+        "card": "Card",
         "method": "Payment method",
         "cash": "Cash",
         "transfer": "Bank transfer",
@@ -6907,5 +6911,33 @@
     "saleForTicket": "Replacement sale for service ticket {{ticket}}. The lead will be marked Won.",
     "saleForLead": "Sale for lead {{name}}. The lead will be marked Won.",
     "coveredWarning": "This customer's product is under AMC/warranty — check before charging."
+  },
+  "payment": {
+    "cardRef": "Card machine reference no.",
+    "cardLast4": "Last 4 digits of card",
+    "chequeNo": "Cheque number",
+    "chequeBank": "Bank name",
+    "chequeLine": "Cheque #{{no}} · {{bank}} · {{amount}}",
+    "chequeStatus": {
+      "pending": "Waiting for bank",
+      "cleared": "Cleared",
+      "bounced": "Bounced"
+    },
+    "markCleared": "Cleared",
+    "markBounced": "Bounced",
+    "confirmBounced": "Mark bounced",
+    "bounceReason": "Why did it bounce?",
+    "bounceFollowup": "Follow up the payment on",
+    "clearedDone": "Cheque marked cleared.",
+    "bouncedDone": "Cheque marked bounced — the amount is due again and a follow-up task was made.",
+    "errors": {
+      "cardRefRequired": "Enter the card machine reference number.",
+      "cardLast4": "Enter the last 4 digits of the card.",
+      "chequeNoRequired": "Enter the cheque number.",
+      "chequeBankRequired": "Enter the bank name.",
+      "bounceReasonRequired": "Give the reason it bounced.",
+      "bounceFollowupRequired": "Pick the date to follow up the payment.",
+      "bounceFollowupPast": "The follow-up date can't be in the past."
+    }
   }
 }

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react"
+import { OFFICE_PAYMENT_MODES, paymentDetailPayload } from "@/lib/paymentModes"
+import { PaymentModeFields } from "@/components/shared/PaymentModeFields"
 import { ReferrerField } from "@/components/shared/ReferrerField"
 import { EMPTY_REFERRER, type ReferrerValue } from "@/lib/referrer"
 import { useTranslation } from "react-i18next"
@@ -452,8 +454,7 @@ export function NewSalePage() {
         discountPercent,
         giftId,
         paymentMethod,
-        txnId: paymentMethod === "transfer" ? txnId : null,
-        paymentDescription: paymentMethod === "transfer" ? paymentDescription : null,
+        ...paymentDetailPayload(paymentMethod, txnId, paymentDescription),
         redeemPoints,
         gstInclusive,
         noGst,
@@ -613,7 +614,7 @@ export function NewSalePage() {
                 id="sale-payment-method"
                 label={t("sales.payment.method")}
                 value={paymentMethod}
-                options={(["cash", "transfer"] as const).map((m) => ({ value: m, label: t(`sales.payment.${m}`) }))}
+                options={OFFICE_PAYMENT_MODES.map((m) => ({ value: m, label: t(`sales.payment.${m}`) }))}
                 onChange={(v) => {
                   setPaymentMethod(v || null)
                   if (paymentError === PAYMENT_METHOD_REQUIRED) setPaymentError(null)
@@ -621,18 +622,14 @@ export function NewSalePage() {
                 error={paymentError === PAYMENT_METHOD_REQUIRED ? t(PAYMENT_METHOD_REQUIRED) : undefined}
                 className="sm:max-w-xs"
               />
-              {paymentMethod === "transfer" ? (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="txnId">{t("sales.payment.txnId")}</Label>
-                    <Input id="txnId" value={txnId} onChange={(e) => setTxnId(e.target.value)} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="paymentDescription">{t("sales.payment.description")}</Label>
-                    <Input id="paymentDescription" value={paymentDescription} onChange={(e) => setPaymentDescription(e.target.value)} />
-                  </div>
-                </div>
-              ) : null}
+              <PaymentModeFields
+                idPrefix="sale-payment"
+                mode={paymentMethod}
+                refValue={txnId}
+                descValue={paymentDescription}
+                onRefChange={setTxnId}
+                onDescChange={setPaymentDescription}
+              />
               <p className="text-xs text-text-muted">{t("sales.payment.noGatewayNote")}</p>
 
               {referralBalanceNum > 0 ? (

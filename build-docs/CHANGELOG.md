@@ -42,6 +42,12 @@
 - Step "completed late" is measured from the latest other tick (order-independent). Before, ticking out of order measured from the visit start.
 - New src/lib/onsite-timer.ts. i18n technician.onsite.timer.* (en/ta). Client only, no DB.
 
+## payment-modes P2 — screens (2026-12-03)
+- Office (New Sale, Record Payment, Sell AMC, Rent Out): Cash / Transfer / Card / Cheque (UPI removed from Sell AMC + Rent Out, owner). Technician on-site visit: Cash / Transfer / UPI (when online payments on) / Card / Cheque; on-site AMC: Cash / Transfer / Card / Cheque.
+- Card asks machine reference + last 4 digits; Cheque asks number + bank. One shared rule set (`lib/paymentModes.ts`) + one input component (`PaymentModeFields`) for every screen, same rules as the DB check.
+- Invoice (screen + print): "Card ••••1234 · ref …", "Cheque #… · bank", each cheque's status (Waiting for bank / Cleared / Bounced + reason).
+- "Has cheque #… cleared?" task: Cleared / Bounced (reason + follow-up date) buttons for master/sales.
+
 ## service-to-sale A — Convert to sale (2026-12-02)
 - Technician visit: "Customer wants a new product" (reason, optional product, old unit Yes/No/Not sure, note) — before the service bill only; queued offline; the visit draft is dropped (no stock was taken).
 - Ticket page: "Convert to sale" (master/ops/sales, also after a service bill), "Converted to sale" panel (reason, old unit, note, links to the replacement lead + sale), "Reopen service" once the lead is lost.

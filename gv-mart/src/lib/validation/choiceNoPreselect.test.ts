@@ -108,8 +108,10 @@ describe("rentOutSchema (Rent out)", () => {
   })
 
   it("AC2: each method passes", () => {
-    for (const paymentMethod of ["cash", "transfer", "upi"] as const) {
-      expect(rentOutSchema.safeParse({ ...base, paymentMethod }).success).toBe(true)
+    // payment-modes (owner 2026-12-02): office = cash / transfer / card / cheque (UPI removed), each with its details
+    const details = { cash: {}, transfer: { txnId: "T1", paymentDescription: "NEFT" }, card: { txnId: "R9", paymentDescription: "1234" }, cheque: { txnId: "000123", paymentDescription: "SBI" } }
+    for (const paymentMethod of ["cash", "transfer", "card", "cheque"] as const) {
+      expect(rentOutSchema.safeParse({ ...base, paymentMethod, ...details[paymentMethod] }).success).toBe(true)
     }
   })
 })

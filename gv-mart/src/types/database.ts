@@ -16,6 +16,29 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      /** payment-modes 20270127100100: cheques waiting for the bank. Read-only for staff (RPCs decide them). */
+      cheque_clearances: {
+        Row: {
+          id: string
+          org_id: string
+          invoice_id: string
+          payment_id: string | null
+          customer_id: string | null
+          amount: number
+          cheque_no: string
+          bank: string
+          taken_by: string | null
+          taken_at: string
+          status: string
+          decided_by: string | null
+          decided_at: string | null
+          bounce_reason: string | null
+          created_at: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       organizations: {
         Row: {
           id: string
@@ -7329,6 +7352,8 @@ export type Database = {
       }
       payments: {
         Row: {
+          /** payment-modes 20270127100100 */
+          payment_description: string | null
           id: string
           org_id: string
           invoice_id: string
@@ -7342,6 +7367,8 @@ export type Database = {
           created_at: string
         }
         Insert: {
+          /** payment-modes 20270127100100 */
+          payment_description?: string | null
           id?: string
           org_id: string
           invoice_id: string
@@ -7355,6 +7382,8 @@ export type Database = {
           created_at?: string
         }
         Update: {
+          /** payment-modes 20270127100100 */
+          payment_description?: string | null
           id?: string
           org_id?: string
           invoice_id?: string
@@ -8066,6 +8095,14 @@ export type Database = {
       technician_pass_job: {
         Args: { p_pass_id: string; p_appointment_id: string; p_reason: string; p_note?: string | null }
         Returns: Json
+      }
+      mark_cheque_cleared: {
+        Args: { p_cheque_id: string }
+        Returns: undefined
+      }
+      mark_cheque_bounced: {
+        Args: { p_cheque_id: string; p_reason: string; p_followup_date: string }
+        Returns: undefined
       }
       convert_ticket_to_sale: {
         Args: { p_ticket_id: string; p_reason: string; p_product_id?: string | null; p_old_unit?: string; p_note?: string | null; p_photo_path?: string | null }
@@ -9360,7 +9397,7 @@ export type Database = {
       quotation_status: "open" | "converted" | "lost"
       invoice_type: "product" | "spare" | "amc" | "rent"
       water_source_type: "corporation" | "borewater" | "other"
-      payment_method: "cash" | "transfer" | "upi"
+      payment_method: "cash" | "transfer" | "upi" | "card" | "cheque"
       payment_status: "paid" | "partial" | "due"
       ticket_type: "paid" | "warranty" | "amc" | "installation" | "rental" | "rework" | "delivery"
       priority_level: "very_urgent" | "urgent" | "normal"
