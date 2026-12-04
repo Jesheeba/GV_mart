@@ -1,5 +1,25 @@
 # TESTING — Leads Dashboard Enhancement
 
+## fix pass-job free slot (2026-12-04)
+- Found by the F4 end-of-day test: `appointments_technician_no_overlap` is an EXCLUDE constraint (the 2026-12-02 audit wrongly called it a plain index). A passed job always went to work start on the next working day, so a second pass (or any job already at that time) failed with an exclusion violation. This was a live bug in F2.
+- supabase/tests/pass_job_free_slot.test.sql, rehearsal (rolled back): **6/6**. Covers: lands right after the clashing job; a second pass stacks; no overlaps; a full day rolls to the following working day; grants unchanged; converted still closed. F2 suite re-run on the fix: **27/27**.
+
+## tech-breaks F3 — APPLIED LIVE 2026-12-04 (owner: "go apply and continue")
+- Drift check clean (3 engine md5s = a5670925…/4692f002…/3890fec2…), backup `_local_only/backups/2026-12-02_technician_day_flow/pre_f3_function_defs.json`, atomic apply via make_apply.py (LF enforced, 7 post-checks).
+- Post-apply technician_breaks.test.sql against live (rolled back): **35/35**. Leak check: 0 test orgs/users, 0 breaks, 0 jobs_released.
+- Live md5s now: `_auto_assign_ticket_internal` dd911dd9…, `_auto_assign_next_ticket_to_technician` 6ee6e9f2…, `_next_ticket_available_for_technician` 56ef12f2….
+
+## tech-dispatch-tick F4 (2026-12-04)
+- supabase/tests/dispatch_tick.test.sql, rehearsal on top of the free-slot fix (rolled back): **16/16**. Covers:
+  - an absent tech keeps his job before the very-late point and loses it after; approved leave releases at once; alerts; a second run changes nothing;
+  - the tick's idle pull only feeds a present tech holding no job for today; heartbeat ok;
+  - check-out auto-passes an open visit (auto, end_of_day) to his next working day with priority and leaves no today job with him;
+  - end of day passes a visit left open since yesterday, caps the recorded time at the planned minutes, leaves no open visit anywhere, heartbeat ok;
+  - cron schedules (the old break job removed); grants.
+- First runs failed on test setup only: the settings constraints need very_late > 0 and late_cutoff > work_start. The 4 end-of-day FAILs were the real exclusion bug above.
+- Rollback rehearsal (fix + F4): `_pass_job_internal` back to ed5e1b82…, the check-out trigger fn back to cae08f1d…, F4 fns gone, the break cron restored. Leak check clean.
+- tsc clean, full vitest 1789 passed, 0 failed. Not applied (needs "go apply"). Not browser-checked yet.
+
 ## tech-breaks F3 (2026-12-04)
 - supabase/tests/technician_breaks.test.sql, rehearsal against live (helpers + migration + tests, rolled back): **35/35 PASS**.
 - Covers:

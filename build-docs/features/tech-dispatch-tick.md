@@ -12,6 +12,13 @@ Assignment today only happens on events (check-in, job completed, shift-end "con
 - **End-of-day carry-over** (cron 23:30 IST): open visits from today → `_pass_job_internal(auto => true, reason 'end_of_day')` (F2): timer closed at now, job to next working day with the same tech and priority, ops alerted. Past-day open visits (e.g. Aakash's) are handled on first run. Their real duration is unknown, so `actual_duration_minutes` is capped at plan length and flagged `auto` in the pass log.
 - `reset_stale_shift_end_prompts` is called from the 23:30 job (today it isn't scheduled in pg_cron; its heartbeat last ran 1 Dec).
 
+## Status / deviations (2026-12-04 build)
+- BUILT, not applied. Tests: TESTING.md.
+- The tick runs every 5 min (not 10) because it also took over F3's long-break release.
+- The morning release needs no `released_on` column: once released, an absent tech holds no today job, and the engine never gives today's work to someone not checked in, so re-runs are no-ops.
+- "Very late point" = late_cutoff + very_late_threshold (live: 09:20 + 120 = 11:20). Approved leave or an inactive tech releases at once.
+- Check-out is never blocked. An open visit is auto-passed instead (same as end of day).
+
 ## Impact map
 - appointments (+ `released_on`), attendance trigger, engine functions (called), notifications, cron.job (+2), cron_job_heartbeats, F2 internal pass.
 - Delivery 09:30 and AMC 06:30 crons stay. Their failures for today's jobs are now picked up by the tick instead of waiting forever.

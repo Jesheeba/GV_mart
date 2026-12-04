@@ -34,7 +34,7 @@ A technician can mark himself "On break". While he's on break the engine gives h
 - Admin technicians list: "On break (tea, 12 min)" status.
 
 ## Status / deviations (2026-12-04 build)
-- BUILT, not applied (needs "go apply"). Tests: TESTING.md.
+- APPLIED LIVE 2026-12-04 (post-apply 35/35). App not deployed yet.
 - The long-break release runs on its own 5-minute cron (`technician-long-break-release`) instead of waiting for F4's tick. F4 can call `release_long_breaks()` from its tick and drop this job.
 - Start/end go straight to the server when online, so "finish or pass the current job first" shows at once. They are queued only when offline / on network failure (a queued refusal would otherwise sit as a stuck outbox job).
 - A break left open from an earlier day never blocks today (`_tech_on_break` only counts today's).

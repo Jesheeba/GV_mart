@@ -153,6 +153,7 @@ export function useCheckOut() {
     onSuccess: (row, variables) => {
       if (row) qc.setQueryData(["attendance", "today", variables.technicianId, variables.date], row)
       qc.setQueryData(["openBreak", variables.technicianId], null) // F3: check-out ends any open break (server trigger)
+      void qc.invalidateQueries({ queryKey: ["jobs"] }) // F4: check-out passes an open visit and hands un-started jobs on
     },
   })
 }

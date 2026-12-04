@@ -226,9 +226,13 @@ export function AttendancePage() {
             <p className="text-sm font-semibold text-text">{t("technician.attendance.checkout.title")}</p>
           </div>
           {!checkOutAt ? (
-            <Button type="button" variant="outline" disabled={checkOut.isPending} onClick={handleCheckOut}>
-              {checkOut.isPending ? <Loader2 className="size-4 animate-spin" /> : t("technician.attendance.checkout.button")}
-            </Button>
+            <>
+              {/* F4: what check-out does to his work, so it is never a surprise */}
+              <p className="px-1 text-xs text-text-muted">{t("technician.attendance.checkout.handsOnHint")}</p>
+              <Button type="button" variant="outline" disabled={checkOut.isPending} onClick={handleCheckOut}>
+                {checkOut.isPending ? <Loader2 className="size-4 animate-spin" /> : t("technician.attendance.checkout.button")}
+              </Button>
+            </>
           ) : (
             <>
               <p className="px-1 text-sm font-medium text-text">

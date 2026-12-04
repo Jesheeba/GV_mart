@@ -1,5 +1,16 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## tech-dispatch-tick F4 + pass-job free-slot fix — 2026-12-04 (built, NOT applied)
+- 20270130135000_pass_job_free_slot.sql: a passed job takes the technician's first free slot on the next working day (else the following one). Fixes the exclusion-constraint failure.
+- 20270130140000_dispatch_tick.sql:
+  - `technician_dispatch_tick()` every 5 min: absent / leave / inactive release after late_cutoff + very_late_threshold; long-break release (replaces F3's own cron); idle pull;
+  - check-out (today) auto-passes an open visit and releases un-started jobs;
+  - `technician_end_of_day()` at 23:30 IST passes any visit left open (time capped at the planned minutes) and resets stale shift-end prompts;
+  - heartbeats technician_dispatch / technician_end_of_day.
+- App: check-out hint explains what happens to his jobs; the job list refreshes after check-out.
+
+## tech-breaks F3 — APPLIED LIVE 2026-12-04 (post-apply 35/35)
+
 ## tech-breaks F3 — 2026-12-04 (built, NOT applied)
 - Migration 20270130130000_technician_breaks.sql:
   - `technician_breaks` (one open per tech, RLS read-only);

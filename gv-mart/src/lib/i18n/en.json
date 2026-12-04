@@ -3355,6 +3355,7 @@
         "overLimit": "Over the allowed lunch time"
       },
       "checkout": {
+        "handsOnHint": "Checking out passes a job you are still on to your next working day, and gives today's jobs you have not started to other technicians.",
         "title": "Check Out",
         "button": "Check Out",
         "checkedOutAt": "Checked out at {{time}}",
