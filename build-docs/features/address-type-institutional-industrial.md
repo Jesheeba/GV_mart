@@ -1,6 +1,6 @@
 # Feature: address-type-institutional-industrial (2026-12-04)
 
-Status: BUILT, migration NOT applied. Do not merge to main before the migration is live (picking a new type would fail on save).
+Status: SHIPPED 2026-12-04. Migration 20270206100000 LIVE (owner "apply"); merged to main (owner "push to main").
 
 ## Purpose
 - Owner: add **Institutional** and **Industrial** next to Residential / Commercial in Address type. Ownership (Own / Rental) unchanged.
