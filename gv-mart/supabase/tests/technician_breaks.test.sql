@@ -159,7 +159,9 @@ begin
   select count(*) into v_n from technician_breaks where technician_id = v_t1;
   perform pg_temp.as_pg();
   perform pg_temp.chk('another technician cannot read my breaks', v_n = 0);
-  perform pg_temp.chk('cron job scheduled every 5 min', exists (select 1 from cron.job where jobname = 'technician-long-break-release' and schedule = '*/5 * * * *'));
+  -- since F4 the 5-min dispatch tick runs release_long_breaks() (its own cron was folded in)
+  perform pg_temp.chk('long-break release runs every 5 min (own job or the F4 dispatch tick)',
+    exists (select 1 from cron.job where jobname in ('technician-long-break-release', 'technician-dispatch-tick') and schedule = '*/5 * * * *'));
   perform pg_temp.chk('F6 + G1 kept in the engine',
     position('v_is_test' in pg_get_functiondef('public._auto_assign_ticket_internal(uuid,uuid,boolean)'::regprocedure)) > 0
     and position('required_skill' in pg_get_functiondef('public._auto_assign_ticket_internal(uuid,uuid,boolean)'::regprocedure)) = 0

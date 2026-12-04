@@ -54,9 +54,14 @@ begin
   perform pg_temp.chk('AC1 test ticket today, no test tech present -> never the real tech, stays unassigned',
     (select technician_id from appointments where id = v_ap) is null, v_res::text);
   -- AC1 check-in pull (attendance trigger): the test tech coming back takes the waiting TEST job
+  -- (since F4, checking out handed his un-started test job 1 back, so two test jobs may be waiting now)
   update attendance set check_out_at = null where technician_id = v_test;
-  perform pg_temp.chk('AC1 check-in pull: returning test tech is given the waiting test job',
-    (select technician_id from appointments where id = v_ap) = v_test);
+  perform pg_temp.chk('AC1 check-in pull: returning test tech is given a waiting TEST job',
+    exists (select 1 from appointments a join service_tickets st on st.id = a.ticket_id
+            where a.technician_id = v_test and a.status = 'scheduled' and st.customer_id = v_c_test and st.org_id = v_org));
+  perform public._auto_assign_next_ticket_to_technician(v_org, v_test);  -- takes the other waiting test job, if any
+  perform pg_temp.chk('AC1 the test tech never holds a real customer''s job',
+    not exists (select 1 from appointments a join service_tickets st on st.id = a.ticket_id where a.technician_id = v_test and st.customer_id <> v_c_test));
 
   -- AC1 pull engine: an unassigned REAL job waiting; the test tech's pull must not take it
   insert into service_tickets (org_id, customer_id, address_id, type, status, unlisted_product_name, name_of_complaint)
