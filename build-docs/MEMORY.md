@@ -267,3 +267,9 @@
 ## Address type: Institutional + Industrial (2026-12-04, owner)
 - Added as address types (not ownership). Single source `ADDRESS_TYPES` in lib/validation/customer.ts — add future types there + enum migration + 3 i18n blocks.
 - Enum values can't be removed; apply DB before merging app.
+## Product serial numbers (2026-12-07, owner)
+- Serial lives on `warranties.serial_no` (existing column), not on the invoice line. Added later on the warranty because the invoice is write-locked.
+- Owner: 1 warranty per unit (qty N → N warranties + N visit plans). Earlier create_sale made 1 per line.
+- Owner: handheld scanner + phone camera both. Camera in the Android app needs the CAMERA permission → new APK (OTA can't add it).
+- Owner: serials can be added later. Duplicate serials are refused across active (non-voided) warranties, case-insensitive.
+- Technicians don't bill products. Owner D5: serials added later by master + sales person (sales_admin) + the technician on the delivery/installation job (empty serials only). operation_admin excluded.

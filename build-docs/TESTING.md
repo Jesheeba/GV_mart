@@ -1311,3 +1311,8 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Regression: `npx tsc -b` clean; full suite 1714 passed / 28 failed / 17 skipped. All 28 are the 4 known OTA/WA dispatcher files; same 28 fail on origin/main 82a1f1a with this change stashed.
 - After merging origin/main 9defd50: `npx tsc -b` clean, full suite **1748 passed / 0 failed** / 17 skipped (the 28 OTA/WA failures seen earlier did not recur).
 - Not browser-checked.
+
+## serial-numbers S1 database (2026-12-07)
+- `supabase/tests/serial_numbers.test.sql`, 32 checks, run as an always-rolled-back rehearsal (migration + test, one request, ends in RAISE) on live: **32/32 PASS**. Covers AC1 (qty 3 → 3 warranties, 4 visits each, 1 notification), AC2 (per-unit serials, CR/LF/tab trimmed, blank skipped), AC3 (cart + DB duplicates refused, no bill written), AC4 (voided serial reusable), AC5 (no-warranty line, > qty, 65 chars, control char, non-list), unique index race guard, AC7 office (sales/master set/change/clear, audit row, ops_admin + other org refused, voided refused), S5 technician (assigned only, empty only, replay no-op, finished job refused), grants.
+- Two test bugs fixed on the way (not logic): audit_log counted while acting as the technician (RLS hides it); count assumed only our audit rows (a generic trigger logs warranty writes too) → narrowed to action `warranty_serial_set`.
+- Rollback rehearsal: create_sale md5 back to 28a88aee… exactly; new function + index gone. Leak check after: 0 test orgs/users, live create_sale unchanged, no new objects.
