@@ -1,3 +1,15 @@
+# PLAN — 2026-12-07: Phase C — Used stock (per-unit tracking, refurbishment, resale)
+
+Feature doc: `features/used-stock.md` (owner decisions, architecture, impact map, edge cases, acceptance criteria).
+Phases A (convert to sale) and B (old-unit exchange) are shipped; this completes `features/service-to-sale.md`'s plan.
+
+## Build order
+1. **C1 DB:** settings column, used_units + events + parts, trade-in trigger, 7 RPCs, 2 sale-cancellation triggers. Rehearsal (rolled back, ends in RAISE) → owner "go apply".
+2. **C2 App:** Used stock page + Sell dialog, bill line, Settings field, tests.
+Main only on the owner's word. Memory respected: no DB write without "go apply"; worktree only; no 2nd FK between the same tables; other sessions' functions not re-issued.
+
+---
+
 # PLAN — 2026-12-02: Technician day flow (pass job, breaks, dispatch tick, timer, assignment fixes)
 
 Source: QA audit of live assignment on 2026-12-02 (read-only) + owner request "fix all the issues in the technician side". Status: **SHIPPED 2026-12-04**: F1–F8 built, all DB migrations live, app merged to main.
