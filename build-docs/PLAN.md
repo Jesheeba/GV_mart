@@ -1,6 +1,6 @@
 # PLAN — 2026-12-04: Reports → Service Overview tab
 
-Feature doc: `features/service-overview.md`. Status: **BUILT 2026-12-07** (approved 2026-12-04; answers in MEMORY.md). Migration NOT applied — waits "go apply".
+Feature doc: `features/service-overview.md`. Status: **SHIPPED 2026-12-07**: migration 20270207100000 LIVE, merged to main.
 
 ## Goal and scope
 - Build the owner's mockup (`service_management_dashboard.html`) as a new Reports tab "Service Overview", fed by real data for the chosen period, every tile/status linking to the filtered Service page.

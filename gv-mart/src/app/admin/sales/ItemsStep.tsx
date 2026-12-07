@@ -14,6 +14,7 @@ import { productExtraParts, productMatchesQuery, productSearchLabel } from "@/li
 import { capQty, cartAmcFromPlan, stockAddError, type CartProductLine, type SaleCartState } from "./types"
 import { SaleDiscussionCard } from "./SaleDiscussionCard"
 import { DeliveryDetailsCard } from "./DeliveryDetailsCard"
+import { ExchangeCard } from "./ExchangeCard"
 import { FIELD_W } from "@/lib/fieldWidth"
 import { cn } from "@/lib/utils"
 
@@ -400,6 +401,8 @@ export function ItemsStep({
       ) : null}
 
       <DeliveryDetailsCard orgId={orgId} customerId={customerId} cart={cart} setCart={setCart} />
+
+      <ExchangeCard cart={cart} setCart={setCart} />
 
       <SaleDiscussionCard cart={cart} setCart={setCart} keys={["amc"]} title="sales.discussion.title" />
     </div>

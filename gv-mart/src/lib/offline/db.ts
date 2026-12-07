@@ -39,6 +39,8 @@ export type OutboxKind =
   | "lead.generate"
   // service-to-sale (2026-12-02): technician marks "customer wants a new product" on the visit
   | "ticket.convert_to_sale"
+  // old-unit exchange (2026-12-04): delivery technician records the old unit (collected / customer kept it)
+  | "trade_in.record"
   | "location.ping"
   | "amc.sell_onsite"
   // Group C (technician arrival geofence, 2026-09-15) — see MapPage.tsx's

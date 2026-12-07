@@ -53,6 +53,7 @@ function toFormValues(settings: NonNullable<ReturnType<typeof useSettings>["data
     leave_notice_days: settings.leave_notice_days,
     discount_tech_max: Number(settings.discount_tech_max),
     discount_admin_max: Number(settings.discount_admin_max),
+    max_exchange_percent: Number(settings.max_exchange_percent ?? 30),
     amc_book_window_days: settings.amc_book_window_days,
     referral_point_value: Number(settings.referral_point_value),
     review_link_min_stars: Number(settings.review_link_min_stars),
@@ -97,6 +98,7 @@ function toFormValues(settings: NonNullable<ReturnType<typeof useSettings>["data
 // buttons, not just 3 buttons being hard to find).
 const FIELD_GROUPS = {
   discountGift: ["discount_tech_max", "discount_admin_max"],
+  exchange: ["max_exchange_percent"],
   travel: ["per_km_minutes", "geofence_radius_m", "geofence_radius_job_m", "office_lat", "office_lng"],
   attendance: [
     "work_start",
@@ -268,6 +270,13 @@ export function SettingsTab() {
         saving={savingGroup === "discountGift"}
         orgId={orgId}
       />
+
+      <Card className="gap-4">
+        <h3 className="px-1 text-sm font-semibold text-text">{t("settings.groups.exchange")}</h3>
+        <div className="grid grid-cols-2 gap-3 px-1 sm:grid-cols-3">{field("max_exchange_percent", t("settings.maxExchangePercent"), "number", "1")}</div>
+        <p className="px-1 text-xs text-text-muted">{t("settings.maxExchangePercentHint")}</p>
+        <GroupSaveRow groupKey="exchange" />
+      </Card>
 
       <Card className="gap-4">
         <h3 className="px-1 text-sm font-semibold text-text">{t("settings.groups.travel")}</h3>

@@ -39,6 +39,8 @@ export type SaleCart = {
   paymentFollowupDate?: string | null
   /** service-to-sale: the open lead this sale comes from (Won + finder credit; a replacement lead also links its ticket). */
   leadId?: string | null
+  /** old-unit exchange: taken off the product bill after GST (create_sale checks + caps it). */
+  exchange?: { description: string; serial: string | null; condition: string; value: number } | null
 }
 
 export type SaleResult = {
@@ -47,6 +49,8 @@ export type SaleResult = {
   amc_invoice_id: string | null
   warranty_ids: string[]
   ticket_ids: string[]
+  /** old-unit exchange: the trade-in recorded with this sale, if any. */
+  trade_in_id?: string | null
   /** sale-delivery: the one delivery ticket, if any. */
   delivery_ticket_id?: string | null
   approval_id: string | null
@@ -91,6 +95,7 @@ export async function createSale(
       customer_gst_no: cart.customerGstNo || null,
       payment_followup_date: cart.paymentFollowupDate || null,
       lead_id: cart.leadId || null,
+      exchange: cart.exchange ?? null,
     },
     p_quotation_id: quotationId ?? null,
     p_redeem_points: cart.redeemPoints ?? 0,
@@ -282,5 +287,29 @@ export async function markChequeCleared(chequeId: string): Promise<void> {
 
 export async function markChequeBounced(input: { chequeId: string; reason: string; followupDate: string }): Promise<void> {
   const { error } = await supabase.rpc("mark_cheque_bounced", { p_cheque_id: input.chequeId, p_reason: input.reason.trim(), p_followup_date: input.followupDate })
+  if (error) throw error
+}
+
+// ── old-unit exchange (2026-12-04) ──────────────────────────────────────────────────────────────────────
+export type TradeIn = Tables<"trade_ins">
+
+export async function getTradeInForInvoice(invoiceId: string): Promise<TradeIn | null> {
+  const { data, error } = await supabase.from("trade_ins").select("*").eq("invoice_id", invoiceId).maybeSingle()
+  if (error) throw error
+  return data
+}
+
+export async function getTradeInForDeliveryTicket(ticketId: string): Promise<TradeIn | null> {
+  const { data, error } = await supabase.from("trade_ins").select("*").eq("delivery_ticket_id", ticketId).maybeSingle()
+  if (error) throw error
+  return data
+}
+
+export async function recordOldUnitCollection(input: { tradeInId: string; collected: boolean; reason?: string | null }): Promise<void> {
+  const { error } = await supabase.rpc("record_old_unit_collection", {
+    p_trade_in_id: input.tradeInId,
+    p_collected: input.collected,
+    p_reason: input.collected ? null : input.reason?.trim() || null,
+  })
   if (error) throw error
 }

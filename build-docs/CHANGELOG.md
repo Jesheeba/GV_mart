@@ -1,9 +1,14 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
-## service-overview — 2026-12-07 (built, migration NOT applied)
+## service-overview — SHIPPED 2026-12-07: migration 20270207100000 LIVE, merged to main
 - Reports → new "Service Overview" tab from the owner's mockup: revenue/profit, call performance, AMC/warranty/paid mix, charges/discount/resolution, status chips. Tiles + chips open the Service page filtered (`?filter=`, `?rework=1`).
-- Migration 20270207100000_report_service_overview.sql (new read-only fn, needs "go apply" before the app is merged).
+- Migration 20270207100000_report_service_overview.sql (new read-only fn, applied live 2026-12-07).
 
+## old-unit-exchange B (2026-12-04)
+- New Sale Items: "Customer is giving an old unit in exchange" (description, serial, condition, value) — on automatically when the replacement lead said the old unit is handed over. Summary: "Old unit exchange −₹X" and "To pay after exchange". Cap checked at Generate (sales staff ≤ Settings %, master above).
+- Bill (screen + print): "Exchange: <old unit> −₹X"; taxable value adds the exchange back. Old-unit card with status; counter sales: office records Collected / Customer kept it (reason).
+- Technician delivery visit: old-unit card above Create invoice (queued offline); Create invoice disabled until recorded (DB enforces the same).
+- Masters → Settings: "Max exchange value (% of product bill)", default 30.
 ## address-type-institutional-industrial — SHIPPED 2026-12-04: migration 20270206100000 LIVE, merged to main
 - Address type adds Institutional + Industrial (admin form, customer app, customers filter, en/ta). Migration 20270206100000 adds the enum values.
 

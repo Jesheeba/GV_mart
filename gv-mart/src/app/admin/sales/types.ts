@@ -67,6 +67,50 @@ export type SaleCartState = {
   discussion?: SaleDiscussion
   /** sale-delivery: one delivery block per sale, used when any product line has `delivery`. */
   delivery?: SaleDelivery
+  /** old-unit exchange (2026-12-04): the customer's old unit taken as part payment. */
+  exchange?: SaleExchange
+}
+
+export type ExchangeCondition = "working" | "not_working" | "parts_only"
+export const EXCHANGE_CONDITIONS: readonly ExchangeCondition[] = ["working", "not_working", "parts_only"]
+export type SaleExchange = { enabled: boolean; description: string; serial: string; condition: ExchangeCondition | ""; value: string }
+export const EMPTY_EXCHANGE: SaleExchange = { enabled: false, description: "", serial: "", condition: "", value: "" }
+
+/** ₹ taken off the product bill after GST; 0 when off, no product, or not a positive number. */
+export function exchangeValue(cart: SaleCartState): number {
+  const e = cart.exchange
+  if (!e?.enabled || cart.productLines.length === 0) return 0
+  const n = Number(e.value)
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0
+}
+
+/** Item-step checks (same as create_sale): i18n key per field, empty when fine or off. */
+export function exchangeErrors(cart: SaleCartState): Partial<Record<"description" | "serial" | "condition" | "value", string>> {
+  const e = cart.exchange
+  if (!e?.enabled || cart.productLines.length === 0) return {}
+  const out: Partial<Record<"description" | "serial" | "condition" | "value", string>> = {}
+  const d = e.description.trim()
+  if (!d || d.length > 200) out.description = "exchange.errors.descriptionRequired"
+  if (e.serial.trim().length > 60) out.serial = "exchange.errors.serialTooLong"
+  if (!e.condition) out.condition = "exchange.errors.conditionRequired"
+  if (!(Number(e.value) > 0)) out.value = "exchange.errors.valueRequired"
+  return out
+}
+
+/** Bill-level checks at Generate: below the product bill, and within the cap unless a master bills it. */
+export function exchangeBillError(value: number, productBillTotal: number, capPercent: number, isMaster: boolean): { key: string; cap?: number } | null {
+  if (value <= 0) return null
+  if (value >= productBillTotal) return { key: "exchange.errors.notBelowBill" }
+  const cap = Math.round(productBillTotal * capPercent) / 100
+  if (!isMaster && value > cap) return { key: "exchange.errors.aboveCap", cap }
+  return null
+}
+
+export function exchangePayload(cart: SaleCartState) {
+  const v = exchangeValue(cart)
+  if (!v || !cart.exchange) return null
+  const e = cart.exchange
+  return { description: e.description.trim(), serial: e.serial.trim() || null, condition: e.condition, value: v }
 }
 
 /** Form values as typed (strings), validated by deliveryErrors and re-checked by create_sale. */
@@ -221,7 +265,8 @@ export function payableTotal(cart: SaleCartState, discountPercent: number, gstRa
   const spareTotal = spareSubtotal(cart) > 0 ? billBreakdown(spareSubtotal(cart), discountPercent, gstRatePercent, gstInclusive).total : 0
   const productTotal = productSubtotal(cart) > 0 ? billBreakdown(productBillSubtotal(cart), discountPercent, gstRatePercent, gstInclusive).total : 0
   const amcTotal = amcSubtotal(cart) > 0 ? billBreakdown(amcSubtotal(cart), discountPercent, gstRatePercent, gstInclusive).total : 0
-  const grandTotal = spareTotal + productTotal + amcTotal
+  // old-unit exchange: taken off the product bill after tax (create_sale does the same)
+  const grandTotal = spareTotal + productTotal + amcTotal - Math.min(exchangeValue(cart), productTotal)
   return Math.max(0, grandTotal - Math.min(redeemAmount, grandTotal))
 }
 

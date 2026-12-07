@@ -1,6 +1,6 @@
 # Feature: Service Overview (Reports tab)
 
-Source: owner mockup `service_management_dashboard.html` (2026-12-04). Status: **BUILT 2026-12-07, migration not applied** (needs "go apply", then merge).
+Source: owner mockup `service_management_dashboard.html` (2026-12-04). Status: **SHIPPED 2026-12-07**: migration LIVE (fn md5 f5f1c467…), merged to main.
 
 ## Purpose
 One screen that answers "how is the service side doing this period?": revenue and profit, how many calls came in and what happened to them, the AMC / warranty / paid mix, discounts and labour, and how fast calls get resolved. Today these numbers are scattered (Sales & Service tab, KPI tiles, P&L) or don't exist (profit, first-time fix, rework rate, resolution time).
