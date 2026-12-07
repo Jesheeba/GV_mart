@@ -1,3 +1,28 @@
+# PLAN — 2026-12-04: Reports → Service Overview tab
+
+Feature doc: `features/service-overview.md`. Status: **BUILT 2026-12-07** (approved 2026-12-04; answers in MEMORY.md). Migration NOT applied — waits "go apply".
+
+## Goal and scope
+- Build the owner's mockup (`service_management_dashboard.html`) as a new Reports tab "Service Overview", fed by real data for the chosen period, every tile/status linking to the filtered Service page.
+- Out of scope: new data capture (no new columns/forms), per-technician breakdowns (Performance tab has them), charts.
+
+## Memory respected
+- Check-before-build: reuses `_report_invoice_base` (service revenue = Sales & Service tab), `report_ops_resolution` SLA setting, `_ticket_is_future_amc_visit` (Pending = Service page), `isTicketOverdue` rule, `PeriodFilter`, `KpiCard`.
+- No DB write until the owner says "go apply"; SQL test rehearsed rolled back, ends in RAISE. Worktree only. EXECUTE revoked from anon.
+
+## Mockup points challenged
+- "Average Call Value = revenue ÷ all calls" would be dragged down by free AMC/warranty calls → use revenue ÷ billed calls (existing figure).
+- Mockup "Spare cost ₹40,000 = 40%" and "Cost per call" need a cost definition the app doesn't have yet → owner question 1.
+- "Average Resolution Rate" is ambiguous → owner question 2.
+
+## Build order
+1. RPC + SQL rehearsal test (needs "go apply").
+2. Service/mapper/hook + tab UI + i18n.
+3. Service page URL filters (end-to-end links).
+One commit: `feat(service-overview): ...`.
+
+---
+
 # PLAN — 2026-12-02: Technician day flow (pass job, breaks, dispatch tick, timer, assignment fixes)
 
 Source: QA audit of live assignment on 2026-12-02 (read-only) + owner request "fix all the issues in the technician side". Status: **SHIPPED 2026-12-04**: F1–F8 built, all DB migrations live, app merged to main.

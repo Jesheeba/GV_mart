@@ -10,6 +10,11 @@ import { isTicketOverdue } from "@/lib/ticketOverdue"
 export const PRIMARY_FILTERS = ["overdue", "unassigned", "pending", "cancelled", "completed"] as const
 export type PrimaryFilter = (typeof PRIMARY_FILTERS)[number]
 
+/** `?filter=` from a link (e.g. the Service Overview report) -> a known primary filter, or null for anything else. */
+export function parsePrimaryFilter(raw: string | null | undefined): PrimaryFilter | null {
+  return (PRIMARY_FILTERS as readonly string[]).includes(raw ?? "") ? (raw as PrimaryFilter) : null
+}
+
 export type FilterableTicket = {
   status: Enums<"ticket_status">
   sla_due_at: string | null

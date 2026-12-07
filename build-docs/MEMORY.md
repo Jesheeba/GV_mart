@@ -267,3 +267,10 @@
 ## Address type: Institutional + Industrial (2026-12-04, owner)
 - Added as address types (not ownership). Single source `ADDRESS_TYPES` in lib/validation/customer.ts — add future types there + enum migration + 3 i18n blocks.
 - Enum values can't be removed; apply DB before merging app.
+
+## Service Overview report (2026-12-04/07, owner)
+- Net profit / cost per call = spare cost + technician salary expenses (staff_id is a non-test technician) + all petrol + parking expenses. Master only (like P&L).
+- Resolution rate = % of completed calls fixed within `settings.ops_resolution_sla_hours`.
+- Calls counted by call date: created_at, but an AMC contract visit counts on its due date (else selling a contract dumps a year of visits into one month). Delivery tickets excluded. Converted + not-yet-due AMC shown separately so statuses add up to total.
+- Average call value = revenue ÷ billed calls (not ÷ all calls: free AMC/warranty calls would drag it down).
+- Apply DB before merging the app; the tab calls `report_service_overview`.

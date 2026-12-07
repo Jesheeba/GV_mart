@@ -1,13 +1,13 @@
 import { useMemo, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import { CalendarClock, Inbox, LayoutGrid, Plus, Repeat, Table2, TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useProfile } from "@/hooks/useProfile"
 import { useRepeatComplaintCustomers, useTicketsList } from "@/hooks/useService"
 import type { TicketFiltersInput, TicketListItem } from "@/services/service"
-import { DEFAULT_AMC_ASSIGN_WINDOW_DAYS, PRIMARY_FILTERS, countByPrimaryFilter, filterTickets, isMissingProduct, type PrimaryFilter } from "@/lib/ticketFilters"
+import { DEFAULT_AMC_ASSIGN_WINDOW_DAYS, PRIMARY_FILTERS, countByPrimaryFilter, filterTickets, isMissingProduct, parsePrimaryFilter, type PrimaryFilter } from "@/lib/ticketFilters"
 import { useSettings } from "@/hooks/useMasters"
 import { cn } from "@/lib/utils"
 import { formatShortDate, formatShortDateTime } from "@/lib/formatDate"
@@ -42,7 +42,9 @@ export function TicketsListPage() {
   const orgId = profile?.org_id
 
   const [view, setView] = useState<"table" | "kanban">("table")
-  const [primaryFilter, setPrimaryFilter] = useState<PrimaryFilter>("pending")
+  // Links (e.g. Reports > Service Overview) can open the page pre-filtered: ?filter=<primary filter>&rework=1
+  const [searchParams] = useSearchParams()
+  const [primaryFilter, setPrimaryFilter] = useState<PrimaryFilter>(() => parsePrimaryFilter(searchParams.get("filter")) ?? "pending")
   // Independent toggles — AND with the primary filter instead of being
   // mutually exclusive with it. `repeatOnly` surfaces the same
   // repeat-customer set this page already used for row badges as a
@@ -51,7 +53,7 @@ export function TicketsListPage() {
   // in favor of this; Complaints itself is untouched here).
   const [missingProductOnly, setMissingProductOnly] = useState(false)
   const [repeatOnly, setRepeatOnly] = useState(false)
-  const [reworkOnly, setReworkOnly] = useState(false)
+  const [reworkOnly, setReworkOnly] = useState(() => searchParams.get("rework") === "1")
 
   const { data: rows, isLoading, isError, refetch } = useTicketsList(orgId, NO_SERVER_FILTERS)
   const { data: repeatCustomers } = useRepeatComplaintCustomers(orgId)

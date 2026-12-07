@@ -1,5 +1,9 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## service-overview — 2026-12-07 (built, migration NOT applied)
+- Reports → new "Service Overview" tab from the owner's mockup: revenue/profit, call performance, AMC/warranty/paid mix, charges/discount/resolution, status chips. Tiles + chips open the Service page filtered (`?filter=`, `?rework=1`).
+- Migration 20270207100000_report_service_overview.sql (new read-only fn, needs "go apply" before the app is merged).
+
 ## address-type-institutional-industrial — SHIPPED 2026-12-04: migration 20270206100000 LIVE, merged to main
 - Address type adds Institutional + Industrial (admin form, customer app, customers filter, en/ta). Migration 20270206100000 adds the enum values.
 

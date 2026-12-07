@@ -603,3 +603,114 @@ export function classifyReminderBucket(
 export function countNeedingFollowUp(rows: { open_task_count: number }[]): number {
   return rows.filter((r) => r.open_task_count > 0).length
 }
+
+// ── report_service_overview (migration 20270207100000) ───────────────────
+export type ServiceOverviewRpc = {
+  calls: {
+    total: number; completed: number; cancelled: number; converted: number; pending: number; not_yet_due: number
+    open: number; assigned: number; in_progress: number; overdue: number; rework: number
+    amc: number; warranty: number; paid: number; other_types: number
+    ftf_count: number; ftf_base: number
+    avg_resolution_hours: number | null; resolved_within_sla: number; sla_hours: number
+  }
+  money: {
+    revenue: number; gst: number; net_revenue: number; bills: number
+    subtotal: number; discount: number; labour: number; spare_cost: number; missing_cost_count: number
+  }
+  /** null for a non-master caller */
+  operating_costs: number | null
+  can_see_costs: boolean
+}
+
+export type ServiceOverview = {
+  revenue: number
+  netRevenue: number
+  bills: number
+  avgCallValue: number | null
+  grossProfit: number
+  grossMarginPct: number | null
+  /** false: expense-based figures (operating costs, net profit, cost per call) are master only and come back null */
+  canSeeCosts: boolean
+  operatingCosts: number | null
+  netProfit: number | null
+  netMarginPct: number | null
+  avgCostPerCall: number | null
+  spareCost: number
+  spareCostPct: number | null
+  missingCostCount: number
+  discount: number
+  discountPct: number | null
+  labour: number
+  avgResolutionHours: number | null
+  resolvedWithinSlaPct: number | null
+  slaHours: number
+  calls: {
+    total: number; completed: number; pending: number; cancelled: number; converted: number; notYetDue: number
+    open: number; assigned: number; inProgress: number; overdue: number; rework: number
+    amc: number; warranty: number; paid: number; otherTypes: number; ftf: number
+  }
+  /** % of total calls, except ftf (% of completed non-rework calls) */
+  callPct: { completed: number | null; pending: number | null; cancelled: number | null; rework: number | null; overdue: number | null; amc: number | null; warranty: number | null; paid: number | null; ftf: number | null }
+}
+
+/** n as a % of base, 1 decimal; null when there is no base (never NaN / Infinity). */
+export function pctOf(n: number, base: number): number | null {
+  return base > 0 ? Math.round((n * 1000) / base) / 10 : null
+}
+
+export function mapServiceOverview(d: ServiceOverviewRpc): ServiceOverview {
+  const c = d.calls
+  const m = d.money
+  const total = num(c.total)
+  const completed = num(c.completed)
+  const revenue = num(m.revenue)
+  const netRevenue = num(m.net_revenue)
+  const bills = num(m.bills)
+  const spareCost = num(m.spare_cost)
+  const subtotal = num(m.subtotal)
+  const discount = num(m.discount)
+  const grossProfit = round2(netRevenue - spareCost)
+  const canSeeCosts = d.can_see_costs === true && d.operating_costs != null
+  const operatingCosts = canSeeCosts ? num(d.operating_costs) : null
+  const netProfit = operatingCosts == null ? null : round2(grossProfit - operatingCosts)
+  const ftf = num(c.ftf_count)
+  const calls = {
+    total, completed, pending: num(c.pending), cancelled: num(c.cancelled), converted: num(c.converted), notYetDue: num(c.not_yet_due),
+    open: num(c.open), assigned: num(c.assigned), inProgress: num(c.in_progress), overdue: num(c.overdue), rework: num(c.rework),
+    amc: num(c.amc), warranty: num(c.warranty), paid: num(c.paid), otherTypes: num(c.other_types), ftf,
+  }
+  return {
+    revenue,
+    netRevenue,
+    bills,
+    avgCallValue: bills > 0 ? round2(revenue / bills) : null,
+    grossProfit,
+    grossMarginPct: pctOf(grossProfit, netRevenue),
+    canSeeCosts,
+    operatingCosts,
+    netProfit,
+    netMarginPct: netProfit == null ? null : pctOf(netProfit, netRevenue),
+    avgCostPerCall: operatingCosts == null || completed === 0 ? null : round2((spareCost + operatingCosts) / completed),
+    spareCost,
+    spareCostPct: pctOf(spareCost, netRevenue),
+    missingCostCount: num(m.missing_cost_count),
+    discount,
+    discountPct: pctOf(discount, subtotal),
+    labour: num(m.labour),
+    avgResolutionHours: numOrNull(c.avg_resolution_hours),
+    resolvedWithinSlaPct: pctOf(num(c.resolved_within_sla), completed),
+    slaHours: num(c.sla_hours) || 24,
+    calls,
+    callPct: {
+      completed: pctOf(completed, total),
+      pending: pctOf(calls.pending, total),
+      cancelled: pctOf(calls.cancelled, total),
+      rework: pctOf(calls.rework, total),
+      overdue: pctOf(calls.overdue, total),
+      amc: pctOf(calls.amc, total),
+      warranty: pctOf(calls.warranty, total),
+      paid: pctOf(calls.paid, total),
+      ftf: pctOf(ftf, num(c.ftf_base)),
+    },
+  }
+}

@@ -10,6 +10,8 @@ import {
   mapProductSales,
   mapSalaryByStaff,
   mapSalesService,
+  mapServiceOverview,
+  pctOf,
   classifyReminderBucket,
   countNeedingFollowUp,
   mapTopCustomers,
@@ -17,6 +19,7 @@ import {
   resolveExpenseCategoryName,
   resolveLegacyExpenseCategoryEnum,
   type SalesServiceRpc,
+  type ServiceOverviewRpc,
 } from "./reportMappers"
 
 // The RPC documents below are the exact shapes the SQL functions returned for the hand-written October
@@ -386,5 +389,84 @@ describe("countNeedingFollowUp", () => {
 
   it("counts only rows with at least one open task", () => {
     expect(countNeedingFollowUp([{ open_task_count: 0 }, { open_task_count: 1 }, { open_task_count: 2 }])).toBe(2)
+  })
+})
+
+// ── report_service_overview ──────────────────────────────────────────────
+// The exact document the SQL returned for the master in the 2026-12-07 rehearsal of
+// supabase/tests/report_service_overview.test.sql (fixture org, period 2026-01-15).
+
+const serviceOverviewRpc: ServiceOverviewRpc = {
+  calls: {
+    amc: 2, open: 2, paid: 4, total: 10, rework: 1, overdue: 1, pending: 4, assigned: 1, ftf_base: 4, warranty: 2, cancelled: 1,
+    completed: 4, converted: 1, ftf_count: 1, sla_hours: 24, in_progress: 1, not_yet_due: 0, other_types: 2, resolved_within_sla: 3,
+    avg_resolution_hours: 8.8,
+  },
+  money: { gst: 243, bills: 2, labour: 700, revenue: 1993, discount: 150, subtotal: 1900, spare_cost: 600, net_revenue: 1750, missing_cost_count: 1 },
+  operating_costs: 11000,
+  can_see_costs: true,
+}
+
+describe("service overview: pctOf", () => {
+  it("rounds to 1 decimal and never returns NaN/Infinity on a zero base", () => {
+    expect(pctOf(1, 3)).toBe(33.3)
+    expect(pctOf(0, 0)).toBeNull()
+    expect(pctOf(5, -1)).toBeNull()
+  })
+})
+
+describe("service overview: mapServiceOverview (acceptance criteria 2-6)", () => {
+  const r = mapServiceOverview(serviceOverviewRpc)
+
+  it("revenue tiles: revenue, avg call value = revenue / bills, gross profit = net revenue - spare cost", () => {
+    expect(r.revenue).toBe(1993)
+    expect(r.avgCallValue).toBe(996.5)
+    expect(r.grossProfit).toBe(1150)
+    expect(r.grossMarginPct).toBe(65.7)
+  })
+
+  it("net profit takes technician salary + petrol + parking off gross profit (owner 2026-12-07)", () => {
+    expect(r.canSeeCosts).toBe(true)
+    expect(r.netProfit).toBe(-9850)
+    expect(r.netMarginPct).toBe(-562.9)
+    expect(r.avgCostPerCall).toBe(2900) // (600 + 11000) / 4 completed
+  })
+
+  it("call percentages are of total calls; first-time fix is of completed calls", () => {
+    expect(r.callPct).toEqual({ completed: 40, pending: 40, cancelled: 10, rework: 10, overdue: 10, amc: 20, warranty: 20, paid: 40, ftf: 25 })
+    expect(r.calls.completed + r.calls.pending + r.calls.cancelled + r.calls.converted + r.calls.notYetDue).toBe(r.calls.total)
+  })
+
+  it("charges + resolution: discount % of pre-discount bill, spare cost % of net revenue, resolution within SLA % of completed", () => {
+    expect(r.discountPct).toBe(7.9)
+    expect(r.spareCostPct).toBe(34.3)
+    expect(r.missingCostCount).toBe(1)
+    expect(r.labour).toBe(700)
+    expect(r.avgResolutionHours).toBe(8.8)
+    expect(r.resolvedWithinSlaPct).toBe(75)
+    expect(r.slaHours).toBe(24)
+  })
+
+  it("non-master: expense-based figures are null, never 0 that would look like a real profit", () => {
+    const n = mapServiceOverview({ ...serviceOverviewRpc, operating_costs: null, can_see_costs: false })
+    expect(n.canSeeCosts).toBe(false)
+    expect(n.operatingCosts).toBeNull()
+    expect(n.netProfit).toBeNull()
+    expect(n.netMarginPct).toBeNull()
+    expect(n.avgCostPerCall).toBeNull()
+    expect(n.grossProfit).toBe(1150)
+  })
+
+  it("empty period: zeros and nulls, no NaN anywhere", () => {
+    const zeroCalls = Object.fromEntries(Object.keys(serviceOverviewRpc.calls).map((k) => [k, 0])) as ServiceOverviewRpc["calls"]
+    const zeroMoney = Object.fromEntries(Object.keys(serviceOverviewRpc.money).map((k) => [k, 0])) as ServiceOverviewRpc["money"]
+    const e = mapServiceOverview({ calls: { ...zeroCalls, avg_resolution_hours: null, sla_hours: 24 }, money: zeroMoney, operating_costs: 0, can_see_costs: true })
+    const hasNaN = JSON.stringify(e, (_k, v) => (typeof v === "number" && !Number.isFinite(v) ? "BAD" : v)).includes("BAD")
+    expect(hasNaN).toBe(false)
+    expect(e.avgCallValue).toBeNull()
+    expect(e.avgCostPerCall).toBeNull()
+    expect(e.callPct.completed).toBeNull()
+    expect(e.avgResolutionHours).toBeNull()
+    expect(e.netProfit).toBe(0)
   })
 })

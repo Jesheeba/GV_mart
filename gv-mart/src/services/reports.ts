@@ -13,6 +13,7 @@ import {
   mapSalaryByStaff,
   resolveExpenseCategoryName,
   mapSalesService,
+  mapServiceOverview,
   mapTopCustomers,
   mapYearOverYear,
   type FeedbackRpc,
@@ -24,6 +25,8 @@ import {
   type PnlRpc,
   type SalaryByStaffRpcRow,
   type SalesServiceRpc,
+  type ServiceOverview,
+  type ServiceOverviewRpc,
   type TopCustomerRpcRow,
   type YearOverYearRpcRow,
 } from "@/services/reportMappers"
@@ -865,6 +868,10 @@ async function callReport<T>(fn: string, args: Record<string, unknown>): Promise
 
 export async function getSalesServiceReport(_orgId: string, range: DateRange): Promise<SalesServiceReport> {
   return mapSalesService(await callReport<SalesServiceRpc>("report_sales_service", rpcArgs(range)))
+}
+
+export async function getServiceOverviewReport(_orgId: string, range: DateRange): Promise<ServiceOverview> {
+  return mapServiceOverview(await callReport<ServiceOverviewRpc>("report_service_overview", rpcArgs(range)))
 }
 
 /** KPI tiles (Step 2). One call, one snapshot; groups the caller's role may not see come back null. No org argument by design. */

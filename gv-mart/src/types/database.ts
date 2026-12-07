@@ -9278,6 +9278,11 @@ export type Database = {
         Args: { p_from: string; p_to: string }
         Returns: Json
       }
+      // Hand-patched, see 20270207100000_report_service_overview.sql
+      report_service_overview: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
+      }
       cancel_amc_contract: {
         Args: { p_contract_id: string; p_reason: string }
         Returns: Json

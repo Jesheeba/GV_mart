@@ -1,5 +1,13 @@
 # TESTING — Leads Dashboard Enhancement
 
+## service-overview (2026-12-07)
+- SQL `supabase/tests/report_service_overview.test.sql`, rehearsed against live in one rolled-back request (ends in RAISE): **21/21**. Run 1 was 17/21: my fixture dated bill inv2 on the next day, so it was rightly outside the 1-day period (Sales & Service tab agreed). Fixed the fixture date, not the function.
+- Residue check after rehearsal (read-only): function not live, 0 test orgs, 0 test users.
+- Vitest: mapper (`reportMappers.test.ts`, input = exact rehearsal output), `parsePrimaryFilter` (`ticketFilters.test.ts`), links + CSV (`reports/serviceOverview.test.ts`): pass.
+- `testCustomerGuard.test.ts` failed on first full run (new report fn undecided) → added to `must_exclude` (fn excludes test customers + test technicians).
+- tsc clean. Full vitest: 1858 passed, 0 failed, 17 skipped.
+- Not browser-checked: the RPC isn't live yet, so the tab would only show "Could not load".
+
 ## address-type-institutional-industrial (2026-12-04)
 - New `src/lib/validation/addressTypes.test.ts` (AC1–AC3 + unknown value rejected): pass.
 - `choiceNoPreselect.test.ts` "rejects a value outside the enum" used "industrial" as its invalid example; now valid, so example changed to "farm" (test was out of date, check kept).

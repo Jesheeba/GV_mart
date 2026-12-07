@@ -43,6 +43,14 @@ export function useSalesServiceReport(orgId: string | undefined, range: DateRang
   })
 }
 
+export function useServiceOverviewReport(orgId: string | undefined, range: DateRange) {
+  return useQuery({
+    queryKey: ["reports", "serviceOverview", orgId, range],
+    queryFn: () => reports.getServiceOverviewReport(orgId!, range),
+    enabled: !!orgId,
+  })
+}
+
 export function useTopCustomersReport(orgId: string | undefined, range: DateRange, limit: number) {
   return useQuery({
     queryKey: ["reports", "topCustomers", orgId, range, limit],

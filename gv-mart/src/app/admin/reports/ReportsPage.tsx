@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card } from "@/components/ui/card"
 import { SalesServiceReportTab } from "./SalesServiceReportTab"
+import { ServiceOverviewReportTab } from "./ServiceOverviewReportTab"
 import { PerformanceReportTab } from "./PerformanceReportTab"
 import { FeedbackReportTab } from "./FeedbackReportTab"
 import { TopCustomersReportTab } from "./TopCustomersReportTab"
@@ -31,6 +32,7 @@ export function ReportsPage() {
       <Tabs defaultValue="salesService">
         <TabsList className="flex-wrap print:hidden">
           <TabsTrigger value="salesService">{t("reports.tabs.salesService")}</TabsTrigger>
+          <TabsTrigger value="serviceOverview">{t("reports.tabs.serviceOverview")}</TabsTrigger>
           <TabsTrigger value="performance">{t("reports.tabs.performance")}</TabsTrigger>
           <TabsTrigger value="feedback">{t("reports.tabs.feedback")}</TabsTrigger>
           <TabsTrigger value="topCustomers">{t("reports.tabs.topCustomers")}</TabsTrigger>
@@ -43,6 +45,9 @@ export function ReportsPage() {
         <Card size="default" className="mt-3 print:m-0 print:border-0 print:p-0 print:shadow-none">
           <TabsContent value="salesService">
             <SalesServiceReportTab />
+          </TabsContent>
+          <TabsContent value="serviceOverview">
+            <ServiceOverviewReportTab />
           </TabsContent>
           <TabsContent value="performance">
             <PerformanceReportTab />
