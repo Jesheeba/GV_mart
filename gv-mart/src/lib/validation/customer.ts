@@ -1,5 +1,8 @@
 import { z } from "zod"
 
+/** Address type values — must match the Postgres enum `address_type` (20270206100000 adds institutional/industrial). */
+export const ADDRESS_TYPES = ["residential", "commercial", "institutional", "industrial"] as const
+
 // Indian mobile: 10 digits, starts 6-9.
 const MOBILE_REGEX = /^[6-9]\d{9}$/
 const PINCODE_REGEX = /^\d{6}$/
@@ -185,7 +188,7 @@ export const addressStepSchema = z.object({
   state: z.string().trim().optional().or(z.literal("")),
   zone: z.string().trim().optional().or(z.literal("")),
   // Optional: "Not set" is a real answer, saved as null (owner, 2026-11-26; 20261229100000_address_choice_not_set).
-  addressType: z.enum(["residential", "commercial"], { message: "customers.errors.addressTypeRequired" }).optional(),
+  addressType: z.enum(ADDRESS_TYPES, { message: "customers.errors.addressTypeRequired" }).optional(),
   ownership: z.enum(["own", "rental"], { message: "customers.errors.ownershipRequired" }).optional(),
   lat: z.number().min(-90).max(90).optional(),
   lng: z.number().min(-180).max(180).optional(),

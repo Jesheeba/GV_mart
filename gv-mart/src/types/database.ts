@@ -215,6 +215,7 @@ export type Database = {
           is_on_duty: boolean
           zone: string | null
           is_active: boolean
+          is_test: boolean
           daily_capacity_minutes: number
           tier_id: string | null
           tier_changed_at: string | null
@@ -229,6 +230,7 @@ export type Database = {
           is_on_duty?: boolean
           zone?: string | null
           is_active?: boolean
+          is_test?: boolean
           daily_capacity_minutes?: number
           tier_id?: string | null
           tier_changed_at?: string | null
@@ -243,6 +245,7 @@ export type Database = {
           is_on_duty?: boolean
           zone?: string | null
           is_active?: boolean
+          is_test?: boolean
           daily_capacity_minutes?: number
           tier_id?: string | null
           tier_changed_at?: string | null
@@ -2057,6 +2060,141 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      // F7 problems (20270130150000): written only by technician_report_issue.
+      technician_issue_reports: {
+        Row: {
+          id: string
+          org_id: string
+          technician_id: string
+          appointment_id: string | null
+          ticket_id: string | null
+          visit_id: string | null
+          kind: string
+          note: string | null
+          photo_url: string | null
+          minutes: number | null
+          call_attempts: number | null
+          task_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id: string
+          org_id: string
+          technician_id: string
+          appointment_id?: string | null
+          ticket_id?: string | null
+          visit_id?: string | null
+          kind: string
+          note?: string | null
+          photo_url?: string | null
+          minutes?: number | null
+          call_attempts?: number | null
+          task_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          org_id?: string
+          technician_id?: string
+          appointment_id?: string | null
+          ticket_id?: string | null
+          visit_id?: string | null
+          kind?: string
+          note?: string | null
+          photo_url?: string | null
+          minutes?: number | null
+          call_attempts?: number | null
+          task_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      // F3 breaks (20270130130000): written only by technician_start_break / technician_end_break.
+      technician_breaks: {
+        Row: {
+          id: string
+          org_id: string
+          technician_id: string
+          attendance_id: string | null
+          kind: string
+          note: string | null
+          started_at: string
+          ended_at: string | null
+          released_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id: string
+          org_id: string
+          technician_id: string
+          attendance_id?: string | null
+          kind: string
+          note?: string | null
+          started_at: string
+          ended_at?: string | null
+          released_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          org_id?: string
+          technician_id?: string
+          attendance_id?: string | null
+          kind?: string
+          note?: string | null
+          started_at?: string
+          ended_at?: string | null
+          released_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      // F2 pass job (20270130120000): written only by technician_pass_job / _pass_job_internal.
+      appointment_passes: {
+        Row: {
+          id: string
+          org_id: string
+          appointment_id: string
+          ticket_id: string
+          technician_id: string
+          visit_id: string | null
+          reason: string
+          note: string | null
+          from_date: string
+          to_date: string
+          auto: boolean
+          created_at: string
+        }
+        Insert: {
+          id: string
+          org_id: string
+          appointment_id: string
+          ticket_id: string
+          technician_id: string
+          visit_id?: string | null
+          reason: string
+          note?: string | null
+          from_date: string
+          to_date: string
+          auto?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          org_id?: string
+          appointment_id?: string
+          ticket_id?: string
+          technician_id?: string
+          visit_id?: string | null
+          reason?: string
+          note?: string | null
+          from_date?: string
+          to_date?: string
+          auto?: boolean
+          created_at?: string
+        }
+        Relationships: []
       }
       appointment_availability_calls: {
         Row: {
@@ -4252,6 +4390,8 @@ export type Database = {
           discount: number
           otp_verified: boolean
           needs_revisit: boolean
+          outcome: string | null
+          extra_minutes: number
           enquiry_generated: boolean | null
           notes: string | null
           voice_note_url: string | null
@@ -4281,6 +4421,8 @@ export type Database = {
           discount?: number
           otp_verified?: boolean
           needs_revisit?: boolean
+          outcome?: string | null
+          extra_minutes?: number
           enquiry_generated?: boolean | null
           notes?: string | null
           voice_note_url?: string | null
@@ -4306,6 +4448,8 @@ export type Database = {
           discount?: number
           otp_verified?: boolean
           needs_revisit?: boolean
+          outcome?: string | null
+          extra_minutes?: number
           enquiry_generated?: boolean | null
           notes?: string | null
           voice_note_url?: string | null
@@ -8080,6 +8224,25 @@ export type Database = {
         Args: { p_trade_in_id: string; p_collected: boolean; p_photo_path?: string | null; p_reason?: string | null }
         Returns: undefined
       }
+      // F7 problems (20270130150000)
+      technician_report_issue: {
+        Args: { p_report_id: string; p_appointment_id: string | null; p_kind: string; p_note?: string | null; p_photo_url?: string | null; p_minutes?: number | null }
+        Returns: Json
+      }
+      // F3 breaks (20270130130000)
+      technician_start_break: {
+        Args: { p_break_id: string; p_kind: string; p_note?: string | null; p_started_at?: string | null }
+        Returns: Json
+      }
+      technician_end_break: {
+        Args: { p_break_id: string; p_ended_at?: string | null }
+        Returns: Json
+      }
+      // F2 pass job (20270130120000)
+      technician_pass_job: {
+        Args: { p_pass_id: string; p_appointment_id: string; p_reason: string; p_note?: string | null }
+        Returns: Json
+      }
       mark_cheque_cleared: {
         Args: { p_cheque_id: string }
         Returns: undefined
@@ -8616,6 +8779,7 @@ export type Database = {
           // gst-everywhere (20261230100000): null -> org default (settings.prices_include_gst).
           p_gst_inclusive?: boolean | null
           p_no_gst?: boolean | null
+          p_payment_followup_date?: string | null
         }
         Returns: Json
       }
@@ -9375,7 +9539,7 @@ export type Database = {
       brand_category: "ro" | "ac" | "inverter" | "battery"
       item_type: "product" | "spare" | "gift"
       location_type: "warehouse" | "van"
-      address_type: "residential" | "commercial"
+      address_type: "residential" | "commercial" | "institutional" | "industrial"
       ownership_type: "own" | "rental"
       po_status: "draft" | "sent" | "received" | "paid" | "cancelled"
       quotation_status: "open" | "converted" | "lost"

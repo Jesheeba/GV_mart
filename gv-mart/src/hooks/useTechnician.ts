@@ -68,7 +68,7 @@ export function useTodayAttendance(technicianId: string | undefined) {
   const date = todayIso()
   const qc = useQueryClient()
 
-  // The optimistic row written by useMarkAttendance/useLunchToggle/useCheckOut
+  // The optimistic row written by useMarkAttendance/useCheckOut
   // can't know `status`/`is_late` — those are computed server-side (from live
   // `settings.work_start`/`late_cutoff`) by the DB trigger once the offline
   // outbox actually syncs. Reconcile the cache with that authoritative row as
@@ -107,13 +107,48 @@ export function useMarkAttendance() {
   })
 }
 
-export function useLunchToggle() {
+// F3 breaks — open break of today (null when none). Start/end write straight into the cache (offline-safe).
+export function useReportIssue() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ technicianId, date, patch }: { technicianId: string; date: string; patch: { lunch_start: string } | { lunch_end: string } }) =>
-      tech.queueLunchToggle(technicianId, date, patch),
-    onSuccess: (row, variables) => {
-      if (row) qc.setQueryData(["attendance", "today", variables.technicianId, variables.date], row)
+    mutationFn: tech.reportIssue,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["jobs"] })
+      void qc.invalidateQueries({ queryKey: ["jobDetail"] })
+      void qc.invalidateQueries({ queryKey: ["attendance"] }) // emergency checks him out
+    },
+  })
+}
+
+export function useOpenBreak(technicianId: string | undefined) {
+  return useQuery({
+    queryKey: ["openBreak", technicianId],
+    queryFn: () => tech.getOpenBreak(technicianId!),
+    enabled: !!technicianId,
+    refetchInterval: 60_000,
+  })
+}
+
+export function useStartBreak(technicianId: string | undefined) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: tech.startBreak,
+    onSuccess: (brk) => {
+      qc.setQueryData(["openBreak", technicianId], brk)
+      void qc.invalidateQueries({ queryKey: ["jobs"] }) // vehicle_issue hands un-started jobs on
+      void qc.invalidateQueries({ queryKey: ["attendance"] }) // lunch_start
+    },
+  })
+}
+
+export function useEndBreak(technicianId: string | undefined) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: tech.endBreak,
+    onSuccess: () => {
+      qc.setQueryData(["openBreak", technicianId], null)
+      void qc.invalidateQueries({ queryKey: ["jobs"] }) // ending a break pulls the next job
+      void qc.invalidateQueries({ queryKey: ["attendance"] }) // lunch_end
     },
   })
 }
@@ -122,13 +157,15 @@ export function useLogCall() {
   return useMutation({ mutationFn: tech.logCall })
 }
 
-/** Requirement 7 — mirrors useLunchToggle exactly, same setQueryData-not-invalidate reasoning (see its doc comment above / useMarkAttendance's). */
+/** Requirement 7 — same setQueryData-not-invalidate reasoning as useMarkAttendance (see its doc comment above). */
 export function useCheckOut() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ technicianId, date }: { technicianId: string; date: string }) => tech.queueCheckOut(technicianId, date),
     onSuccess: (row, variables) => {
       if (row) qc.setQueryData(["attendance", "today", variables.technicianId, variables.date], row)
+      qc.setQueryData(["openBreak", variables.technicianId], null) // F3: check-out ends any open break (server trigger)
+      void qc.invalidateQueries({ queryKey: ["jobs"] }) // F4: check-out passes an open visit and hands un-started jobs on
     },
   })
 }
@@ -202,6 +239,15 @@ export function useTodaysJobs(technicianId: string | undefined) {
     queryFn: () => tech.listTodaysJobs(technicianId!),
     enabled: !!technicianId,
     refetchInterval: 60_000,
+  })
+}
+
+export function useUpcomingJobs(technicianId: string | undefined) {
+  return useQuery({
+    queryKey: ["jobs", "upcoming", technicianId],
+    queryFn: () => tech.listUpcomingJobs(technicianId!),
+    enabled: !!technicianId,
+    refetchInterval: 300_000,
   })
 }
 
@@ -399,6 +445,17 @@ export function useTodaysVisitTimings(technicianId: string | undefined) {
  * a duplicate visit once the confirm window re-ran. The optimistic patch
  * above is already the correct state; nothing needs to re-fetch it.
  */
+export function usePassJob() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: tech.queuePassJob,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["jobs"] })
+      void qc.invalidateQueries({ queryKey: ["jobDetail"] })
+    },
+  })
+}
+
 export function useStartVisit() {
   const qc = useQueryClient()
   return useMutation({
@@ -418,6 +475,7 @@ export function useStartVisit() {
                   id: visit.id,
                   timer_start: visit.timerStart,
                   timer_end: null,
+                  extra_minutes: 0,
                   service_charge: 0,
                   before_image_url: null,
                   after_image_url: null,

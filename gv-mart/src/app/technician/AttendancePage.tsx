@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react"
 import { getIstNow } from "@/lib/ist"
 import { useTranslation } from "react-i18next"
-import { CheckCircle2, Coffee, Lock, LogOut, MapPin, Loader2, TriangleAlert } from "lucide-react"
+import { CheckCircle2, Lock, LogOut, MapPin, Loader2, TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { FullPageError, FullPageLoader } from "@/components/shared/FullPageLoader"
 import { PhotoCapture } from "./components/PhotoCapture"
 import { useToast } from "@/components/ui/toast-context"
 import { useProfile } from "@/hooks/useProfile"
-import { useCheckOut, useLunchToggle, useMarkAttendance, useMyTechnician, useTechnicianSettings, useTodayAttendance } from "@/hooks/useTechnician"
+import { useCheckOut, useMarkAttendance, useMyTechnician, useTechnicianSettings, useTodayAttendance } from "@/hooks/useTechnician"
+import { BreakCard } from "./components/BreakCard"
 import type { AttendanceRowWithCheckOut } from "@/services/technician"
 import { classifyGeoError, getCurrentPosition, isInsideGeofence, type GeoPoint } from "@/lib/offline/geo"
 import { useGeoPermissionRecheck } from "@/hooks/useGeoPermissionRecheck"
@@ -58,7 +59,6 @@ export function AttendancePage() {
   const settings = useTechnicianSettings(profile?.org_id)
   const attendance = useTodayAttendance(technician.data?.id)
   const markAttendance = useMarkAttendance()
-  const lunchToggle = useLunchToggle()
   const checkOut = useCheckOut()
 
   const [position, setPosition] = useState<GeoPoint | null>(null)
@@ -162,14 +162,6 @@ export function AttendancePage() {
   const lunchElapsedMin = lunchStart ? (new Date(lunchEnd ?? now).getTime() - new Date(lunchStart).getTime()) / 60_000 : 0
   const lunchIsRed = lunchElapsedMin > lunchRedMin
 
-  function handleStartLunch() {
-    if (!technician.data || !attendance.data) return
-    lunchToggle.mutate({ technicianId: technician.data.id, date: attendance.data.date, patch: { lunch_start: new Date().toISOString() } })
-  }
-  function handleEndLunch() {
-    if (!technician.data || !attendance.data) return
-    lunchToggle.mutate({ technicianId: technician.data.id, date: attendance.data.date, patch: { lunch_end: new Date().toISOString() } })
-  }
 
   // Requirement 7 — `check_out_at` isn't on the generated AttendanceRow type
   // yet; see queueCheckOut's doc comment in services/technician.ts for why
@@ -217,35 +209,14 @@ export function AttendancePage() {
         </Card>
       ) : null}
 
-      {alreadyMarked ? (
-        <Card className="gap-2.5">
-          <div className="flex items-center gap-2 px-1">
-            <Coffee className="size-4 text-text-muted" />
-            <p className="text-sm font-semibold text-text">{t("technician.attendance.lunch.title")}</p>
-          </div>
-          {!lunchStart ? (
-            <Button type="button" variant="outline" disabled={lunchToggle.isPending} onClick={handleStartLunch}>
-              {lunchToggle.isPending ? <Loader2 className="size-4 animate-spin" /> : t("technician.attendance.lunch.start")}
-            </Button>
-          ) : (
-            <>
-              <p className={cn("px-1 text-sm font-medium", lunchIsRed ? "text-danger" : "text-text")}>
-                {t(lunchEnd ? "technician.attendance.lunch.durationLabel" : "technician.attendance.lunch.elapsedLabel", { minutes: Math.round(lunchElapsedMin) })}
-              </p>
-              <p className="px-1 text-xs text-text-muted">{t("technician.attendance.lunch.allowedHint", { allowed: lunchAllowedMin, red: lunchRedMin })}</p>
-              {lunchIsRed ? (
-                <p className="flex items-center gap-1.5 px-1 text-xs text-danger">
-                  <TriangleAlert className="size-3.5" /> {t("technician.attendance.lunch.overLimit")}
-                </p>
-              ) : null}
-              {!lunchEnd ? (
-                <Button type="button" disabled={lunchToggle.isPending} onClick={handleEndLunch}>
-                  {lunchToggle.isPending ? <Loader2 className="size-4 animate-spin" /> : t("technician.attendance.lunch.end")}
-                </Button>
-              ) : null}
-            </>
-          )}
-        </Card>
+      {/* F3: breaks replace the single lunch button — lunch is one kind (still once a day, still recorded on attendance) */}
+      {alreadyMarked && !checkOutAt ? (
+        <BreakCard technicianId={technician.data?.id} lunchTaken={!!lunchStart} redMinutes={lunchRedMin} />
+      ) : null}
+      {alreadyMarked && lunchStart && lunchEnd ? (
+        <p className={cn("px-1 text-xs", lunchIsRed ? "text-danger" : "text-text-muted")}>
+          {t("technician.attendance.lunch.durationLabel", { minutes: Math.round(lunchElapsedMin) })} · {t("technician.attendance.lunch.allowedHint", { allowed: lunchAllowedMin, red: lunchRedMin })}
+        </p>
       ) : null}
 
       {alreadyMarked ? (
@@ -255,9 +226,13 @@ export function AttendancePage() {
             <p className="text-sm font-semibold text-text">{t("technician.attendance.checkout.title")}</p>
           </div>
           {!checkOutAt ? (
-            <Button type="button" variant="outline" disabled={checkOut.isPending} onClick={handleCheckOut}>
-              {checkOut.isPending ? <Loader2 className="size-4 animate-spin" /> : t("technician.attendance.checkout.button")}
-            </Button>
+            <>
+              {/* F4: what check-out does to his work, so it is never a surprise */}
+              <p className="px-1 text-xs text-text-muted">{t("technician.attendance.checkout.handsOnHint")}</p>
+              <Button type="button" variant="outline" disabled={checkOut.isPending} onClick={handleCheckOut}>
+                {checkOut.isPending ? <Loader2 className="size-4 animate-spin" /> : t("technician.attendance.checkout.button")}
+              </Button>
+            </>
           ) : (
             <>
               <p className="px-1 text-sm font-medium text-text">

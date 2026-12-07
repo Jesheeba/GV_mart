@@ -2,8 +2,9 @@ import { supabase } from "@/lib/supabase"
 import { isClosedTicketStatus } from "@/lib/ticketStatus"
 import type { ConversionReason, OldUnitHandover } from "@/lib/serviceToSale"
 import { getIstNow, istDayStartIso, istDayEndIso } from "@/lib/ist"
-import { db } from "@/lib/offline/db"
+import { db, type OutboxKind } from "@/lib/offline/db"
 import { enqueue } from "@/lib/offline/outbox"
+import { flushOutbox } from "@/lib/offline/sync"
 import { distanceKm, expectedMinutes, type GeoPoint } from "@/lib/offline/geo"
 import { computeAllowedDurationMinutes, sumItemStandardMinutes } from "@/lib/job-allowance"
 import { isTicketOverdue } from "@/lib/ticketOverdue"
@@ -152,26 +153,139 @@ export async function queueMarkAttendance(input: MarkAttendanceInput): Promise<A
   return merged
 }
 
+// ── F3 breaks (build-docs/features/tech-breaks.md) ─────────────────────────
+/** Lunch is one kind of break: technician_start_break also writes attendance.lunch_start/lunch_end (reports keep working). */
+export const BREAK_KINDS = ["lunch", "tea", "fuel", "parts_pickup", "vehicle_issue", "other"] as const
+export type BreakKind = (typeof BREAK_KINDS)[number]
+export type OpenBreak = { id: string; kind: BreakKind; started_at: string; note: string | null }
+export function breakNoteRequired(kind: BreakKind | ""): boolean {
+  return kind === "other"
+}
+
+// server refusal text -> i18n key (the RPCs raise "break: <reason>")
+const BREAK_ERRORS: readonly [string, string][] = [
+  ["not checked in", "technician.break.errors.notCheckedIn"],
+  ["finish or pass", "technician.break.errors.visitOpen"],
+  ["already on a break", "technician.break.errors.alreadyOnBreak"],
+  ["lunch already taken", "technician.break.errors.lunchTaken"],
+  ["note is required", "technician.break.errors.noteRequired"],
+  ["out of range", "technician.break.errors.outOfRange"],
+]
+export function breakErrorKey(message: string): string {
+  return BREAK_ERRORS.find(([m]) => message.includes(m))?.[1] ?? "common.actionFailed"
+}
+
+/** A fetch that never reached the server (offline / flaky network) — safe to queue; anything else is a real refusal. */
+function isNetworkError(error: { message: string; code?: string }): boolean {
+  return !error.code && /fetch|network|load failed/i.test(error.message)
+}
+
 /**
- * v2.2 §6.5 "30 min lunch allowed, red over 45" — start/end are queued patches
- * on today's attendance row. Returns the merged row for the same reason as
- * queueMarkAttendance above (avoids the invalidate-then-refetch race with the
- * offline outbox's delayed sync).
+ * Online: direct RPC, so a refusal ("finish or pass the current job first") shows at once. Offline or network failure:
+ * the outbox replays it later; the client-made id makes the replay idempotent.
  */
-export async function queueLunchToggle(
-  technicianId: string,
-  date: string,
-  patch: { lunch_start: string } | { lunch_end: string }
-): Promise<AttendanceRow | null> {
-  const cacheId = `${technicianId}:${date}`
-  const cached = await db.attendanceCache.get(cacheId)
-  let merged: AttendanceRow | null = null
-  if (cached) {
-    merged = { ...(cached.data as AttendanceRow), ...patch }
-    await db.attendanceCache.put({ ...cached, data: merged, updatedAt: Date.now() })
+async function sendOrQueue(
+  kind: OutboxKind,
+  payload: Record<string, unknown>,
+  call: () => PromiseLike<{ error: { message: string; code?: string } | null }>,
+  errorKey: (message: string) => string = breakErrorKey
+) {
+  if (navigator.onLine) {
+    let error: { message: string; code?: string } | null = null
+    try {
+      error = (await call()).error
+    } catch (e) {
+      error = { message: e instanceof Error ? e.message : String(e) }
+    }
+    if (!error) return
+    if (!isNetworkError(error)) throw new Error(errorKey(error.message))
   }
-  await enqueue("attendance.lunch", { technicianId, date, patch })
-  return merged
+  await enqueue(kind, payload)
+}
+
+// ── F7 "Problem?" (build-docs/features/tech-onsite-problems.md) ─────────────
+export const ISSUE_KINDS = [
+  "running_late", "customer_unavailable", "parts_short", "more_time", "needs_helper",
+  "customer_cancelled", "safety", "emergency", "wrong_details", "extra_job",
+] as const
+export type IssueKind = (typeof ISSUE_KINDS)[number]
+/** Which problems make sense at each moment: on the way / before starting vs. on site with the visit running. */
+export const ISSUE_KINDS_BEFORE: readonly IssueKind[] = ["running_late", "customer_unavailable", "customer_cancelled", "wrong_details", "emergency"]
+export const ISSUE_KINDS_ONSITE: readonly IssueKind[] = [
+  "parts_short", "more_time", "needs_helper", "customer_cancelled", "safety", "wrong_details", "extra_job", "emergency",
+]
+/** Same rules as technician_report_issue. */
+export function issueNoteRequired(kind: IssueKind | ""): boolean {
+  return kind === "parts_short" || kind === "more_time" || kind === "needs_helper" || kind === "customer_cancelled" || kind === "wrong_details" || kind === "extra_job"
+}
+export const ISSUE_MINUTES: Partial<Record<IssueKind, readonly number[]>> = { running_late: [10, 15, 20, 30, 45, 60], more_time: [15, 30, 45, 60] }
+export const ISSUE_TAKES_PHOTO: readonly IssueKind[] = ["customer_unavailable", "wrong_details", "safety"]
+/** Kinds after which the job is no longer his today (passed / he left). */
+export const ISSUE_LEAVES_JOB: readonly IssueKind[] = ["customer_unavailable", "parts_short", "customer_cancelled", "safety", "emergency"]
+
+const ISSUE_ERRORS: readonly [string, string][] = [
+  ["call the customer twice", "technician.issue.errors.callFirst"],
+  ["note is required", "technician.issue.errors.noteRequired"],
+  ["visit in progress", "technician.issue.errors.noVisit"],
+  ["already closed", "technician.issue.errors.closed"],
+  ["not assigned to you", "technician.issue.errors.notYours"],
+  ["photo is too large", "technician.issue.errors.photoTooLarge"],
+]
+export function issueErrorKey(message: string): string {
+  return ISSUE_ERRORS.find(([m]) => message.includes(m))?.[1] ?? "common.actionFailed"
+}
+
+export async function reportIssue(input: { appointmentId: string | null; kind: IssueKind; note: string; photoUrl: string | null; minutes: number | null }) {
+  const note = input.note.trim()
+  if (issueNoteRequired(input.kind) && !note) throw new Error("technician.issue.errors.noteRequired")
+  if (note.length > 1000) throw new Error("technician.issue.errors.noteTooLong")
+  const minutesNeeded = ISSUE_MINUTES[input.kind]
+  if (minutesNeeded && (input.minutes == null || !minutesNeeded.includes(input.minutes))) throw new Error("technician.issue.errors.minutesRequired")
+  const reportId = crypto.randomUUID()
+  const payload = { reportId, appointmentId: input.appointmentId, kind: input.kind, note: note || null, photoUrl: input.photoUrl, minutes: minutesNeeded ? input.minutes : null }
+  await sendOrQueue(
+    "issue.report",
+    payload,
+    () =>
+      supabase.rpc("technician_report_issue", {
+        p_report_id: reportId,
+        p_appointment_id: payload.appointmentId,
+        p_kind: payload.kind,
+        p_note: payload.note,
+        p_photo_url: payload.photoUrl,
+        p_minutes: payload.minutes,
+      }),
+    issueErrorKey
+  )
+  return { reportId, leavesJob: ISSUE_LEAVES_JOB.includes(input.kind) }
+}
+
+export async function getOpenBreak(technicianId: string): Promise<OpenBreak | null> {
+  const { data, error } = await supabase
+    .from("technician_breaks")
+    .select("id, kind, started_at, note")
+    .eq("technician_id", technicianId)
+    .is("ended_at", null)
+    .gte("started_at", istDayStartIso(getIstNow().date))
+    .maybeSingle()
+  if (error) throw error
+  return (data as OpenBreak | null) ?? null
+}
+
+export async function startBreak(input: { kind: BreakKind; note: string }): Promise<OpenBreak> {
+  const note = input.note.trim()
+  if (breakNoteRequired(input.kind) && !note) throw new Error("technician.break.errors.noteRequired")
+  if (note.length > 500) throw new Error("technician.break.errors.noteTooLong")
+  const brk: OpenBreak = { id: crypto.randomUUID(), kind: input.kind, started_at: new Date().toISOString(), note: note || null }
+  await sendOrQueue("break.start", { breakId: brk.id, kind: brk.kind, note: brk.note, startedAt: brk.started_at }, () =>
+    supabase.rpc("technician_start_break", { p_break_id: brk.id, p_kind: brk.kind, p_note: brk.note, p_started_at: brk.started_at })
+  )
+  return brk
+}
+
+export async function endBreak(breakId: string): Promise<void> {
+  const endedAt = new Date().toISOString()
+  await sendOrQueue("break.end", { breakId, endedAt }, () => supabase.rpc("technician_end_break", { p_break_id: breakId, p_ended_at: endedAt }))
 }
 
 /**
@@ -328,7 +442,8 @@ export type JobCard = AppointmentRow & {
   }
 }
 
-export async function listTodaysJobs(technicianId: string): Promise<JobCard[]> {
+/** Every open (scheduled / in_progress) appointment of this technician, any date. Cached for offline use. */
+async function listOpenJobs(technicianId: string): Promise<JobCard[]> {
   if (navigator.onLine) {
     const { data, error } = await supabase
       .from("appointments")
@@ -340,12 +455,33 @@ export async function listTodaysJobs(technicianId: string): Promise<JobCard[]> {
       .order("scheduled_at", { ascending: true, nullsFirst: true })
     if (!error && data) {
       const rows = data as unknown as JobCard[]
-      await db.jobsCache.bulkPut(rows.map((r) => ({ id: r.id, ticketId: r.ticket_id, data: r, updatedAt: Date.now() })))
+      // F5: replace the cache, so a job completed/reassigned since the last fetch doesn't come back offline
+      await db.transaction("rw", db.jobsCache, async () => {
+        await db.jobsCache.clear()
+        await db.jobsCache.bulkPut(rows.map((r) => ({ id: r.id, ticketId: r.ticket_id, data: r, updatedAt: Date.now() })))
+      })
       return rows
     }
   }
   const cached = await db.jobsCache.toArray()
   return cached.map((c) => c.data as JobCard)
+}
+
+/** F5: a job belongs on "Today" when it is dated today or earlier (overdue / carried over) or has no time ("always"). */
+export function isDueByToday(job: { scheduled_at: string | null }, endOfTodayMs: number): boolean {
+  return job.scheduled_at == null || Date.parse(job.scheduled_at) <= endOfTodayMs
+}
+
+/** Today's work for the home list, counts and the Map route — never a visit dated days/months ahead. */
+export async function listTodaysJobs(technicianId: string): Promise<JobCard[]> {
+  const endOfToday = Date.parse(istDayEndIso(getIstNow().date))
+  return (await listOpenJobs(technicianId)).filter((j) => isDueByToday(j, endOfToday))
+}
+
+/** Jobs already assigned for later days (read-only "Upcoming" list on home). */
+export async function listUpcomingJobs(technicianId: string): Promise<JobCard[]> {
+  const endOfToday = Date.parse(istDayEndIso(getIstNow().date))
+  return (await listOpenJobs(technicianId)).filter((j) => !isDueByToday(j, endOfToday))
 }
 
 /**
@@ -367,8 +503,8 @@ export type TodaysJobCounts = {
 /**
  * Requirement 6 — Today's Jobs / Pending / Completed / Cancelled / Overdue
  * counts row on TechnicianHomePage. `listTodaysJobs` only ever returns
- * appointments still in status scheduled/in_progress (no date filter — "all
- * currently open jobs" for this technician), so total/pending/overdue are
+ * appointments still in status scheduled/in_progress dated today or earlier
+ * (F5: future-dated ones are "Upcoming", not today's), so total/pending/overdue are
  * derived from that same result: pending = every open job (scheduled or
  * in_progress both count as "not yet completed today"), overdue = the subset
  * whose ticket already breached SLA. completed/cancelled appointments don't
@@ -446,9 +582,11 @@ export type JobDetail = ServiceTicketRow & {
   brands: { name: string } | null
   models: { name: string } | null
   appointments: {
+    id: string
     scheduled_at: string | null
     mode: Enums<"appointment_mode">
     status: Enums<"appointment_status">
+    next_day_priority: boolean
     technician_id: string | null
     // Task 5 (2026-07-30/31) — admin-logged, phone-confirmed availability
     // (exception path on top of unchanged auto-assignment); most recent
@@ -468,6 +606,8 @@ export type JobDetail = ServiceTicketRow & {
     id: string
     timer_start: string | null
     timer_end: string | null
+    /** F7 "Need more time" minutes added to the allowed time */
+    extra_minutes: number
     service_charge: number
     before_image_url: string | null
     after_image_url: string | null
@@ -493,7 +633,7 @@ export type JobDetail = ServiceTicketRow & {
 const JOB_DETAIL_CUSTOMER_COLUMNS_BASE = "id,name,mobile,customer_members(id,name,mobile,is_primary,google_review_stars,google_review_photo_url)"
 const JOB_DETAIL_CUSTOMER_COLUMNS_WITH_WATER = "id,name,mobile,water_source,water_source_other,water_tds_ppm,water_ph,water_hardness_ppm,household_problems,water_recommended_solution,customer_members(id,name,mobile,is_primary,google_review_stars,google_review_photo_url)"
 const JOB_DETAIL_REST =
-  "addresses(*), products(name, warranty_months, category), brands(name), models(name), appointments(scheduled_at, mode, status, technician_id, appointment_availability_calls(id, reason, confirmed_date, confirmed_from, confirmed_to, note, created_at)), service_visits(id, timer_start, timer_end, service_charge, before_image_url, after_image_url, arrival_selfie_url, evidence_photo_urls, service_spares_used(qty, spares(standard_time_minutes)), ratings(google_review_clicked), leads(id))"
+  "addresses(*), products(name, warranty_months, category), brands(name), models(name), appointments(id, scheduled_at, mode, status, technician_id, next_day_priority, appointment_availability_calls(id, reason, confirmed_date, confirmed_from, confirmed_to, note, created_at)), service_visits(id, timer_start, timer_end, extra_minutes, service_charge, before_image_url, after_image_url, arrival_selfie_url, evidence_photo_urls, service_spares_used(qty, spares(standard_time_minutes)), ratings(google_review_clicked), leads(id))"
 
 /** sale-delivery: a delivery job hides its route/arrival button until the office pick-up is recorded (unless a visit already started). */
 export function deliveryPickUpPending(
@@ -959,6 +1099,35 @@ export async function queueStartVisit(visit: {
   }
 }
 
+// ── F2 "Can't finish today" ───────────────────────────────────────────────
+/** Reasons a technician may pick (safety/emergency/needs_helper come with F7's problem menu; end_of_day is system-only). */
+/** The ticket's open appointment (a ticket keeps old completed/cancelled ones in the list). */
+export function openAppointmentOf<T extends { status: Enums<"appointment_status"> }>(appointments: T[] | null | undefined): T | null {
+  return appointments?.find((a) => a.status === "scheduled" || a.status === "in_progress") ?? null
+}
+
+export const PASS_REASONS = ["parts_short", "more_work", "customer_unavailable", "customer_asked_later", "other"] as const
+export type PassReason = (typeof PASS_REASONS)[number]
+/** Same rule as the server: a note is required for these. */
+export function passNoteRequired(reason: PassReason | ""): boolean {
+  return reason === "parts_short" || reason === "other"
+}
+
+/**
+ * Queues technician_pass_job through the outbox (works offline; the client-made passId makes a replay idempotent),
+ * then tidies local state so the job doesn't linger: the visit draft is dropped (nothing was billed, no stock moved)
+ * and the job leaves the offline Today cache until the next online fetch shows it on its new date.
+ */
+export async function queuePassJob(input: { appointmentId: string; ticketId: string; reason: PassReason; note: string }) {
+  const note = input.note.trim()
+  if (passNoteRequired(input.reason) && !note) throw new Error("technician.pass.noteRequired")
+  if (note.length > 1000) throw new Error("technician.pass.noteTooLong")
+  await enqueue("appointment.pass", { passId: crypto.randomUUID(), appointmentId: input.appointmentId, reason: input.reason, note: note || null })
+  await db.visitFormDrafts.delete(input.ticketId)
+  await db.jobsCache.delete(input.appointmentId)
+  if (navigator.onLine) await flushOutbox()
+}
+
 export async function queueVisitImage(visitId: string, kind: "before" | "after", url: string) {
   await enqueue("service_visit.image", { visitId, column: kind === "before" ? "before_image_url" : "after_image_url", url })
 }
@@ -1149,6 +1318,8 @@ export type CreateServiceInvoiceInput = {
   gstInclusive?: boolean
   /** No GST on this bill (no-gst-bill): rate 0. Optional in the outbox payload. */
   noGst?: boolean
+  /** F8: required by the server when more than Rs 1 is left unpaid (not UPI). */
+  paymentFollowupDate?: string | null
 }
 
 export async function queueCreateServiceInvoice(input: CreateServiceInvoiceInput) {
@@ -1166,6 +1337,7 @@ export async function queueCreateServiceInvoice(input: CreateServiceInvoiceInput
     installations: (input.installations ?? []).map((i) => ({ product_id: i.productId, qty: i.qty })),
     gstInclusive: input.gstInclusive,
     noGst: input.noGst,
+    paymentFollowupDate: input.paymentFollowupDate ?? null,
   })
 }
 

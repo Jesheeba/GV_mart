@@ -395,7 +395,8 @@ export function useRemoveMember(customerId: string) {
 export function useLogMemberGoogleReview(customerId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ memberId, stars }: { memberId: string; stars: number }) => customers.logMemberGoogleReview(memberId, stars),
+    mutationFn: ({ memberId, stars, invoiceId }: { memberId: string; stars: number; invoiceId?: string | null }) =>
+      customers.logMemberGoogleReview(memberId, stars, invoiceId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["customers", "detail", customerId] })
     },

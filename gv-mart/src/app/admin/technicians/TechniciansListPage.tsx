@@ -17,6 +17,7 @@ import { TECHNICIAN_SKILL_OPTIONS } from "@/services/techniciansAdmin"
 import type { TechnicianListItem } from "@/services/techniciansAdmin"
 import { defaultPeriodValue, periodToRange, type PeriodValue } from "@/services/reports"
 import { cn } from "@/lib/utils"
+import { DAILY_CAPACITY_MAX, DAILY_CAPACITY_MIN, isValidDailyCapacity } from "@/lib/validation/techniciansAdmin"
 import { fileToDataUrl } from "@/lib/offline/capture"
 import { PeriodFilter } from "@/app/admin/reports/PeriodFilter"
 import { PasswordRevealDialog } from "@/app/admin/technicians/PasswordRevealDialog"
@@ -267,7 +268,7 @@ function AddTechnicianPanel({
     }
   }
 
-  const capacityValid = /^\d+$/.test(dailyCapacity.trim()) && Number(dailyCapacity) > 0
+  const capacityValid = isValidDailyCapacity(dailyCapacity)
   const phoneValid = MOBILE_REGEX.test(phone.trim())
   const typedPasswordValid = passwordMode === "generate" || new TextEncoder().encode(typedPassword).length >= 10
   const formValid =
@@ -402,12 +403,15 @@ function AddTechnicianPanel({
             type="number"
             inputMode="numeric"
             className={FIELD_W.qty}
-            min={1}
+            min={DAILY_CAPACITY_MIN}
+            max={DAILY_CAPACITY_MAX}
             step={1}
             value={dailyCapacity}
             onChange={(e) => setDailyCapacity(e.target.value)}
             aria-invalid={!capacityValid}
+            aria-describedby="new-tech-capacity-hint"
           />
+          <p id="new-tech-capacity-hint" className={cn("text-xs", capacityValid ? "text-text-muted" : "text-danger")}>{t("technicians.list.dailyCapacityHint")}</p>
         </div>
         <div className="space-y-1">
           <Label>{t("technicians.list.fields.photo")}</Label>
@@ -547,11 +551,13 @@ function initialsOf(name: string) {
 }
 
 const STATUS_TEXT_CLASS = {
+  warning: "text-warning",
   success: "text-success",
   danger: "text-danger",
   neutral: "text-text-muted",
 } as const
 const STATUS_DOT_CLASS = {
+  warning: "bg-warning",
   success: "bg-success",
   danger: "bg-danger",
   neutral: "bg-text-muted",
@@ -627,10 +633,17 @@ function TechniciansTable({
         </div>
       ) : (
         rows.map((r) => {
-          const tone = !r.is_active ? "danger" : r.is_on_duty ? "success" : "neutral"
+          // F3: an open break shows instead of "On duty" (no new jobs go to him meanwhile)
+          const onBreak = r.is_active && r.openBreak
+          const tone = !r.is_active ? "danger" : onBreak ? "warning" : r.is_on_duty ? "success" : "neutral"
           const statusLabel = !r.is_active
             ? t("technicians.list.statusInactive")
-            : r.is_on_duty
+            : onBreak
+              ? t("technicians.list.onBreak", {
+                  kind: t(`technician.break.kinds.${r.openBreak!.kind}`),
+                  minutes: Math.max(0, Math.round((Date.now() - Date.parse(r.openBreak!.started_at)) / 60_000)),
+                })
+              : r.is_on_duty
               ? t("technicians.list.onDuty")
               : t("technicians.list.offDuty")
           const name = r.profiles?.full_name ?? "—"
@@ -651,6 +664,7 @@ function TechniciansTable({
                   {initialsOf(name)}
                 </span>
                 <span className="text-[13px] font-semibold text-text">{name}</span>
+                {r.is_test ? <span className="rounded-full bg-warning/15 px-1.5 text-[10px] font-bold text-warning">{t("technicians.test.badge")}</span> : null}
               </div>
               <span className="text-xs font-medium tabular-nums text-text-muted">{r.profiles?.phone ?? "—"}</span>
               <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold", STATUS_TEXT_CLASS[tone])}>

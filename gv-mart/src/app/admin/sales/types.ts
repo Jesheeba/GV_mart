@@ -45,10 +45,14 @@ export type SaleDiscussion = {
   /** Owner 2026-12-01: "Google review taken?" on the Review step, every sale. */
   review: DiscussedAnswer | ""
   reviewReason: string
+  /** sale-review-member (owner 2026-12-04): "Yes" names the family member and their stars; saved after Generate. */
+  reviewMemberId: string
+  /** 0 = not picked. */
+  reviewStars: number
 }
 export type DiscussionKey = "amc" | "review"
 
-export const EMPTY_DISCUSSION: SaleDiscussion = { amc: "", amcReason: "", review: "", reviewReason: "" }
+export const EMPTY_DISCUSSION: SaleDiscussion = { amc: "", amcReason: "", review: "", reviewReason: "", reviewMemberId: "", reviewStars: 0 }
 
 /** Missing fields (drafts saved before a question existed) read as unanswered. */
 export function readDiscussion(cart: SaleCartState): SaleDiscussion {
@@ -183,12 +187,22 @@ export function needsQuestion(cart: SaleCartState, key: DiscussionKey): boolean 
   return key === "amc" ? needsAmcQuestion(cart) : true
 }
 
-/** Which questions still block: unanswered, or "No" without a reason. */
-export function discussionGaps(cart: SaleCartState): Record<DiscussionKey, boolean> {
+/** Google review "Yes" also needs a family member who is still on this customer and 1–5 stars. */
+export function reviewYesGaps(d: SaleDiscussion, activeMemberIds: readonly string[]) {
+  return {
+    member: !activeMemberIds.includes(d.reviewMemberId),
+    stars: !(Number.isInteger(d.reviewStars) && d.reviewStars >= 1 && d.reviewStars <= 5),
+  }
+}
+
+/** Which questions still block: unanswered, "No" without a reason, or review "Yes" without member + stars.
+ * `activeMemberIds`: the sale customer's active family members (a switched customer or moved-out member never matches). */
+export function discussionGaps(cart: SaleCartState, activeMemberIds: readonly string[] = []): Record<DiscussionKey, boolean> {
   const d = readDiscussion(cart)
+  const yes = reviewYesGaps(d, activeMemberIds)
   return {
     amc: needsAmcQuestion(cart) && !answered(d.amc, d.amcReason),
-    review: !answered(d.review, d.reviewReason),
+    review: d.review === "yes" ? yes.member || yes.stars : !answered(d.review, d.reviewReason),
   }
 }
 
@@ -198,8 +212,15 @@ export function discussionComplete(cart: SaleCartState): boolean {
 }
 
 /** Review step: Google review answered, every sale. */
-export function reviewComplete(cart: SaleCartState): boolean {
-  return !discussionGaps(cart).review
+export function reviewComplete(cart: SaleCartState, activeMemberIds: readonly string[] = []): boolean {
+  return !discussionGaps(cart, activeMemberIds).review
+}
+
+/** The review to save after Generate, or null when the answer wasn't a complete "Yes". */
+export function reviewToLog(cart: SaleCartState, activeMemberIds: readonly string[]): { memberId: string; stars: number } | null {
+  const d = readDiscussion(cart)
+  const gaps = reviewYesGaps(d, activeMemberIds)
+  return d.review === "yes" && !gaps.member && !gaps.stars ? { memberId: d.reviewMemberId, stars: d.reviewStars } : null
 }
 
 export function cartIsEmpty(cart: SaleCartState) {
@@ -283,8 +304,13 @@ export function capQty(requested: number, available: number | undefined, otherLi
 }
 
 /** Owner 2026-12-02: a Google review already logged for anyone in the family (still living there) answers the
- * Review-step question — it isn't asked again. Returns the best logged stars, or null when none. */
-export function loggedGoogleReview(members: readonly { google_review_stars: number | null; moved_out_at: string | null }[] | undefined): number | null {
-  const stars = (members ?? []).filter((m) => m.moved_out_at == null && m.google_review_stars != null).map((m) => m.google_review_stars!)
-  return stars.length ? Math.max(...stars) : null
+ * Review-step question — it isn't asked again. Returns who gave the best logged stars, or null when none. */
+export function loggedGoogleReview(
+  members: readonly { name: string; google_review_stars: number | null; moved_out_at: string | null }[] | undefined,
+): { name: string; stars: number } | null {
+  let best: { name: string; stars: number } | null = null
+  for (const m of members ?? []) {
+    if (m.moved_out_at == null && m.google_review_stars != null && (!best || m.google_review_stars > best.stars)) best = { name: m.name, stars: m.google_review_stars }
+  }
+  return best
 }

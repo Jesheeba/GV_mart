@@ -12,8 +12,8 @@ import { describe, expect, it, vi } from "vitest"
 const calls: { table: string; method: string; args: unknown[] }[] = []
 
 const TECH_ROWS = [
-  { id: "active-1", profiles: { full_name: "Aakash" } },
-  { id: "active-2", profiles: { full_name: "V.A.Subash" } },
+  { id: "active-1", is_test: true, profiles: { full_name: "Aakash" } },
+  { id: "active-2", is_test: false, profiles: { full_name: "V.A.Subash" } },
 ]
 
 function fromBuilder(table: string): unknown {
@@ -61,8 +61,15 @@ describe("listTechnicians", () => {
   it("returns the server-filtered rows mapped to id/full_name/is_on_duty (whatever the query returns is already active-only)", async () => {
     const result = await listTechnicians("org-1")
     expect(result).toEqual([
-      { id: "active-1", full_name: "Aakash", is_on_duty: false },
-      { id: "active-2", full_name: "V.A.Subash", is_on_duty: false },
+      { id: "active-1", full_name: "Aakash", is_on_duty: false, is_test: true },
+      { id: "active-2", full_name: "V.A.Subash", is_on_duty: false, is_test: false },
     ])
+  })
+
+  it("F6: selects is_test so every assignment picker can label test technicians", async () => {
+    calls.length = 0
+    const result = await listTechnicians("org-1")
+    expect(calls).toEqual(expect.arrayContaining([{ table: "technicians", method: "select", args: ["id, is_test, profiles(full_name)"] }]))
+    expect(result.map((r) => r.is_test)).toStrictEqual([true, false])
   })
 })

@@ -13,6 +13,7 @@ import { useGeocodeAddress, useReverseGeocode } from "@/hooks/useMaps"
 import { isPreciseGeocodeResult, isTooManyRequestsError } from "@/services/maps"
 import { geocodeResultToAddressFields, mergeAddressFieldsPreservingTyped } from "@/lib/geocodeToAddressFields"
 import { customerAddressSchema, type CustomerAddressInput } from "@/lib/validation/customerApp"
+import { ADDRESS_TYPES } from "@/lib/validation/customer"
 import { addressLocalityText } from "@/lib/address"
 import type { AddressRow } from "@/services/customerApp"
 import { FIELD_W } from "@/lib/fieldWidth"
@@ -264,7 +265,7 @@ export function AddressForm({
           label={t("customerApp.profile.address.type")}
           labelClassName="text-xs text-text-muted"
           value={addressType}
-          options={(["residential", "commercial"] as const).map((v) => ({ value: v, label: t(`customerApp.profile.address.${v}`) }))}
+          options={ADDRESS_TYPES.map((v) => ({ value: v, label: t(`customerApp.profile.address.${v}`) }))}
           onChange={(v) => setValue("addressType", v || undefined, { shouldValidate: true })}
           error={errors.addressType ? t(errors.addressType.message!) : undefined}
         />

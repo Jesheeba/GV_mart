@@ -412,6 +412,8 @@ export function CustomersListPage() {
               <option value="">{t("customers.filters.allTypes")}</option>
               <option value="residential">{t("customers.filters.residential")}</option>
               <option value="commercial">{t("customers.filters.commercial")}</option>
+              <option value="institutional">{t("customers.filters.institutional")}</option>
+              <option value="industrial">{t("customers.filters.industrial")}</option>
             </select>
 
             <input

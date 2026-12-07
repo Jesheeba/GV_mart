@@ -449,6 +449,8 @@
       "allTypes": "All types",
       "residential": "Residential",
       "commercial": "Commercial",
+      "institutional": "Institutional",
+      "industrial": "Industrial",
       "area": "Area",
       "pincodePlaceholder": "PIN code",
       "hasAmc": "Has AMC",
@@ -529,6 +531,9 @@
       "remove": "Remove",
       "moveOut": "Move out to new customer",
       "logGoogleReview": "Log Google review",
+      "reviewLoggedOn": "Logged {{date}}",
+      "reviewLoggedOnBy": "Logged {{date}} by {{name}}",
+      "reviewViewSale": "View sale",
       "googleReview": "Google review",
       "rateStars": "Rate {{count}} star(s)",
       "confirm": "Confirm",
@@ -730,6 +735,8 @@
       "ownership": "Ownership",
       "residential": "Residential",
       "commercial": "Commercial",
+      "institutional": "Institutional",
+      "industrial": "Industrial",
       "own": "Own",
       "rental": "Rental",
       "back": "Back",
@@ -1813,7 +1820,13 @@
       }
     },
     "discussion": {
-      "reviewAlreadyGiven": "Already reviewed ({{stars}}★ logged for this family) — no need to ask again.",
+      "reviewAlreadyGiven": "Already reviewed by {{name}} ({{stars}}★) — no need to ask again.",
+      "reviewMemberLabel": "Who in the family gave the review?",
+      "reviewMemberRequired": "Choose the family member who gave the review.",
+      "reviewStarsLabel": "Stars they gave",
+      "reviewStarsRequired": "Tap the number of stars they gave.",
+      "reviewNoMembers": "No family members on record. Add the person on the Customer step first.",
+      "reviewSaveFailed": "Sale saved, but the Google review couldn't be saved. Log it from the customer's Family tab.",
       "title": "Discussed with the customer?",
       "hint": "Answer to continue. If No, give the reason.",
       "amcQuestion": "Did you discuss an AMC plan?",
@@ -2356,6 +2369,14 @@
       "noTechnicianAssigned": "Not yet assigned"
     },
     "detail": {
+      "issues": {
+        "title": "Problems reported ({{count}})"
+      },
+      "passHistory": {
+        "title": "Passed by technician ({{count}})",
+        "movedTo": "moved to {{date}}",
+        "auto": "automatic"
+      },
       "deliveryPickedUp": "Picked up from office",
       "deliveryNotPickedUp": "Not yet",
       "createdFromInvoice": "Created from invoice #{{id}}",
@@ -2501,6 +2522,9 @@
       "loadFailed": "Couldn't load ticket. Check your connection and try again."
     },
     "assign": {
+      "onBreak": "Technician is on a break.",
+      "testMismatch": "Test/real mismatch: a test technician on a real customer's job (or a real technician on a test job). Use \"Force reassign\" only if this is deliberate.",
+      "notYetDue": "This visit is more than a week away. It will be assigned automatically 7 days before.",
       "noneAvailable": "No technicians available for auto-assign.",
       "technicianBusy": "Technician is busy at scheduled time.",
       "technicianBusyDetail": "Technician is busy with \"{{job}}\" from {{from}} to {{to}}.",
@@ -2814,6 +2838,8 @@
         "type": "Address type",
         "residential": "Residential",
         "commercial": "Commercial",
+        "institutional": "Institutional",
+        "industrial": "Industrial",
         "ownership": "Ownership",
         "own": "Own",
         "rental": "Rental",
@@ -3218,6 +3244,123 @@
     }
   },
   "technician": {
+    "issue": {
+      "button": "Problem?",
+      "title": "What's the problem?",
+      "body": "Tell the office what happened. The app moves the job if needed — no phone call required.",
+      "kindLabel": "Problem",
+      "kinds": {
+        "running_late": "Running late",
+        "customer_unavailable": "Customer not available",
+        "parts_short": "Parts not available",
+        "more_time": "Need more time",
+        "needs_helper": "Need a second technician",
+        "customer_cancelled": "Customer cancelled",
+        "safety": "Unsafe site",
+        "emergency": "Emergency — leave now",
+        "wrong_details": "Job details are wrong",
+        "extra_job": "Customer wants another job"
+      },
+      "hints": {
+        "running_late": "The office is told how late you will be.",
+        "customer_unavailable": "Call the customer twice (2+ minutes apart) or explain why not. The job moves to your next working day.",
+        "parts_short": "Say which parts. The office gets a task to arrange them and the job moves to your next working day.",
+        "more_time": "Adds time to this job. The office is told if you add more than 30 minutes.",
+        "needs_helper": "The office gets an urgent task to send help.",
+        "customer_cancelled": "The job leaves your list and the office confirms the cancellation or rebooks.",
+        "safety": "Leave now. The job moves to your next working day and the master is alerted.",
+        "emergency": "You are checked out, this job moves to your next working day, today's other jobs go to others, and the master is alerted.",
+        "wrong_details": "The office gets a task to correct it. You can carry on.",
+        "extra_job": "The office gets a task to book it."
+      },
+      "done": {
+        "running_late": "Office told you are running late.",
+        "customer_unavailable": "Job moved to your next working day. Office told.",
+        "parts_short": "Office will arrange the parts. Job moved to your next working day.",
+        "more_time": "Time added to this job.",
+        "needs_helper": "Office asked to send help.",
+        "customer_cancelled": "Office will confirm the cancellation.",
+        "safety": "Stay safe. Master alerted, job moved.",
+        "emergency": "Take care. You are checked out and the master is alerted.",
+        "wrong_details": "Office asked to fix the job details.",
+        "extra_job": "Office asked to book the extra job."
+      },
+      "callCustomer": "Call customer",
+      "callsMade": "Calls made: {{count}}",
+      "minutesLate": "How late?",
+      "minutesMore": "How much more time?",
+      "minutes": "{{minutes}} min",
+      "noteRequired": "Note (required)",
+      "noteOptional": "Note (optional)",
+      "photo": "Photo (optional)",
+      "send": "Send",
+      "errors": {
+        "callFirst": "Call the customer twice, at least 2 minutes apart, or add a note explaining why.",
+        "noteRequired": "Please add a note.",
+        "noteTooLong": "Note is too long (max 1000 characters).",
+        "noVisit": "Start the visit first.",
+        "closed": "This job is already closed.",
+        "notYours": "This job is not assigned to you.",
+        "photoTooLarge": "Photo is too large.",
+        "minutesRequired": "Choose the minutes."
+      }
+    },
+    "break": {
+      "title": "Break",
+      "hint": "Going for lunch, tea, fuel or to pick up parts? Start a break — no new jobs come to you meanwhile.",
+      "kindLabel": "Break for",
+      "kinds": {
+        "lunch": "Lunch",
+        "tea": "Tea",
+        "fuel": "Fuel",
+        "parts_pickup": "Parts pick-up",
+        "vehicle_issue": "Vehicle problem",
+        "other": "Other"
+      },
+      "noteLabel": "Note (optional)",
+      "noteLabelRequired": "Note (required)",
+      "start": "Start break",
+      "end": "End break",
+      "onBreak": "On break: {{kind}} · {{minutes}} min",
+      "onBreakHint": "No new jobs while you are on a break. A job you have not started goes to another technician after {{red}} min.",
+      "overLimit": "Over the break limit — your un-started jobs are being given to other technicians.",
+      "vehicleHint": "Your un-started jobs for today will go to other technicians right away.",
+      "errors": {
+        "notCheckedIn": "Check in first to start a break.",
+        "visitOpen": "Finish or pass the current job before taking a break.",
+        "alreadyOnBreak": "You are already on a break.",
+        "lunchTaken": "Lunch is already taken today.",
+        "noteRequired": "Please add a note.",
+        "noteTooLong": "Note is too long (max 500 characters).",
+        "outOfRange": "Phone time looks wrong — check the date and time and try again."
+      }
+    },
+    "pass": {
+      "button": "Can't finish today",
+      "title": "Can't finish this job today?",
+      "body": "The job moves to your next working day and stays with you, at the top of your list. The office is told why, and your next job is assigned now.",
+      "reasonLabel": "Why?",
+      "reasons": {
+        "customer_cancelled": "Customer cancelled",
+        "parts_short": "Parts / spares not available",
+        "more_work": "Needs more work than one visit",
+        "customer_unavailable": "Customer not available",
+        "customer_asked_later": "Customer asked for another day",
+        "other": "Other",
+        "needs_helper": "Needs a second technician",
+        "safety": "Unsafe site",
+        "emergency": "Personal emergency",
+        "end_of_day": "Left open at end of day"
+      },
+      "noteLabel": "Note (optional)",
+      "noteLabelRequired": "Note (required)",
+      "notePlaceholder": "Anything the office should know",
+      "notePlaceholderParts": "Which parts are needed? e.g. membrane 75 GPD x1",
+      "confirm": "Pass to next working day",
+      "done": "Job moved to your next working day.",
+      "noteRequired": "Please add a note for this reason.",
+      "noteTooLong": "Note is too long (max 1000 characters)."
+    },
     "delivery": {
       "title": "Delivery",
       "pickUpFirst": "Pick the products up at the office first, then head to the customer.",
@@ -3295,6 +3438,7 @@
         "overLimit": "Over the allowed lunch time"
       },
       "checkout": {
+        "handsOnHint": "Checking out passes a job you are still on to your next working day, and gives today's jobs you have not started to other technicians.",
         "title": "Check Out",
         "button": "Check Out",
         "checkedOutAt": "Checked out at {{time}}",
@@ -3484,6 +3628,8 @@
       "pendingReviews": "Pending Reviews",
       "searchCustomers": "Search customers",
       "todaysJobs": "Today's jobs",
+      "carriedOver": "Carried over",
+      "upcoming": "Upcoming ({{count}})",
       "jobCount_one": "{{count}} job",
       "jobCount_other": "{{count}} jobs",
       "noJobsTitle": "No jobs today",
@@ -3609,6 +3755,18 @@
       "noDataBody": "Location tracking hasn't recorded any movement for this job yet."
     },
     "onsite": {
+      "partPay": {
+        "amountLabel": "Amount collected now",
+        "amountHint": "Leave empty if the customer paid the full amount.",
+        "balance": "Balance due: {{amount}}",
+        "dateLabel": "Follow-up date to collect the balance",
+        "errors": {
+          "amountInvalid": "Enter the amount in rupees (up to 2 decimals).",
+          "amountTooHigh": "More than the bill total.",
+          "dateRequired": "Choose a follow-up date for the balance.",
+          "datePast": "The follow-up date cannot be in the past."
+        }
+      },
       "rework": {
         "question": "Is this the same problem as last time?",
         "free": "Same problem: free rework",
@@ -3823,7 +3981,15 @@
         "body": "This visit has gone {{minutes}} min over its allowed time. Please wrap up as soon as you can.",
         "acknowledge": "Got it"
       },
-      "overrunBanner": "This job is taking longer than its allowed time."
+      "overrunBanner": "This job is taking longer than its allowed time.",
+      "timer": {
+        "extra": "+{{minutes}} min added",
+        "workLeft": "Work left",
+        "minutes": "{{minutes}} min",
+        "timeSpent": "Time spent {{time}}",
+        "progressLabel": "Checklist work done",
+        "ofPlan": "{{done}} of {{minutes}} min done"
+      }
     },
     "rating": {
       "noVisitTitle": "No visit found",
@@ -4831,7 +4997,15 @@
     }
   },
   "technicians": {
+    "test": {
+      "badge": "TEST",
+      "field": "Technician type",
+      "real": "Real technician",
+      "test": "Test technician",
+      "hint": "Test technician: never given real customers' jobs; their visits are left out of reports and incentives."
+    },
     "list": {
+      "onBreak": "On break ({{kind}}, {{minutes}} min)",
       "title": "Technicians",
       "subtitle": "Field technicians, duty status and today's performance",
       "stats": "{{total}} total · {{onDuty}} on duty · {{jobs}} jobs today",
@@ -4859,6 +5033,7 @@
       "editTitle": "Edit Technician",
       "skills": "Skills",
       "dailyCapacity": "Daily Capacity (minutes)",
+      "dailyCapacityHint": "Between 60 and 1440 minutes (480 = 8 hours).",
       "skillOptions": {
         "ro": "RO",
         "ac": "AC",
@@ -5891,6 +6066,10 @@
     "recentMeetings": "Recent meetings"
   },
   "tasks": {
+    "issue": {
+      "title": "Reported by the technician",
+      "viewTicket": "Open the job"
+    },
     "paymentFollowupTitle": "Payment follow-up",
     "paymentFollowupHint": "Closes itself when the bill is paid in full.",
     "paymentFollowupOpenBill": "Open the bill",
@@ -6138,6 +6317,12 @@
       "callback_requested": "Callback requested",
       "wa_lead_captured": "New WhatsApp lead",
       "customer_needs_review": "Customer needs account review",
+      "technician_running_late": "Technician running late",
+      "technician_more_time": "Job needs more time",
+      "technician_safety": "Technician safety issue",
+      "technician_emergency": "Technician emergency",
+      "jobs_released": "Jobs handed to other technicians",
+      "job_passed": "Job passed to another day",
       "arrival_location_mismatch": "Address may need a recheck",
       "pin_autocorrected": "Customer pin corrected by technician",
       "arrival_location_mismatch_flood": "Multiple addresses need a recheck",

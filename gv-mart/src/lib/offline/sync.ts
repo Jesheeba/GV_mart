@@ -146,6 +146,43 @@ async function runJob(job: OutboxJob): Promise<void> {
       if (error) throw error
       return
     }
+    case "issue.report": {
+      const { error } = await supabase.rpc("technician_report_issue", {
+        p_report_id: p.reportId as string,
+        p_appointment_id: (p.appointmentId as string | null) ?? null,
+        p_kind: p.kind as string,
+        p_note: (p.note as string | null) ?? null,
+        p_photo_url: (p.photoUrl as string | null) ?? null,
+        p_minutes: (p.minutes as number | null) ?? null,
+      })
+      if (error) throw error
+      return
+    }
+    case "break.start": {
+      const { error } = await supabase.rpc("technician_start_break", {
+        p_break_id: p.breakId as string,
+        p_kind: p.kind as string,
+        p_note: (p.note as string | null) ?? null,
+        p_started_at: p.startedAt as string,
+      })
+      if (error) throw error
+      return
+    }
+    case "break.end": {
+      const { error } = await supabase.rpc("technician_end_break", { p_break_id: p.breakId as string, p_ended_at: p.endedAt as string })
+      if (error) throw error
+      return
+    }
+    case "appointment.pass": {
+      const { error } = await supabase.rpc("technician_pass_job", {
+        p_pass_id: p.passId as string,
+        p_appointment_id: p.appointmentId as string,
+        p_reason: p.reason as string,
+        p_note: (p.note as string | null) ?? null,
+      })
+      if (error) throw error
+      return
+    }
     case "service_visit.start": {
       const { error } = await supabase.from("service_visits").upsert(p as unknown as TablesInsert<"service_visits">, { onConflict: "id" })
       if (error) throw error
@@ -193,6 +230,8 @@ async function runJob(job: OutboxJob): Promise<void> {
         p_gst_inclusive: (p.gstInclusive as boolean | null | undefined) ?? null,
         // Jobs queued before no-gst-bill have no noGst -> null -> GST charged, as before.
         p_no_gst: (p.noGst as boolean | null | undefined) ?? null,
+        // F8: jobs queued before part payment have no paymentFollowupDate -> null (they were always paid in full / UPI)
+        p_payment_followup_date: (p.paymentFollowupDate as string | null | undefined) ?? null,
       })
       if (error) throw error
       triggerWaDispatchNow()

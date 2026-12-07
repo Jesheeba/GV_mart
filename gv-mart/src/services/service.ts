@@ -509,8 +509,30 @@ export async function getConflictAppointmentInfo(appointmentId: string): Promise
   }
 }
 
+// ── F7 problems reported by technicians (technician_issue_reports; staff read via RLS) ──
+export type IssueReport = Tables<"technician_issue_reports">
+export async function listTicketIssues(ticketId: string): Promise<IssueReport[]> {
+  const { data, error } = await supabase.from("technician_issue_reports").select("*").eq("ticket_id", ticketId).order("created_at")
+  if (error) throw error
+  return data ?? []
+}
+export async function getIssueReport(id: string): Promise<IssueReport | null> {
+  const { data, error } = await supabase.from("technician_issue_reports").select("*").eq("id", id).maybeSingle()
+  if (error) throw error
+  return data
+}
+
+// ── F2 pass history (appointment_passes; staff read via RLS) ─────────────
+export type TicketPass = Tables<"appointment_passes">
+export async function listTicketPasses(ticketId: string): Promise<TicketPass[]> {
+  const { data, error } = await supabase.from("appointment_passes").select("*").eq("ticket_id", ticketId).order("created_at")
+  if (error) throw error
+  return data ?? []
+}
+
 // ── Technicians (for filters / assignment panel) ─────────────────────────
-export type TechnicianOption = { id: string; full_name: string; is_on_duty: boolean }
+/** is_test (F6): test technician, labelled TEST in pickers; the server warns on a test/real mismatch. */
+export type TechnicianOption = { id: string; full_name: string; is_on_duty: boolean; is_test: boolean }
 
 export async function listTechnicians(orgId: string): Promise<TechnicianOption[]> {
   // technicians.is_on_duty is a stored column nothing in the live app ever
@@ -527,13 +549,13 @@ export async function listTechnicians(orgId: string): Promise<TechnicianOption[]
   // from a separate joined `technicians` field on the record itself, not
   // from this list — only the *selectable* options are filtered here.
   const [techRes, attendanceRes] = await Promise.all([
-    supabase.from("technicians").select("id, profiles(full_name)").eq("org_id", orgId).eq("is_active", true),
+    supabase.from("technicians").select("id, is_test, profiles(full_name)").eq("org_id", orgId).eq("is_active", true),
     supabase.from("attendance").select("technician_id").eq("org_id", orgId).eq("date", getIstNow().date).not("check_in_at", "is", null).is("check_out_at", null),
   ])
   if (techRes.error) throw techRes.error
   if (attendanceRes.error) throw attendanceRes.error
   const onDutyTechIds = new Set((attendanceRes.data ?? []).map((a) => a.technician_id))
-  return (techRes.data ?? []).map((t) => ({ id: t.id, is_on_duty: onDutyTechIds.has(t.id), full_name: t.profiles?.full_name ?? "—" }))
+  return (techRes.data ?? []).map((t) => ({ id: t.id, is_on_duty: onDutyTechIds.has(t.id), is_test: t.is_test, full_name: t.profiles?.full_name ?? "—" }))
 }
 
 // ── Owned equipment (ADM-10 "Equipment auto-shown if owned") ─────────────

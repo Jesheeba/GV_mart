@@ -269,6 +269,30 @@ export function useUpdateAppointmentSchedule() {
   })
 }
 
+export function useTicketIssues(ticketId: string | undefined) {
+  return useQuery({
+    queryKey: ["technician_issue_reports", "ticket", ticketId],
+    queryFn: () => service.listTicketIssues(ticketId!),
+    enabled: !!ticketId,
+  })
+}
+
+export function useIssueReport(id: string | undefined) {
+  return useQuery({
+    queryKey: ["technician_issue_reports", "one", id],
+    queryFn: () => service.getIssueReport(id!),
+    enabled: !!id,
+  })
+}
+
+export function useTicketPasses(ticketId: string | undefined) {
+  return useQuery({
+    queryKey: ["appointment_passes", ticketId],
+    queryFn: () => service.listTicketPasses(ticketId!),
+    enabled: !!ticketId,
+  })
+}
+
 export function useTechnicians(orgId: string | undefined) {
   return useQuery({
     queryKey: ["technicians", "list", orgId],

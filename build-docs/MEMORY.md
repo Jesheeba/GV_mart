@@ -225,6 +225,16 @@
 ## Customer primary member (2026-12-01, owner)
 - Every customer must have a primary member row (it IS the customer for editing). Enforced by a deferred DB rule, not per screen. Owner chose "both" (app fallback + backfill); app fallback dropped as dead code once the rule exists.
 - 72 customers with members but no primary left for the Family panel's "make primary".
+## Technician day flow (2026-12-02, owner)
+- Audit (read-only, live): no carry-over existed. 0 check-ins on 2 Dec, 1 in the past 7 days. 3 technicians at capacity 5 min. The Today list/Map ignored dates. Warranty/rental visits were assigned months ahead.
+- Owner decisions: timer = work left (drops per ticked item) + time spent. A passed job stays with the same tech, next working day, priority. Pass needs no approval, office notified. Break holds the un-started job, released past the lunch red threshold. vehicle_issue releases at once.
+- `service_visits.needs_revisit` belongs to rework (counts as not on time). A passed visit uses a new `outcome = 'passed'` instead.
+- Limitation kept: home/job-detail/admin overrun still uses the server spares sum (spares reach the server only at invoice).
+- Owner 2026-12-02: Aakash, V.A.Subash, P.Barathan are TEST technicians in the real org. → F6 `technicians.is_test`: real tickets never go to test techs, test tickets only to test techs. Aakash holds ticket 96838702 for a customer not flagged test: the office decides whether it's test or real.
+- Owner 2026-12-02: "handle all types of problems on site" → F7 catalogue of 15 situations behind one "Problem?" button, plus F8 on-site part payment (owner's 2026-12-01 choice, previously not built).
+- F6 (2026-12-02): test/real split lives in the engine via `_ticket_is_test(ticket) = technicians.is_test`. Any future engine re-issue must keep it (and G1). Pickers label instead of hiding. Salary/tier functions deliberately untouched.
+- F5 (2026-12-02): late binding is enforced inside `_auto_assign_ticket_internal` (notYetDue beyond `amc_assign_window_days`), so every caller is covered. The 06:30 `assign_due_amc_visits` now binds all non-delivery types for future days. An open visit = busy (in `_tech_conflict_appt`). Apply order: F6 migration → F6 data → F5 migration → F5 data.
+
 - Build (2026-12-02): pick-up is a TASK (ref_type sale_return_pickup), not a `pickup` ticket type. As a ticket it would send the "service completed" WhatsApp milestone, create a post-service follow-up, and need the 8-step visit/bill flow. No enum change.
 - Service-task restock fires on FINAL completion (done + verified when verification is required; self-assigned = on done). A send-back after restock reverses it, and is refused if the units are already gone.
 - Approval is blocked while the sale has a pending (uncleared) cheque (payment modes is live).
@@ -238,5 +248,22 @@
 
 ## Second FK between two tables breaks PostgREST embeds (2026-12-02)
 - Adding a 2nd foreign key between tables A and B makes every un-hinted `B(...)` embed from A (and vice versa) fail with PGRST201. Before adding one, grep `src` for embeds between them; prefer no FK for bookkeeping links, or hint embeds with `!constraint_name`.
+- 2026-12-02 version collision: other sessions had applied 20270128100000 (sale_cancellation) … 20270129100300 live. The technician day-flow migrations were renumbered to 20270130100000/110000/120000 before apply. Always check `supabase_migrations.schema_migrations` for the version before applying.
+- 2026-12-02 apply lesson: SQL files built with Python `open(p, "w")` on Windows get CRLF, and function bodies would be stored with 
+. Write apply files with `newline="
+"`. The md5 post-check caught it.
+- 2026-12-04: `appointments_technician_no_overlap` is an EXCLUDE constraint (one technician, no overlapping scheduled/in_progress ranges). Any code that moves or creates a technician appointment must pick a free slot (see `_pass_job_internal`), or it will fail.
+
 - Typecheck: `npx tsc -b`, never `tsc --noEmit -p .` (solution tsconfig → checks nothing).
 - 2026-12-02: the 4 WA/OTA test files fail on main eecdf12 (mocks lack `.abortSignal`, from the service-to-sale merge). Not this stream's; tell the owner.
+
+## Google review → family member (2026-12-04)
+- Sale review "Yes" must name the member + stars (owner). No screenshot proof (owner). Staff + sale saved too (owner).
+- "Sale" = primary invoice (product ?? spare ?? AMC); no sales table.
+- Attribution set by a BEFORE trigger on customer_members, not an RPC: covers all write paths, client can't fake logged_by. Re-log without an invoice clears the old sale link.
+- Saved after create_sale, not inside it (create_sale is shared across sessions). Failure = warning, sale stands.
+- Deploy order: migration 20270205100000 before app, else the sale-screen review save fails (warning shown).
+
+## Address type: Institutional + Industrial (2026-12-04, owner)
+- Added as address types (not ownership). Single source `ADDRESS_TYPES` in lib/validation/customer.ts — add future types there + enum migration + 3 i18n blocks.
+- Enum values can't be removed; apply DB before merging app.

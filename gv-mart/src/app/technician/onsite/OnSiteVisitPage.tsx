@@ -33,7 +33,10 @@ import { useProfile } from "@/hooks/useProfile"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
 import { sopStepTemplatesHooks } from "@/hooks/useMasters"
 import { computeJobOverrun } from "@/lib/job-overrun"
-import { computeAllowedDurationMinutes, sumItemStandardMinutes } from "@/lib/job-allowance"
+import { computeAllowedDurationMinutes } from "@/lib/job-allowance"
+import { formatElapsed, planMinutes, stepStartMs, workLeftMinutes } from "@/lib/onsite-timer"
+import { checkPartPayment } from "@/lib/partPayment"
+import { getIstNow } from "@/lib/ist"
 import {
   useCacheVisitSignature,
   useCacheVisitVoiceNote,
@@ -55,7 +58,9 @@ import {
   useConvertTicketToSaleQueued,
   useRecordOldUnitQueued,
 } from "@/hooks/useTechnician"
-import { findOpenVisit, isChargeableTicketType, isTicketClosed } from "@/services/technician"
+import { findOpenVisit, isChargeableTicketType, isTicketClosed, openAppointmentOf } from "@/services/technician"
+import { PassJobButton } from "../components/PassJobButton"
+import { ProblemButton } from "../components/ProblemButton"
 import { discountNeedsApproval, isDiscountBlocked, roChecklistSchema, servicePaymentSchema, enquiryLeadSchema, fromYesNo, toYesNo, ENQUIRY_TYPE_REQUIRED, type YesNo } from "@/lib/validation/technician"
 import { billBreakdown, defaultGstMode, formatCurrency, gstModeParts, toGstMode, type GstMode } from "@/lib/sale-calc"
 import { isReworkChargeable, type ReworkChoice } from "@/lib/rework"
@@ -274,6 +279,9 @@ export function OnSiteVisitPage() {
   const [txnId, setTxnId] = useState("")
   const [paymentDescription, setPaymentDescription] = useState("")
   const [paymentError, setPaymentError] = useState<string | null>(null)
+  // F8 part payment: empty = paid in full; less than the total needs a follow-up date
+  const [amountCollected, setAmountCollected] = useState("")
+  const [paymentFollowupDate, setPaymentFollowupDate] = useState("")
   // Task 5 — mandatory "did you generate a new customer enquiry during this
   // visit?" confirmation. `null` means unanswered; verify_visit_otp rejects
   // a null value server-side, so this can never silently complete unanswered.
@@ -605,8 +613,14 @@ export function OnSiteVisitPage() {
   // created.
   const nowMs = startedAt != null ? startedAt + elapsedSec * 1000 : Date.now()
   const openVisit = findOpenVisit(ticket?.service_visits ?? [])
+  // F1: the limit is the WHOLE checklist (spares incl. untimed ones at the
+  // 10-min default, template steps, brand sticker), the same total "work
+  // left" counts down from. Until real work is on the checklist (only the
+  // sticker step), the ticket's estimate is used, as before.
+  const hasPlannedWork = sopSteps.some((s) => s.id !== BRAND_STICKER_STEP_ID)
+  const planTotalMinutes = hasPlannedWork ? planMinutes(sopSteps) : 0
   const allowedDuration = computeAllowedDurationMinutes({
-    itemsStandardMinutesSum: sumItemStandardMinutes(selectedSpares.map((s) => ({ qty: s.qty, standardTimeMinutes: s.standardTimeMinutes }))),
+    itemsStandardMinutesSum: planTotalMinutes,
     ticketEstimatedDurationMinutes: ticket?.estimated_duration_minutes ?? null,
     reviewAllowanceMinutes: settings.data?.review_incentives_enabled ? (settings.data?.review_time_allowance_minutes ?? 0) : 0,
     enquiryAllowanceMinutes: settings.data?.enquiry_time_allowance_minutes ?? 0,
@@ -616,8 +630,11 @@ export function OnSiteVisitPage() {
     reviewCollected: false,
     enquiryLoggedThisVisit: enquirySent,
   })
+  // F7 "Need more time": minutes the technician added (office alerted past 30) extend the allowed time
+  const extraMinutes = openVisit?.extra_minutes ?? 0
+  const allowedWithExtra = allowedDuration != null ? allowedDuration + extraMinutes : null
   const overrun = computeJobOverrun(
-    { timerStart: openVisit?.timer_start, timerEnd: openVisit?.timer_end, estimatedDurationMinutes: allowedDuration },
+    { timerStart: openVisit?.timer_start, timerEnd: openVisit?.timer_end, estimatedDurationMinutes: allowedWithExtra },
     nowMs,
     settings.data?.job_overrun_buffer_minutes
   )
@@ -699,17 +716,15 @@ export function OnSiteVisitPage() {
       const selectedIds = new Set(selectedSpares.map((sp) => sp.spareId))
       const existingBySpare = new Map(prev.filter((s) => s.spareId).map((s) => [s.spareId!, s]))
       // One step per currently-selected spare — reuses the existing step
-      // (keeps its id/doneAt) when the technician already has one.
-      const forSelected: SopStep[] = selectedSpares.map(
-        (sp) =>
-          existingBySpare.get(sp.spareId) ?? {
-            id: crypto.randomUUID(),
-            name: sp.name,
-            expectedMinutes: sp.standardTimeMinutes ?? DEFAULT_SOP_STEP_MINUTES,
-            doneAt: null,
-            spareId: sp.spareId,
-          }
-      )
+      // (keeps its id/doneAt) when the technician already has one. Expected
+      // time = per-unit time x qty (F1), refreshed while the step isn't done,
+      // so the checklist total matches the work actually picked.
+      const forSelected: SopStep[] = selectedSpares.map((sp) => {
+        const expectedMinutes = (sp.standardTimeMinutes ?? DEFAULT_SOP_STEP_MINUTES) * Math.max(1, sp.qty)
+        const existing = existingBySpare.get(sp.spareId)
+        if (existing) return existing.doneAt ? existing : { ...existing, expectedMinutes }
+        return { id: crypto.randomUUID(), name: sp.name, expectedMinutes, doneAt: null, spareId: sp.spareId }
+      })
       // A spare-derived step whose spare was deselected again is dropped —
       // unless it's already marked done, in which case completed work is
       // never silently erased from the checklist.
@@ -844,22 +859,12 @@ export function OnSiteVisitPage() {
   // authoritative signal for that.
   const currentSopStepIndex = sopSteps.findIndex((s) => !s.doneAt)
   const currentSopStep = currentSopStepIndex >= 0 ? sopSteps[currentSopStepIndex] : null
-  const currentSopStepStartMs =
-    currentSopStepIndex > 0 ? new Date(sopSteps[currentSopStepIndex - 1].doneAt!).getTime() : startedAt
+  // F1: a step's work starts at the latest tick of any other step (or the
+  // visit start) — order-independent, so ticking out of list order no longer
+  // produces false "completed late" flags.
+  const currentSopStepStartMs = currentSopStep ? stepStartMs(sopSteps, currentSopStep, startedAt, nowMs) : null
   const currentSopStepElapsedMin = currentSopStepStartMs != null ? (nowMs - currentSopStepStartMs) / 60_000 : 0
   const isCurrentSopStepOverdue = !!currentSopStep && currentSopStepElapsedMin > currentSopStep.expectedMinutes
-
-  // Technician request (2026-08-07): same start-time derivation as
-  // currentSopStepStartMs above, but generalized to any step being toggled —
-  // items aren't required to be completed strictly in order (any not-done
-  // row's circle is clickable), so the step actually being marked done here
-  // isn't always sopSteps[currentSopStepIndex].
-  function sopStepStartMs(step: SopStep): number | null {
-    const idx = sopSteps.findIndex((s) => s.id === step.id)
-    if (idx <= 0) return startedAt
-    const prevDoneAt = sopSteps[idx - 1].doneAt
-    return prevDoneAt ? new Date(prevDoneAt).getTime() : startedAt
-  }
 
   function canAdvanceFrom(key: (typeof STEP_KEYS)[number]) {
     if (key === "sop") return sopAllDone
@@ -874,7 +879,7 @@ export function OnSiteVisitPage() {
   async function toggleSopStep(s: SopStep) {
     if (s.doneAt || !visitId || !profile) return
     const doneAt = new Date().toISOString()
-    const startMs = sopStepStartMs(s)
+    const startMs = stepStartMs(sopSteps, s, startedAt, Date.parse(doneAt))
     const elapsedMin = startMs != null ? (new Date(doneAt).getTime() - startMs) / 60_000 : 0
     const overdueMinutes = Math.max(0, Math.round(elapsedMin - s.expectedMinutes))
     setSopSteps((prev) => prev.map((p) => (p.id === s.id ? { ...p, doneAt, overdueMinutes } : p)))
@@ -935,8 +940,15 @@ export function OnSiteVisitPage() {
         return
       }
     }
-    setPaymentError(null)
     const method = collectsPayment && paymentMethod ? paymentMethod : "cash"
+    // F8: checked here because the invoice is queued offline — a server refusal would only surface as a stuck job
+    const part = collectsPayment && method !== "upi" ? checkPartPayment(amountCollected, invoiceTotal, paymentFollowupDate, getIstNow().date) : null
+    if (part && !part.ok) {
+      setPaymentError(part.error)
+      document.getElementById("onsite-amount-collected")?.focus()
+      return
+    }
+    setPaymentError(null)
     await createInvoice.mutateAsync({
       orgId: profile.org_id,
       visitId,
@@ -948,7 +960,8 @@ export function OnSiteVisitPage() {
       txnId: paymentDetailPayload(method, txnId, paymentDescription).txnId ?? undefined,
       paymentDescription: paymentDetailPayload(method, txnId, paymentDescription).paymentDescription ?? undefined,
       isChargeable: chargeable,
-      amountPaid: method === "upi" ? 0 : undefined,
+      amountPaid: method === "upi" ? 0 : part?.ok ? part.amountPaid : undefined,
+      paymentFollowupDate: part?.ok ? part.followupDate : null,
       gstInclusive,
       noGst,
     })
@@ -1094,8 +1107,11 @@ export function OnSiteVisitPage() {
     }
   }
 
-  const minutes = String(Math.floor(elapsedSec / 60)).padStart(2, "0")
-  const seconds = String(elapsedSec % 60).padStart(2, "0")
+  // F1 header: "work left" counts down as checklist steps are ticked; time
+  // spent is secondary. Before any work is on the checklist, the ticket's
+  // estimate stands in (null when there is none -> "—").
+  const workLeft = hasPlannedWork ? workLeftMinutes(sopSteps) : (allowedDuration ?? null)
+  const workDone = hasPlannedWork ? planTotalMinutes - workLeftMinutes(sopSteps) : 0
 
   return (
     <div className={cn("space-y-4 pb-24", SAFE_AREA_CLASS)}>
@@ -1126,17 +1142,40 @@ export function OnSiteVisitPage() {
         </DialogContent>
       </Dialog>
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-text">{t("technician.onsite.title")}</h1>
-        <span
+        <div
+          role="timer"
           className={cn(
-            "rounded-full px-3 py-1 font-mono text-sm font-semibold",
+            "min-w-32 rounded-xl px-3 py-1.5 text-right",
             overrun.isOverrun ? "bg-danger text-white" : "bg-primary text-primary-foreground"
           )}
         >
-          {minutes}:{seconds}
-        </span>
+          <p className="text-[11px] leading-tight opacity-90">{t("technician.onsite.timer.workLeft")}</p>
+          <p className="font-mono text-lg leading-tight font-bold">
+            {workLeft != null ? t("technician.onsite.timer.minutes", { minutes: workLeft }) : "—"}
+          </p>
+          <p className="font-mono text-[11px] leading-tight opacity-90">
+            {t("technician.onsite.timer.timeSpent", { time: formatElapsed(elapsedSec) })}
+          </p>
+          {extraMinutes > 0 ? <p className="text-[11px] leading-tight opacity-90">{t("technician.onsite.timer.extra", { minutes: extraMinutes })}</p> : null}
+        </div>
       </div>
+      {hasPlannedWork && planTotalMinutes > 0 ? (
+        <div className="space-y-1 px-1">
+          <div
+            role="progressbar"
+            aria-label={t("technician.onsite.timer.progressLabel")}
+            aria-valuemin={0}
+            aria-valuemax={planTotalMinutes}
+            aria-valuenow={workDone}
+            className="h-2 overflow-hidden rounded-full bg-surface-alt"
+          >
+            <div className="h-full rounded-full bg-success transition-all" style={{ width: `${Math.round((workDone / planTotalMinutes) * 100)}%` }} />
+          </div>
+          <p className="text-right text-[11px] text-text-muted">{t("technician.onsite.timer.ofPlan", { done: workDone, minutes: planTotalMinutes })}</p>
+        </div>
+      ) : null}
       <p className="px-1 text-sm text-text-muted">{ticket.customers?.name} — {ticket.products?.name ?? ticket.name_of_complaint}</p>
 
       {visitId && technicianCanConvert({ visitOpen: true, billMade: invoiceQueued, ticketStatus: ticket.status }) ? (
@@ -1176,6 +1215,22 @@ export function OnSiteVisitPage() {
           <OverrunBadge overrunByMinutes={overrun.overrunByMinutes!} />
           <p className="text-xs text-danger">{t("technician.onsite.overrunBanner")}</p>
         </Card>
+      ) : null}
+
+      {/* F2: hidden once the bill is queued — after that the job is being completed, not passed */}
+      {!invoiceQueued && openAppointmentOf(ticket.appointments) ? (
+        <div className="grid grid-cols-2 gap-2">
+          <PassJobButton appointmentId={openAppointmentOf(ticket.appointments)!.id} ticketId={ticket.id} className="w-full" />
+          <ProblemButton
+            stage="onsite"
+            appointmentId={openAppointmentOf(ticket.appointments)!.id}
+            orgId={ticket.org_id}
+            technicianId={technician.data?.id ?? null}
+            ticketId={ticket.id}
+            customer={ticket.customers ? { id: ticket.customers.id, mobile: ticket.customers.mobile } : null}
+            className="w-full"
+          />
+        </div>
       ) : null}
 
       <div className="flex items-center justify-between gap-2 px-1">
@@ -1767,6 +1822,43 @@ export function OnSiteVisitPage() {
                   onRefChange={setTxnId}
                   onDescChange={setPaymentDescription}
                 />
+              ) : null}
+              {paymentMethod && paymentMethod !== "upi" && invoiceTotal > 0 ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="onsite-amount-collected">{t("technician.onsite.partPay.amountLabel")}</Label>
+                  <Input
+                    id="onsite-amount-collected"
+                    inputMode="decimal"
+                    placeholder={String(invoiceTotal)}
+                    value={amountCollected}
+                    onChange={(e) => {
+                      setAmountCollected(e.target.value)
+                      setPaymentError(null)
+                    }}
+                    className="w-40"
+                    aria-describedby="onsite-amount-hint"
+                  />
+                  <p id="onsite-amount-hint" className="text-xs text-text-muted">{t("technician.onsite.partPay.amountHint")}</p>
+                  {amountCollected.trim() !== "" && Number(amountCollected) < invoiceTotal - 1 ? (
+                    <div className="space-y-1">
+                      <p className="text-xs font-medium text-warning">
+                        {t("technician.onsite.partPay.balance", { amount: formatCurrency(Math.max(0, invoiceTotal - Number(amountCollected) || 0)) })}
+                      </p>
+                      <Label htmlFor="onsite-followup-date">{t("technician.onsite.partPay.dateLabel")}</Label>
+                      <Input
+                        id="onsite-followup-date"
+                        type="date"
+                        min={getIstNow().date}
+                        value={paymentFollowupDate}
+                        onChange={(e) => {
+                          setPaymentFollowupDate(e.target.value)
+                          setPaymentError(null)
+                        }}
+                        className="w-44"
+                      />
+                    </div>
+                  ) : null}
+                </div>
               ) : null}
               {paymentMethod === "cash" ? <p className="text-xs text-text-muted">{t("technician.onsite.payment.noGatewayNote")}</p> : null}
               {paymentMethod === "upi" ? <p className="text-xs text-text-muted">{t("technician.onsite.payment.upiAfterInvoiceNote")}</p> : null}

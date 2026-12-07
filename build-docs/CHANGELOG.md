@@ -5,6 +5,111 @@
 - Bill (screen + print): "Exchange: <old unit> −₹X"; taxable value adds the exchange back. Old-unit card with status; counter sales: office records Collected / Customer kept it (reason).
 - Technician delivery visit: old-unit card above Create invoice (queued offline); Create invoice disabled until recorded (DB enforces the same).
 - Masters → Settings: "Max exchange value (% of product bill)", default 30.
+## address-type-institutional-industrial — SHIPPED 2026-12-04: migration 20270206100000 LIVE, merged to main
+- Address type adds Institutional + Industrial (admin form, customer app, customers filter, en/ta). Migration 20270206100000 adds the enum values.
+
+## technician day-flow F1–F8 — SHIPPED 2026-12-04: all 8 DB migrations LIVE (20270130100000…160000), app merged to main
+
+## tech-onsite-part-payment F8 — 2026-12-04 (built, NOT applied)
+- Migration 20270130160000_onsite_part_payment.sql: create_service_invoice (from live, old signature dropped) + optional `p_payment_followup_date`. When more than Rs 1 is left unpaid (not UPI), a date ≥ today is required and "Collect … — bill …" tasks go to the technician + master (same rule as create_sale). Paying in full later closes them through the existing trigger.
+- App:
+  - on-site invoice step: "Amount collected now" (empty = full);
+  - below the total, it shows the balance due and a required follow-up date;
+  - checked before queueing (offline-safe);
+  - outbox `service_invoice.create` + paymentFollowupDate (old queued jobs replay unchanged).
+
+## tech-onsite-problems F7 — 2026-12-04 (built, NOT applied)
+- Migration 20270130150000_technician_issues.sql:
+  - `technician_issue_reports` (RLS read only);
+  - `technician_report_issue` RPC with 10 kinds;
+  - `_issue_task` (office task, ref_type technician_issue);
+  - `service_visits.extra_minutes`;
+  - pass reason `customer_cancelled` (constraint + `_pass_job_internal` re-issued from live).
+- App:
+  - "Problem?" on the job page (before / on-site lists) and on the on-site screen, next to "Can't finish today";
+  - call-customer button logs calls (the server checks the call log);
+  - photo for unavailable / wrong details / safety;
+  - minutes pickers;
+  - online = direct RPC, offline = outbox `issue.report`;
+  - the on-site limit includes "more time" minutes ("+N min added");
+  - office: task dialog shows the report, ticket page lists the problems.
+
+## pass-job free-slot fix + F4 dispatch — APPLIED LIVE 2026-12-04 (post-apply 6/6, 27/27, 16/16)
+
+## tech-dispatch-tick F4 + pass-job free-slot fix — 2026-12-04 (built, NOT applied)
+- 20270130135000_pass_job_free_slot.sql: a passed job takes the technician's first free slot on the next working day (else the following one). Fixes the exclusion-constraint failure.
+- 20270130140000_dispatch_tick.sql:
+  - `technician_dispatch_tick()` every 5 min: absent / leave / inactive release after late_cutoff + very_late_threshold; long-break release (replaces F3's own cron); idle pull;
+  - check-out (today) auto-passes an open visit and releases un-started jobs;
+  - `technician_end_of_day()` at 23:30 IST passes any visit left open (time capped at the planned minutes) and resets stale shift-end prompts;
+  - heartbeats technician_dispatch / technician_end_of_day.
+- App: check-out hint explains what happens to his jobs; the job list refreshes after check-out.
+
+## tech-breaks F3 — APPLIED LIVE 2026-12-04 (post-apply 35/35)
+
+## tech-breaks F3 — 2026-12-04 (built, NOT applied)
+- Migration 20270130130000_technician_breaks.sql:
+  - `technician_breaks` (one open per tech, RLS read-only);
+  - `technician_start_break` / `technician_end_break` (idempotent; device time within the D3 window; lunch keeps attendance.lunch_start/end);
+  - `_tech_on_break` in `_auto_assign_ticket_internal` (today's work only), `_auto_assign_next_ticket_to_technician` (onBreak) and `_next_ticket_available_for_technician`;
+  - `_release_unstarted_jobs` (shared with F4; skips rework and started jobs);
+  - vehicle_issue releases at once;
+  - `release_long_breaks()` on pg_cron every 5 min (past lunch_minutes_red_threshold);
+  - check-out ends an open break.
+- App:
+  - Attendance "Break" card (kind dropdown + note, Start/End, red past the limit) replaces the lunch-only button;
+  - "On break" banner with End on home;
+  - office technician list shows "On break (Tea, 12 min)".
+- Online = direct RPC (a refusal shows at once); offline/network failure = outbox (`break.start` / `break.end`). useLunchToggle/queueLunchToggle removed; the `attendance.lunch` outbox kind is still replayed for already-queued jobs.
+
+## technician day-flow F6 + F5 + F2 — APPLIED LIVE 2026-12-02
+- Migrations 20270130100000_test_technicians, 20270130110000_assignment_fixes and 20270130120000_pass_job are live, plus both data steps. These were renumbered from 20270128*, which other sessions had already used live. The app changes are on feat/technician-day-flow and are NOT deployed yet. The DB changes are backward compatible with the deployed app.
+
+## tech-pass-job F2 — 2026-12-02 (built, NOT applied)
+- Migration 20270130120000_pass_job.sql:
+  - `service_visits.outcome` ('passed');
+  - `appointment_passes` (RLS read only, writes via RPC);
+  - `_pass_job_internal` (shared with F4 end-of-day) + `technician_pass_job`;
+  - report_performance / report_performance_efficiency / get_technician_public_stats skip passed visits.
+- Rollback in supabase/rollbacks.
+- App:
+  - "Can't finish today" on JobDetailPage and OnSiteVisitPage (hidden once the bill is queued): reason radios + note (required for parts / other);
+  - queued through the outbox (`appointment.pass`), so it works offline;
+  - the visit draft and the cached job are cleared;
+  - office ticket page shows the pass history.
+- i18n technician.pass.*, service.detail.passHistory.*, notifications.types.job_passed (en/ta).
+
+## tech-assignment-fixes F5 — 2026-12-02 (built, NOT applied)
+- Migration 20270130110000_assignment_fixes.sql (needs F6 live first):
+  - capacity check 60..1440 (NOT VALID);
+  - `_tech_conflict_appt`: an open visit = busy until ≥ now+15 min;
+  - `_auto_assign_ticket_internal`: notYetDue beyond `amc_assign_window_days`;
+  - `assign_due_amc_visits` also binds non-AMC, non-delivery visits for future days inside the window;
+  - trigger `zz_visit_start_marks_appointment` (a visit start, online or replayed offline, sets the appointment in_progress).
+- Rollback in supabase/rollbacks. Data step supabase/ops/20270130110000_assignment_fixes.data.sql un-assigns the 9 visits bound months ahead (guarded).
+- App: Today list/counts/Map only show jobs dated ≤ today; collapsible "Upcoming (n)" on home; carried-over jobs sort right after overdue ones with a chip; dates shown for non-today jobs; the offline jobs cache is replaced on each online fetch (completed jobs no longer reappear offline); capacity 60..1440 with a hint on both technician forms (shared `isValidDailyCapacity`).
+
+## tech-test-technicians F6 — 2026-12-02 (built, NOT applied)
+- Migration 20270130100000_test_technicians.sql:
+  - `technicians.is_test` + master-only guard trigger;
+  - the test/real split in `_auto_assign_ticket_internal` (4 candidate queries), `_auto_assign_next_ticket_to_technician` and `_next_ticket_available_for_technician`;
+  - `assign_ticket_technician` returns `service.assign.testMismatch` unless forced;
+  - `_visit_is_test` also covers a test technician's visits (feeds 11 report/KPI/incentive readers).
+- Rollback in supabase/rollbacks. Data step supabase/ops/20270130100000_test_technicians.data.sql: flags Aakash / V.A.Subash / P.Barathan, capacity 5 → 480, guarded to exactly those 3 rows.
+- App: master-only "Technician type" on technician edit; TEST badge on the detail page, list and appointment lanes; " · TEST" in the ticket/appointment/new-complaint pickers; Force reassign also offered for testMismatch. i18n en/ta.
+
+## tech-onsite-timer F1 — 2026-12-02
+- On-site header now shows **Work left** (sum of not-ticked checklist steps; ticking a 10-min step drops it by 10) + **Time spent** (h:mm:ss) + a progress bar.
+- Red overrun limit = the whole checklist (untimed spares at 10 min, template steps, brand sticker), not just timed spares. Spare steps now count per-unit time × qty.
+- Step "completed late" is measured from the latest other tick (order-independent). Before, ticking out of order measured from the visit start.
+- New src/lib/onsite-timer.ts. i18n technician.onsite.timer.* (en/ta). Client only, no DB.
+
+
+## sale-review-member (2026-12-04)
+- New Sale, Review step: Google review "Yes" now asks which family member gave it + stars; Generate locked until both set. Saved to that member after the sale is created, with the sale's main invoice. Save failure after the sale → warning, sale kept.
+- "Already reviewed" message names the member. Customer Detail family card: "Logged {date} by {staff} · View sale".
+- Migration 20270205100000 (APPLIED LIVE 2026-12-04, rehearsal 11/11, no leak): `customer_members.google_review_logged_by` + `google_review_invoice_id`, trigger sets staff from auth.uid() and rejects another customer's invoice. Apply BEFORE deploying the app (the sale screen writes the invoice column).
+
 ## sale AMC add-on price (2026-12-04, owner screenshot)
 - New Sale AMC add-on now charges per-year rate × years (same rule `create_sale` bills and the technician screen uses). Before, it showed `plan.price` — e.g. Silver 4y @ ₹999/yr showed ₹999, invoice billed ₹3,996, so the screen total was wrong.
 - Plan dropdown shows each scheme's real total; the cart line shows the duration ("Silver (4y)"). New `cartAmcFromPlan` in `sales/types.ts`. App-only, no DB change.

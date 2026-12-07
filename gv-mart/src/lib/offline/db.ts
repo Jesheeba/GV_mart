@@ -19,6 +19,13 @@ export type OutboxKind =
   | "attendance.mark"
   | "attendance.lunch"
   | "attendance.checkout"
+  // F2 "Can't finish today" (technician_pass_job, idempotent on passId)
+  | "appointment.pass"
+  // F3 breaks (technician_start_break / technician_end_break, idempotent on breakId)
+  | "break.start"
+  | "break.end"
+  // F7 "Problem?" (technician_report_issue, idempotent on reportId)
+  | "issue.report"
   | "spare_handover.confirm"
   | "spare_handover.report_discrepancy"
   | "service_visit.start"

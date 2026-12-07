@@ -7,6 +7,718 @@
 ## old-unit-exchange B — database (2026-12-04)
 - supabase/tests/old_unit_exchange.test.sql, rehearsal (rolled back): run 1 21/22 — FAIL "delivery technician can read the trade-in": the read policy only covered office staff (is_staff excludes technicians) → added policy for the technician assigned to the delivery job; run 2 **22/22 PASS** (refusals, 30% cap for sales + master override, exchange ≥ bill refused, GST on full price + exchange off after tax 11800→9800 fully paid, trade-in fields, counter: office records / technician can't, kept needs reason + notifies master, no double record, delivery + replacement links, delivery can't finish while undecided, other technician refused, technician reads + records Collected, grants, no FK to tickets).
 - Rollback rehearsal: create_sale back to 991b43d4…, table/trigger/columns gone. Leak check clean.
+## address-type-institutional-industrial (2026-12-04)
+- New `src/lib/validation/addressTypes.test.ts` (AC1–AC3 + unknown value rejected): pass.
+- `choiceNoPreselect.test.ts` "rejects a value outside the enum" used "industrial" as its invalid example; now valid, so example changed to "farm" (test was out of date, check kept).
+- tsc -b clean. Full vitest: all pass except 28 in 4 files (otaManager, wa-milestone-dispatch-core ×3) — same 28 fail on unchanged origin/main 57863a3, pre-existing.
+- Applied live 2026-12-04: precheck enum = residential,commercial; after = residential,commercial,institutional,industrial; version registered; 12,046 address rows unchanged.
+
+## technician day-flow F7 + F8 — APPLIED LIVE 2026-12-04, merged to main (owner: "go apply and merge to main")
+- Drift check clean (`_pass_job_internal` 21222b9a…, create_service_invoice e683951f…, 1 overload); backup pre_f7_f8_function_defs.json. Applied 20270130150000 then 20270130160000 (atomic, LF, post-checks). Another session had already applied 20270205100000 (member review attribution); it touches neither function, and the lower version numbers are registered, so nothing is pending out of order.
+- Full regression of every day-flow suite against live (rolled back): test_technicians 17, assignment_fixes 18, pass_job 27, pass_job_free_slot 6, technician_breaks 35, dispatch_tick 16, technician_issues 23, onsite_part_payment 10 = **152/152**.
+  - The first run showed 3 FAILs, all tests that F4 had made out of date (fixed, committed separately):
+    - break cron: F4 folded the release into the tick;
+    - check-in pull: F4's check-out hand-over left 2 test jobs waiting. The real rule (a test tech never gets real work) is now asserted.
+- Leak check clean. Live md5s: `_pass_job_internal` 09cdadbb…, create_service_invoice a6d516a5…, technician_report_issue 14f580d9….
+- Merged with origin/main (docs conflicts only, union). tsc -b clean, vite build ok, full vitest 1832 passed, 0 failed.
+
+## tech-onsite-part-payment F8 (2026-12-04)
+- supabase/tests/onsite_part_payment.test.sql, rehearsal against live (rolled back): **10/10**. Covers:
+  - part paid with no date / a past date → refused, nothing billed;
+  - 200 of 500 with a date → part-paid invoice + 2 tasks (technician + master) "Collect 300.00 …" due that day, closed when paid in full later;
+  - fully paid (amount omitted) → no date, no task;
+  - UPI at 0 → no date, no task;
+  - exactly one create_service_invoice; grants unchanged.
+- The first run stopped on a test typo: task_status has no 'in_progress'.
+- Rollback rehearsal: back to the 13-arg function, md5 e683951f…, the same ACL. Leak check clean.
+- vitest src/lib/partPayment.test.ts 12 (empty = full, ≤ Rs 1 rounding, date required/past, too high, invalid formats). tsc clean. Full suite 1815 passed, 0 failed. NOT applied. Not browser-checked.
+
+## tech-onsite-problems F7 (2026-12-04)
+- supabase/tests/technician_issues.test.sql, rehearsal against live (rolled back): **23/23**. Covers:
+  - refusals that write nothing: non-tech, someone else's job, unknown kind, note missing, 500 min late, more time with no visit, customer-unavailable with no 2 calls and no note, no job;
+  - running late → alert with minutes only;
+  - customer unavailable with 2 logged calls 3 min apart → normal task + pass, calls + photo stored;
+  - more time 30 (no alert) then +15 = 45 → alert, values limited to 15/30/45/60;
+  - helper (urgent) / wrong details / extra job → 3 tasks, job untouched;
+  - customer cancelled → pass + urgent task;
+  - safety → visit closed + pass + very-urgent task + master alert;
+  - emergency → pass (auto) + check-out + the un-started job handed on + very-urgent task + master alert;
+  - idempotent; RLS; grants; free-slot + converted kept in the re-issued pass fn.
+- The first run had 1 FAIL, in the test: J2 had an open visit, so F5's trigger had correctly moved it to in_progress.
+- F2 suite re-run on F7: 27/27. Rollback rehearsal: `_pass_job_internal` back to 21222b9a…, the table/fns/column/new reason gone. Leak check clean.
+- vitest technician.issues.test.ts 14 + outbox golden. tsc clean. Full suite 1803 passed, 0 failed. NOT applied (needs "go apply"). Not browser-checked.
+
+## pass-job free-slot fix + tech-dispatch-tick F4 — APPLIED LIVE 2026-12-04 (owner: "go apply and continue")
+- Drift check clean (`_pass_job_internal` ed5e1b82…, the check-out trigger fn cae08f1d…), backup pre_f4_function_defs.json. Applied 20270130135000, then 20270130140000.
+- Post-apply against live (rolled back): free slot 6/6, pass_job 27/27, dispatch_tick 16/16. Leak check clean.
+- The first real tick ran 12:40 IST, status ok. As designed it released Karthik's overdue AMC visit 68b55677 (dated 2 Dec, not checked in). Nobody was present, so it stays unassigned; office + master + Karthik were alerted.
+- Live md5s: `_pass_job_internal` 21222b9a…, the check-out trigger fn dca490ff…, technician_dispatch_tick 554469b5…, technician_end_of_day a65627d8….
+
+## fix pass-job free slot (2026-12-04)
+- Found by the F4 end-of-day test: `appointments_technician_no_overlap` is an EXCLUDE constraint (the 2026-12-02 audit wrongly called it a plain index). A passed job always went to work start on the next working day, so a second pass (or any job already at that time) failed with an exclusion violation. This was a live bug in F2.
+- supabase/tests/pass_job_free_slot.test.sql, rehearsal (rolled back): **6/6**. Covers: lands right after the clashing job; a second pass stacks; no overlaps; a full day rolls to the following working day; grants unchanged; converted still closed. F2 suite re-run on the fix: **27/27**.
+
+## tech-breaks F3 — APPLIED LIVE 2026-12-04 (owner: "go apply and continue")
+- Drift check clean (3 engine md5s = a5670925…/4692f002…/3890fec2…), backup `_local_only/backups/2026-12-02_technician_day_flow/pre_f3_function_defs.json`, atomic apply via make_apply.py (LF enforced, 7 post-checks).
+- Post-apply technician_breaks.test.sql against live (rolled back): **35/35**. Leak check: 0 test orgs/users, 0 breaks, 0 jobs_released.
+- Live md5s now: `_auto_assign_ticket_internal` dd911dd9…, `_auto_assign_next_ticket_to_technician` 6ee6e9f2…, `_next_ticket_available_for_technician` 56ef12f2….
+
+## tech-dispatch-tick F4 (2026-12-04)
+- supabase/tests/dispatch_tick.test.sql, rehearsal on top of the free-slot fix (rolled back): **16/16**. Covers:
+  - an absent tech keeps his job before the very-late point and loses it after; approved leave releases at once; alerts; a second run changes nothing;
+  - the tick's idle pull only feeds a present tech holding no job for today; heartbeat ok;
+  - check-out auto-passes an open visit (auto, end_of_day) to his next working day with priority and leaves no today job with him;
+  - end of day passes a visit left open since yesterday, caps the recorded time at the planned minutes, leaves no open visit anywhere, heartbeat ok;
+  - cron schedules (the old break job removed); grants.
+- First runs failed on test setup only: the settings constraints need very_late > 0 and late_cutoff > work_start. The 4 end-of-day FAILs were the real exclusion bug above.
+- Rollback rehearsal (fix + F4): `_pass_job_internal` back to ed5e1b82…, the check-out trigger fn back to cae08f1d…, F4 fns gone, the break cron restored. Leak check clean.
+- tsc clean, full vitest 1789 passed, 0 failed. Not applied (needs "go apply"). Not browser-checked yet.
+
+## tech-breaks F3 (2026-12-04)
+- supabase/tests/technician_breaks.test.sql, rehearsal against live (helpers + migration + tests, rolled back): **35/35 PASS**.
+- Covers:
+  - refusals: not checked in, unknown kind, other without a note, time 1 h ahead, non-technician, a second open break, an open visit;
+  - on a break, a new job today goes to the farther tech; a job 2 days out can still go to him; the pull says onBreak and `_next_ticket_available` is false;
+  - a held job waits, then past 45 min goes to T2 once (released_at stamped, 3 alerts, a re-run adds nothing);
+  - ending the break pulls his next job;
+  - vehicle_issue releases at once; rework and future jobs stay;
+  - lunch writes lunch_start/lunch_end, and a second lunch is refused;
+  - idempotent start/end; check-out ends an open break; a break open since yesterday doesn't block today;
+  - grants/RLS, the cron job, and F6/F5/G1 kept.
+- The first run had 3 FAILs, all from overlapping test slots, not break logic: the released job couldn't go to T2 because T2's slot overlapped, which also changed which job the pull picked. Slots are now fixed and non-overlapping (07:00/09:00/11:00/13:00 IST).
+- Rollback rehearsal: 3 engine md5s back to live (a5670925…, 4692f002…, 3890fec2…); table, 7 fns and cron gone. Leak check clean.
+- vitest: technician.breaks.test.ts 14 (kinds/note rule, refusal→message map, online RPC vs network-failure/offline queue, contract fields) + outbox golden. tsc clean. Full suite 1789 passed, 0 failed.
+- NOT applied (needs "go apply"). Not browser-checked.
+
+## technician day-flow — APPLIED LIVE 2026-12-02 (owner: "go apply snd run test cases")
+- Re-rehearsed on top of the merged main (16 + 18 + 27 PASS), then applied in 5 steps, each one atomic:
+  1. 20270130100000 (test technicians): 5 md5 pins checked, version registered, post-checks.
+  2. F6 data: 3 technicians flagged test, capacity 480.
+  3. 20270130110000 (assignment fixes).
+  4. F5 data: 9 far-future visits unassigned, tickets back to open, 0 WhatsApp queued.
+  5. 20270130120000 (pass job).
+- First apply attempt refused by its own post-check: the apply file had been written with CRLF, which would have stored the function bodies with 
+
+. Rolled back, nothing changed; re-written LF and applied. Post-apply: 0 stored bodies contain CR.
+- Post-apply, each test file alone against live, rolled back: **test_technicians 16/16, assignment_fixes 18/18, pass_job 27/27 (61/61)**. The first live run of test_technicians showed 2 FAILs, both in the test, now fixed:
+  - (a) "test job, no test tech present": the slot was now()+5h, which after ~19:00 IST is tomorrow, and a future-day booking needs no check-in. The slot is now pinned to today. The real rule (never the real tech) held in that run too.
+  - (b) "existing technicians default to real": no longer true by design after the data step. It now checks that a newly created technician defaults to real.
+- Leak check: 0 test users; the 7 `__TEST_%` orgs are old (Oct 2026, other sessions), none from this run. 0 appointment_passes. The 2 stale AMC visits and Aakash's dc7fdf74 are untouched (office decision pending).
+- Live md5s now: `_auto_assign_ticket_internal` a5670925…, `_auto_assign_next_ticket_to_technician` 4692f002…, `_next_ticket_available_for_technician` 3890fec2…, `assign_ticket_technician` df381226…, `_visit_is_test` d4f7d94d…, `_tech_conflict_appt` 2fee0f67…, `assign_due_amc_visits` 36e8d139…, report_performance 50d7b167…, report_performance_efficiency 44fbcd1a…, get_technician_public_stats de5cf435…, `_pass_job_internal` ed5e1b82…, technician_pass_job 87692418…. These are the baselines for the next re-issue.
+- Backup before apply: `_local_only/backups/2026-12-02_technician_day_flow/precheck_backup.json` (3 technician rows, 9 appointments + tickets, 10 function bodies).
+
+## tech-pass-job F2 (2026-12-02)
+- supabase/tests/pass_job.test.sql, rehearsal (helpers + F6 + F5 + F2 + tests, rolled back): **26/26 PASS**. Covers:
+  - refusals that change nothing: another tech, a missing note for parts_short/other, end_of_day from a tech, an unknown reason, a non-technician;
+  - the pass itself: visit closed as passed with ~40 min; same tech, next working day at work start, scheduled, priority, from-date kept; ticket status untouched; pass logged; ops + master notified with reason and note; next job assigned at once;
+  - the same pass id is idempotent, and a pass id can't be reused for another job;
+  - a pass with no visit works, and the 3rd pass gets a "please review" title;
+  - a completed job is refused;
+  - public "jobs completed" excludes passed visits, and both performance reports filter them;
+  - grants: the internal fn is private, the RPC is authenticated-only, there are no client writes to appointment_passes, and RLS separates other techs from office staff.
+- Rollback rehearsal: report_performance ab30ea8c…, report_performance_efficiency 7a1aa12d…, get_technician_public_stats 0970fcd0… back to live, pass objects + outcome column gone. Leak check clean.
+- vitest: technician.passJob.test.ts 8 (reasons, note rule, outbox payload = contract, idempotency key per pass, offline queue, local tidy-up, openAppointmentOf) + outbox golden snapshot. tsc clean. Full suite 1732 passed, 0 failed.
+- Not applied (waits for "go apply", after F6 + F5). Not browser-checked.
+
+## tech-assignment-fixes F5 (2026-12-02)
+- supabase/tests/assignment_fixes.test.sql, rehearsal (helpers + F6 + F5 + tests, rolled back): **18/18 PASS**. Covers:
+  - capacity 5/1500 refused, 60/480 accepted, and the constraint is NOT VALID;
+  - an open visit past its slot keeps the tech busy now but free for a job 3 h later;
+  - a job starting now goes to the farther free tech, not the nearer one still on site;
+  - closing the visit frees him;
+  - a visit beyond the window gets notYetDue, stays unassigned and raises no alert;
+  - the daily run binds a non-AMC visit 3 days out and leaves a future delivery alone;
+  - a booking 2 days out is still assigned at once;
+  - a visit start marks only the assigned tech's appointment in progress;
+  - the F6 split and G1 are kept, and the trigger fn is not client-callable.
+- Rollback rehearsal: `_auto_assign_ticket_internal` back to the F6 body (md5 392db5a6…, the predicted value), `_tech_conflict_appt` 798ccfdc… and `assign_due_amc_visits` 643f5e48… = live, trigger + constraint gone. Leak check clean (0 test orgs, live md5s unchanged, the 2 stale AMC visits still unassigned).
+- vitest: technician.assignmentFixes.test.ts (Today vs Upcoming split 5 cases, capacity 13 cases + schema). tsc clean. Full suite 1724 passed, 0 failed.
+- Not applied (waits for "go apply", after F6). Not browser-checked.
+
+## tech-test-technicians F6 (2026-12-02)
+- supabase/tests/test_technicians.test.sql, rehearsal (helpers + migration + tests, rolled back): **16/16 PASS**. Covers:
+  - a real ticket goes to the real tech even when the test tech is nearer, and the reverse;
+  - a test ticket with no test tech present is not given to a real one;
+  - the check-in pull gives the returning test tech the test job;
+  - the pull and `_next_ticket_available` ignore real work for a test tech;
+  - manual mismatch → testMismatch, force works, real→real gets no warning;
+  - `_visit_is_test` is true for a visit by a test tech;
+  - operation_admin can't flip the flag, master can;
+  - the guard is not client-callable, G1 is kept (no required_skill), and existing technicians default to real.
+- Rollback rehearsal: all 5 function md5s back to live (d14e7265…, f5f57451…, 11c3a78a…, 51d06e79…, 0e30028c…), column + guard gone. Leak check: 0 test orgs, no column, live md5s unchanged.
+- vitest: service.listTechnicians.test.ts +1 (is_test selected and passed through). tsc clean. Full suite 1705 passed, 0 failed.
+- Not applied live: waits for "go apply". Not browser-checked.
+
+## tech-onsite-timer F1 (2026-12-02)
+- src/lib/onsite-timer.test.ts: 17 tests mapped to the doc's acceptance items: work left drops per tick, incl. the owner example 100 → 90 (1); order-independent step start (3); 1:40:00 not "100:00" (4). Acceptance 2 (limit = whole checklist) is covered by planMinutes + the page wiring (tsc).
+- tsc clean. Targeted (timer, job-allowance, job-overrun, i18n keys, technician pages) 109/109. Full vitest 1704 passed, 0 failed.
+- Not browser-checked: needs a live open visit (a DB write), so it waits for the owner's own on-site try.
+
+## service-to-sale A — screens (2026-12-02)
+- src/lib/serviceToSale.test.ts: 15 tests (form rules, technician button only on an open visit before the bill, office button incl. completed-with-bill and lost-lead cases, Reopen rules incl. deleted lead, one closed-status rule, en+ta). Offline outbox contract updated for `ticket.convert_to_sale`.
+- definerOrgGuard flagged wa_identify_customer (re-issued in 100100). An exemption edit to the guard test was blocked by the permission check (correctly — exempting a security guard is the owner's call) → instead 20270129100300 adds a real org guard (service_role passes, others only their own org); rehearsal: non-service caller refused, service_role ok, grants unchanged.
+- tsc clean; full vitest 1702/1702. Not browser-checked.
+
+## service-to-sale A — database (2026-12-02)
+- APPLY: gate rehearsal run 1 FAILED on a real bug — `_trg_replacement_lead_lost` inserted text into notifications.role (user_role) → cast added; gate run 2 25/25; applied; post-apply 25/25; leak check clean.
+- Pre-enum rehearsal (enum + migration + refusal tests, rolled back): compiles; 5/5 refusals PASS (no open visit, bad reason, unknown product, bill already made, another technician's visit).
+- Full test `supabase/tests/service_to_sale.test.sql` (22 checks: conversion fields, visit closed with real minutes, appointment settled, replacement lead + finder, replay = same lead, office conversion keeps a completed bill, AMC notifies master, sale from lead → Won + ticket shows sale, wrong customer refused, reopen rules + Lost notification, re-convert, closed-list fixes, grants) needs 'converted' committed → runs as the gate between the enum apply and the main apply.
+- Run 1 setup slip fixed in the TEST (not the feature): one open untimed appointment per technician → ticket 2's appointment moved to the second technician.
+- Rollback rehearsal: create_sale 81a35e23…, delete_my_address db53d9e1…, refresh_operational_alerts 5b058644…, wa_identify_customer 99647e90… all restored exactly; new RPCs dropped. Leak check clean.
+## sale-cancellation — merge to main (2026-12-02, owner: "merge in to main and run test cases")
+- Merged origin/main (3bf6e38: complaint category filter, delivery-time removal) into feat/sale-return; only build-docs conflicted (union).
+- On the merged tree: `npm run build` OK; full vitest **1704 passed, 0 failed** (17 skipped). The 28 WA-dispatch/OTA failures seen earlier passed on this run. oxlint clean on the changed files.
+- DB suites on live, rolled back: sale_cancellation **71/71**, sale_cancellation_reports **24/24**. Leak check: 0 test users, orgs or cancellations.
+
+## sale-cancellation C4 — screens (2026-12-02)
+- src/lib/saleCancellation.test.ts (12 tests):
+  - AC1: deduction line rules, trimming, 10-line cap, loading proposed deductions back.
+  - AC3: owner's ₹20,000 example, part-paid write-off, cap at paid, paise exact, credit note number.
+  - AC2: non-cash refund needs a reference.
+  - AC5/AC10: returned-item state.
+  - Server message prefix stripped.
+- src/app/admin/kpi/kpiTilesView.test.ts (+4): Sales returns tile hidden with none / no data; shown after Collected with refund value; a returns-only period isn't "no sales"; en+ta keys exist.
+- i18n completeness 72/72 (en + ta). tsc -b clean, oxlint clean on changed files, `npm run build` OK.
+- Full vitest: 1671 passed, 28 failed. All 28 are in the same 4 WA-dispatch/OTA files already failing on main (see sale-stock-review entry). None touch sales.
+- **Not browser-checked.** Signing in means typing the test password into a page that sends it to the live Supabase auth host, so it was skipped. The dev server ran but no screen was opened.
+
+## sale-cancellation C3 — reports, accounts, incentives (2026-12-02)
+- supabase/tests/sale_cancellation_reports.test.sql, rehearsal (rolled back): **24/24 PASS**. A sale backdated 40 days and cancelled today shows that:
+  - the original month is unchanged (KPI, P&L, top customers, technician sales);
+  - this month nets the credit notes (billed 12120, collected 12120, units 1, product sales per item, buyers);
+  - the sales_returns block is correct (credit 23280, refunded 14480, kept 1500, written off 8800);
+  - per-bill deduction split adds up exactly; KPI Outstanding skips the written-off bill;
+  - technician attributed sales: 20000 − 11000 = 9000, and another organisation gets 0;
+  - a cancelled bill doesn't qualify a referral; grants are correct.
+- Regression, each run without and with C3 (control):
+  - C2 suite 71/71 = 71/71; report_kpi_tiles 50/50 = 50/50; report_sales_service_by_kind 28/28 = 28/28; product_categories_report 10/10 = 10/10.
+  - reports_sql_aggregation_1 49/50 = 49/50 (the existing failure: report_spare_handover_discrepancy ACL).
+  - amc_and_test_flag 43/45 = 43/45 (existing failures: real-data snapshot checks).
+  - The old files need the runner to add the temp-schema EXECUTE default (project default privileges changed after they were written). The files themselves are unchanged.
+- Found and fixed while testing: my first helper names (`_report_*`) were caught by the report ACL whitelist test → renamed to `_sales_return_lines` / `_sales_returns_summary` (internal, postgres-only). definerOrgGuard flagged technician_attributed_sales (definer + p_org_id) → a signed-in caller gets 0 for another org; clients still have no EXECUTE.
+- Rollback rehearsal: all 11 functions back to their live md5s, helpers gone, `_report_invoice_base` ACL postgres-only. Leak check clean. vitest static guards 37/37.
+- **APPLIED LIVE 2026-12-02** (owner "go apply"): one atomic block that pinned all 11 live md5s, required C2 registered, and had no approved cancellations. The busiest real org's 90-day report-base totals were identical before and after; ACL and grants were checked. Post-apply on live, rolled back: C3 **24/24**, C2 **71/71**. Leak check: 0 test users, orgs or cancellations. New report_kpi_tiles md5 9d543c60….
+
+## sale-cancellation C2 — database (2026-12-02)
+- supabase/tests/sale_cancellation.test.sql, rehearsal (migration + tests in one request, rolled back by RAISE): **71/71 PASS**. Covers:
+  - AC1: who may ask, reason, deduction rules, cap at paid, second request refused, master notified.
+  - AC2: approve is master only, technician-on-site block, refund method + reference, withdraw / reject rules.
+  - AC3: money (₹12,980 paid − ₹2,500 → refund ₹10,480; part-paid write-off ₹8,800), CN-0001… sequence.
+  - AC4: visits, warranty and AMC cancelled.
+  - AC5: restock once; service task waits for verification; send-back takes the units out; cancel never restocks.
+  - AC6: points restored, referrer reversed.
+  - AC7: follow-ups cancelled, payment refused, Outstanding drops the bill.
+  - AC10: pick-up task, items collected on completion, "received at shop".
+  - AC11: returns rows.
+  - Edges: uncleared cheque blocks approval; rent and service bills refused; guards; grants; RLS.
+- Failures found while testing, all in the test, not the feature: setup used a ₹1 point value (minimum ₹50); the gift row already existed; the test technician had no `technicians` row (task RLS); 3 checks targeted the wrong bill or customer.
+- **Pre-existing bug found (not fixed, not in scope):** `create_sale` checks the gift with `v_gift is not null`. A PL/pgSQL record is "not null" only when every column is set, so a gift without a cost price is silently never given. Live: 4 gifts, all have a cost price → no current impact.
+- Rollback rehearsal: table, columns and 16 functions gone; the 5 Outstanding readers back to their live md5s (1bed97ea…, 93cf4b97…, 1c92824c…, e1a9a7a8…, f2957996…). Leak check: 0 test orgs or users; live unchanged.
+- vitest: definerOrgGuard + migrations-folder guards 37/37.
+- **APPLIED LIVE 2026-12-02** (owner "go apply"): one atomic block that pinned 9 live function md5s (the 5 readers, guard_task_transitions, cancel_amc_contract, record_additional_payment, create_sale), registered version 20270128100000, and checked the existing bills were unchanged. Post-apply: the same test file against live, rolled back: **71/71 PASS**. Leak check: 0 test orgs or users.
+- New live reader md5s: _sync_outstanding_tasks_for_org f00cde2f…, close_outstanding_reminders_if_zero 37964bb4…, _bulk 804fbad2…, report_customer_outstanding 1c91d209….
+## complaint-category-filter (2026-12-02)
+- tsc clean; full vitest 1688 passed / 17 skipped / 0 failed. Filter logic covered by existing `matchesCategoryFilter` tests (all / Not set / id).
+- Browser check NOT done: Claude-in-Chrome could not reach the local dev server. Owner to check on the deploy.
+- ESLint not run: no eslint config found in the worktree (pre-existing).
+
+## sale-stock-review (2026-12-02)
+- src/app/admin/sales/stockAndReview.test.ts: 11 tests (out of stock / no record refused, enough ok, cart-aware remaining, qty cap incl. junk/zero/fraction, review logged → skip, moved-out ignored, en+ta). Sales + i18n 121/121.
+- tsc clean. Full vitest: 1660 passed, 28 failed in 4 WA-dispatch/OTA files (set changed after the other session's audit merge; none touch sales). Not browser-checked.
+## payment-modes P1 — database (2026-12-02)
+- supabase/tests/payment_modes.test.sql, rehearsal (enum + migration + tests, rolled back): **27/27 PASS** — card/cheque field rules (7 cases + length), cash sale unaffected, later transfer now stores reference + description, cheque row + 2 tasks due +3 days with a clear title, no duplicate billing-time cheque, technician can't decide, cleared closes tasks + can't re-mark, master-taken cheque → 1 task, bounce needs reason + future date, bounce reverses the bill to due + closes tasks + opens a payment follow-up, grants/table privileges.
+- Card/cheque rows can't be written in the transaction that adds the enum values → `payment_modes_postapply.test.sql` (real New Sale card/cheque, cheque at commit for the final amount, later cheque payment, later card refusal) runs right after apply.
+- Rollback rehearsal: cheque table, 4 triggers, payments.payment_description gone; record_additional_payment back to the same body (live copy has CRLF line endings → md5 9890129780… with CR, ef274dbf… without; restored = ef274dbf…). Leak check clean.
+## outstanding-sync-guard (2026-12-02)
+- supabase/tests/outstanding_sync_guard.test.sql, rehearsal (rolled back): **8/8 PASS** — cron entry runs with no user + opens the task (master); sales direct insert refused; master allowed; lead fn: no U+FFFD, body otherwise identical, grants kept; guard not client-callable.
+- Rollback rehearsal: guard md5 back to 4f9e06b7…. Leak check: 0 test orgs, 0 customer_outstanding tasks, both live md5s unchanged.
+
+## audit-row-cap follow-up (2026-12-02)
+- 4 more customer id filters + listTechnicians service_visits read paged via fetchAllPages. tsc clean; full suite 1648 passed. No new unit tests (private helpers; paging logic covered by fetchAllPages.test.ts).
+
+## audit-campaigns-removal (2026-12-02)
+- tsc clean; full vitest 1621 passed, 0 failed (nav.test role map updated with the removed entry).
+- SQL drop_campaigns_table.test.sql rehearsal 2/2; live table still present afterwards (rolled back).
+
+## audit-dependency-vulns (2026-12-02)
+- After npm audit fix: tsc clean, full vitest 1621 passed / 0 failed, vite build OK (8.4 s).
+- edgeFunctionNames AC3 timed out (6.6 s > 5 s default) once under full-suite load; passes alone in ~2 s. Root cause = test duration, not a finding: per-test timeout 60 s, assertions unchanged.
+
+## audit-small-fixes (2026-12-01)
+- SQL audit_small_db_fixes.test.sql rehearsal 6/6 (source snapshot taken BEFORE the migration in the rehearsal, so the "only the dash changed" check is real). Control: cross-org lead insert and mojibake both present live. Leak check identical (create_sale md5 unchanged live).
+- Vitest: bearer 2/2, migrationsFolder 2/2, searchProducts +1 (category lookup, active-only twice, de-duplicated), reportsInsights.share 2/2. Guards (waOutboxSentGuard, testCustomerGuard, definerOrgGuard, edgeFunctionNames) green after the file move.
+- Full suite 1621 passed, 0 failed; tsc clean; oxlint 0 errors.
+- UI parts not browser-checked.
+
+## audit-row-cap (2026-12-01)
+- fetchAllPages.test.ts 6/6, listPaging.test.ts 5/5 (listInvoices 2 pages when full / 1 when short, listLeads same filters on 3 pages, listTickets pages without status filter and keeps 200 with one). Done by a helper agent, reviewed before commit.
+- Full suite 1616 passed, 0 failed; tsc clean.
+
+## audit-ops-hardening (2026-12-01)
+- securityHeaders.test.ts 4/4 (AC1, AC2, cache rules unchanged); i18n suite green with the new keys.
+- AC3/AC4 UI-only (no DOM test setup); not browser-checked.
+- Gradle guard NOT build-verified: a dry run in this worktree stops earlier at Capacitor's generated capacitor.build.gradle (cap sync never run here) for debug and release alike; `cap sync` not run because it regenerates tracked files.
+
+## audit-attendance-integrity (2026-12-01)
+- SQL attendance_time_guard.test.sql rehearsal: 14/14. Earlier runs: 1 wording failure (labels read "check in at" → switched to friendly labels, also used in the technician's error message), 1 ordering mistake in the test itself.
+- Design change during testing: future tolerance 2 → 10 min (phone clocks run fast; refusing them would block honest check-ins). Test added (5 min fast accepted).
+- Control not runnable against live (flag column absent) — expected. Leak check identical (0 test orgs, attendance 11, notifications 1681, 3 policies, no flag column).
+- tsc clean.
+
+## audit-invoice-write-lock (2026-12-01)
+- SQL invoice_write_lock.test.sql rehearsal: 11/11. First run had 3 test mistakes (AMC sale has no items; 'sale' is not an invoice_type; invoice_items has no unit_price) — fixed in the test, migration unchanged.
+- Control (test only, live): 9 FAIL — direct PATCH/delete/insert by sales and master all succeed today (gap confirmed live).
+- Leak check identical (0 test orgs, invoices 12, items 9, policies 6).
+
+## audit-maps-key-split (2026-12-01)
+- map-config.handler.test.ts 8/8 (AC1-AC3 + CORS/method), edgeFunctionNames guard still 2/2 with the new files. tsc clean.
+- Not deployed / not tested against live Auth (handler logic unit-tested with an injected token resolver).
+
+## audit-task-accountability-gaps (2026-12-01)
+- SQL task_reassign_keeps_assigner.test.sql rehearsal: 14/14. First run failed with an RLS error on the assignee's plain UPDATE: with D1 the old assignee cannot see the handed-on row, so Postgres rejects it. Root cause fixed with hand_off_task (not by weakening the test).
+- Control (test only, live fn): the old assignee's cancel succeeded (loophole confirmed live), then the test aborted on "a cancelled task cannot be changed".
+- Leak check identical (0 test orgs, tasks 14, logs 12, notifications 1681, live guard md5 unchanged).
+- Vitest: task-rules +1 (AC7), tasks.test +2 (hand-off payload/order, no RPC without hand-off). Full suite 1591 passed, 0 failed; tsc clean.
+- Not browser-checked.
+
+## audit-amc-renewal-request (2026-12-01)
+- SQL amc_renewal_request.test.sql rehearsal: 6/6. Control (test only, live fn): errors "renew_amc_plan(p_org_id => …) does not exist" (reference still required live). Leak check identical (0 test orgs, invoices 12, contracts 4, notifications 1681, live md5 unchanged).
+- Live body fetched with pg_get_functiondef and diffed against 20261230100000 first: identical.
+- tsc clean; i18n keysComplete covered by the full run below.
+
+## audit-wa-event-context (2026-12-01)
+- wa-event-context.test.ts: +2 invoice tests; the segment send-now test that was red on main now passes. 16/16 with the guard.
+- edgeFunctionNames.test.ts 2/2. Control: with main's wa-event-context.ts it fails with exactly `invoiceFirstItemName @ _shared/wa-event-context.ts:122`. First draft used node:fs and broke `tsc -b` (app tsconfig has no node types); rewritten with import.meta.glob + in-memory compiler host.
+- Full vitest: 1588 passed, 0 failed (main had 2 failing). tsc -b clean.
+
+## audit-wa-dispatch-ref-types (2026-12-01)
+- wa-milestone-dispatch-core.reftypes.test.ts 6/6 (AC1-AC4; first run had 1 failure that was a test mistake: an OTP row also needs a live challenge, switched to quotation). Dispatcher + scope + v2 + scheduled-tasks suites: 46/46. Fakes in 2 older dispatcher tests gained `.gte` (fixture only, no assertion changed).
+- waOutboxSentGuard: was red on main; now green. 20261204220000 added to the frozen baseline (already live, neutralised by the normaliser); new test asserts the normaliser covers every baseline ref type.
+- SQL wa_outbox_normalise_lifecycle_types.test.sql rehearsal: 16/16. Control (test only, live fn): exactly the 6 new-type checks fail, the 4 existing types pass.
+- First rehearsal draft copied the normaliser from 20261016310000; the control showed live is 20261016330000 (per-number scope). Rebased on the live body before commit.
+- Leak check identical before/after (0 test orgs, outbox 268, live normaliser md5 unchanged).
+
+## audit-segment-rpc-guard (2026-12-01)
+- supabase/tests/segment_rpc_org_guard.test.sql via rolled-back rehearsal (migration + test, ends in RAISE): 15/15 PASS (AC1-AC6).
+- Control (test without migration, current live functions): 10 FAIL (every refusal, the 50 cap, AC6 found the 3 functions), so the test detects the leak.
+- Leak check before/after both runs identical (0 test orgs/users, customers 15853, live preview md5 unchanged, helper absent).
+- src/lib/definerOrgGuard.test.ts (static guard for new migrations): 2/2.
+- Live catalogue probe (read-only): 9 client-callable definer fns take p_org_id without current_org_id(); 3 fixed here, 6 reviewed safe (feature doc).
+## payment-followup apply (2026-12-02)
+- Rebased on live create_sale 212b4b6a (other session's mojibake fix): rehearsal 15/15, rollback → 212b4b6a/3c5698c0, applied, post-apply test 15/15, leak clean.
+
+## payment-followup P2 — app (2026-12-02)
+- src/app/admin/sales/paymentFollowup.test.ts: 8 tests (AC1 asked only when >₹1 due, rounding edge ₹0.01/₹1, AC5 missing/past/malformed date, today ok, en+ta). Sales + tasks + i18n + task-rules: 132/132.
+- tsc clean. Full vitest: 1579 passed, 26 failed in the same 5 WA/OTA files.
+- Not browser-checked.
+
+## payment-followup P1 — database (2026-12-01)
+- supabase/tests/payment_followup.test.sql, rehearsal (rolled back by RAISE): **15/15 PASS** (re-run after the ₹1 rule; +1 test: ₹1 short needs no date) — fully paid: no task, date ignored; part-paid w/o date or past date refused; sales person bill → 2 tasks (them + master) due tomorrow, title "Collect 6000.00 from … — bill …"; later part payment keeps them open; paid in full closes them; master bill → 1 task; 2 part-paid bills → 4 tasks; daily sync skips customers with an open follow-up, still opens one for others.
+- Run 1 failure, fixed in the code: expected a "Paid in full" status_reason, but guard_task_transitions keeps reasons for cancel/send-back only (owner rule) → the close no longer writes a reason; test now checks status done + completed_at.
+- Test calls the daily sync through the master Refresh path: the cron path is blocked by a pre-existing bug (below).
+- Rollback rehearsal: create_sale md5 back to 126851e2…, sync md5 back to 3c5698c0…, trigger gone. Leak check clean.
+- FOUND (pre-existing, not fixed): cron `sync-outstanding-tasks` failed 30 Nov + 1 Dec — `_guard_customer_outstanding_task_ref` requires is_master(), the cron has no user. 0 customer_outstanding tasks ever created. Fixing it would create 1 task today.
+## customer-primary-member (2026-12-01)
+- supabase/tests/customer_primary_member.test.sql, rehearsal (live data, rolled back by RAISE): **10/10 PASS** — 15,630 backfilled, 0 left; mirrors name/mobile/profession/org; valid emails copied; customers + existing members fingerprints unchanged; the 72 untouched; rule adds a primary at commit with the latest name; create_customer_with_details gets no extra member; rule fn not callable by anon/authenticated.
+- Leak check after: still 15,630 without members (nothing applied), no trigger, no test org/users.
+
+## sale-delivery D4 — technician pick-up (2026-12-01)
+- src/services/technician.deliveryPickUp.test.ts: 5 tests (AC5 gate: pending hides route button, picked up shows it, open visit never blocked, non-delivery unchanged, en+ta). Server side (only the assigned technician, once) covered by the DB test.
+- tsc clean. Full vitest: 1571 passed, 26 failed in the same 5 WA/OTA files.
+- Not browser-checked.
+
+## sale-delivery D2 — New Sale UI (2026-12-01)
+- src/app/admin/sales/saleDelivery.test.ts: 18 tests — AC1 (no tick = nothing sent, ₹0 default/blank), AC3 (product bill = goods + charge; 5%/18% case = ₹34,190.50, identical to the DB rehearsal; gift base excludes charge; payload trims), AC7 (old draft, past date, today ok, time/address missing, charge -1/abc/>1,00,000, description >500), AC6 GSTIN (blank ok, normalise, wrong shapes), en+ta keys. Sales + i18n: 103/103.
+- tsc clean (TicketBadges/JobBadges maps got `delivery`). Full vitest: 1566 passed, 26 failed in the same 5 WA/OTA files; waOutboxSentGuard still only flags 20261204220000.
+- D3: GSTIN helpers moved to src/lib/gstin.ts (tests unchanged, still pass). Invoice + customer GST field are render-only (no DOM test setup); tsc clean; sales/lib/services tests: only the 2 known failures (otaManager, waOutboxSentGuard).
+- Not browser-checked.
+
+## sale-delivery D1 — database (2026-12-01)
+- supabase/tests/sale_delivery.test.sql, rehearsal (enum + migration + tests in one request, rolled back by RAISE): **31/31 PASS** — invoice maths with charge (discount + GST), GSTIN snapshot, combined ticket, future = unassigned, today = engine tried, installation-only gets primary address, 9 refusals, pick-up RPC (master/other tech refused, once only), daily job scope, cron + heartbeat, grants.
+- Delivery-only ticket (type `delivery`) can't be created in the same transaction that adds the enum value ("unsafe use of new value") → re-run that case after the enum file is applied.
+- Leak check after: 0 test orgs/users, 0 new columns, no cron job, create_sale md5 still 6df514a5….
+- POST-APPLY (live, rolled back): 31/31 PASS; delivery-only now creates a `delivery` ticket. Leak check: 0 test orgs/users.
+- Rollback rehearsal (migration + rollback, rolled back): create_sale md5 back to 6df514a5…, 0 columns, 0 functions, 0 cron jobs.
+
+## sale-google-review-check + referrer-search-width (2026-12-01)
+- saleDiscussion.test.ts: +4 review tests (asked on spares-only, Yes completes without touching Items check, No needs 3+ char reason, old draft without the field = unanswered); 2 gap-shape assertions updated for the new `review` key (shape changed, not weakened). Sales + i18n + referrer: 121/121.
+- tsc clean. Full vitest: 1549 passed, 26 failed in the same 5 WA/OTA files as before; none import sales/referrer code.
+- Not browser-checked.
+
+## sale-warranty-amc-confirm (2026-12-01)
+- src/app/admin/sales/saleDiscussion.test.ts: 10 tests (spares-only asks nothing, warranty once, AMC RO-only, added plan = Yes, unanswered/old draft blocks, Yes continues, No needs a reason of 3+ chars, only the unanswered one flagged, en+ta). Sales + i18n: 82/82.
+- tsc clean. Full vitest: 1545 passed, 26 failed in the same 5 WA/OTA files as before (shared transform cache / pre-existing); none import sales code.
+- Not browser-checked.
+
+## referrer-two-types (2026-12-01)
+- src/lib/referrer.test.ts: +10 tests (only None/GV staff/Customer offered, "other" never offered, lead choices, kind mapping, option encode/decode + malformed values, en+ta labels, profession trim/optional/80-char cap). referrer + i18n tests: 107/107.
+- tsc -p tsconfig.app.json clean. Full vitest (--no-cache): 1535 passed, 26 failed in 5 files (otaManager, waOutboxSentGuard, wa-event-context, wa-milestone-dispatch-core x2) — none import referral code; same files noted failing on clean main / via shared transform cache before.
+- After lead section restored (`legacyChooser`): tsc clean, referrer+i18n 107/107, full vitest 1559 passed, 2 failed (waOutboxSentGuard, wa-event-context — both fail on clean main, noted above).
+- Not browser-checked (no DOM test setup; needs a signed-in session).
+
+## map-arrived-location-confirmed (2026-12-01)
+- Live check before the change (owner, Karthik Raja, test job 4a5d2cb2…): no-pin arrival saved the pin (lat 12.953086, 63 m accuracy), one `corrected` event, visit started, office notified.
+- UI change is a render branch on the existing `arrived` state; repo has no DOM test setup (vitest.config.ts, node-only by design), so no render test added. i18n keysComplete/parity guards cover the new key.
+- tsc -b clean. Full vitest: 1523 passed, 2 failed (waOutboxSentGuard, wa-event-context), both also fail on clean origin/main (stashed). Unrelated.
+- Not browser-checked.
+
+## task-assign-everyone (2026-12-01)
+- src/services/taskPeople.test.ts: 10/10 (AC1-AC4: RPC source, active-only picker, name fill incl. deactivated/unknown, list survives RPC failure). With tasks.test.ts: 12/12.
+- supabase/tests/task_people_directory.test.sql (AC5-AC6), rehearsal (rolled back by RAISE):
+  - Run 1: 16/17. FAIL: a login-deactivated technician still got rows. Root cause: current_technician_id() only checks technicians.is_active. Fixed in the migration (both flags), plus a new test for a technician switched off only on the Technicians screen.
+  - Run 2: 19/19. Function absent and 0 test orgs afterwards (verified).
+- Live after apply (read-only, test technician login): old direct profiles read = 1 row, list_task_people = 10 (all 4 roles); anon blocked (42501).
+- tsc -b clean, npm run build OK. Full vitest: 26 failed in the same 5 WA/OTA files, which also fail on clean origin/main (changes stashed). Unrelated.
+- Not browser-checked.
+
+## remove-complaints-page (2026-11-30)
+- router.test.ts: /admin/complaints is a Navigate to /admin/service; ComplaintsPage no longer in router. nav.test.ts: no complaints item; role-parity baseline drops "complaints" for all roles. i18n parity/keys pass. Targeted: 105/105.
+- tsc clean. Full vitest: 26 failed in 5 WA/OTA files (waOutboxSentGuard, otaManager, wa-event-context, wa-milestone-dispatch-core x2) — same 26 fail on clean origin/main (changes stashed). Unrelated.
+- Not browser-checked.
+
+## customer-detail-tabs (2026-11-30)
+- `src/services/customerDetailTabs.test.ts` 9/9: AC2 timeline keeps AMC when 20 newer tickets exist (merged cap removed), renewal flag; Spare query filters (spare/customer/org), line amount qty×price−discount, deleted spare → "—", empty, error surfaces; AC3/6 family_size write payload, null clear, failed/RLS-blocked write throws.
+- `src/lib/validation/customer.test.ts` (+ family block): parseFamilySize blank/range/non-integer/below-members, familyRatio n/total + Not set, peopleStepSchema familySize, canEditCustomerRecord roles. Feature + i18n parity/keys: 119/119.
+- `tsc -p tsconfig.app.json` clean, oxlint clean on changed files, `npm run build` ok.
+- Full vitest: 1502 passed, 2 failed — waOutboxSentGuard (20261204220000 migration) and wa-event-context segment fallback; both fail identically on clean origin/main (checked with changes stashed). Unrelated.
+- Not browser-checked: dev server ran, but the Chrome tab had no signed-in session.
+- Migration 20270110100000 APPLIED live 2026-11-30 on owner's "go apply" (one transaction via Management API, version registered by hand). Verified: smallint nullable, check 1..30, registered, 0 non-null rows; PostgREST resolves `family_size` (bogus column → 42703).
+
+## no-gst-bill (2026-11-26)
+- SQL rehearsal (migration + `supabase/tests/no_gst_bill.test.sql`, rolled back): 21/21. Covers AC1 every RPC with GST 0, AC2 old call shapes unchanged, AC3 monthly rent bill, AC4 quotation flag, AC5 ACLs/defaults/columns/existing rows. A no-trace check afterwards: nothing left behind.
+- Rollback rehearsal: all 8 functions return to their live md5 + ACL.
+- `src/lib/noGstBill.test.ts` 15/15: totals, default never none, old-draft restore, 3-option toggle, "GST not charged" summary, and the no-GST flag sent on every path (sale, quotation, AMC, rental, both offline jobs).
+- `tsc -b` clean.
+- Full vitest: 1405 passed, 26 failed. The same 5 files (OTA, WA dispatch, waOutboxSentGuard) fail identically on unchanged main in this worktree, so the failures are environmental.
+- Not browser-checked.
+
+## build fix: leadCustomerEmbed.test.ts (2026-11-26)
+- `tsc -b` (npm run build) failed on main: the test used node:fs/__dirname, and src is not typed for Node. Switched it to Vite `import.meta.glob(?raw)` like waOutboxSentGuard.test.ts.
+- Added a check that the glob finds more than 100 files. Mutation check: a planted un-hinted `customers(...)` embed failed the test; after removing it, 3/3 pass.
+- `npm run build` exit 0. Full vitest: 1395 passed, 2 failed. Both failures also fail on main.
+
+## gst-everywhere (2026-11-26)
+- `src/lib/gstEverywhere.test.ts` (E1-E5): 10/10. Numbers match the SQL test so the screen total equals the server invoice.
+- `tsc -p tsconfig.app.json` clean. Full vitest: 1392 passed, 2 failed. Both failures (waOutboxSentGuard, wa-event-context) also fail on main.
+- Migration APPLIED LIVE 2026-11-26 (owner "go apply") after the 8 baseline md5s matched. One overload each; ACLs as before (anon none).
+- `supabase/tests/gst_everywhere.test.sql`: **20/20**, run alone, rolled back, row counts identical before and after.
+  - Fixture fix 1: a technician can hold only one open untimed appointment, so visit 2 got a second technician.
+  - Fixture fix 2: month 1 and the cron bill share created_at in one transaction, so the test now selects the cron bill by payment_method null.
+
+## missing-i18n-keys (2026-11-26)
+- `keysComplete.test.ts` (AC1, AC2): 6/6 pass. Against origin/main's JSON, 5/6 fail (missing en, missing ta, en dups, ta dups, budget key), so the guard catches the original bugs.
+- `parity.test.ts` (AC3): passes with the allowlist removed. All src/lib/i18n tests: 72/72.
+- `tsc -p tsconfig.app.json` clean. Full vitest: 1383 passed, 2 failed. Both failures (waOutboxSentGuard, wa-event-context) also fail on main.
+
+## onsite-payment-method (2026-11-26)
+- `technician.test.ts`: UPI accepted, missing method rejected (path "method"), transfer without reference rejected. The old "rejects an invalid method value" test used "upi" as its invalid example, which was wrong because UPI is an offered method; it now uses "cheque".
+- `tsc -b` clean, `vite build` OK, vitest serial 1212 passed / 2 failed (same pre-existing waOutboxSentGuard, wa-event-context). i18n parity OK.
+- NOT browser-checked: reaching the on-site invoice step needs a technician arrival + open visit, which would write real data.
+
+Test strategy per feature, mapped to each feature doc's acceptance criteria. Results filled in as each feature is implemented — none built yet.
+
+## referral-sources R3+R4 (screens + points switch) — 2026-11-26
+- `src/lib/referrer.test.ts` 22/22 (+8): wrapper args per kind (technician keeps plain RPC = AC5), incomplete referrer sends nothing, points toggle needs amount > 0, amount 0..100000 whole number, en/ta strings.
+- `tsc -b` clean, oxlint clean (no new warnings), `vite build` OK.
+- Full vitest in a clean worktree with the R3 diff applied: 1231 passed / 2 failed (pre-existing waOutboxSentGuard, wa-event-context; same 2 on origin/main).
+- Found: inside the feature worktree (dev server running there) the full run also fails 24 OTA tests; they pass alone, with `--no-cache` for subsets, and in any clean worktree with identical code. Environment-only, not caused by this change; not chased further.
+- Not browser-checked by me: signing in uses the live auth host. Owner checks in the local tab.
+- Merge into main (2026-11-26): full vitest with `--no-cache` twice = 1377 passed / 2 failed (same pre-existing pair as main). Root cause of the extra OTA / wa-milestone failures seen earlier: worktrees share one node_modules via junction, so vitest's transform cache served another branch's compiled code (a test failed on `abortSignal`, which isn't in this tree). Use `--no-cache` in junctioned worktrees.
+
+## referral-sources R2 (migration, NOT applied) — 2026-11-26
+- `supabase/tests/referral_sources.test.sql` via rolled-back rehearsal (begin + migration + test, ends in RAISE): **40/40 pass** on the first run. Covers AC-1/5/6/7/8/9, guards, first-referrer-wins, history rule, atomic rollback of a failed sale, carry-over, points toggle/once/paid-later, delete of referrer, grants, billing RPC md5 unchanged.
+- Leak check afterwards (read-only): 0 new columns/functions, 0 test orgs/users, carry-over md5 still 9a4e65a1.
+- Rollback exercise (migration + rollback, ends in RAISE): 0 cols / 0 fns / 0 triggers left, carry-over md5 back to 9a4e65a1, no anon/authenticated EXECUTE.
+
+## referral-sources R1 (picker + quick-add) — 2026-11-26
+- `src/lib/referrer.test.ts` 14/14: AC1/AC2 kinds (no walk-in/lead), kind switch clears fields, completeness, AC3 quick-add schema (name/mobile/optional area, invalid mobiles), AC4 existing-customer match, en/ta key parity.
+- Regression: `tsc -b` clean, oxlint clean, full vitest 1223 passed / 2 failed. The 2 failures (waOutboxSentGuard, wa-event-context) also fail on clean origin/main c83a0a3, so they were there before this change.
+- Not browser-checked: signing in uses the live auth host. Owner to check New Lead → Source Referral / Customer app → Add new customer.
+## choice-dropdowns-not-set — 2026-11-26
+- New test files (all pass):
+  - `choiceNotSet.{money,service,leads,admin}.test.ts`: 13 / 17 / 18 / 18 tests.
+  - `services/addressChoiceNotSet.test.ts`: 5.
+  - `i18n/choiceNotSetKeys.test.ts`: 58 keys in en+ta.
+  - `ChoiceSelect.test.ts`: 8.
+- Each test is named for its acceptance criterion: nothing pre-selected; Not set blocks required fields; Not set saves empty for optional ones; edit keeps the saved value; outcome pre-fill kept; segment rule incomplete until every part is set; tier Not set → `tier_id` null.
+- Changed tests:
+  - `choiceNoPreselect.test.ts`: the 3 address "must choose" tests were rewritten for the owner's reversed rule.
+  - `crudForm.test.ts`: test name only.
+  - Owner-reversed rules only; none were weakened.
+- DB rehearsal `address_choice_not_set` (rolled back): 12/0.
+- Full suite: 1320 pass. tsc clean. Build OK.
+  - The same 26 environment failures as plain main in this worktree (ota, WA dispatcher, outbox guard, event context).
+- Not automated (no DOM test env): start values that are component state only (task priority, staff role, availability, bike, adjustments, attribute/relation/doc type, phrase category). Covered by code review.
+
+- `src/components/shared/ChoiceSelect.test.ts` (8): required placeholder disabled + nothing pre-selected; optional "Not set"; saved value selected on edit; null/undefined value; label/id link for focus; error alert + aria; NO_SPINNER classes. All pass.
+- Built CSS contains the spinner-hiding rules. tsc clean, vite build OK.
+- Full suite: 1193 pass. The 26 failures (ota, WhatsApp dispatcher, outbox guard, event context) are identical on plain main in the same worktree with this change stashed: environment issue, not this change.
+
+## UX pass (choice-no-preselect, input-density, date-display) — 2026-11-26
+- Unit tests added: `choiceNoPreselect.test.ts`, `crudForm.test.ts` (AC1-6), `fieldWidth.test.ts` (AC1), `formatDate.test.ts` (AC2-4: year rule, IST midnight across 3 TZs, null, range, invoice date).
+- Integrated branch (all 3 merged + header fix): `tsc -b` clean, `vite build` OK, vitest serial 1145 passed / 2 failed (same pre-existing waOutboxSentGuard, wa-event-context).
+- Browser (local dev, view only, nothing saved): per-feature checks by each builder (screens in scratchpad choice/, density/, dates/; about 750 date strings measured, 0 wrapped; overflow check passed on every density page at 390 and 1280). Integrated smoke: 16 admin pages at 1280, 8 at 390, 5 technician pages at 390 — 0 crashes, 0 console errors, 0 horizontal overflow.
+- Not browser-checked: customer-app screens (no customer test login), on-site visit payment (needs an open job), New Sale payment step / Record payment (would need real data).
+
+## pin-autocorrect
+- 2026-11-26. vitest: `arrivalMode` (8 cases: AC1/4/5 + boundary) and `pinStatus` (6 cases), outbox contract, i18n parity all pass. Full serial suite 1098 passed / 2 failed (same pre-existing waOutboxSentGuard, wa-event-context).
+- `tsc`: clean apart from the pre-existing unused `fullAddress` in CustomerFormPage.tsx (from origin/main, untouched).
+- `supabase/tests/pin_autocorrect.test.sql` run LIVE once after apply, one DO block ending in RAISE: ALL PASSED (AC1 move+event+notification, no task; AC2 next arrival locks; AC3 locked untouched; AC4 inside/too far/120m/null accuracy no-op; AC5 no-pin set; AC6 other technician not_assigned, master rejected; AC7 anon no EXECUTE). Checked afterwards: 0 corrected events, 0 pin_autocorrected notifications, settings unchanged (2000/250).
+- NOT browser-verified: Chrome extension not connected and the `.env.test` master login was rejected on local dev.
+
+## arrival-location-lock
+- 2026-11-26. `supabase/tests/arrival_location_lock.test.sql` run LIVE after apply, inside one DO block ending in RAISE (fully rolled back; verified afterwards: 0 events, 0 locked, no test rows, fixture pin/ticket unchanged). Result: ALL PASSED - AC1 lock+event (distance 50-60m), AC2 no second move, AC3 secondary locked with is_primary untouched and no new rows, AC4 out-of-radius / 120m accuracy not locked, AC5 direct lat/lng and verified_at changes rejected (master and postgres), AC6 text edit keeps pin, AC7 opadmin + blank reason rejected / master reset keeps pin + logs reason, AC8 other technician no-op + non-technician rejected, insert can't be pre-verified.
+- AC9 (post-apply read): anon has no EXECUTE on arrival/reset RPCs; authenticated can't insert events or execute the guard fn.
+- `tsc` clean. vitest serial run (`--no-file-parallelism`): 2 failed / 1084 passed = identical to main baseline (pre-existing: waOutboxSentGuard, wa-event-context). Parallel full run in this worktree shows 24 extra mock failures in otaManager + customer-link-otp tests that pass in isolation and in serial - environment flake, not this change.
+- NOT browser-verified: no address is locked live yet, and creating one would be a real DB write.
+## customer-form-map-search-prefill
+- 2026-11-25. `tsc --noEmit` clean. No automated test: vitest runs in plain Node with no DOM/RTL harness.
+- Manual browser check on local dev server (master test account, nothing saved), all pass:
+  - Typing Door/Street/PIN fills the map search box ("3/353, 10th Street, 620019, Trichy, Tamil Nadu"); no dropdown pops up on its own.
+  - Focusing the pre-filled box shows matching Google suggestions.
+  - Picking a suggestion fills blank Main Area/Zone AND stays "Location pinned / Location confirmed" (failed before the fix: showed "Exact location not pinned").
+  - Editing Landmark after pinning clears the pin and updates the box text (existing stale-pin safety kept).
+- Not checked: edit-mode customer with an existing pin; AddressForm/AddressPinDialog callers (logic change there is only "no re-search after selecting").
+
+## lead-category-chips
+- DONE 2026-11-10. Chip order/active-filter logic extracted to a pure function (`leadCategoryChips.ts`) and unit-tested (`leadCategoryChips.test.ts`, 4 tests, all pass): fixed Service→Product→Spare→AMC order regardless of input order, drops inactive categories, empty-list case, ignores unknown keys. `tsc --noEmit` clean. No RTL component tests — this codebase has no `@testing-library/react` dependency; pure-logic extraction follows the existing `kpiTilesView.ts` convention instead.
+- Not separately tested (manual-only, no test harness for this): visual active/pressed state, "All topics" filter removed from DOM, "Lead type" select removed from DOM — verified by code reading, not an automated test.
+
+## lead-summary-tiles
+- DONE 2026-11-10. Count+% logic extracted to pure `leadSummaryTiles.ts` (`computeLeadSummaryTiles`), unit-tested (`leadSummaryTiles.test.ts`, 4 tests, all pass): zero-leads case (all 0%, Total 0%), mixed-status counts/percentages, rounding, fixed tile order (total/new/contacted/quoted/won/lost). `tsc --noEmit` clean.
+- Behavior change (per spec, documented in PLAN.md): Won%/Lost% now read "of total leads" (count/total*100), replacing the previous "of closed leads" denominator the 4-tile block used. Conversion-rate tile removed (not in the new 6-tile spec); no other code referenced it.
+- Not separately tested: visual tile layout/responsive grid — manual-only, no RTL harness in this repo.
+
+## followed-by-filter
+- DONE 2026-11-10. `groupLeadIdsByActor`/`distinctLeadCountByActor` extracted to pure `followedByFilter.ts`, unit-tested (`followedByFilter.test.ts`, 4 tests, all pass) — including the exact dedup case the spec calls out: an actor logging 5 activity rows on the same lead counts as 1 distinct lead, not 5. `tsc --noEmit` clean.
+- New read path `listLeadFollowupActors`/`useLeadFollowupActors` (org-wide `lead_id, created_by` from `lead_activities`, RLS-scoped) feeds the filter dropdown and the list predicate — no writes, no migration.
+- Not separately tested: dropdown name resolution for a deactivated/missing profile (falls back to "Unknown user" label) — covered by existing i18n key, not a dedicated test; manual verification only.
+
+## lead-detail-fields
+- DONE 2026-11-10, **migration APPLIED LIVE** (owner said "GO APPLY"). `supabase/migrations/20261110100000_lead_detail_fields.sql` ran against the production DB directly via `pg` (psql unavailable in this environment), each migration in its own transaction, then registered in `supabase_migrations.schema_migrations`.
+- Pre-apply check (not skipped): queried the live schema first and found it had diverged from this worktree's local checkout — other sessions had applied migrations up to `20261204190000` that aren't in this branch's `supabase/migrations/` history, and `leads` already had `referred_by_user_id`/`referral_type` columns this worktree's `database.ts` didn't know about. Confirmed no name collisions with the new columns/bucket/function before applying.
+- Post-apply verification (read-only): `leads` has all 7 new columns with correct type/nullability; `lead-reports` bucket exists (private, 10 MB limit); `record_lead_document` function exists. All confirmed via direct query, not assumed.
+- `tsc --noEmit` clean. `validateLeadDocument` unit-tested (`leadDocuments.test.ts`, 4 tests, all pass).
+- Correction caught before applying: the first draft of this feature's design doc omitted "When do they need it?" — added `when_needed` to the migration, types, schema, form, and detail card before anything went live.
+- Not yet tested: a full authenticated end-to-end RPC call (`record_lead_document`) from the running app — only the function's existence and the schema were verified directly against the DB; a real upload through the UI hasn't been exercised.
+
+## referral-details
+- DONE 2026-11-10, **migration APPLIED LIVE** alongside lead-detail-fields (same apply run, same transaction-per-file approach).
+- **Correction to my own earlier correction:** I'd said "no `referred_by_user_id` exists" based on this worktree's local checkout, and built this feature on that basis. The live-DB check done before applying (see lead-detail-fields above) found `referred_by_user_id` AND `referral_type` genuinely DO exist live — added by another session's migration not yet in this branch. The ORIGINAL plan decision ("keep both mechanisms, don't merge") was right all along; my in-between "simpler than planned" claim was wrong, though harmless — `referred_by_name`/`referred_by_phone` are new, independent, additive columns regardless of what else exists on `leads`, so nothing had to change in the actual migration or code.
+- `tsc --noEmit` clean; full leads test suite re-run (20/20 pass) as a regression check.
+
+## followup-workspace-reminders
+- DONE 2026-11-10. No migration needed — `tasks.ref_type`/`ref_id`/`due_at`/`description` already existed on the table, just not exposed by `CreateTaskInput`; extended it (additive optional params, all existing call sites unaffected).
+- "Today's conversation": relabeled the existing single-line "Add note" action/i18n keys into a multiline textarea — converged on the one existing `add_lead_note` RPC path rather than adding a second way to write `lead_activities`, per the feature doc's explicit "no duplicate code path" requirement.
+- "Next follow-up date/time": unchanged — already flows through the existing `SetFollowupDialog`/`set_lead_followup` RPC; no new write path added.
+- "Reminder": added a selector to `SetFollowupDialog` only (not Reschedule — see gap below). `reminderDueAt` offset math extracted to pure `followupReminder.ts`, unit-tested (`followupReminder.test.ts`, 4 tests, all pass): at/15m/1h/1d offsets computed correctly from the chosen follow-up datetime.
+- `tsc --noEmit` clean; full leads test suite re-run (20/20 pass) as regression check.
+- **Known gap, documented not silently skipped:** reminder creation is only wired into the first-time "Set follow-up" dialog. `RescheduleDialog` does not yet create/update a reminder task, and there is no dedup/cancel-existing-task logic if a lead is rescheduled after a reminder was already created — flagged in the feature doc's edge cases as needing its own design pass, not solved here under this plan's scope.
+
+## lead-unified-interaction-log
+- DONE 2026-11-11. No migration, no new RPC — pure client-side consolidation of `LogOutcomeSheet.tsx` + `RescheduleDialog.tsx` + the inline "Add note" toggle into one `LogInteractionSheet.tsx`, reusing `log_lead_outcome`/`reschedule_followup`/`add_lead_note` exactly as before (verified by reading `useLeadFollowups.ts`: all three mutation hooks already invalidate the same `["followups"]`/`["leads"]` query keys, so the "lead moves accordingly" requirement held without new invalidation code).
+- `CallReturnPrompt.tsx` (the auto-open-after-call prompt) repointed at the merged sheet, defaulted to Mode A ("outcome") with `defaultChannel="call"` — this was missed in the first draft of the design doc and caught before implementing (see feature doc's impact map).
+- `FollowupCard.tsx` keeps two quick-action buttons ("Log interaction" / "Reschedule") for one-tap speed from the My Day list, but both now open the same merged sheet via one `onLogInteraction(item, mode)` callback — not two separate write paths.
+- Stuck-threshold warning implemented only for Mode B (reschedule): the rule is documented and unambiguous (`reschedule_followup` always bumps `postpone_count` when pushed later). Deliberately NOT implemented for Mode A (outcome) — there is no client-visible field on `lead_outcomes` distinguishing which outcomes count as a postpone server-side, and a guessed warning risks being wrong, which is worse than showing none.
+- `tsc --noEmit` clean. `oxlint` clean on all 5 changed/added files. No RTL component-test harness exists in this repo (consistent with every other feature in this plan) — verified by code reading: grepped for remaining `LogOutcomeSheet`/`RescheduleDialog`/`OutcomeSheetLead` references before deleting the two old files (none found outside themselves).
+- Full leads-related pure-logic regression suite re-run (`lead-edit`, `lead-followups`, `lead-lists`, `lead-outcome-followup`, `lead-spread`, `leadReferrers`, `call-return`): 52/52 pass, unchanged — none of those files were modified, confirming no logic regression in the reused helpers.
+- Not yet tested: a real device walkthrough of all three modes + the call-return auto-open + the stuck warning threshold in the running app (manual-only, no RTL harness in this repo, consistent with every other feature above).
+
+## Regression sweep (run after any feature lands)
+- Existing assignment filter (`assignedFilter`) on `LeadsPage.tsx`.
+- Existing stage-change buttons, quotation creation, referral-points award flow on `LeadDetailPanel.tsx`.
+- Existing `MyDayPage.tsx` follow-up worklist (overdue/today/upcoming/none tabs).
+
+## sidebar-pinned-items (2026-11-25)
+- `src/app/admin/nav.test.ts` › "sidebar-pinned-items": 6 tests (per-user key, corrupt storage, dedupe/order, pin order, unknown+Dashboard dropped, role-hidden key hidden) — PASS.
+- `tsc -b` clean. Full suite: 1084 pass, 2 fail — `waOutboxSentGuard.test.ts`, `wa-event-context.test.ts`: pre-existing on main, unrelated (don't import changed files).
+- Not covered by automated tests (no DOM test env): pin button render/hover, collapsed view — manual check needed.
+
+## vendor-flow-fixes (2026-11-25)
+- `src/lib/purchase.test.ts` › "vendor-flow-fixes": 19 tests (AC3/4/7/8/10/11) — PASS.
+- `tsc -b` clean. Full suite: 1103 pass, 2 fail — `waOutboxSentGuard.test.ts` (offender `20261204220000_wire_gvm_templates_phase_b_new_triggers.sql`, already failing on main) and `wa-event-context.test.ts`, both identical on a clean origin/main run.
+- `supabase/tests/vendor_flow_fixes.test.sql`: 43 checks AC1–AC12 + grants. NOT RUN — needs the migration applied first (new enum value), and DB writes need owner's named approval. Runs in its own transaction, ends in `raise exception 'RESULTS…'`.
+- Migration, rollback, test SQL: parsed with libpg-query (Postgres 17 parser): all statements OK; 13/13 non-trigger PL/pgSQL bodies OK; 3 trigger bodies hit a parser-library JSON bug that live, known-valid trigger functions hit identically.
+- Bug found while testing: first draft of `_queue_supplier_whatsapp` always wrote `'sent'` (guard test caught it); now `pending` under v2 dispatch, `sent` only when v2 is off (live: off).
+- Not covered automatically (no DOM test env): the UI flows — manual check needed after apply.
+## picker-search (F1) — 2026-11-26
+- `src/lib/productSearch.test.ts`: 13/13 pass (A1 multi-word spare search, A2 multi-word product search, A3/A4 labels, A5 spaces/case edge cases).
+- Regression: full suite 1097 pass / 2 fail / 17 skipped. The 2 failures (`waOutboxSentGuard.test.ts`, `wa-event-context.test.ts`) are WhatsApp tests that import none of the changed files; they were already failing on origin/main feaaa84.
+- `tsc --noEmit`: only the pre-existing `CustomerFormPage.tsx` unused `fullAddress` error (already failing on origin/main, has its own fix branch).
+- Not browser-verified: signing in would send the test login to the live Supabase auth host. Owner to try New Sale → Spare tab.
+
+## quick-add F3a: complaint name — 2026-11-26
+- `src/lib/quickAdd.test.ts`: 6/6 pass (offer only new names, dedupe case/space-insensitive, blank, 120-char limit).
+- `supabase/tests/quick_add_complaint_type.test.sql`: **11/11 PASS on live, 2026-11-26**, run alone (not concatenated) after apply. Before/after counts identical (test orgs 0, complaint_types 71, test users 0, profiles 14), so nothing persisted. It covers ACL (no anon/PUBLIC), ops add, dedupe, cross-org isolation, sales/tech rejected, blank/long/null-category, RLS unchanged. It ends in RAISE RESULTS, so it is safe to run as migration+test in one request after GO APPLY.
+- Regression: full suite 1103 pass / 2 fail. The failures are the same 2 WhatsApp tests that were already failing on origin/main.
+- Migration applied live 2026-11-26 on owner's "go apply". ACL verified: anon no, authenticated yes, no PUBLIC grant.
+
+## gst-inclusive-toggle F2 — 2026-11-26
+- `src/lib/gstInclusive.test.ts`: 12/12 pass (AC numbers 11,800→1,800; 12,500→1,906.78; discount then GST; Extra unchanged; rate 0; 100% discount; payable follows the switch; redemption floor). Existing `sale-calc.test.ts` still green.
+- `supabase/tests/gst_inclusive_toggle.test.sql`: **19/19 PASS on live, 2026-11-26**, run alone after apply. Three earlier runs stopped on test-fixture mistakes (new-org 5% discount cap, products need brand+model, `rental_plans.monthly_rate` is generated); only the fixtures were fixed. Before/after row counts were identical on all 4 runs, so nothing persisted. It covers ACLs, one overload each, all 6 functions on `_gst_amount`, SQL math = JS math, create_sale included/extra/org-default/partial payment, create_quotation explicit/default/legacy NULL, and run_rental_billing on the org default.
+- Full suite 1114 pass / 2 fail (the same WhatsApp tests that were already failing on origin/main); tsc clean apart from the CustomerFormPage error that was already there.
+
+## customer-water-household + water-solution-followup (2026-11-26)
+- `src/lib/validation/customer.test.ts`: 18 pass (hardness, problems cap/length, health removed, cleanHouseholdProblems).
+- `src/app/admin/customers/waterHouseholdForm.test.ts`: WH-1 prefill round-trip, patch mapping, empty-patch detection, dirty rule, FU date rules (follow-up + postpone), schema limits. All pass.
+- `src/services/customerWaterHousehold.test.ts`: exact writes and order (profile before RPC), no address/health writes, when the RPC is or isn't called, error surfacing, moved-out filter (admin + customer app). All pass.
+- Subtotal for those 3 files: 42/42 pass. Full suite: 1110 pass, 2 fail. The 2 failures (`waOutboxSentGuard`, `wa-event-context`) also fail on clean origin/main (verified in a temp worktree), so they are unrelated. `tsc` clean, `vite build` ok.
+- DB: `supabase/tests/customer_water_household_v2.{fixtures,test}.sql`, about 70 checks (backfill mapping, real-org untouched, checks, guard, RPC security incl. cross-org/anon, unique index, postpone/convert/clear, reminder idempotency, cron). Rehearsal file is `_local_only/rehearsal-files/2026-11-26_customer_water_household_v2.rehearsal.sql` and passes the guard check. Run 2026-11-26, see below.
+- Live read-only precheck (2026-11-26): every object to drop exists, nothing else depends on them; 2 address rows hold water data, 1 health row, tech flag off in all orgs.
+
+## customer-data-sync (2026-11-26)
+- `address.test.ts`: 20 pass. The old "area alone is structured / full_address is stale" test was replaced (it encoded the bug), and resolveFullAddress plus round-trip tests were added.
+- `customerWaterHousehold.test.ts`: added the single-write updateMember test. Moved-out filter is covered for admin + customer app.
+- PostgREST filter paths (`member_count.moved_out_at`, `customers.customer_members.moved_out_at`) were checked against live with the anon key. They parse (reach RLS), and a bogus path is rejected with PGRST108.
+- DB: about 20 SYNC/ADDR checks were added to `customer_water_household_v2.test.sql` (90 checks total). **Not run yet.**
+- Full suite: 1118 pass, the same 2 pre-existing failures as main. `tsc` clean, `vite build` ok.
+- Manual only (no DOM test env): draft restore of complaint type/referrer, lead fields card Cancel/Edit.
+- **DB rehearsal run 2026-11-26 (rolled back): 90 pass / 0 fail.** Harness fixes on the way: (1) granted EXECUTE on the pg_temp helpers, since this project revokes default EXECUTE; (2) one test sent an email with spaces, which the existing customer_members_email_format check rejects (the app trims first); (3) the real-org check now names the changed columns. The only live non-water change is 1 blank profession filled (intended, from 20261216120000).
+- **Final rehearsal on merged/renumbered migrations: 90/0.** Apply-file dry run (rolled back) passed all checks. **Applied live 2026-11-26** in one DO block; post-check: 3 versions registered, 3 customers columns present, address water columns and health table gone, cron `water-followup-due` active, RPCs not executable by anon, 2 customers carry backfilled water/problems. 10 pre-existing primary member/customer name-or-mobile mismatches left as-is (see customer-data-sync.md).
+
+## Live UI check — 2026-11-26 (owner signed in; Playwright drove the rest; option B = no sale created)
+- Settings: "Prices include GST by default" shows, saves (DB true), and was switched back OFF afterwards (DB false).
+- New Sale: switch starts on the default. ROP 2090 BLUE Included = ₹12,500 (GST ₹1,906.78); Extra = ₹14,750 (GST ₹2,250). + spare ₹750 Included → GST ₹114.41, grand ₹13,250. "Amount collected" follows: 13,250 ⇄ 15,635. The draft restores the GST choice.
+- Search: "rop blue" finds ROP 2090 BLUE + ROP ROMA BLUE (space types normally, label once); "ros adapter 24v" finds exactly the 2 adapters with price/stock.
+- New Quotation: Included ₹12,500 (GST ₹1,906.78) / Extra ₹14,750. Not saved.
+- Found + fixed: the cart card subtitle still showed "RO (spreadsheet import) · 2090 BLUE" → now `productExtraParts` (tests 15/15), re-checked live.
+- Not checked: the printed invoice (needs a real sale; owner chose B). Its maths is covered by the SQL test 19/19.
+
+## quick-add F3b — 2026-11-26
+- `src/lib/quickAdd.test.ts` (findByLabel added) + `src/lib/leadOptionKey.test.ts`: 13/13 pass. The key rule cases mirror the SQL test.
+- `supabase/tests/quick_add_lead_option.test.sql`: written, NOT RUN (migration not applied). It covers ACL, sales add, dedupe, kind/product_type tables, archived not re-enabled, cross-org, ops/tech refused, unknown list, blank/long/symbol-only label, RLS unchanged.
+- **Migration applied live 2026-11-26** ("go apply"). ACL: anon no, authenticated yes. SQL test **13/13 PASS**, run alone; before/after counts identical.
+- **Live UI check** (owner signed in, Playwright):
+  - New Lead shows 3 "Add new" links. Existing names typed in other case/spacing select the existing option with no insert: Source "whatsapp" → WhatsApp, Product type "ro / WATER purifier" → RO / Water Purifier, Kind " SERVICE " → Service.
+  - Supplier on Create PO ("pvm" → PVM) and Bill Entry ("CHENNAI electro traders") selected the existing supplier, count unchanged.
+  - Edit Lead entry point is hidden on main (1761eaa, update_lead_details not live), so its quick-add is dormant.
+- **Test-script mistake:** my automation clicked the Source link three times. That created 2 unused lead sources in the owner's org ("ro / WATER purifier" key ro_water_purifier, "service" key service; 0 leads use them). Left in place pending the owner's decision. This was a test-script error, not a code bug: the feature did what it was told.
+
+## fix(referral-sources): leads<->customers embed ambiguity (2026-11-26)
+- Bug: after 20261228100000, leads has 2 FKs to customers -> PostgREST PGRST201 on `leads?select=*,customers(...)` (leads list + lead detail broke in prod). Reproduced against live API (HTTP 300 PGRST201).
+- Fix: `customers!leads_customer_id_fkey(...)` in services/automation.ts listLeads/getLead; new FKs added to types/database.ts Relationships.
+- Test: src/lib/leadCustomerEmbed.test.ts (2/2) — scans src + supabase/functions for un-hinted leads<->customers embeds; verified it FAILS on the old code. Live API with the hinted select: 200.
+- tsc clean. Full suite: only the dispatcher-mock `abortSignal` failures (pre-existing on main since 05707bd, unrelated files) + known wa-event-context.
+- Customer detail page ("Couldn't load customers") NOT reproduced: getCustomer works via API and under owner RLS simulation; awaiting browser error details.
+
+## fix(vendor-flow): live apply + merge (2026-11-26)
+- SQL: supabase/tests/vendor_flow_fixes.test.sql 43/43 PASS on live (own transaction, ends in RAISE, residue check 0).
+- Unit: purchase.test.ts + i18n keysComplete pass after fixing a duplicate purchase.errors block from the merge (main had added its own; pricePositive moved into it).
+- leadCustomerEmbed.test.ts rewritten to import.meta.glob (the node:fs version failed tsc -p tsconfig.app.json on main); still fails when the hint is removed.
+- tsc clean, vite build OK. Full suite: only pre-existing OTA + WA dispatcher-mock (abortSignal) + waOutboxSentGuard(20261204220000) + wa-event-context failures.
+
+## feat(rework) (2026-11-26) — built, DB NOT applied
+- Unit: `src/lib/rework.test.ts` 13/13 — AC1 window (inside/edge/outside/master-raised/invalid), AC5 penalty P2 (unset, ≤X, X+1, X+3, X=0), AC4/AC5 on-site choice, UI completion time.
+- Guard: `testCustomerGuard.test.ts` failed until `report_rework_summary` + `technician_rework_count` were added to `must_exclude` (both exclude test customers) — guard working as designed.
+- i18n: 29 keys inserted as text into the LAST occurrence of each object in en+ta (files had duplicate keys; parse-and-rewrite would drop content). Diff is insert-only; keysComplete/parity tests pass.
+- tsc -b clean; oxlint 0 errors (no warnings in rework files).
+- Full suite: only the known pre-existing failures (waOutboxSentGuard, wa-event-context, plus order-dependent OTA + WA dispatcher-mock files that pass in isolation on this branch).
+- SQL (written, NOT run — no DB write without the owner naming it):
+  - `supabase/tests/rework_core.test.sql` — AC1–AC9: roles, reason, window + master-raised window, linked ticket, responsible tech, auto-assign, inactive tech → unassigned + notification, both auto-pickers skip rework, reassign keeps responsible, guard triggers, cancel clears needs_revisit + re-mark, free = ₹0 even if app claims chargeable, spare/charge ⇒ paid with stock deducted, escalation rules (responsible only, ≥10 chars, free only, once, RLS blocks pre-approved insert, ops cannot decide, master can, technician notified), counts, report, grants, real-data fingerprint.
+  - `supabase/tests/rework_penalty_salary.test.sql` — X/Y unset, X=2/3/4/0 with 4 reworks, paid + test-customer + other-month excluded, master omit/undo/add on rework and late deductions, ops blocked, recharge rules unchanged, floor + shortfall, grants, real salaries untouched. Synthetic org, LAST month only.
+- Generators: `_local_only/rehearsal-files/rework/gen_rework_core.py` takes the LATEST definition of each re-issued function (found the gst_everywhere body after rebase); `gen_rework_penalty.py` refuses if compute_salary was redefined after 20261118100000.
+- 2026-11-26 live: pre-check found 20270101100000 taken by no_gst_bill + 13-arg create_service_invoice → renumbered to 20270102*, regenerated from live bodies (27bf86e).
+- `20270102100000_rework_enums` APPLIED live (owner choice "apply enums + test core"); enum values + version row verified read-only.
+- Core rehearsal 1 (begin; migration + test; RAISE): 57/58 — FAIL "AC2 assigned to the original technician" = test fixture (window check's rework held tech1's 09:00 slot → technicianBusy, correct behaviour). Fixed in 156e0d5. Residue check: nothing persisted.
+- Core rehearsal 2: 58/58 PASS. `20270102100100_rework_core` APPLIED live (owner: "re-test, apply if all pass"); in-request checks + independent read-only post-check clean (1 invoice overload, no anon EXECUTE, 0 test residue, compute_salary md5 unchanged).
+- `20270102100200_rework_penalty_salary` NOT applied (payroll: needs typed APPROVED after its own rehearsal).
+
+## quotation-edit-discount (2026-11-27)
+- Vitest: `src/lib/quotationDiscount.test.ts` (AC4 cap/reason/negative, ₹→% for the sale step) 7/7. Related suites (quotations, sales, i18n parity/keys, services) 277 pass / 17 skipped. tsc clean, oxlint clean, `npm run build` OK.
+- SQL `supabase/tests/quotation_edit_discount.test.sql`, 21 checks. 2026-11-27, owner chose "apply DB first, then merge":
+  - Precheck (read-only): live create_sale / create_quotation / _sale_create_line_invoice identical to the repo bodies.
+  - Rehearsal 1 (migration + test, rolled back by RAISE) FAILED: `leads_owner_id_fkey`. leads.owner_id references technicians, not staff. Fix: owner_id dropped; lead assigned to the creator via assign_lead (best-effort) + new test check.
+  - Rehearsal 2: **21/21 PASS**. Leak check: nothing persisted.
+  - APPLIED live as one guarded DO block (md5 guards, version row, grants/columns/triggers checks, existing quotation + invoice fingerprints unchanged): APPLY_OK. Post-check matches.
+- Not covered by automation: the Edit popup UI and sale prefill (no DOM test env). Check by hand after apply.
+
+## exact-rupee-discount (2026-11-27)
+- Vitest: `saleDiscountPercent` (₹2000 on ₹31000 → bill discount exactly 2000, product+spare split adds up, cap edge, junk input) + floored quotation cap (333.35 → 33.33). Related suites pass. The only failures are pre-existing and unrelated: waOutboxSentGuard (flags old 20261204220000) and otaManager (fails standalone too). tsc clean, build OK.
+- SQL `supabase/tests/exact_rupee_discount.test.sql` 7 checks. Precheck: live create_sale md5 552c6566… matched. Rehearsal 1: 5/5. It surfaced the quotation cap round-up edge, fixed with trunc. Rehearsal 2: **7/7 PASS**. Leak check clean.
+- APPLIED live (guarded DO block, APPLY_OK). New create_sale md5 6df514a55841a52b99337f6689f84d7e.
+
+## spare-stock-limits (2026-11-27)
+- Vitest `src/lib/stockLimits.test.ts` 5 cases (none / set / one missing / non-whole / max < min). i18n parity + keys + crudForm 88 pass. tsc clean, build OK. No DB change (inventory RLS inventory_write_ops already allows master). Not hand-checked in the browser.
+
+## complaint-product-first (2026-11-30)
+- Vitest: `productSearch.test.ts` "complaint-product-first search" (AC1: model-only, brand-only, empty query) + `referrer.test.ts` `isOwnCustomerHidden` (AC5: match, no match, no exclude id). Related suites 115/115. tsc -b clean, oxlint clean.
+- Full suite: 1484 pass; 26 fail in the 5 known pre-existing files only (waOutboxSentGuard, otaManager, wa-event-context, wa-milestone-dispatch-core ×2). None touch this change.
+- NOT browser-checked: AC2–AC4 (no DOM test env; agent sign-in to local dev was blocked). Needs a hand check.
+- Salary migration 20270102100200 pipeline (owner "approved" = run the pipeline; final typed APPROVED still pending):
+  - Rehearsal (migration + rework_penalty_salary.test.sql): 18/18 PASS (before and after review fixes).
+  - Exercised rollback (snapshot → migration → anon diff → rollback → exact-restore check): 11/11, then 14/14 after review fixes. Anon surface unchanged; compute_salary md5, check constraint, policies, delete grant, columns, real data restored exactly.
+  - Independent string-literal review: no blocking findings. Independent security review: F1 (latent UPDATE), F5 (rollback md5 guard), F6 (lock during swap), F7 (rollback must not drop live deduction data) FIXED; F2 (ops/sales can edit a completed rework ticket/invoice out of the count), F4 (technician can edit own visit times on a finished job → shifts responsibility) = owner follow-ups; F3 = owner-accepted rework-paid loophole.
+  - Residue checks after every rehearsal: clean.
+
+## product-categories Phase 1 (2026-11-30)
+- SQL `supabase/tests/product_categories.test.sql` with the migration, one transaction ending in RAISE: **33/33 PASS** (rehearsal 3). AC1 seed (existing + new org), AC2 add/link, AC4 duplicate/blank/untrimmed/>60, AC5 sales_admin/ops/technician/other-org/anon blocked, AC6 default + in-use undeletable, is_default not writable, AC7 enum untouched, org-cascade-shape delete OK.
+- Rehearsal 1 failed (32/33): org delete refused by audit_log append-only → test used the wrong cleanup route. Rehearsal 2: purge_test_organisation itself fails on ANY fresh org ("expense_categories: a system category cannot be deleted") — confirmed pre-existing by a baseline run without this migration. Test now checks the cascade shape directly.
+- Rollback rehearsal: migration + rollback leaves nothing (table/col/fns/trigger all gone). Leak check after every run: nothing persisted on live.
+- Vitest `src/lib/productCategory.test.ts` (AC2/AC4 name rules) + i18n guards: 95/95. tsc -b clean, oxlint clean, build OK.
+- Full suite: only the 5 known pre-existing failing files (OTA, waOutboxSentGuard, wa-event-context, wa-milestone ×2).
+- NOT browser-checked (AC2/AC3 UI) — migration not applied, so the screens can't run against live yet.
+- 2026-12-01 APPLIED live in one transaction. Post-check: version row 1, 8/8 orgs have 7 defaults (56 rows), 0 products linked, RLS on + 4 policies, anon no select, seed fn not executable by anon/authenticated, is_default not updatable by authenticated, org trigger present, products.category still brand_category. Live API `products?select=*,product_categories(name)` OK.
+
+## product-categories Phase 2 — pickers (2026-12-01)
+- `productSearch.test.ts` "product-categories in pickers": AC8 label ends with category, Not set unchanged, search by category alone/with other words. First run 1 fail = wrong expectation in the new test (model "Grand" is inside the name "Grand Plus RO", so the existing rule drops it — already asserted by an older test); expectation corrected, code unchanged.
+- Related 98/98; tsc clean; oxlint clean. Full suite: only the 5 known pre-existing files. No DB change.
+
+## product-categories Phase 3 — inventory (2026-12-01)
+- `productCategory.test.ts` `matchesCategoryFilter` (AC3 + AC9: all / Not set / one category) — shared by Masters → Products and Inventory (was duplicated inline). Related 101/101; tsc + oxlint clean; build OK. Full suite: only the 5 known pre-existing files. No DB change.
+
+## product-categories Phase 4 — reports (2026-12-01)
+- Live `report_product_sales` md5 ab24e07f… = repo (20261016110000) → migration 20270115100100 re-issues the live body + 1 join + 1 key, md5-guarded; rollback = live body verbatim.
+- SQL `supabase/tests/product_categories_report.test.sql` (rolled back): **10/10 PASS** — parity vs a temp copy of the old function on real data (busiest org has only 2 product/spare lines, so coverage is thin), key present on every row, category flows through after a (rolled-back) assignment, spares never categorised, numbers unchanged, ACL unchanged, anon no execute, one overload. Leak check: live md5 still old, 0 products categorised, no temp fn left.
+- Vitest: `reportMappers.test.ts` AC10 (with key / null / missing key = pre-migration). Related 289 pass; tsc + oxlint clean; build OK. Full suite: only the 5 known pre-existing files.
+- Migration NOT applied (needs owner's go). App works either way: mapper treats a missing key as Not set.
+- 2026-11-30: `20270102100200` salary deduction APPLIED live (owner "approved" after the pipeline); in-request checks + read-only post-check: compute_salary md5 41b72a64… (= rehearsed), 3 restrictive policies, UPDATE denied, no anon access, 0 salary rows touched.
+- 2026-11-30 integrity guards `20270111100000` (security review F2 + F4, owner "fix both gaps too"):
+  - `supabase/tests/rework_integrity.test.sql` rehearsal 1: 24/25 — FAIL was the test assuming ops' invoice DELETE raises; RLS silently filters it (0 rows, invoice intact). Assertion fixed to prove the invoice still exists. Rehearsal 2: 25/25.
+  - Exercised rollback: 5/5 (guard body, triggers, functions, anon exposure 0→0, data restored exactly).
+  - APPLIED live; post-check: 4 versions registered, 7 rework triggers, 0 test residue, compute_salary unchanged.
+## task-accountability T1 DB (2026-12-01)
+- Precheck (read-only): live triggers/policies/enum match repo; live bodies of guard_task_completion and _trg_task_log_changes match repo text.
+- Part A 20270120100000 (enum 'cancelled') APPLIED live with owner OK; version registered.
+- Rehearsal part B + supabase/tests/task_accountability.test.sql (ends in RAISE): **46/46 PASS** first run (AC1–AC6, reassign, deadline lock, PO/system/recurring regressions, org scope).
+- Independent leak check before/after: tasks 13, logs 10, notifications 1638, test orgs/users 0, no started_at column, old guard present, max(updated_at) unchanged. IDENTICAL, so nothing persisted.
+- The old supabase/tests/task_completion_rule.test.sql asserts the 20261101 guard and the "assignee edits due/priority" rule. Both are superseded by this migration (owner decisions). It stays as the record for that migration, and its live regressions are re-covered in the new file.
+
+## task-accountability T2–T4 UI (2026-12-01)
+- `src/lib/task-rules.test.ts` 21/21: stages (Open/Assigned/In progress/Completed/Verified/Cancelled), Pending = active, time-aware overdue (2 PM deadline flips at 2:01), on time vs late-by, Start→Complete gate, verify/send back/cancel/plan-lock permissions, durations, tabs (completed and cancelled never in the working list; AC8).
+- `src/services/tasks.test.ts` 7/7: action payloads never send DB-owned stamps or assigned_by; reason required and trimmed (≤500); no delete call; proof file type/size.
+- `workspace.test.ts`: the setTaskStatus case was removed along with the function (replaced by runTaskAction). `keysComplete.test.ts` passes (en + ta).
+- `tsc -b` clean. Full vitest: 26 failures in 5 non-task files (WA outbox/dispatch, OTA). The same 5 files run in isolation give the identical 2 failures on clean origin/main and on this branch, so the failures pre-date this work (the other 24 are load-only flakes).
+- Fixed while reviewing: TaskDetailDialog read the deadline date in UTC but the time in local time, so saving any edit moved a pre-05:30 IST deadline a day early (pre-existing). Non-planners now resend the stored plan untouched.
+- NOT browser-checked: the UI needs migration B's columns live (listOrgTasks embeds verifier/canceller). Browser pass is planned right after GO APPLY.
+
+## task-accountability part B APPLIED (2026-12-01, owner "go apply")
+- Pre-apply: live state identical to the rehearsal (13 tasks, function bodies match the repo). Backup in `_local_only/backups/2026-12-01_task_accountability/` (13 tasks, 10 logs, policies, grants).
+- Applied 20270120100100 in one transaction, version registered.
+- Postcheck: 13 tasks (8 open, 5 done); 0 done without completed_at; 0 assigned without assigned_at; max(updated_at) unchanged; 7 triggers all enabled; old guard gone; delete policy + authenticated DELETE gone; 5 check constraints; task-proofs private 10 MB, insert/select only; no anon/authenticated EXECUTE on the new functions; log kinds include started/verified.
+- Browser check NOT done: the connected Chrome could not reach the local dev server (localhost / ::1 / 127.0.0.1 all give an error page, though curl gets 200).
+
+## task-accountability technician parity (2026-12-01)
+- tsc clean; task/i18n suites 35/35. Not browser-checked: the connected Chrome can't reach a local dev server, and production needs a sign-in.
+
+## purge-test-organisation-fix (2026-12-01)
+- `supabase/tests/purge_test_org_expense_guard.test.sql` (AC1-AC4, 19 checks, ends in RAISE).
+- Baseline without the migration: 6 FAIL, all "a system category cannot be deleted" at the purge — reproduces the bug.
+- Rehearsal migration + test (rolled back): 19/19 PASS. Rollback rehearsal: guard md5 back to 57457d51… exactly.
+- Leak check after: guard md5 unchanged, 0 test orgs/users left, no version row.
+## login-activity (2026-11-23)
+- DB: `supabase/tests/login_activity.test.sql`, 30 checks, run as an always-rolled-back rehearsal (migration + test, one txn, ends in RAISE) on live: **30/30 ok**. Covers AC1 (capture, one row/session, refresh → last_seen), AC2 (sign-out + `revoke_user_sessions` → ended_at), AC3 (forced capture failure still lets the login commit), AC4/AC5 (role/date/search/paging, LIKE wildcards literal), AC6 (sales_admin/technician/customer/anon rejected, direct select denied), AC7 (cross-org isolation), retention purge, grants, cron.
+- Post-rehearsal live check: table/function/triggers/cron job/test orgs all absent → rollback verified, nothing written.
+- Unit: `src/services/loginActivity.test.ts`, 27 tests pass (RPC param mapping, invalid input never reaches RPC, device labels, duration).
+- Regression: `tsc --noEmit -p tsconfig.app.json` clean; full suite 1105 passed / 2 failed / 17 skipped. Both failures (`waOutboxSentGuard`, `wa-event-context` audience_segment_match) are **pre-existing on origin/main**: same 2 fail with this feature's changes stashed.
+- **Applied live 2026-11-23** on owner's GO APPLY (Management API, one txn, recorded in schema_migrations). Post-apply: 3 triggers, cron job, 49 open sessions backfilled, anon has no EXECUTE on either function.
+- E2E (Playwright, `ui-audit/scripts/login-activity-e2e.mjs`, local dev server → live DB, master + technician test accounts): **20/20 ok**. Covers AC1 live capture (browser + API logins, master + technician), AC2 sign-out → ended_at, AC4 columns/rows, AC5 role chips/search/paging/invalid range, AC6 technician UI redirect + RPC/table 42501 + anon 42501, AC8 other HR tabs, axe WCAG A/AA no serious/critical, no console errors.
+- Bug found by E2E at 390px: HR tab bar (4 tabs, 386px) overflowed beside the sidebar rail, and selecting the last tab scrolled the content sideways. Fix: `flex-wrap` on HR `TabsList` (same as ReportsPage) and role chips. Re-check: no element wider than viewport.
+- Not tested live: customer login capture through the UI (no customer test account); covered by DB rehearsal AC1/AC4/AC5a. No ESLint config in repo.
+- Gotcha: vitest on Windows fails with "failed to find the runner" when cwd uses lowercase `c:`; run from `C:\...`.
+
+# TESTING — Leads Dashboard Enhancement
+
+
 ## sale AMC add-on price (2026-12-04)
 - New `src/app/admin/sales/amcAddonPrice.test.ts` (6 tests: multi-year total, different schemes differ, bill subtotal, string numerics, legacy flat price, duration in name) — pass. Sales + amc-window files 74/74, tsc clean.
 - Full vitest: 28 failures in otaManager + 3 wa-milestone-dispatch files — identical with the change stashed, so pre-existing on this checkout (node_modules junctioned from the shared folder), not from this fix.
@@ -591,3 +1303,11 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Bug found by E2E at 390px: HR tab bar (4 tabs, 386px) overflowed beside the sidebar rail, and selecting the last tab scrolled the content sideways. Fix: `flex-wrap` on HR `TabsList` (same as ReportsPage) and role chips. Re-check: no element wider than viewport.
 - Not tested live: customer login capture through the UI (no customer test account); covered by DB rehearsal AC1/AC4/AC5a. No ESLint config in repo.
 - Gotcha: vitest on Windows fails with "failed to find the runner" when cwd uses lowercase `c:`; run from `C:\...`.
+## sale-review-member (2026-12-04)
+- Unit: `saleDiscussion.test.ts` + `stockAndReview.test.ts` — AC1 (Yes blocked without member/stars, bad stars, member not on this customer, no members, old drafts), AC2 input (`reviewToLog`), AC5 (already-given names the member), AC7 (No + reason unchanged), en/ta keys. Sales/customers/i18n suites 142/142.
+- Replaced old test "Yes completes it" → "Yes completes it with a member + stars": owner changed the requirement; the old test encoded the superseded rule.
+- DB: `supabase/tests/member_google_review_attribution.test.sql` (AC2-4, logged_by not editable, insert can't fake it, clearing clears, grants). Live rehearsal (migration + test as a real throwaway sales_admin through RLS, one txn, ends in RAISE): **11/11 PASS** (AC2, AC3, AC4 other customer + other org, E1-E5, grants, sibling triggers intact). Leak check: 0 columns/fn/trigger/test orgs/users left.
+- Applied live 2026-12-04 on owner's "go apply" (one txn + schema_migrations row). Post-check: 2 columns, trigger, 2 FKs, SECURITY DEFINER, no anon/authenticated EXECUTE, 0 existing rows changed. PostgREST smoke: customers+members, invoices+customers(+members), profiles embeds all 200.
+- Regression: `npx tsc -b` clean; full suite 1714 passed / 28 failed / 17 skipped. All 28 are the 4 known OTA/WA dispatcher files; same 28 fail on origin/main 82a1f1a with this change stashed.
+- After merging origin/main 9defd50: `npx tsc -b` clean, full suite **1748 passed / 0 failed** / 17 skipped (the 28 OTA/WA failures seen earlier did not recur).
+- Not browser-checked.
