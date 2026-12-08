@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { getIstNow } from "@/lib/ist"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
-import { Inbox, Plus, Search, TriangleAlert } from "lucide-react"
+import { Inbox, Pencil, Plus, Search, TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { StatusDot } from "@/components/shared/StatusDot"
@@ -15,6 +15,8 @@ import { AMC_STATUS_TONE } from "@/lib/amc-status"
 import { formatDate } from "@/lib/formatDate"
 import { cn } from "@/lib/utils"
 import { SellAmcPanel } from "./SellAmcPanel"
+import { WarrantySerialDialog } from "./WarrantySerialDialog"
+import { canEditWarrantySerial } from "@/lib/warrantySerial"
 import type { AmcContractListItem, WarrantyListItem } from "@/services/amc"
 import type { AmcPlanRow } from "@/services/masters"
 
@@ -148,7 +150,8 @@ export function AmcWarrantyListPage() {
           !searchTerm ||
           (w.customers?.name ?? "").toLowerCase().includes(searchTerm) ||
           (w.customers?.mobile ?? "").includes(searchTerm) ||
-          (w.products?.name ?? "").toLowerCase().includes(searchTerm)
+          (w.products?.name ?? "").toLowerCase().includes(searchTerm) ||
+          (w.serial_no ?? "").toLowerCase().includes(searchTerm)
       ),
     [warrantyRows, searchTerm]
   )
@@ -241,6 +244,7 @@ export function AmcWarrantyListPage() {
             loading={warranties.isLoading}
             error={warranties.isError ? t("amc.list.loadFailed") : null}
             onRetry={() => warranties.refetch()}
+            canEditSerial={canEditWarrantySerial(profile?.role)}
           />
         )}
       </div>
@@ -421,13 +425,17 @@ function WarrantyTable({
   loading,
   error,
   onRetry,
+  canEditSerial,
 }: {
   rows: (WarrantyListItem & { computedStatus: string })[]
   loading: boolean
   error: string | null
   onRetry: () => void
+  /** serial numbers S4: master / sales person add or edit the serial. */
+  canEditSerial: boolean
 }) {
   const { t } = useTranslation()
+  const [editing, setEditing] = useState<WarrantyListItem | null>(null)
   const headers = [
     t("amc.list.customer"),
     t("amc.list.product"),
@@ -476,13 +484,37 @@ function WarrantyTable({
               <div className="text-[11px] font-medium text-text-muted">{w.customers?.mobile ?? "—"}</div>
             </div>
             <span className="text-[13px] font-medium text-text">{w.products?.name ?? "—"}</span>
-            <span className="text-[13px] font-medium tabular-nums text-text">{w.serial_no ?? "—"}</span>
+            {canEditSerial && !w.voided_at ? (
+              w.serial_no ? (
+                <button
+                  type="button"
+                  onClick={() => setEditing(w)}
+                  aria-label={t("amc.serial.editFor", { serial: w.serial_no })}
+                  className="inline-flex min-w-0 items-center gap-1.5 text-left text-[13px] font-medium tabular-nums text-text hover:text-accent"
+                >
+                  <span className="truncate">{w.serial_no}</span>
+                  <Pencil className="size-3 shrink-0 text-text-muted" aria-hidden />
+                </button>
+              ) : (
+                <button type="button" onClick={() => setEditing(w)} className="w-fit text-[13px] font-semibold text-accent hover:underline">
+                  {t("amc.serial.add")}
+                </button>
+              )
+            ) : (
+              <span className="text-[13px] font-medium tabular-nums text-text">{w.serial_no ?? "—"}</span>
+            )}
             <span className="text-[13px] font-medium tabular-nums text-text">{formatDate(w.expiry_date)}</span>
             <span className="text-[13px] font-medium tabular-nums text-text">{formatDate(w.next_service_date)}</span>
             <StatusDot tone={AMC_STATUS_TONE[w.computedStatus as keyof typeof AMC_STATUS_TONE] ?? "neutral"} label={t(`amc.status.${w.computedStatus}`)} />
           </div>
         ))
       )}
+      {editing ? (
+        <WarrantySerialDialog
+          warranty={{ id: editing.id, serial_no: editing.serial_no, productName: editing.products?.name ?? "—", customerName: editing.customers?.name ?? "—" }}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
     </div>
   )
 }

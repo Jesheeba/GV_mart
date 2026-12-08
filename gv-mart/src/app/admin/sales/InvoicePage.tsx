@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { OldUnitCard } from "@/components/shared/OldUnitCard"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
@@ -16,6 +16,8 @@ import { amountInWords } from "@/lib/amount-in-words"
 import { toWhatsappLink } from "@/lib/whatsapp-link"
 import { addressLocalityText } from "@/lib/address"
 import { RecordPaymentDialog } from "./RecordPaymentDialog"
+import { WarrantySerialDialog } from "../amc/WarrantySerialDialog"
+import { canEditWarrantySerial, serialsByProduct } from "@/lib/warrantySerial"
 import { CancelSaleButton, CancellationBanner, CreditNotePrint } from "./SaleCancellationPanel"
 import { useCancellationForBill } from "@/hooks/useSaleCancellations"
 import { creditNoteNo } from "@/lib/saleCancellation"
@@ -35,6 +37,9 @@ export function InvoicePage() {
   const { data: invoice, isLoading, isError, refetch } = useInvoice(orgId, id)
   const { data: org } = useOrganization(orgId)
   const { data: extras } = useInvoiceExtras(id)
+  // serial numbers S4: "SN: …" under each product line (screen + print); office can add/edit on the warranty
+  const serials = useMemo(() => serialsByProduct(extras?.warranties ?? []), [extras?.warranties])
+  const [editingSerial, setEditingSerial] = useState<{ id: string; serial_no: string | null; productName: string } | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const { data: cancellation } = useCancellationForBill(id)
   // payment-modes (2026-12-02): cheques on this bill + their bank status
@@ -209,7 +214,12 @@ export function InvoicePage() {
             {invoice.invoice_items.map((item, i) => (
               <tr key={item.id}>
                 <td className={CELL}>{i + 1}</td>
-                <td className={CELL}>{item.itemName} {item.itemCode ? <span className="text-text-muted"> ({item.itemCode})</span> : null}</td>
+                <td className={CELL}>
+                  {item.itemName} {item.itemCode ? <span className="text-text-muted"> ({item.itemCode})</span> : null}
+                  {item.item_type === "product" && serials.get(item.item_id)?.length ? (
+                    <div className="text-[11px]">{t("sales.invoice.serials", { list: serials.get(item.item_id)!.join(", ") })}</div>
+                  ) : null}
+                </td>
                 <td className={`${CELL} text-right`}>{item.qty}</td>
                 <td className={`${CELL} text-right`}>{item.price.toFixed(2)}</td>
                 <td className={`${CELL} text-right`}>{(item.qty * item.price - item.discount).toFixed(2)}</td>
@@ -307,7 +317,12 @@ export function InvoicePage() {
               <tbody>
                 {invoice.invoice_items.map((item) => (
                   <tr key={item.id} className="border-t border-border">
-                    <td className="px-3 py-2 text-text">{item.itemName} {item.itemCode ? <span className="text-text-muted"> ({item.itemCode})</span> : null}</td>
+                    <td className="px-3 py-2 text-text">
+                      {item.itemName} {item.itemCode ? <span className="text-text-muted"> ({item.itemCode})</span> : null}
+                      {item.item_type === "product" && serials.get(item.item_id)?.length ? (
+                        <div className="text-xs text-text-muted">{t("sales.invoice.serials", { list: serials.get(item.item_id)!.join(", ") })}</div>
+                      ) : null}
+                    </td>
                     <td className="px-3 py-2 text-right text-text">{item.qty}</td>
                     <td className="px-3 py-2 text-right text-text">{formatCurrency(item.price)}</td>
                     <td className="px-3 py-2 text-right text-text-muted">{item.discount > 0 ? `−${formatCurrency(item.discount)}` : "—"}</td>
@@ -439,11 +454,20 @@ export function InvoicePage() {
       {extras && (extras.warranties.length > 0 || extras.tickets.length > 0 || extras.amcContract) ? (
         <Card className="gap-2 px-5 print:hidden">
           <p className="px-1 text-sm font-semibold text-text">{t("sales.invoice.generatedTitle")}</p>
-          {extras.warranties.map((w) => (
-            <p key={w.id} className="px-1 text-sm text-text-muted">
-              {t("sales.invoice.warrantyLine", { date: formatDate(w.expiry_date) })}
-            </p>
-          ))}
+          {extras.warranties.map((w) => {
+            const productName = invoice.invoice_items.find((it) => it.item_id === w.product_id)?.itemName ?? "—"
+            return (
+              <div key={w.id} className="flex flex-wrap items-center gap-x-2 px-1 text-sm text-text-muted">
+                <span>{t("sales.invoice.warrantyLine", { date: formatDate(w.expiry_date) })}</span>
+                <span className="text-text">{w.serial_no ? t("sales.invoice.serials", { list: w.serial_no }) : null}</span>
+                {canEditWarrantySerial(profile?.role) && !w.voided_at ? (
+                  <button type="button" className="text-xs font-semibold text-accent hover:underline" onClick={() => setEditingSerial({ id: w.id, serial_no: w.serial_no, productName })}>
+                    {t(w.serial_no ? "amc.serial.editTitle" : "amc.serial.add")}
+                  </button>
+                ) : null}
+              </div>
+            )
+          })}
           {extras.tickets.map((tk) => (
             <p key={tk.id} className="px-1 text-sm text-text-muted">
               {t("sales.invoice.ticketLine", { status: t(`sales.invoice.ticketStatus.${tk.status}`) })}
@@ -458,6 +482,12 @@ export function InvoicePage() {
             </p>
           ) : null}
         </Card>
+      ) : null}
+      {editingSerial ? (
+        <WarrantySerialDialog
+          warranty={{ ...editingSerial, customerName: invoice.customers?.name ?? "—" }}
+          onClose={() => setEditingSerial(null)}
+        />
       ) : null}
     </div>
   )

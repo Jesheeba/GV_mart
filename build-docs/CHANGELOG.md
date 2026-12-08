@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## serial-numbers S4 office add-later + bill (2026-12-08)
+- Warranty list: search by serial; master / sales person add, edit or remove a serial (type or scan). Invoice page and printed bill show "SN: …" per product; office can add/edit from the invoice too.
+
 ## serial-numbers S3 camera scan (2026-12-08)
 - Scan button next to each serial box: phone camera reads the serial barcode (native BarcodeDetector); EAN/UPC product codes are refused with a hint. Android CAMERA permission added (new APK needed).
 

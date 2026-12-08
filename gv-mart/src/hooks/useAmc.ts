@@ -61,3 +61,15 @@ export function useRefreshAmcStatuses(orgId: string | undefined) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["amc_contracts"] }),
   })
 }
+
+/** serial numbers S4: office add/edit serial on a warranty (list, invoice and customer pages all read warranties). */
+export function useSetWarrantySerial() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: amc.setWarrantySerial,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["warranties"] })
+      void qc.invalidateQueries({ queryKey: ["invoices", "extras"] })
+    },
+  })
+}

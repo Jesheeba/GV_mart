@@ -35,3 +35,10 @@ A serial skipped at billing (box not at hand, item delivered later) can be added
 3. Invoice print lists serials per product; blank units are omitted.
 4. Technician on an assigned installation job fills an empty serial (online and offline-then-sync) → saved.
 5. Technician change of an existing serial, unassigned technician, or voided warranty → refused.
+
+## As built — S4 office (2026-12-08)
+- Warranty list: search matches serial; master / sales person see "Add serial" (no serial) or the serial with a pencil (edit) → `WarrantySerialDialog` (type or scan, Save, Remove serial). Voided rows read-only.
+- Invoice page + print: "SN: A1, A3" under each product line (non-voided, non-blank). The "Generated with this sale" card shows each warranty's serial with Add/Edit for office roles.
+- Known limit: the same product on two lines of one bill shows all its serials on both lines (warranties carry product, not line).
+- Helpers `src/lib/warrantySerial.ts`; `setWarrantySerial` (services/amc.ts) + `useSetWarrantySerial` (invalidates warranties + invoice extras). `database.ts` hand-patched for `set_warranty_serial` and S5's `technician_job_warranties`.
+- Found, NOT changed (needs owner call): RLS policy `warranties_write_ops_sales` lets operation_admin (and sales) update `warranties.serial_no` directly via the REST API, skipping `set_warranty_serial`'s role rule, duplicate message and audit row. The unique index still blocks duplicates.

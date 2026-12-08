@@ -1,5 +1,8 @@
 # TESTING — Leads Dashboard Enhancement
 
+## serial-numbers S4 office add-later + bill (2026-12-08)
+- `src/lib/warrantySerial.test.ts`, 8 tests: AC1 roles offered the action (master/sales yes, ops/tech no), DB error text cleaned, AC3 serials per product without blanks/voided, en+ta keys. DB rules (role refusal, audit row, duplicates, voided) already covered by S1 SQL 32/32. `tsc` clean. Not browser-checked; print layout not checked on paper.
+
 ## serial-numbers S3 camera scan (2026-12-08)
 - `src/lib/barcodeScan.test.ts`, 9 tests: AC1 Code 128 fills (trimmed), AC2 EAN-13/UPC warns, serial wins over product code, AC3 hidden without secure page / reader / camera, camera errors → message, en+ta keys. `tsc` clean.
 - AC5 (real Android device with new APK): NOT done — needs an APK build and a phone.

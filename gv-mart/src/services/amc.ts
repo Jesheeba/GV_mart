@@ -35,6 +35,12 @@ export async function listAmcContracts(orgId: string, opts: { excludeTest?: bool
   return data as unknown as AmcContractListItem[]
 }
 
+/** serial numbers S4/S5: set, change or clear (office) / fill an empty one (job technician). Blank clears. */
+export async function setWarrantySerial(input: { warrantyId: string; serial: string }): Promise<void> {
+  const { error } = await supabase.rpc("set_warranty_serial", { p_warranty_id: input.warrantyId, p_serial: input.serial })
+  if (error) throw error
+}
+
 export async function listWarranties(orgId: string): Promise<WarrantyListItem[]> {
   const data = await fetchAllPages((from, to) =>
     supabase

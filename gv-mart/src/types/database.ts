@@ -9324,6 +9324,14 @@ export type Database = {
         Args: { p_from: string; p_to: string }
         Returns: Json
       }
+      set_warranty_serial: {
+        Args: { p_warranty_id: string; p_serial: string }
+        Returns: undefined
+      }
+      technician_job_warranties: {
+        Args: { p_ticket_id: string }
+        Returns: { id: string; product_name: string; serial_no: string | null }[]
+      }
       cancel_amc_contract: {
         Args: { p_contract_id: string; p_reason: string }
         Returns: Json

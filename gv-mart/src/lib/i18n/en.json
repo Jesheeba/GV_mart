@@ -2064,6 +2064,7 @@
       "recordPaymentHint": "Balance remaining: {{amount}}",
       "generatedTitle": "Generated from this sale",
       "warrantyLine": "Warranty registered, expires {{date}}",
+      "serials": "SN: {{list}}",
       "ticketLine": "Installation ticket — {{status}}",
       "amcLine": "AMC contract: {{plan}}, expires {{date}}",
       "type": {
@@ -2579,6 +2580,15 @@
     }
   },
   "amc": {
+    "serial": {
+      "add": "Add serial",
+      "addTitle": "Add serial number",
+      "editTitle": "Edit serial number",
+      "editFor": "Edit serial {{serial}}",
+      "for": "{{product}} for {{customer}}",
+      "scan": "Scan serial",
+      "clear": "Remove serial"
+    },
     "tabs": {
       "amc": "AMC",
       "warranty": "Warranty"
