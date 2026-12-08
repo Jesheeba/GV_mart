@@ -282,3 +282,11 @@
 - Owner: handheld scanner + phone camera both. Camera in the Android app needs the CAMERA permission → new APK (OTA can't add it).
 - Owner: serials can be added later. Duplicate serials are refused across active (non-voided) warranties, case-insensitive.
 - Technicians don't bill products. Owner D5: serials added later by master + sales person (sales_admin) + the technician on the delivery/installation job (empty serials only). operation_admin excluded.
+
+## Used stock C1 (2026-12-08)
+- Roles: add / refurbish / parts / ready = any office staff (is_staff); sell / scrap / strip = master or sales admin.
+- One cancellation trigger (not two) handles both cases; it only acts when status turns 'approved'.
+- Returned-to-customer also notifies the master ("Give the old unit back") — the unit has to physically go back.
+- Used-unit bill = type 'product' with no invoice_items; sale cancellation already accepts it (groups by customer + created_at).
+- Version 20270208100000 was taken by serial-numbers mid-build → this is 20270209100000. Always re-check the newest live version right before apply.
+

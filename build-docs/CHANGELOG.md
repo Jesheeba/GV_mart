@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## used-stock C1 database (2026-12-08) — built + rehearsed, NOT applied (waits for "go apply")
+- Migration `20270209100000_used_stock.sql` + rollback + `tests/used_stock.test.sql`: used_units / used_unit_events / used_unit_parts, collected trade-in → Received unit, 7 RPCs, sale-cancellation trigger (unit back to Ready / returned / master payout task), `settings.refurb_warranty_months`.
+
 ## fix(service-overview) compact tiles (2026-12-08)
 - Service Overview: status chip strip removed (owner), tiles compact, % pill no longer double-wrapped. Unused status i18n keys removed (CSV keeps "Converted to sale").
 

@@ -1,5 +1,7 @@
 # C — Used stock: per-unit tracking, refurbishment, resale (2026-12-07)
 
+**Status (2026-12-08):** C1 DB built (`20270209100000_used_stock.sql`), rehearsal 54/54, NOT applied — waits for "go apply". C2 screens next.
+
 ## Purpose
 Know exactly how many old units we hold, where each came from, what it cost us, and turn them into money (resale or spare parts).
 
@@ -24,7 +26,7 @@ Know exactly how many old units we hold, where each came from, what it cost us, 
 - Trigger: trade_ins → collected ⇒ unit created (idempotent).
 - RPCs (master / sales staff; ops for refurbish): `add_used_unit`, `start_used_refurbish`, `add_used_unit_parts`, `mark_used_unit_ready`, `sell_used_unit`, `scrap_used_unit`, `strip_used_unit`.
 - `sell_used_unit` makes an invoice (type product, no stock lines) with GST via `_gst_amount`, payment fields (card/cheque checks + cheque clearance fire automatically through the existing invoice triggers), and payment follow-up tasks when part-paid (same rule as New Sale).
-- Sale cancellation integration by **triggers only** on `sale_cancellations` status → approved: (a) a cancelled used-unit sale puts the unit back to Ready; (b) a cancelled sale with a trade-in: unit held → `returned_to_customer`; unit gone → master task "Pay <customer> ₹X for the exchanged old unit"; trade-in not collected → nothing.
+- Sale cancellation integration by **one trigger** on `sale_cancellations` status → approved: (a) a cancelled used-unit sale puts the unit back to Ready; (b) a cancelled sale with a trade-in: unit held → `returned_to_customer`; unit gone → master task "Pay <customer> ₹X for the exchanged old unit"; trade-in not collected → nothing.
 ### App (C2)
 - **Used stock** page (Inventory menu): status tabs with counts, value held (cost + refurb), age; Add used unit; unit panel with history, parts and the actions above; Sell dialog (shared PaymentModeFields).
 - Bill page: "Refurbished <unit> (SN …) · warranty until …" line for a used-unit bill.
@@ -53,3 +55,5 @@ Know exactly how many old units we hold, where each came from, what it cost us, 
 
 ## Changed from plan
 - Exchange value "added to the refund" → a master payout task instead: the sale-cancellation feature (other session) enforces refund = paid − deductions in a table rule and its approval function; changing either would rewrite another live, active feature. The task gives the same outcome without touching it.
+- Unit returned to the customer also notifies the master (someone has to hand it back).
+- Roles: add / refurbish / parts / ready = any office staff; sell / scrap / strip = master or sales admin.

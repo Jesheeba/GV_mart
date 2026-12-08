@@ -1,5 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
+## used-stock C1 — database (2026-12-08)
+- `supabase/tests/used_stock.test.sql` (54 checks, AC1–AC5 + security), rehearsed on live in one request with the migration body, rolled back by RAISE: **54/54 PASS**.
+- Rollback rehearsal (migration + rollback, then compare triggers / settings columns / create_sale md5 / function count): all equal. Leak check: 0 test orgs, 0 tables, no version row.
+- Apply dry-run (pins create_sale md5 bff00486…, version free, cancellation/trade-in triggers unchanged; invoices/trade_ins/inventory/tasks fingerprints unchanged; backfill = collected trade-ins = 0): OK, rolled back.
+- Vitest guards `definerOrgGuard` + `migrationsFolder`: 4/4.
+- Found while testing: version 20270208100000 was taken live by serial-numbers (another session) mid-build → renumbered to 20270209100000, re-rehearsed against its new create_sale.
+
 ## fix(service-overview) compact tiles (2026-12-08)
 - Removed 2 status-chip tests with the chips. `tsc` clean; full vitest 1864 passed / 17 skipped (otaManager flaked once in a parallel subset run, 9/9 alone and in the full run). Not browser-checked.
 
