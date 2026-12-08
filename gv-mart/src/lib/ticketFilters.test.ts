@@ -7,6 +7,7 @@ import {
   isMissingProduct,
   isPending,
   matchesPrimaryFilter,
+  parsePrimaryFilter,
   type FilterableTicket,
 } from "./ticketFilters"
 
@@ -147,5 +148,17 @@ describe("AMC visits that are not yet due (migration 20261022100000)", () => {
   it("old callers (no 'now') behave exactly as before", () => {
     expect(isPending({ status: "open" })).toBe(true)
     expect(isPending({ status: "completed" })).toBe(false)
+  })
+})
+
+// Service Overview report links open this page pre-filtered (?filter=...).
+describe("parsePrimaryFilter (service-overview acceptance criterion 7)", () => {
+  it.each(PRIMARY_FILTERS)("accepts %s", (f) => expect(parsePrimaryFilter(f)).toBe(f))
+  it("ignores missing or unknown values, so the page keeps its Pending default", () => {
+    expect(parsePrimaryFilter(null)).toBeNull()
+    expect(parsePrimaryFilter(undefined)).toBeNull()
+    expect(parsePrimaryFilter("")).toBeNull()
+    expect(parsePrimaryFilter("PENDING")).toBeNull()
+    expect(parsePrimaryFilter("constructor")).toBeNull()
   })
 })

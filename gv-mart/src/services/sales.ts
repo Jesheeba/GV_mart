@@ -15,6 +15,8 @@ export type SaleCartProductItem = {
   installation: boolean
   /** sale-delivery (20270122100100): delivered with this sale's delivery block. */
   delivery?: boolean
+  /** serial numbers (20270208100000): one per unit, "" = not entered; null/absent = none. Needs `warranty`. */
+  serials?: string[] | null
 }
 export type SaleCart = {
   spareItems: SaleCartSpareItem[]
@@ -82,6 +84,7 @@ export async function createSale(
         warranty_months: i.warrantyMonths ?? null,
         installation: i.installation,
         delivery: i.delivery ?? false,
+        serials: i.serials ?? null,
       })),
       amc: cart.amc ? { product_id: cart.amc.productId, plan_id: cart.amc.planId } : null,
       discount_percent: cart.discountPercent,
