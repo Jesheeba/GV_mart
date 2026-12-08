@@ -2,6 +2,7 @@
 
 ## serial-numbers S5 technician fill-in (2026-12-08)
 - SQL `supabase/tests/technician_job_warranties.test.sql`, rolled-back rehearsal on live: **7/7 PASS**. Covers AC4 (assigned tech sees units + product + serials, filled one shows), AC5 (other technician / other org / voided / finished job → nothing), grants. Residue check clean (fn absent, no test orgs).
+- Applied live 2026-12-08 as 20270210100000 (atomic block, version row + grants checked): APPLY_OK. Post-apply re-run on live: **7/7 PASS**, rolled back, residue clean.
 - vitest: outbox contract (new kind registered + golden snapshot), technician.serials keys en+ta. Full suite 1897 passed / 17 skipped; `tsc` clean. Offline-then-sync on a device not checked.
 
 ## serial-numbers S4 office add-later + bill (2026-12-08)

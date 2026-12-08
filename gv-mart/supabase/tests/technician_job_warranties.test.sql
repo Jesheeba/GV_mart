@@ -1,4 +1,4 @@
--- DB tests for 20270209100000_technician_job_warranties (serial-add-later.md S5). Needs the shared helpers
+-- DB tests for 20270210100000_technician_job_warranties (serial-add-later.md S5). Needs the shared helpers
 -- (chk/mkuser/as_user/as_pg/sale) from the rehearsal prelude. Ends in RAISE (rolls back).
 do $t$
 declare

@@ -1,7 +1,7 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 ## serial-numbers S5 technician fill-in (2026-12-08): built, DB NOT applied
-- Installation/delivery job: "Serial numbers" card lets the assigned technician fill empty serials (type or scan), offline-safe via the outbox. New read RPC `technician_job_warranties` (20270209100000).
+- Installation/delivery job: "Serial numbers" card lets the assigned technician fill empty serials (type or scan), offline-safe via the outbox. New read RPC `technician_job_warranties` (20270210100000).
 
 ## serial-numbers S4 office add-later + bill (2026-12-08)
 - Warranty list: search by serial; master / sales person add, edit or remove a serial (type or scan). Invoice page and printed bill show "SN: …" per product; office can add/edit from the invoice too.
