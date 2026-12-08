@@ -2,6 +2,7 @@
 
 ## service-overview mini tiles (2026-12-08)
 - Tiles much smaller (owner): label + value + % beside it, no icon, 6 per row on laptop. Whole report fits one screen.
+- Empty averages (no bills / no completed calls) now say why instead of a bare dash.
 
 ## serial-numbers S5 technician fill-in (2026-12-08): DB applied live as 20270210100000, merged main 115be12
 - Installation/delivery job: "Serial numbers" card lets the assigned technician fill empty serials (type or scan), offline-safe via the outbox. New read RPC `technician_job_warranties` (20270210100000).

@@ -92,7 +92,7 @@ export function ServiceOverviewReportTab() {
         <>
           <Section title={k("sections.revenue")}>
             {tile({ label: k("revenue"), value: money(data?.revenue), sub: data ? k("billsCount", { count: data.bills }) : undefined })}
-            {tile({ label: k("avgCallValue"), value: money(data?.avgCallValue), sub: k("avgCallValueNote") })}
+            {tile({ label: k("avgCallValue"), value: money(data?.avgCallValue), sub: data && data.bills === 0 ? k("noBillsYet") : k("avgCallValueNote") })}
             {tile({ label: k("grossProfit"), value: money(data?.grossProfit), pctText: pct(data?.grossMarginPct), sub: k("grossProfitNote") })}
             {tile({
               label: k("netProfit"),
@@ -117,8 +117,8 @@ export function ServiceOverviewReportTab() {
             <LinkedTile to={serviceLink(null, true)} label={k("rework")}>
               {tile({ label: k("rework"), value: data?.calls.rework ?? "—", pctText: pct(data?.callPct.rework) })}
             </LinkedTile>
-            {tile({ label: k("ftf"), value: data?.calls.ftf ?? "—", pctText: pct(data?.callPct.ftf), sub: k("ftfNote") })}
-            {tile({ label: k("avgCostPerCall"), value: data?.canSeeCosts ? money(data.avgCostPerCall) : "—", sub: masterOnly ?? k("avgCostPerCallNote") })}
+            {tile({ label: k("ftf"), value: data?.calls.ftf ?? "—", pctText: pct(data?.callPct.ftf), sub: data && data.calls.completed === 0 ? k("noCompletedYet") : k("ftfNote") })}
+            {tile({ label: k("avgCostPerCall"), value: data?.canSeeCosts ? money(data.avgCostPerCall) : "—", sub: masterOnly ?? (data && data.calls.completed === 0 ? k("noCompletedYet") : k("avgCostPerCallNote")) })}
             {tile({
               label: k("spareCost"),
               value: money(data?.spareCost),

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { mapServiceOverview } from "@/services/reportMappers"
+import en from "@/lib/i18n/en.json"
+import ta from "@/lib/i18n/ta.json"
 import { parsePrimaryFilter } from "@/lib/ticketFilters"
 import { exportRows, serviceLink } from "./serviceOverview"
 
@@ -40,6 +42,24 @@ describe("service overview CSV (acceptance criterion 8)", () => {
     const nm = exportRows(mapServiceOverview({ ...structuredClone(rowsSource()), operating_costs: null, can_see_costs: false }), (k) => k)
     expect(nm.find((r) => r[0] === "netProfit")).toEqual(["netProfit", "", ""])
     expect(nm.find((r) => r[0] === "avgCostPerCall")).toEqual(["avgCostPerCall", "", ""])
+  })
+})
+
+describe("owner 2026-12-08: no bills / no completed calls says why instead of a bare dash", () => {
+  it("averages are empty (not 0) when there is nothing to divide by", () => {
+    const src = structuredClone(rowsSource())
+    src.money = { ...src.money, bills: 0, revenue: 0, net_revenue: 0, subtotal: 0, labour: 0 }
+    src.calls = { ...src.calls, completed: 0, ftf_base: 0, ftf_count: 0 }
+    const d = mapServiceOverview({ ...src, operating_costs: 0, can_see_costs: true })
+    expect(d.bills).toBe(0)
+    expect(d.avgCallValue).toBeNull()
+    expect(d.calls.completed).toBe(0)
+    expect(d.avgCostPerCall).toBeNull()
+  })
+  it.each([en, ta])("noBillsYet + noCompletedYet text exists", (dict) => {
+    const so = (dict as unknown as { reports: { serviceOverview: Record<string, string> } }).reports.serviceOverview
+    expect(so.noBillsYet).toBeTruthy()
+    expect(so.noCompletedYet).toBeTruthy()
   })
 })
 

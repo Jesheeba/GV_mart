@@ -5649,6 +5649,8 @@
       "ftfNote": "Fixed on the first visit, % of completed",
       "avgCostPerCall": "Average Cost per Call",
       "avgCostPerCallNote": "(Spares + salary + petrol + parking) ÷ completed calls",
+      "noBillsYet": "No service bills in this period yet, so no average",
+      "noCompletedYet": "No completed calls in this period yet, so no average",
       "spareCost": "Total Spare Cost",
       "spareCostNote": "% of revenue (ex GST)",
       "missingCost": "{{count}} spare lines have no cost price",

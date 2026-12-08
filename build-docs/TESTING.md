@@ -1,6 +1,7 @@
 # TESTING — Leads Dashboard Enhancement
 
 ## service-overview mini tiles (2026-12-08)
+- Empty-state notes: serviceOverview.test.ts 6/6 (averages null at 0 bills / 0 completed; en+ta keys). Live Dec figures cross-checked read-only against raw tickets/invoices: match.
 - tsc clean; vitest full 1897 passed / 17 skipped. Visual: local preview (stubbed data) at desktop width, all 4 sections on one screen. Phone width not screenshot (browser link dropped).
 
 ## serial-numbers S5 technician fill-in (2026-12-08)
