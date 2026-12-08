@@ -15,6 +15,8 @@ export type CartProductLine = {
   installation: boolean
   /** sale-delivery (2026-12-01): technician picks it up at the office and delivers it. Optional = old drafts/quotation carts. */
   delivery?: boolean
+  /** serial numbers (2026-12-07): one box per unit, as typed/scanned; only the first `qty` are used. */
+  serials?: string[]
 }
 
 export type CartSpareLine = {
@@ -69,6 +71,8 @@ export type SaleCartState = {
   delivery?: SaleDelivery
   /** old-unit exchange (2026-12-04): the customer's old unit taken as part payment. */
   exchange?: SaleExchange
+  /** serial numbers (2026-12-07): "Add serial numbers?" — asked when a product line has Warranty. Missing = not answered. */
+  serialsAnswer?: DiscussedAnswer | ""
 }
 
 export type ExchangeCondition = "working" | "not_working" | "parts_only"
@@ -313,4 +317,65 @@ export function loggedGoogleReview(
     if (m.moved_out_at == null && m.google_review_stars != null && (!best || m.google_review_stars > best.stars)) best = { name: m.name, stars: m.google_review_stars }
   }
   return best
+}
+
+// ── serial numbers (2026-12-07, owner) — build-docs/features/serial-at-sale.md ──
+
+export const SERIAL_MAX = 64
+/** Same rule as _normalize_serial in the DB: scanners add spaces/tabs/CR/LF at the ends. */
+export const cleanSerial = (s: string) => s.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "")
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u001f\u007f]/
+
+export function needsSerialQuestion(cart: SaleCartState): boolean {
+  return cart.productLines.some((l) => l.warranty)
+}
+
+/** One entry per unit (blank = not entered); empty when the line has no warranty. */
+export function lineSerials(line: CartProductLine): string[] {
+  if (!line.warranty) return []
+  return Array.from({ length: line.qty }, (_, i) => line.serials?.[i] ?? "")
+}
+
+/** Serials that will be sent: only when the answer is Yes. */
+const sentSerials = (cart: SaleCartState) => (cart.serialsAnswer === "yes" ? cart.productLines.map(lineSerials) : cart.productLines.map(() => []))
+
+export type SerialProblem = { kind: "tooLong" | "invalid" | "duplicate"; serial: string }
+
+/** First problem per box, keyed "line:unit"; duplicates compared case-insensitively (the DB re-checks). */
+export function serialProblems(cart: SaleCartState): Record<string, SerialProblem> {
+  const out: Record<string, SerialProblem> = {}
+  const seen = new Map<string, string>()
+  sentSerials(cart).forEach((serials, li) =>
+    serials.forEach((raw, ui) => {
+      const v = cleanSerial(raw)
+      if (!v) return
+      const key = `${li}:${ui}`
+      if (v.length > SERIAL_MAX) out[key] = { kind: "tooLong", serial: v }
+      else if (CONTROL.test(v)) out[key] = { kind: "invalid", serial: v }
+      else if (seen.has(v.toUpperCase())) out[key] = { kind: "duplicate", serial: v }
+      else seen.set(v.toUpperCase(), key)
+    })
+  )
+  return out
+}
+
+/** Items step can move on: question answered (when asked) and no bad serial. Blank boxes are fine (add later). */
+export function serialsComplete(cart: SaleCartState): boolean {
+  if (!needsSerialQuestion(cart)) return true
+  if (!cart.serialsAnswer) return false
+  return Object.keys(serialProblems(cart)).length === 0
+}
+
+/** product_items[i].serials for create_sale: cleaned, blank = "" (DB stores null); null when nothing to send. */
+export function serialsPayload(cart: SaleCartState, lineIndex: number): string[] | null {
+  const serials = sentSerials(cart)[lineIndex] ?? []
+  const cleaned = serials.map(cleanSerial)
+  return cleaned.some(Boolean) ? cleaned : null
+}
+
+/** Review step: "2 of 3 serials entered". */
+export function serialCount(cart: SaleCartState): { entered: number; total: number } {
+  const all = sentSerials(cart).flat()
+  return { entered: all.filter((s) => cleanSerial(s)).length, total: cart.productLines.reduce((n, l) => n + (l.warranty ? l.qty : 0), 0) }
 }

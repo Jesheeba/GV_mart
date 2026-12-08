@@ -15,6 +15,7 @@ import { capQty, cartAmcFromPlan, stockAddError, type CartProductLine, type Sale
 import { SaleDiscussionCard } from "./SaleDiscussionCard"
 import { DeliveryDetailsCard } from "./DeliveryDetailsCard"
 import { ExchangeCard } from "./ExchangeCard"
+import { SerialNumbersCard } from "./SerialNumbersCard"
 import { FIELD_W } from "@/lib/fieldWidth"
 import { cn } from "@/lib/utils"
 
@@ -312,7 +313,7 @@ export function ItemsStep({
           </div>
           <div className="flex flex-wrap items-center gap-4 border-t border-border px-1 pt-2">
             <label className="flex items-center gap-2 text-sm text-text">
-              <input type="checkbox" checked={line.warranty} onChange={(e) => updateProductLine(i, { warranty: e.target.checked })} />
+              <input type="checkbox" checked={line.warranty} onChange={(e) => updateProductLine(i, e.target.checked ? { warranty: true } : { warranty: false, serials: undefined })} />
               {t("sales.items.warranty")}
             </label>
             {line.warranty ? (
@@ -399,6 +400,8 @@ export function ItemsStep({
           )}
         </Card>
       ) : null}
+
+      <SerialNumbersCard cart={cart} setCart={setCart} />
 
       <DeliveryDetailsCard orgId={orgId} customerId={customerId} cart={cart} setCart={setCart} />
 

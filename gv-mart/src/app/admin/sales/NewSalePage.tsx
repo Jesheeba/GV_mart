@@ -35,7 +35,7 @@ import { localToday } from "./DeliveryDetailsCard"
 import { gstinValid, normaliseGstin } from "@/lib/gstin"
 import { SaleFamilyReviewSection } from "./SaleFamilyReviewSection"
 import { SaleSummaryPanel } from "./SaleSummaryPanel"
-import { cartIsEmpty, combinedSubtotal, deliveryCharge, deliveryComplete, deliveryPayload, discussionComplete, needsPaymentFollowup, payableTotal, paymentFollowupError, exchangeBillError, exchangeErrors, exchangePayload, exchangeValue, loggedGoogleReview, productBillSubtotal, reviewComplete, reviewToLog, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
+import { cartIsEmpty, combinedSubtotal, deliveryCharge, deliveryComplete, deliveryPayload, discussionComplete, needsPaymentFollowup, payableTotal, paymentFollowupError, exchangeBillError, exchangeErrors, exchangePayload, exchangeValue, loggedGoogleReview, productBillSubtotal, reviewComplete, reviewToLog, serialCount, serialsComplete, serialsPayload, lineSerials, type CartProductLine, type CartSpareLine, type SaleCartState } from "./types"
 import type { Enums } from "@/types/database"
 
 const STEP_KEYS = ["customer", "items", "gift", "payment", "review"] as const
@@ -382,7 +382,7 @@ export function NewSalePage() {
 
   function canAdvanceFrom(index: number) {
     if (index === 0) return !!customerId
-    if (index === 1) return !cartIsEmpty(cart) && discussionComplete(cart) && deliveryComplete(cart, localToday()) && Object.keys(exchangeErrors(cart)).length === 0
+    if (index === 1) return !cartIsEmpty(cart) && discussionComplete(cart) && deliveryComplete(cart, localToday()) && Object.keys(exchangeErrors(cart)).length === 0 && serialsComplete(cart)
     return true
   }
 
@@ -428,7 +428,7 @@ export function NewSalePage() {
       return
     }
     // AMC discussion check (owner 2026-12-01) — a restored draft must not skip it.
-    if (!discussionComplete(cart) || !deliveryComplete(cart, localToday())) {
+    if (!discussionComplete(cart) || !deliveryComplete(cart, localToday()) || !serialsComplete(cart)) {
       setStep(1)
       return
     }
@@ -467,13 +467,14 @@ export function NewSalePage() {
       customerId,
       cart: {
         spareItems: cart.spareLines.map((l) => ({ itemId: l.spareId, qty: l.qty })),
-        productItems: cart.productLines.map((l) => ({
+        productItems: cart.productLines.map((l, i) => ({
           itemId: l.productId,
           qty: l.qty,
           warranty: l.warranty,
           warrantyMonths: l.warrantyMonths,
           installation: l.installation,
           delivery: !!l.delivery,
+          serials: serialsPayload(cart, i),
         })),
         amc: cart.amc ? { productId: cart.amc.productId, planId: cart.amc.planId } : null,
         discountPercent,
@@ -749,6 +750,24 @@ export function NewSalePage() {
               {selectedGift ? <p className="text-sm text-success">{t("sales.summary.giftApplied", { gift: selectedGift.name })}</p> : null}
               {redeemPoints > 0 ? (
                 <p className="text-sm text-success">{t("sales.review.redeemPoints", { points: redeemPoints, amount: formatCurrency(redeemAmount) })}</p>
+              ) : null}
+
+              {cart.serialsAnswer === "yes" && serialCount(cart).total > 0 ? (
+                <div className="space-y-1 border-t border-border pt-3">
+                  <p className="text-sm font-medium text-text">
+                    {t("sales.serials.reviewCount", { entered: serialCount(cart).entered, total: serialCount(cart).total })}
+                  </p>
+                  <ul className="space-y-0.5 text-xs text-text-muted">
+                    {cart.productLines.map((l, li) =>
+                      l.warranty ? (
+                        <li key={li}>
+                          <span className="font-medium text-text">{l.name}:</span>{" "}
+                          {lineSerials(l).map((s) => s.trim() || "—").join(", ")}
+                        </li>
+                      ) : null
+                    )}
+                  </ul>
+                </div>
               ) : null}
 
               <div className="space-y-1.5 border-t border-border pt-3">

@@ -7,6 +7,15 @@
 - Reports → new "Service Overview" tab from the owner's mockup: revenue/profit, call performance, AMC/warranty/paid mix, charges/discount/resolution, status chips. Tiles + chips open the Service page filtered (`?filter=`, `?rework=1`).
 - Migration 20270207100000_report_service_overview.sql (new read-only fn, applied live 2026-12-07).
 
+## serial-numbers S2 New Sale screens (2026-12-08) — merged to main 2026-12-08
+- Items step: "Add serial numbers?" (Not set / Yes / No) when a product has Warranty; Yes shows one box per unit; scanner Enter jumps to the next empty box.
+- In-cart duplicate / too-long / bad-character checks block Next; serials sent as `product_items[].serials`; Review lists them with "N of M entered".
+
+## serial-numbers S1 database (2026-12-07) — APPLIED LIVE 2026-12-08
+- create_sale: one warranty per unit (was one per line), each with its own visits; `product_items[].serials` saved on each unit's warranty; one notification per line.
+- Serial unique per org across active warranties (case-insensitive DB index); `_normalize_serial` trims scanner CR/LF/tab.
+- `set_warranty_serial`: master / sales person set, change or clear; the assigned delivery/installation technician fills empty serials only; audit_log entry.
+
 ## old-unit-exchange B (2026-12-04)
 - New Sale Items: "Customer is giving an old unit in exchange" (description, serial, condition, value) — on automatically when the replacement lead said the old unit is handed over. Summary: "Old unit exchange −₹X" and "To pay after exchange". Cap checked at Generate (sales staff ≤ Settings %, master above).
 - Bill (screen + print): "Exchange: <old unit> −₹X"; taxable value adds the exchange back. Old-unit card with status; counter sales: office records Collected / Customer kept it (reason).

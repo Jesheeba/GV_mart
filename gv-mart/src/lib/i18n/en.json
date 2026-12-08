@@ -1793,6 +1793,19 @@
       "notFound": "Don't see this customer?",
       "addNew": "Add a new customer"
     },
+    "serials": {
+      "question": "Add serial numbers?",
+      "answerRequired": "Choose Yes or No",
+      "hint": "One box per unit. A barcode scanner moves to the next box on its own.",
+      "laterNote": "Serial numbers can be added later on the warranty.",
+      "unitLabel": "Unit {{n}} serial",
+      "reviewCount": "Serial numbers: {{entered}} of {{total}} entered",
+      "errors": {
+        "tooLong": "Too long (max {{max}} characters)",
+        "invalid": "Contains characters that are not allowed",
+        "duplicate": "{{serial}} is entered twice"
+      }
+    },
     "delivery": {
       "tick": "Delivery",
       "title": "Delivery details",
