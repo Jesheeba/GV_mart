@@ -74,4 +74,5 @@ Calls = `service_tickets` **created** in the period (same basis as `report_ops_r
 ## Change 2026-12-08 (owner)
 - Removed the "Service Call Status" chip strip: owner said it isn't needed (same counts are in the tiles above).
 - Tiles now compact (`KpiCard compact`), 2 per row on phone / 4 on desktop.
+- 2026-12-08 owner: still too big -> own small `MiniTile` in the tab (not shared `KpiCard`, CustomerDetailPage uses its compact mode): label, value with % beside it, no icon, 2-line note max; 2 per row phone / 3 tablet / 6 laptop. Checked in a local preview with sample data (desktop); phone width not screenshot.
 - Fixed the % pill rendering as a pill inside a pill (the tab wrapped it and KpiCard wraps it again).
