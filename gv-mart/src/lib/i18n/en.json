@@ -1766,6 +1766,15 @@
     "whatsappInvalid": "Enter a 10-digit mobile number (with or without +91).",
     "noWhatsapp": "No valid WhatsApp"
   },
+  "scan": {
+    "button": "Scan serial for unit {{n}}",
+    "title": "Scan serial number",
+    "hint": "Point the camera at the serial number barcode on the product or box.",
+    "productCode": "That is the product code, not the serial. Scan the serial number barcode.",
+    "permissionDenied": "Camera blocked. Allow camera access, or update the app to the latest version.",
+    "noCamera": "No camera found on this device.",
+    "cameraInUse": "The camera is being used by another app."
+  },
   "sales": {
     "newSale": {
       "title": "New Sale",

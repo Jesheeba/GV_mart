@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## serial-numbers S3 camera scan (2026-12-08)
+- Scan button next to each serial box: phone camera reads the serial barcode (native BarcodeDetector); EAN/UPC product codes are refused with a hint. Android CAMERA permission added (new APK needed).
+
 ## fix(service-overview) compact tiles (2026-12-08)
 - Service Overview: status chip strip removed (owner), tiles compact, % pill no longer double-wrapped. Unused status i18n keys removed (CSV keeps "Converted to sale").
 

@@ -34,3 +34,10 @@ Read the serial barcode on the product box and fill the serial box automatically
 3. Permission denied / no camera → no crash; typing works.
 4. Decoder library absent from the main bundle (lazy chunk).
 5. Android APK with CAMERA permission scans in the app (manual device check, recorded in TESTING.md).
+
+## As built — S3 (2026-12-08)
+- Changed from plan: **no polyfill library**. Native `BarcodeDetector` only (Android Chrome + Android app WebView). Where it's missing (desktop Windows Chrome, iOS) the Scan button is hidden; typing and the handheld scanner still work. Reason: no new dependency, and the target devices are Android phones. If the device check shows the app WebView lacks it, add the `barcode-detector` package as a lazy fallback.
+- `src/lib/barcodeScan.ts` (pure: `pickSerial`, `cameraScanSupported`, `cameraErrorKey`), `src/components/shared/ScanSerialButton.tsx` (dialog + camera, scans every 250 ms, stops the camera on close).
+- Used in the New Sale serial boxes (S2); S4/S5 reuse it.
+- `AndroidManifest.xml`: CAMERA permission + `uses-feature camera required=false`. **New APK needed** (OTA can't add permissions); old APKs show "Camera blocked… update the app".
+- AC4 (lazy chunk) is moot: no library. AC5 needs a manual device check after the new APK.

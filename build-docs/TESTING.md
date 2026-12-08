@@ -1,5 +1,9 @@
 # TESTING — Leads Dashboard Enhancement
 
+## serial-numbers S3 camera scan (2026-12-08)
+- `src/lib/barcodeScan.test.ts`, 9 tests: AC1 Code 128 fills (trimmed), AC2 EAN-13/UPC warns, serial wins over product code, AC3 hidden without secure page / reader / camera, camera errors → message, en+ta keys. `tsc` clean.
+- AC5 (real Android device with new APK): NOT done — needs an APK build and a phone.
+
 ## fix(service-overview) compact tiles (2026-12-08)
 - Removed 2 status-chip tests with the chips. `tsc` clean; full vitest 1864 passed / 17 skipped (otaManager flaked once in a parallel subset run, 9/9 alone and in the full run). Not browser-checked.
 

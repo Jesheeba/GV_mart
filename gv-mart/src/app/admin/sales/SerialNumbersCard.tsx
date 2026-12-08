@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
+import { ScanSerialButton } from "@/components/shared/ScanSerialButton"
 import { SERIAL_MAX, lineSerials, needsSerialQuestion, serialProblems, type DiscussedAnswer, type SaleCartState } from "./types"
 
 /**
@@ -76,6 +77,7 @@ export function SerialNumbersCard({
                         <label htmlFor={id} className="block text-xs font-medium text-text-muted">
                           {t("sales.serials.unitLabel", { n: ui + 1 })}
                         </label>
+                        <div className="flex items-center gap-2">
                         <Input
                           id={id}
                           data-serial
@@ -89,6 +91,8 @@ export function SerialNumbersCard({
                           aria-invalid={problem ? true : undefined}
                           aria-describedby={problem ? `${id}-error` : undefined}
                         />
+                        <ScanSerialButton label={t("scan.button", { n: ui + 1 })} onScan={(v) => setSerial(li, ui, v)} />
+                        </div>
                         {problem ? (
                           <p id={`${id}-error`} role="alert" className="text-xs text-danger">
                             {t(`sales.serials.errors.${problem.kind}`, { serial: problem.serial, max: SERIAL_MAX })}
