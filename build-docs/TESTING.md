@@ -1312,6 +1312,12 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - After merging origin/main 9defd50: `npx tsc -b` clean, full suite **1748 passed / 0 failed** / 17 skipped (the 28 OTA/WA failures seen earlier did not recur).
 - Not browser-checked.
 
+## serial-numbers S2 New Sale screens (2026-12-08)
+- `src/app/admin/sales/serialNumbers.test.ts`, 15 tests: AC6 question shown only with a warranty line, Not set blocks Next, boxes follow qty; AC2 payload keeps gaps, trims scanner whitespace, never more than qty, nothing on No / all blank; AC3 duplicate across lines any case; AC5 65 chars / control char; review count; en+ta keys.
+- One bug found while running: Python write turned the regex escapes `	
+` / ` ` into raw control characters (parse error) — fixed in the file, not the test.
+- `tsc` clean; full vitest 1863 passed / 17 skipped. Not browser-checked; create_sale end-to-end needs S1 applied.
+
 ## serial-numbers S1 database (2026-12-07)
 - `supabase/tests/serial_numbers.test.sql`, 32 checks, run as an always-rolled-back rehearsal (migration + test, one request, ends in RAISE) on live: **32/32 PASS**. Covers AC1 (qty 3 → 3 warranties, 4 visits each, 1 notification), AC2 (per-unit serials, CR/LF/tab trimmed, blank skipped), AC3 (cart + DB duplicates refused, no bill written), AC4 (voided serial reusable), AC5 (no-warranty line, > qty, 65 chars, control char, non-list), unique index race guard, AC7 office (sales/master set/change/clear, audit row, ops_admin + other org refused, voided refused), S5 technician (assigned only, empty only, replay no-op, finished job refused), grants.
 - Two test bugs fixed on the way (not logic): audit_log counted while acting as the technician (RLS hides it); count assumed only our audit rows (a generic trigger logs warranty writes too) → narrowed to action `warranty_serial_set`.

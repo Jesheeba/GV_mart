@@ -1,6 +1,6 @@
 # Serial numbers at sale + per-unit warranty (S1 DB, S2 New Sale) — 2026-12-07
 
-**Status:** S1 DB built — `20270208100000_serial_numbers.sql` (+ rollback), rehearsal 32/32, NOT applied (waits for "go apply"). S2 app not built.
+**Status:** S1 DB built — `20270208100000_serial_numbers.sql` (+ rollback), rehearsal 32/32, NOT applied (waits for "go apply"). S2 New Sale screens built (branch only) — must not merge to main before S1 is applied (old create_sale silently ignores `serials`).
 
 ## Purpose
 - Record which exact unit a customer bought, so warranty claims and visits are tied to a real serial.
@@ -60,3 +60,10 @@
 5. Serials on a no-warranty line, more serials than qty, a 65-char serial or a control char → refused.
 6. UI: question hidden without warranty lines; Not set blocks Next; Yes shows qty boxes; Enter moves to the next box and never advances the step; Review shows the count.
 7. `set_warranty_serial`: office can set/change; other roles refused; voided refused; duplicate refused; audit row written.
+
+## As built — S2 (2026-12-08)
+- `types.ts`: `CartProductLine.serials`, `SaleCartState.serialsAnswer`; pure helpers `needsSerialQuestion`, `lineSerials`, `serialProblems`, `serialsComplete`, `serialsPayload`, `serialCount`, `cleanSerial` (same trim as `_normalize_serial`).
+- `SerialNumbersCard.tsx` on the Items step (after AMC, before Delivery). Scan button is S3, not here.
+- Next on Items and Generate both check `serialsComplete`. Blank boxes allowed; an answer of No ignores typed serials (kept in the draft in case it flips back).
+- Unticking Warranty clears that line's serials. Shrinking qty hides extra boxes; only the first `qty` are sent.
+- Review step lists serials per product + "N of M entered".

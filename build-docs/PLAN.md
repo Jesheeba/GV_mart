@@ -34,7 +34,7 @@ At billing, staff can record the serial number of each product unit sold. Each s
 
 ## 5. Build order (each: doc → DB rehearsal → "go apply" → app → tests → commit → main on the owner's word)
 1. **S1 — DB:** per-unit warranties, `product_items[].serials` in `create_sale`, unique index, `set_warranty_serial` RPC.
-2. **S2 — New Sale:** Yes/No, serial boxes per unit, handheld-scanner Enter handling, Review count.
+2. **S2 — New Sale:** Yes/No, serial boxes per unit, handheld-scanner Enter handling, Review count. **Built 2026-12-08 (branch).**
 3. **S3 — Camera scan:** shared scan button and CAMERA permission. New APK after this.
 4. **S4 — Office "add later":** Warranty list search by serial + "Add serial", invoice page/print shows serials.
 5. **S5 — Technician:** scan serials on delivery/installation jobs (RPC permission already in S1).
