@@ -1,5 +1,8 @@
 # TESTING — Leads Dashboard Enhancement
 
+## fix(service-overview) compact tiles (2026-12-08)
+- Removed 2 status-chip tests with the chips. `tsc` clean; full vitest 1864 passed / 17 skipped (otaManager flaked once in a parallel subset run, 9/9 alone and in the full run). Not browser-checked.
+
 ## service-overview (2026-12-07)
 - SQL `supabase/tests/report_service_overview.test.sql`, rehearsed against live in one rolled-back request (ends in RAISE): **21/21**. Run 1 was 17/21: my fixture dated bill inv2 on the next day, so it was rightly outside the 1-day period (Sales & Service tab agreed). Fixed the fixture date, not the function.
 - Residue check after rehearsal (read-only): function not live, 0 test orgs, 0 test users.

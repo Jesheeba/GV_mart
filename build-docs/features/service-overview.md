@@ -70,3 +70,8 @@ Calls = `service_tickets` **created** in the period (same basis as `report_ops_r
 - `report_service_overview` added to `supabase/test-customer-guard.manifest.json` must_exclude.
 - Non-master staff get `operating_costs: null`; the UI shows "Visible to the owner only" and CSV leaves those cells blank (never 0).
 - Service list links are not period-scoped (the list has no date filter); the footnote says so.
+
+## Change 2026-12-08 (owner)
+- Removed the "Service Call Status" chip strip: owner said it isn't needed (same counts are in the tiles above).
+- Tiles now compact (`KpiCard compact`), 2 per row on phone / 4 on desktop.
+- Fixed the % pill rendering as a pill inside a pill (the tab wrapped it and KpiCard wraps it again).

@@ -274,3 +274,4 @@
 - Calls counted by call date: created_at, but an AMC contract visit counts on its due date (else selling a contract dumps a year of visits into one month). Delivery tickets excluded. Converted + not-yet-due AMC shown separately so statuses add up to total.
 - Average call value = revenue ÷ billed calls (not ÷ all calls: free AMC/warranty calls would drag it down).
 - Apply DB before merging the app; the tab calls `report_service_overview`.
+- Owner 2026-12-08: status chip strip removed (not needed); tiles compact.

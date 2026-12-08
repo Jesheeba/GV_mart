@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { mapServiceOverview } from "@/services/reportMappers"
 import { parsePrimaryFilter } from "@/lib/ticketFilters"
-import { exportRows, serviceLink, statusChips } from "./serviceOverview"
+import { exportRows, serviceLink } from "./serviceOverview"
 
 const overview = mapServiceOverview({
   calls: {
@@ -22,19 +22,6 @@ describe("service overview links (acceptance criterion 7: figures open the filte
       const q = new URL(serviceLink(f), "http://x").searchParams
       expect(parsePrimaryFilter(q.get("filter"))).toBe(f)
     }
-  })
-
-  it("every status chip but 'converted' links to a filter; counts come from the report", () => {
-    const chips = statusChips(overview)
-    expect(chips.map((c) => c.key)).toEqual(["open", "assigned", "inProgress", "pending", "completed", "cancelled", "overdue", "rework", "converted"])
-    expect(chips.filter((c) => !c.to).map((c) => c.key)).toEqual(["converted"])
-    expect(Object.fromEntries(chips.map((c) => [c.key, c.count]))).toEqual({
-      open: 2, assigned: 1, inProgress: 1, pending: 4, completed: 4, cancelled: 1, overdue: 1, rework: 1, converted: 1,
-    })
-  })
-
-  it("chips have no counts before data loads", () => {
-    expect(statusChips(undefined).every((c) => c.count === undefined)).toBe(true)
   })
 })
 

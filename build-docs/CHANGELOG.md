@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## fix(service-overview) compact tiles (2026-12-08)
+- Service Overview: status chip strip removed (owner), tiles compact, % pill no longer double-wrapped. Unused status i18n keys removed (CSV keeps "Converted to sale").
+
 ## service-overview — SHIPPED 2026-12-07: migration 20270207100000 LIVE, merged to main
 - Reports → new "Service Overview" tab from the owner's mockup: revenue/profit, call performance, AMC/warranty/paid mix, charges/discount/resolution, status chips. Tiles + chips open the Service page filtered (`?filter=`, `?rework=1`).
 - Migration 20270207100000_report_service_overview.sql (new read-only fn, applied live 2026-12-07).

@@ -5588,8 +5588,7 @@
         "revenue": "Revenue & Profitability",
         "calls": "Service Call Performance",
         "contracts": "Service Contracts & Call Tracking",
-        "charges": "Charges, Discounts & Resolution",
-        "status": "Service Call Status"
+        "charges": "Charges, Discounts & Resolution"
       },
       "revenue": "Total Service Revenue",
       "billsCount": "{{count}} service bills",
@@ -5630,14 +5629,6 @@
       "hours": "{{n}} h",
       "days": "{{n}} days",
       "status": {
-        "open": "Open",
-        "assigned": "Assigned",
-        "inProgress": "In Progress",
-        "pending": "Pending",
-        "completed": "Completed",
-        "cancelled": "Cancelled",
-        "overdue": "Overdue",
-        "rework": "Rework",
         "converted": "Converted to sale"
       },
       "footnote": "Calls are counted on the day they came in (AMC contract visits on their due date). Money is counted on the bill date. Tapping a figure opens the Service list, which shows every date, not only this period.",

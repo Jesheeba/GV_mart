@@ -10,21 +10,6 @@ export const serviceLink = (filter: "pending" | "completed" | "cancelled" | "ove
 }
 
 
-export function statusChips(d: ServiceOverview | undefined) {
-  const c = d?.calls
-  return [
-    { key: "open", count: c?.open, tone: "bg-info/10 text-info", to: serviceLink("pending") },
-    { key: "assigned", count: c?.assigned, tone: "bg-accent/10 text-accent", to: serviceLink("pending") },
-    { key: "inProgress", count: c?.inProgress, tone: "bg-warning/10 text-warning", to: serviceLink("pending") },
-    { key: "pending", count: c?.pending, tone: "bg-warning/15 text-warning", to: serviceLink("pending") },
-    { key: "completed", count: c?.completed, tone: "bg-success/10 text-success", to: serviceLink("completed") },
-    { key: "cancelled", count: c?.cancelled, tone: "bg-danger/10 text-danger", to: serviceLink("cancelled") },
-    { key: "overdue", count: c?.overdue, tone: "bg-danger/10 text-danger", to: serviceLink("overdue") },
-    { key: "rework", count: c?.rework, tone: "bg-accent/10 text-accent", to: serviceLink(null, true) },
-    { key: "converted", count: c?.converted, tone: "bg-surface-alt text-text-muted", to: null },
-  ]
-}
-
 /** Every tile as a CSV row: metric, value, percent ("" when none). Exported for tests. */
 export function exportRows(d: ServiceOverview, k: (key: string) => string): (string | number)[][] {
   const p = (v: number | null) => (v == null ? "" : v)
