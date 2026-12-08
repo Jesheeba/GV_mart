@@ -42,3 +42,8 @@ A serial skipped at billing (box not at hand, item delivered later) can be added
 - Known limit: the same product on two lines of one bill shows all its serials on both lines (warranties carry product, not line).
 - Helpers `src/lib/warrantySerial.ts`; `setWarrantySerial` (services/amc.ts) + `useSetWarrantySerial` (invalidates warranties + invoice extras). `database.ts` hand-patched for `set_warranty_serial` and S5's `technician_job_warranties`.
 - Found, NOT changed (needs owner call): RLS policy `warranties_write_ops_sales` lets operation_admin (and sales) update `warranties.serial_no` directly via the REST API, skipping `set_warranty_serial`'s role rule, duplicate message and audit row. The unique index still blocks duplicates.
+
+## As built — S5 technician (2026-12-08)
+- New read-only RPC `technician_job_warranties(p_ticket_id)` (migration `20270209100000`): technicians have no SELECT on warranties, so the job technician gets that bill's non-voided warranties (id, product name, serial) only while their appointment on this installation/delivery ticket is scheduled / in progress. Anyone else gets no rows. Rehearsal 7/7, rolled back, no residue. **NOT applied, waits for "go apply".** The app card must not reach main before it.
+- `JobSerialsCard` on the technician Invoice step of installation/delivery jobs: units already serialled show ✓; empty ones get box + Scan + Save. Save is queued (`warranty.set_serial` outbox kind → `set_warranty_serial`), so it works offline; it shows "saved, syncing" until the list refreshes.
+- Offline limit: duplicates can't be checked until sync; a refused replay stops at the outbox retry cap and the serial stays empty for the office to fix.

@@ -60,6 +60,7 @@ import {
 } from "@/hooks/useTechnician"
 import { findOpenVisit, isChargeableTicketType, isTicketClosed, openAppointmentOf } from "@/services/technician"
 import { PassJobButton } from "../components/PassJobButton"
+import { JobSerialsCard } from "./JobSerialsCard"
 import { ProblemButton } from "../components/ProblemButton"
 import { discountNeedsApproval, isDiscountBlocked, roChecklistSchema, servicePaymentSchema, enquiryLeadSchema, fromYesNo, toYesNo, ENQUIRY_TYPE_REQUIRED, type YesNo } from "@/lib/validation/technician"
 import { billBreakdown, defaultGstMode, formatCurrency, gstModeParts, toGstMode, type GstMode } from "@/lib/sale-calc"
@@ -1864,6 +1865,8 @@ export function OnSiteVisitPage() {
               {paymentMethod === "upi" ? <p className="text-xs text-text-muted">{t("technician.onsite.payment.upiAfterInvoiceNote")}</p> : null}
             </div>
           ) : null}
+
+          {ticket && (ticket.type === "installation" || ticket.type === "delivery") ? <JobSerialsCard ticketId={ticket.id} /> : null}
 
           {invoiceQueued ? (
             <p className="flex items-center gap-1.5 rounded-xl bg-success/10 px-3.5 py-2.5 text-sm text-success">

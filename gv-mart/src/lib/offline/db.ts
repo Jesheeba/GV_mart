@@ -41,6 +41,8 @@ export type OutboxKind =
   | "ticket.convert_to_sale"
   // old-unit exchange (2026-12-04): delivery technician records the old unit (collected / customer kept it)
   | "trade_in.record"
+  // serial numbers S5 (2026-12-08): delivery/installation technician fills an empty warranty serial
+  | "warranty.set_serial"
   | "location.ping"
   | "amc.sell_onsite"
   // Group C (technician arrival geofence, 2026-09-15) — see MapPage.tsx's

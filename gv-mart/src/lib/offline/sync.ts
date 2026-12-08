@@ -282,6 +282,12 @@ async function runJob(job: OutboxJob): Promise<void> {
       if (error) throw error
       return
     }
+    case "warranty.set_serial": {
+      // same serial again (replay) is a no-op in the DB; a different one already set is refused and not retried forever (retry cap)
+      const { error } = await supabase.rpc("set_warranty_serial", { p_warranty_id: p.warrantyId as string, p_serial: p.serial as string })
+      if (error) throw error
+      return
+    }
     case "rating.mark_review_clicked": {
       const { error } = await supabase.rpc("mark_google_review_clicked", {
         p_org_id: p.orgId as string,

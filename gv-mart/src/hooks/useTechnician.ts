@@ -644,6 +644,14 @@ export function useRecordOldUnitQueued() {
   return useMutation({ mutationFn: tech.queueRecordOldUnit, onSuccess: () => void qc.invalidateQueries({ queryKey: ["tradeIns"] }) })
 }
 
+// serial numbers S5
+export function useJobWarranties(ticketId: string | undefined) {
+  return useQuery({ queryKey: ["warranties", "job", ticketId], queryFn: () => tech.getJobWarranties(ticketId!), enabled: !!ticketId })
+}
+export function useSetWarrantySerialQueued() {
+  return useMutation({ mutationFn: tech.queueSetWarrantySerial })
+}
+
 export function useGenerateEnquiry() {
   return useMutation({ mutationFn: tech.queueGenerateEnquiry })
 }

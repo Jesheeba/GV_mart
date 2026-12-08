@@ -72,6 +72,7 @@ export const OUTBOX_REQUIRED_FIELDS: Record<OutboxKind, readonly string[]> = {
   "lead.generate": ["orgId", "customerId", "name", "mobile", "enquiryType", "note", "visitId"],
   "ticket.convert_to_sale": ["ticketId", "reason", "productId", "oldUnit", "note"],
   "trade_in.record": ["tradeInId", "collected", "reason"],
+  "warranty.set_serial": ["warrantyId", "serial"],
   "location.ping": ["org_id", "technician_id", "lat", "lng", "recorded_at"],
   "amc.sell_onsite": ["orgId", "customerId", "productId", "planId", "paymentMethod", "txnId", "paymentDescription"],
   "location.arrival_address_confirm": ["orgId", "ticketId", "lat", "lng"],

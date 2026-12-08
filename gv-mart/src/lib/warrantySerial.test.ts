@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import en from "@/lib/i18n/en.json"
 import ta from "@/lib/i18n/ta.json"
 import { canEditWarrantySerial, serialErrorText, serialsByProduct } from "./warrantySerial"
+import { OUTBOX_REQUIRED_FIELDS } from "@/lib/offline/outboxContract"
 
 describe("S4 AC1: who gets Add/Edit serial on screen (owner D5)", () => {
   it("master and sales person only; operation admin, technician, nobody → no", () => {
@@ -45,5 +46,15 @@ describe("S4 text in en and ta", () => {
     const d = dict as unknown as { amc: { serial: Record<string, string> }; sales: { invoice: Record<string, string> } }
     for (const k of ["add", "addTitle", "editTitle", "editFor", "for", "scan", "clear"]) expect(d.amc.serial[k]).toBeTruthy()
     expect(d.sales.invoice.serials).toContain("{{list}}")
+  })
+})
+
+describe("S5 technician fill-in: offline outbox + text", () => {
+  it("warranty.set_serial is a registered outbox kind needing warrantyId + serial", () => {
+    expect(OUTBOX_REQUIRED_FIELDS["warranty.set_serial"]).toEqual(["warrantyId", "serial"])
+  })
+  it.each([en, ta])("technician.serials keys", (dict) => {
+    const s = (dict as unknown as { technician: { serials: Record<string, string> } }).technician.serials
+    for (const k of ["title", "hint", "unit", "required", "tooLong", "queued"]) expect(s[k]).toBeTruthy()
   })
 })

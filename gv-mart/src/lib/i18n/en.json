@@ -3276,6 +3276,14 @@
     }
   },
   "technician": {
+    "serials": {
+      "title": "Serial numbers",
+      "hint": "Fill in the serial of each unit you deliver or install. Scan the barcode or type it.",
+      "unit": "{{product}}, unit {{n}}",
+      "required": "Enter the serial number",
+      "tooLong": "Too long (max {{max}} characters)",
+      "queued": "saved, syncing"
+    },
     "issue": {
       "button": "Problem?",
       "title": "What's the problem?",

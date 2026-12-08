@@ -1418,6 +1418,19 @@ export async function queueRecordOldUnit(input: { tradeInId: string; collected: 
   await enqueue("trade_in.record", { tradeInId: input.tradeInId, collected: input.collected, reason: input.reason })
 }
 
+// serial numbers S5 (2026-12-08): the bill's warranties on this delivery/installation job (technicians can't read
+// warranties directly). Empty when the technician isn't on the job or it is finished.
+export async function getJobWarranties(ticketId: string): Promise<{ id: string; product_name: string; serial_no: string | null }[]> {
+  const { data, error } = await supabase.rpc("technician_job_warranties", { p_ticket_id: ticketId })
+  if (error) throw error
+  return data ?? []
+}
+
+/** Queued so it works offline; set_warranty_serial lets the job technician fill an empty serial only. */
+export async function queueSetWarrantySerial(input: { warrantyId: string; serial: string }) {
+  await enqueue("warranty.set_serial", { warrantyId: input.warrantyId, serial: input.serial.trim() })
+}
+
 export async function queueGenerateEnquiry(input: {
   orgId: string
   customerId?: string
