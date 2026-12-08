@@ -1,6 +1,6 @@
 # Serial numbers at sale + per-unit warranty (S1 DB, S2 New Sale) — 2026-12-07
 
-**Status:** S1 DB built — `20270208100000_serial_numbers.sql` (+ rollback), rehearsal 32/32, NOT applied (waits for "go apply"). S2 New Sale screens built (branch only) — must not merge to main before S1 is applied (old create_sale silently ignores `serials`).
+**Status:** S1 DB built — `20270208100000_serial_numbers.sql` (+ rollback), rehearsal 32/32, **APPLIED LIVE 2026-12-08** (owner "go apply"; post-apply 32/32; create_sale md5 now bff0048665c80be69013b373de520e7d = baseline for the next re-issue). S2 New Sale screens built (branch only) — S1 being live, S2 may now go to main on the owner's word.
 
 ## Purpose
 - Record which exact unit a customer bought, so warranty claims and visits are tied to a real serial.

@@ -4,7 +4,7 @@
 - Items step: "Add serial numbers?" (Not set / Yes / No) when a product has Warranty; Yes shows one box per unit; scanner Enter jumps to the next empty box.
 - In-cart duplicate / too-long / bad-character checks block Next; serials sent as `product_items[].serials`; Review lists them with "N of M entered".
 
-## serial-numbers S1 database (2026-12-07) — built, NOT applied
+## serial-numbers S1 database (2026-12-07) — APPLIED LIVE 2026-12-08
 - create_sale: one warranty per unit (was one per line), each with its own visits; `product_items[].serials` saved on each unit's warranty; one notification per line.
 - Serial unique per org across active warranties (case-insensitive DB index); `_normalize_serial` trims scanner CR/LF/tab.
 - `set_warranty_serial`: master / sales person set, change or clear; the assigned delivery/installation technician fills empty serials only; audit_log entry.
