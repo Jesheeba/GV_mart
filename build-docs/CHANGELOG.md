@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## serial-numbers direct-write lock (2026-12-08): built, rehearsed, NOT applied
+- Trigger `warranties_serial_via_rpc_only`: serial can only be set/changed via set_warranty_serial (audited, role-checked). Migration 20270211100000.
+
 ## service-overview mini tiles (2026-12-08)
 - Tiles much smaller (owner): label + value + % beside it, no icon, 6 per row on laptop. Whole report fits one screen.
 - Empty averages (no bills / no completed calls) now say why instead of a bare dash.

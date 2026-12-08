@@ -1,5 +1,8 @@
 # TESTING — Leads Dashboard Enhancement
 
+## serial-numbers direct-write lock (2026-12-08)
+- SQL `supabase/tests/warranty_serial_via_rpc_only.test.sql`, rolled-back rehearsal on live: **9/9 PASS** (create_sale serials OK; ops/sales direct update, clear, insert-with-serial refused; other columns + unchanged serial OK; master via RPC OK + 2 audit rows; trigger fn not executable by app roles). Residue clean. NOT applied.
+
 ## service-overview mini tiles (2026-12-08)
 - Empty-state notes: serviceOverview.test.ts 6/6 (averages null at 0 bills / 0 completed; en+ta keys). Live Dec figures cross-checked read-only against raw tickets/invoices: match.
 - tsc clean; vitest full 1897 passed / 17 skipped. Visual: local preview (stubbed data) at desktop width, all 4 sections on one screen. Phone width not screenshot (browser link dropped).
