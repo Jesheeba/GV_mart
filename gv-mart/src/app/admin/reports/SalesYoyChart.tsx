@@ -1,0 +1,121 @@
+import { useState } from "react"
+import { useTranslation } from "react-i18next"
+import { Skeleton } from "@/components/ui/skeleton"
+import { formatCurrency } from "@/lib/sale-calc"
+import { formatKpiValue } from "../kpi/kpiTilesView"
+import { growth, type MonthRevenue } from "@/services/salesManagement"
+
+/** Series colours: last year = info blue, this year = brand accent. Validated (dataviz validator) on light #ffffff and dark #1e1c17. */
+const LAST = "var(--info)"
+const THIS = "var(--accent)"
+const W = 640
+const H = 220
+const PAD = { top: 16, right: 8, bottom: 26, left: 56 }
+const compact = (n: number) => formatKpiValue({ kind: "currency", amount: n }, { compact: true })
+
+/** Bar with a 4px rounded data end; square at the baseline (works for negative values too). */
+function bar(x: number, w: number, y0: number, y1: number) {
+  const h = Math.abs(y1 - y0)
+  if (h < 0.5) return ""
+  const r = Math.min(4, h, w / 2)
+  const up = y1 < y0
+  const top = up ? y1 : y0
+  const bot = up ? y0 : y1
+  return up
+    ? `M${x},${bot}V${top + r}Q${x},${top} ${x + r},${top}H${x + w - r}Q${x + w},${top} ${x + w},${top + r}V${bot}Z`
+    : `M${x},${top}V${bot - r}Q${x},${bot} ${x + r},${bot}H${x + w - r}Q${x + w},${bot} ${x + w},${bot - r}V${top}Z`
+}
+
+/** Net revenue per month, this year vs the same months last year (docx §08). A running month is compared to the same date. */
+export function SalesYoyChart({ months, loading, failed, onRetry }: { months: MonthRevenue[] | undefined; loading: boolean; failed: boolean; onRetry: () => void }) {
+  const { t, i18n } = useTranslation()
+  const k = (key: string, opts?: Record<string, unknown>) => t(`reports.salesMgmt.chart.${key}`, opts)
+  const [hover, setHover] = useState<number | null>(null)
+  const locale = i18n.language === "ta" ? "ta-IN" : "en-IN"
+  const monthName = (ym: string) => new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(new Date(`${ym}-01T00:00:00Z`))
+
+  if (loading) return <Skeleton className="h-56 w-full" />
+  if (failed) {
+    return (
+      <p className="text-sm text-danger">
+        {t("reports.loadFailed")}{" "}
+        <button type="button" className="underline" onClick={onRetry}>{t("common.retry")}</button>
+      </p>
+    )
+  }
+  const data = months ?? []
+  if (data.length === 0) return <p className="text-sm text-text-muted">{t("reports.empty")}</p>
+
+  const values = data.flatMap((m) => [m.thisYear, m.lastYear])
+  const max = Math.max(0, ...values)
+  const min = Math.min(0, ...values)
+  const span = max - min || 1
+  const plotH = H - PAD.top - PAD.bottom
+  const y = (v: number) => PAD.top + ((max - v) / span) * plotH
+  const ticks = [0, 1, 2, 3, 4].map((i) => min + (span * i) / 4)
+  const groupW = (W - PAD.left - PAD.right) / data.length
+  const barW = Math.min(28, (groupW - 12) / 2)
+  const noHistory = data.every((m) => m.lastYearBills === 0)
+  const running = data.find((m) => m.toDate)
+  const tip = hover == null ? null : data[hover]
+  const tipGrowth = tip ? growth(tip.thisYear, tip.lastYear, tip.lastYearBills > 0) : null
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-4 text-xs text-text" aria-hidden>
+        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: LAST }} />{k("lastYear")}</span>
+        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: THIS }} />{k("thisYear")}</span>
+      </div>
+      <div className="relative">
+        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={k("aria")} onMouseLeave={() => setHover(null)}>
+          {ticks.map((v) => (
+            <g key={v}>
+              <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeDasharray={v === 0 ? undefined : "3 3"} />
+              <text x={PAD.left - 6} y={y(v)} dy="0.32em" textAnchor="end" className="fill-text-muted text-[10px] tabular-nums">{compact(Math.round(v))}</text>
+            </g>
+          ))}
+          {data.map((m, i) => {
+            const gx = PAD.left + i * groupW
+            const x0 = gx + (groupW - (barW * 2 + 2)) / 2
+            return (
+              <g key={m.month}>
+                <path d={bar(x0, barW, y(0), y(m.lastYear))} fill={LAST} opacity={hover == null || hover === i ? 1 : 0.45} />
+                <path d={bar(x0 + barW + 2, barW, y(0), y(m.thisYear))} fill={THIS} opacity={hover == null || hover === i ? 1 : 0.45} />
+                {i === data.length - 1 && m.thisYear !== 0 ? (
+                  <text x={x0 + barW * 1.5 + 2} y={Math.min(y(m.thisYear), y(0)) - 4} textAnchor="middle" className="fill-text text-[10px] font-semibold tabular-nums">{compact(m.thisYear)}</text>
+                ) : null}
+                <text x={gx + groupW / 2} y={H - 8} textAnchor="middle" className="fill-text-muted text-[11px]">{monthName(m.month)}{m.toDate ? "*" : ""}</text>
+                {/* hit target: the whole month column, bigger than the bars */}
+                <rect x={gx} y={PAD.top} width={groupW} height={plotH} fill="transparent" onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} tabIndex={0} aria-label={k("tipAria", { month: monthName(m.month), last: formatCurrency(m.lastYear), cur: formatCurrency(m.thisYear) })} />
+              </g>
+            )
+          })}
+        </svg>
+        {tip && hover != null ? (
+          <div
+            className="pointer-events-none absolute bottom-full z-10 mb-1 min-w-40 -translate-x-1/2 rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-md"
+            style={{ left: `${((PAD.left + (hover + 0.5) * groupW) / W) * 100}%` }}
+          >
+            <p className="font-semibold text-text">{monthName(tip.month)}{tip.toDate ? ` · ${k("toDate", { day: Number(tip.through.slice(8, 10)) })}` : ""}</p>
+            <p className="flex justify-between gap-3 tabular-nums text-text"><span className="flex items-center gap-1"><span className="size-2 rounded-sm" style={{ background: LAST }} />{k("lastYear")}</span>{tip.lastYearBills > 0 ? formatCurrency(tip.lastYear) : k("noData")}</p>
+            <p className="flex justify-between gap-3 tabular-nums text-text"><span className="flex items-center gap-1"><span className="size-2 rounded-sm" style={{ background: THIS }} />{k("thisYear")}</span>{formatCurrency(tip.thisYear)}</p>
+            {tipGrowth?.kind === "pct" ? <p className="tabular-nums text-text-muted">{k("growth", { pct: `${tipGrowth.value > 0 ? "+" : ""}${tipGrowth.value}` })}</p> : null}
+          </div>
+        ) : null}
+      </div>
+      <table className="sr-only">
+        <caption>{k("aria")}</caption>
+        <thead><tr><th>{k("month")}</th><th>{k("lastYear")}</th><th>{k("thisYear")}</th></tr></thead>
+        <tbody>
+          {data.map((m) => (
+            <tr key={m.month}><td>{m.month}</td><td>{m.lastYearBills > 0 ? formatCurrency(m.lastYear) : k("noData")}</td><td>{formatCurrency(m.thisYear)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="text-[11px] text-text-muted">
+        {running ? `* ${k("runningNote", { day: Number(running.through.slice(8, 10)) })} ` : ""}
+        {noHistory ? k("noHistory") : ""}
+      </p>
+    </div>
+  )
+}

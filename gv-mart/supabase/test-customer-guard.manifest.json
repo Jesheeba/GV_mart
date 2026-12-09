@@ -24,6 +24,7 @@
     "report_pnl",
     "report_customer_outstanding",
     "report_product_sales",
+    "report_sales_management",
     "report_sales_service",
     "report_service_overview",
     "reward_candidates",
@@ -37,6 +38,8 @@
   "exempt": {
     "report_customer_outstanding_detail": "looks up one specific customer_id passed by the caller (master opened them from the already-filtered list); there is no aggregate to leak a flagged customer into",
     "report_top_customers": "reads only through _report_invoice_base, which excludes flagged customers",
+    "report_sales_category_drill": "reads only through _sales_mgmt_lines -> _report_invoice_base, which excludes flagged customers",
+    "report_sales_monthly_revenue": "reads only through _report_invoice_base, which excludes flagged customers",
     "compute_salary": "sums incentives_earned and salary rows only; no customer-linked data",
     "report_expenses_salary_by_staff": "expenses/salary ledger; no customer-linked data",
     "report_expenses_year_over_year": "expenses ledger; no customer-linked data",

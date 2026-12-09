@@ -288,3 +288,11 @@
 - Owner: handheld scanner + phone camera both. Camera in the Android app needs the CAMERA permission → new APK (OTA can't add it).
 - Owner: serials can be added later. Duplicate serials are refused across active (non-voided) warranties, case-insensitive.
 - Technicians don't bill products. Owner D5: serials added later by master + sales person (sales_admin) + the technician on the delivery/installation job (empty serials only). operation_admin excluded.
+
+## Decisions 2026-12-09 (sales-management dashboard)
+- Replaces Reports → Sales & Service tab ("Sales Management"); keeps period + Compare With filter. `report_sales_service` stays (other screens use it).
+- Net Profit/NM company-level only, master only; pillar/category NM "—" until an allocation rule exists.
+- Pillar GM: Product/Spare item cost; Service = revenue − spares used; AMC/Rent "—".
+- YoY with no history → "No sales recorded last year" (data starts Nov 2026).
+- GP excludes uncosted lines (flagged); NP excludes expense category `purchase` (double count with COGS) — pending owner confirm in plan.
+- Built: ₹0 cost = missing; AMC/Rent zero direct cost at company level; outstanding master only; owner's 3 missing categories added LIVE 2026-12-09 (Under Sink RO, Alkaline RO, 20-inch Jumbo Filter); "Softener" rename and Innovica Alkaline recategorise NOT done (not asked).

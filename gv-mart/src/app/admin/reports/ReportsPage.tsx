@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card } from "@/components/ui/card"
-import { SalesServiceReportTab } from "./SalesServiceReportTab"
+import { SalesManagementReportTab } from "./SalesManagementReportTab"
 import { ServiceOverviewReportTab } from "./ServiceOverviewReportTab"
 import { PerformanceReportTab } from "./PerformanceReportTab"
 import { FeedbackReportTab } from "./FeedbackReportTab"
@@ -29,9 +29,9 @@ export function ReportsPage() {
         </p>
       </div>
 
-      <Tabs defaultValue="salesService">
+      <Tabs defaultValue="salesManagement">
         <TabsList className="flex-wrap print:hidden">
-          <TabsTrigger value="salesService">{t("reports.tabs.salesService")}</TabsTrigger>
+          <TabsTrigger value="salesManagement">{t("reports.tabs.salesManagement")}</TabsTrigger>
           <TabsTrigger value="serviceOverview">{t("reports.tabs.serviceOverview")}</TabsTrigger>
           <TabsTrigger value="performance">{t("reports.tabs.performance")}</TabsTrigger>
           <TabsTrigger value="feedback">{t("reports.tabs.feedback")}</TabsTrigger>
@@ -43,8 +43,8 @@ export function ReportsPage() {
         </TabsList>
 
         <Card size="default" className="mt-3 print:m-0 print:border-0 print:p-0 print:shadow-none">
-          <TabsContent value="salesService">
-            <SalesServiceReportTab />
+          <TabsContent value="salesManagement">
+            <SalesManagementReportTab />
           </TabsContent>
           <TabsContent value="serviceOverview">
             <ServiceOverviewReportTab />

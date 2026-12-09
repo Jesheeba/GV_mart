@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import * as reports from "@/services/reports"
 import * as insights from "@/services/reportsInsights"
+import * as salesMgmt from "@/services/salesManagement"
 import type { CreateExpenseInput, DateRange } from "@/services/reports"
 
 export function useExpensesList(orgId: string | undefined, range: DateRange) {
@@ -39,6 +40,32 @@ export function useSalesServiceReport(orgId: string | undefined, range: DateRang
   return useQuery({
     queryKey: ["reports", "salesService", orgId, range],
     queryFn: () => reports.getSalesServiceReport(orgId!, range),
+    enabled: !!orgId,
+  })
+}
+
+/** Reports → Sales Management (owner 2026-12-09). `orgId` only gates and keys the query; the org comes from the session in SQL. */
+export function useSalesManagementReport(orgId: string | undefined, range: DateRange) {
+  return useQuery({
+    queryKey: ["reports", "salesManagement", orgId, range],
+    queryFn: () => salesMgmt.getSalesManagement(range),
+    enabled: !!orgId,
+  })
+}
+
+/** Brand → model rows for one category; `categoryId` null = uncategorised; `undefined` = dialog closed (no query). */
+export function useSalesCategoryDrill(orgId: string | undefined, range: DateRange, categoryId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["reports", "salesCategoryDrill", orgId, range, categoryId],
+    queryFn: () => salesMgmt.getSalesCategoryDrill(range, categoryId ?? null),
+    enabled: !!orgId && categoryId !== undefined,
+  })
+}
+
+export function useSalesMonthlyRevenue(orgId: string | undefined, asOf: string, months: number) {
+  return useQuery({
+    queryKey: ["reports", "salesMonthlyRevenue", orgId, asOf, months],
+    queryFn: () => salesMgmt.getSalesMonthlyRevenue(asOf, months),
     enabled: !!orgId,
   })
 }

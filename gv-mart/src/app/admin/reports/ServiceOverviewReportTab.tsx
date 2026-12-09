@@ -1,28 +1,16 @@
 import { useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
-import { Skeleton } from "@/components/ui/skeleton"
 import { useProfile } from "@/hooks/useProfile"
 import { useServiceOverviewReport } from "@/hooks/useReports"
 import { defaultPeriodValue, downloadCsv, periodToRange, toCsv, type PeriodValue } from "@/services/reports"
 import { formatCurrency } from "@/lib/sale-calc"
 import { PeriodFilter } from "./PeriodFilter"
+import { MiniTile, Section } from "./ReportTiles"
 import { exportRows, serviceLink } from "./serviceOverview"
 
 const pct = (v: number | null | undefined) => (v == null ? "—" : `${v}%`)
 const money = (v: number | null | undefined) => (v == null ? "—" : formatCurrency(v))
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-2" aria-label={title}>
-      <div className="flex items-center gap-3">
-        <h2 className="text-sm font-semibold text-text">{title}</h2>
-        <span className="h-px flex-1 bg-border" aria-hidden />
-      </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">{children}</div>
-    </section>
-  )
-}
 
 /** A KPI tile that opens the filtered Service page. */
 function LinkedTile({ to, label, children }: { to: string; label: string; children: ReactNode }) {
@@ -34,24 +22,6 @@ function LinkedTile({ to, label, children }: { to: string; label: string; childr
     >
       {children}
     </Link>
-  )
-}
-
-/** Small figure tile (owner 2026-12-08: cards much smaller): label, value with its % beside it, one short note. */
-function MiniTile({ label, value, pct, sub, loading }: { label: string; value: ReactNode; pct?: string; sub?: ReactNode; loading: boolean }) {
-  return (
-    <div className="h-full rounded-lg border border-border bg-card px-3 py-2">
-      <p className="truncate text-[11px] font-medium text-text-muted" title={label}>{label}</p>
-      {loading ? (
-        <Skeleton className="mt-1 h-5 w-16" />
-      ) : (
-        <p className="flex items-baseline gap-1.5 tabular-nums">
-          <span className="text-base font-bold text-text">{value}</span>
-          {pct ? <span className="text-[11px] font-semibold text-text-muted">{pct}</span> : null}
-        </p>
-      )}
-      {sub && !loading ? <p className="line-clamp-2 text-[10px] leading-tight text-text-muted">{sub}</p> : null}
-    </div>
   )
 }
 
