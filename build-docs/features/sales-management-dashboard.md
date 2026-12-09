@@ -80,5 +80,13 @@ One screen that answers: what sells most, what earns most, where profit leaks, w
 - Outstanding card is master only (same as Accounts → Outstanding, which is master only).
 - Compared value and growth share one column (table fits at laptop width).
 - Comparison/drill labels use the to-date end (1–9 Dec, not 1–31 Dec) for a running period.
-- `MiniTile`/`Section` moved to `ReportTiles.tsx` (shared with Service Overview; `wrap` option added).
+- `MiniTile`/`Section` moved to `ReportTiles.tsx` (shared with Service Overview).
+
+## Layout fix (2026-12-09, owner: "UI is very congested")
+- Money in whole rupees (`formatRupees`, Indian grouping) — paise removed everywhere on this tab, drill dialog and chart.
+- Headline/leakage: larger stat cards (2 per row phone, 3 laptop, 5 wide) instead of 6-per-row mini tiles; change line is short ("▲ 25% (₹27,84,000)") — the compared range is shown once under the filter.
+- Pillar and category tables: **NM % column removed** (always "—"; changes the earlier "show — with a note" decision — company NM stays on the Net Profit card and YoY table). "Qty average" relabelled "Per unit".
+- Per-table notes moved into one collapsed "How these numbers are calculated" section.
+- Ranking hidden for non-masters (was an empty box).
+- Phone overflow fixed: chart's screen-reader `<table class=sr-only>` stretched the page to 514px → `sr-only` now on a wrapper div. `PeriodFilter` buttons scroll instead of being cut off in Tamil (shared, all report tabs).
 - Chart: plain SVG (no chart library in repo); colours validated light + dark.

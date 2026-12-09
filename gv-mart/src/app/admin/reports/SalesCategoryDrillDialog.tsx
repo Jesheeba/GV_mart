@@ -4,8 +4,7 @@ import { ChevronDown, ChevronRight } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useSalesCategoryDrill } from "@/hooks/useReports"
-import { formatCurrency } from "@/lib/sale-calc"
-import { avg, pctOf, type DrillRow } from "@/services/salesManagement"
+import { avg, formatRupees, pctOf, type DrillRow } from "@/services/salesManagement"
 import type { DateRange } from "@/services/reports"
 
 const pct = (v: number | null) => (v == null ? "—" : `${v}%`)
@@ -35,8 +34,8 @@ export function SalesCategoryDrillDialog({
   const cells = (r: DrillRow) => (
     <>
       <td className="px-2 py-1.5 text-right tabular-nums">{r.qty}</td>
-      <td className="px-2 py-1.5 text-right tabular-nums">{formatCurrency(r.revenue)}</td>
-      <td className="px-2 py-1.5 text-right tabular-nums">{(() => { const a = avg(r.revenue, r.qty); return a == null ? "—" : formatCurrency(a) })()}</td>
+      <td className="px-2 py-1.5 text-right tabular-nums">{formatRupees(r.revenue)}</td>
+      <td className="px-2 py-1.5 text-right tabular-nums">{(() => { const a = avg(r.revenue, r.qty); return a == null ? "—" : formatRupees(a) })()}</td>
       <td className="px-2 py-1.5 text-right tabular-nums">{pct(pctOf(r.revenue, totalRevenue))}</td>
       <td className="px-2 py-1.5 text-right tabular-nums">{pct(r.grossMargin)}</td>
     </>

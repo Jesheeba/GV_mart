@@ -17,6 +17,7 @@ export function ChangeLine({
   failed,
   onRetry,
   onAccent = false,
+  short = false,
 }: {
   cur: number | null | undefined
   prev: number | null | undefined
@@ -27,6 +28,8 @@ export function ChangeLine({
   onRetry: () => void
   /** On the filled highlight card: plain white text, no green/red. */
   onAccent?: boolean
+  /** Leave the compared range out (the screen states it once): "▲ 25% (₹27,84,000)". */
+  short?: boolean
 }) {
   const { t, i18n } = useTranslation()
   if (!compared) return null
@@ -44,10 +47,11 @@ export function ChangeLine({
   const c = percentChange(cur, prev)
   if (c === null) return null
   const vars = { range: rangeLabel(compared, i18n.language === "ta" ? "ta-IN" : "en-IN"), value: format(prev as number) }
+  const base = short ? "reports.compare.changeShort" : "reports.compare.change"
   const text =
-    c === "new" ? t("reports.compare.change.new", vars)
-    : c === "same" ? t("reports.compare.change.same", vars)
-    : t(c.pct >= 0 ? "reports.compare.change.up" : "reports.compare.change.down", { ...vars, pct: Math.abs(c.pct) })
+    c === "new" ? t(`${base}.new`, vars)
+    : c === "same" ? t(`${base}.same`, vars)
+    : t(c.pct >= 0 ? `${base}.up` : `${base}.down`, { ...vars, pct: Math.abs(c.pct) })
   const tone = onAccent || typeof c === "string" || c.pct === 0 ? "" : c.pct > 0 ? "text-success" : "text-danger"
   return <span className={cn("mt-0.5 block font-semibold tabular-nums", tone)}>{text}</span>
 }

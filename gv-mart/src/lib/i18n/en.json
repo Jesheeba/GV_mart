@@ -5598,6 +5598,10 @@
       "masterOnly": "Master only",
       "noDataIn": "No sales recorded in {{range}}",
       "noData": "No data",
+      "categoryHint": "Click a category to see brands and models",
+      "costMissingShort": "Cost missing on {{count}} bill(s)",
+      "overdueShort": "Overdue {{value}}",
+      "howCalculated": "How these numbers are calculated",
       "exGst": "Excludes GST",
       "revenue": "Total revenue",
       "invoices": "Total invoices",
@@ -5609,7 +5613,7 @@
       "sections": {
         "headline": "Summary",
         "pillars": "Revenue pillar performance",
-        "categories": "Product category sales (click a row for brands and models)",
+        "categories": "Product category sales",
         "ranking": "High & low margin products",
         "leakage": "Discount, gifts, returns & outstanding",
         "yoy": "Year-on-year comparison",
@@ -5620,6 +5624,7 @@
         "revenue": "Revenue",
         "bills": "No. of bills",
         "avgBill": "Avg bill value",
+        "perUnit": "Per unit",
         "qtySold": "Qty sold",
         "qtyAvg": "Qty average",
         "contribution": "Contribution %",
@@ -5800,6 +5805,12 @@
       "invalid": "The “From” date must be on or before the “To” date",
       "comparedWith": "Compared with {{range}}",
       "failed": "Comparison could not load.",
+      "changeShort": {
+        "up": "▲ {{pct}}% ({{value}})",
+        "down": "▼ {{pct}}% ({{value}})",
+        "new": "New (was {{value}})",
+        "same": "No change"
+      },
       "change": {
         "up": "▲ {{pct}}% vs {{range}} ({{value}})",
         "down": "▼ {{pct}}% vs {{range}} ({{value}})",

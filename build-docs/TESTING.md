@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sales-management layout fix (2026-12-09)
+- New tests: `formatRupees` (rounding, lakh grouping, minus sign, zero); `reports.compare.changeShort.*` en/ta with matching placeholders and no range. AC11 i18n guard picks up the new keys automatically.
+- Result: `salesManagement.test.ts` 119/119; full suite 2036 passed / 17 skipped (172 files); `tsc -p tsconfig.app.json` clean.
+- Visual check (throwaway preview with stubbed data, deleted after): laptop 1100 + phone 390, light/dark/Tamil. Found + fixed: phone page 514px wide (sr-only table), Tamil period buttons cut off.
+
 ## sales-management dashboard (2026-12-09)
 - SQL rehearsal `_local_only/rehearsal-files/2026-12-09_sales_management.rehearsal.sql` (migration 20270213100000 + fixtures, rolled back via RAISE) on live: **33/33 PASS** first run. Covers AC3 pillars sum to total, AC4 service spares only in Service, AC5 categories + "other items" = Product pillar, drill brand→model sums, AC6 GST-excluded, returns netted, AC7 covered-only GP (₹0 cost = missing), NP without `purchase`/voided/other month, AC8 discount/gift cost/returns/outstanding+overdue, AC9 monthly to-date + no-history, empty period (no NaN), AC10 non-master hidden, bad input raises, anon/helper grants. Residue check clean (no fixture org, no functions).
 - vitest `src/services/salesManagement.test.ts` (mapper, %/avg/discount rules, contribution 100%, category order + reconcile, ranking, growth/no-data, yoy rows, AC11 every used key en+ta with same placeholders). Test-customer manifest updated (guard test caught the new functions). Full suite 2032 passed / 17 skipped; tsc clean.

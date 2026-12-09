@@ -1,9 +1,8 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Skeleton } from "@/components/ui/skeleton"
-import { formatCurrency } from "@/lib/sale-calc"
 import { formatKpiValue } from "../kpi/kpiTilesView"
-import { growth, type MonthRevenue } from "@/services/salesManagement"
+import { formatRupees, growth, type MonthRevenue } from "@/services/salesManagement"
 
 /** Series colours: last year = info blue, this year = brand accent. Validated (dataviz validator) on light #ffffff and dark #1e1c17. */
 const LAST = "var(--info)"
@@ -86,7 +85,7 @@ export function SalesYoyChart({ months, loading, failed, onRetry }: { months: Mo
                 ) : null}
                 <text x={gx + groupW / 2} y={H - 8} textAnchor="middle" className="fill-text-muted text-[11px]">{monthName(m.month)}{m.toDate ? "*" : ""}</text>
                 {/* hit target: the whole month column, bigger than the bars */}
-                <rect x={gx} y={PAD.top} width={groupW} height={plotH} fill="transparent" onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} tabIndex={0} aria-label={k("tipAria", { month: monthName(m.month), last: formatCurrency(m.lastYear), cur: formatCurrency(m.thisYear) })} />
+                <rect x={gx} y={PAD.top} width={groupW} height={plotH} fill="transparent" onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} tabIndex={0} aria-label={k("tipAria", { month: monthName(m.month), last: formatRupees(m.lastYear), cur: formatRupees(m.thisYear) })} />
               </g>
             )
           })}
@@ -97,21 +96,22 @@ export function SalesYoyChart({ months, loading, failed, onRetry }: { months: Mo
             style={{ left: `${((PAD.left + (hover + 0.5) * groupW) / W) * 100}%` }}
           >
             <p className="font-semibold text-text">{monthName(tip.month)}{tip.toDate ? ` · ${k("toDate", { day: Number(tip.through.slice(8, 10)) })}` : ""}</p>
-            <p className="flex justify-between gap-3 tabular-nums text-text"><span className="flex items-center gap-1"><span className="size-2 rounded-sm" style={{ background: LAST }} />{k("lastYear")}</span>{tip.lastYearBills > 0 ? formatCurrency(tip.lastYear) : k("noData")}</p>
-            <p className="flex justify-between gap-3 tabular-nums text-text"><span className="flex items-center gap-1"><span className="size-2 rounded-sm" style={{ background: THIS }} />{k("thisYear")}</span>{formatCurrency(tip.thisYear)}</p>
+            <p className="flex justify-between gap-3 tabular-nums text-text"><span className="flex items-center gap-1"><span className="size-2 rounded-sm" style={{ background: LAST }} />{k("lastYear")}</span>{tip.lastYearBills > 0 ? formatRupees(tip.lastYear) : k("noData")}</p>
+            <p className="flex justify-between gap-3 tabular-nums text-text"><span className="flex items-center gap-1"><span className="size-2 rounded-sm" style={{ background: THIS }} />{k("thisYear")}</span>{formatRupees(tip.thisYear)}</p>
             {tipGrowth?.kind === "pct" ? <p className="tabular-nums text-text-muted">{k("growth", { pct: `${tipGrowth.value > 0 ? "+" : ""}${tipGrowth.value}` })}</p> : null}
           </div>
         ) : null}
       </div>
-      <table className="sr-only">
+      {/* sr-only on the wrapper: a <table> ignores the 1px width and stretched the phone page to 514px */}
+      <div className="sr-only"><table>
         <caption>{k("aria")}</caption>
         <thead><tr><th>{k("month")}</th><th>{k("lastYear")}</th><th>{k("thisYear")}</th></tr></thead>
         <tbody>
           {data.map((m) => (
-            <tr key={m.month}><td>{m.month}</td><td>{m.lastYearBills > 0 ? formatCurrency(m.lastYear) : k("noData")}</td><td>{formatCurrency(m.thisYear)}</td></tr>
+            <tr key={m.month}><td>{m.month}</td><td>{m.lastYearBills > 0 ? formatRupees(m.lastYear) : k("noData")}</td><td>{formatRupees(m.thisYear)}</td></tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
       <p className="text-[11px] text-text-muted">
         {running ? `* ${k("runningNote", { day: Number(running.through.slice(8, 10)) })} ` : ""}
         {noHistory ? k("noHistory") : ""}

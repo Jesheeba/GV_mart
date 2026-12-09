@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## fix(sales-management): decluttered layout (2026-12-09)
+- Whole-rupee amounts, bigger summary cards, short change lines, NM column dropped from both tables, notes folded into one "How these numbers are calculated" section, ranking hidden for non-masters, phone width overflow fixed, period buttons scroll in Tamil. No DB change.
+
 ## sales-management dashboard (2026-12-09): APPLIED LIVE 2026-12-09 (20270213100000), merged to main
 - Reports → "Sales Management" replaces "Sales & Service": 5 headline tiles (revenue, invoices, avg invoice, GP, NP) with change lines; revenue pillar table; product category table with brand→model drill; high/low margin products; discount/gift/returns/outstanding tiles; year-on-year table + 6-month chart. New read-only RPCs in migration 20270213100000.
 - Live data 2026-12-09: categories Under Sink RO, Alkaline RO, 20-inch Jumbo Filter added to the real org (owner "add the Categories").

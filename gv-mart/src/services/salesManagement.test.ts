@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 import en from "@/lib/i18n/en.json"
 import ta from "@/lib/i18n/ta.json"
 import {
-  DEFAULT_CATEGORY_ORDER, PILLARS, avg, categoryRows, discountPct, growth, mapDrill, mapMonthly, mapSalesManagement,
+  DEFAULT_CATEGORY_ORDER, PILLARS, avg, categoryRows, discountPct, formatRupees, growth, mapDrill, mapMonthly, mapSalesManagement,
   marginRanking, pctOf, pillarRows, yoyRows, type SalesManagement,
 } from "./salesManagement"
 
@@ -81,6 +81,13 @@ describe("calculation rules (docx §10)", () => {
   it("AC8 discount % is of pre-discount sales (revenue + discount)", () => {
     expect(discountPct(1200, 58800)).toBe(2)
     expect(discountPct(0, 0)).toBeNull()
+  })
+  it("layout: money shows whole rupees, Indian grouping, real minus sign", () => {
+    expect(formatRupees(53498)).toBe("₹53,498")
+    expect(formatRupees(6192.76)).toBe("₹6,193")
+    expect(formatRupees(1234567.4)).toBe("₹12,34,567")
+    expect(formatRupees(-1500)).toBe("−₹1,500")
+    expect(formatRupees(0)).toBe("₹0")
   })
 })
 
@@ -223,5 +230,13 @@ describe("AC11 i18n: en / ta complete for Sales Management", () => {
   it("the tab label exists in both locales", () => {
     expect(get(en as Tree, "reports.tabs.salesManagement")).toBe("Sales Management")
     expect(get(ta as Tree, "reports.tabs.salesManagement")).toBeTruthy()
+  })
+  it.each(["up", "down", "new", "same"])("layout: short change line reports.compare.changeShort.%s exists in both locales", (key) => {
+    const e = get(en as Tree, `reports.compare.changeShort.${key}`)
+    const t = get(ta as Tree, `reports.compare.changeShort.${key}`)
+    expect(e).toBeTruthy()
+    expect(t).toBeTruthy()
+    expect(placeholders(t!)).toEqual(placeholders(e!))
+    expect(e).not.toContain("{{range}}")
   })
 })

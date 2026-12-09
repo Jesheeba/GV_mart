@@ -119,6 +119,12 @@ export async function getSalesMonthlyRevenue(asOf: string, months: number): Prom
 
 // ── pure rules ───────────────────────────────────────────────────────────
 
+/** Whole rupees, Indian grouping: "₹34,80,000", "−₹9,000". The dashboard drops paise to keep the tables readable. */
+export function formatRupees(n: number): string {
+  const r = Math.round(n)
+  return `${r < 0 ? "−" : ""}₹${Math.abs(r).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`
+}
+
 /** part ÷ whole × 100, one decimal; null when the whole is not positive (no %, never NaN/∞). */
 export function pctOf(part: number | null | undefined, whole: number | null | undefined): number | null {
   if (part == null || whole == null || !(whole > 0)) return null

@@ -49,10 +49,10 @@ export function PeriodFilter({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-2.5">
-          <div className="flex gap-[3px] rounded-full border border-border bg-surface-alt p-1">
+        <div className="flex min-w-0 max-w-full flex-wrap items-end gap-2.5">
+          <div className="flex max-w-full gap-[3px] overflow-x-auto rounded-full border border-border bg-surface-alt p-1">
             {modes.map((mode) => (
-              <SegButton key={mode} active={value.mode === mode} onClick={() => switchMode(mode)}>
+              <SegButton key={mode} className="shrink-0" active={value.mode === mode} onClick={() => switchMode(mode)}>
                 {t(`reports.filters.mode.${mode}`)}
               </SegButton>
             ))}

@@ -1,8 +1,7 @@
 import type { ReactNode } from "react"
 import { Skeleton } from "@/components/ui/skeleton"
-import { cn } from "@/lib/utils"
 
-/** Shared by Service Overview and Sales Management (owner 2026-12-08: small tiles, 2/3/6 per row). */
+/** Service Overview tiles (owner 2026-12-08: small tiles, 2/3/6 per row). */
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2" aria-label={title}>
@@ -16,8 +15,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 }
 
 /** Small figure tile (owner 2026-12-08: cards much smaller): label, value with its % beside it, one short note. */
-/** `wrap`: show the whole note instead of clamping it to two lines (Sales Management notes carry warnings + links). */
-export function MiniTile({ label, value, pct, sub, loading, wrap = false }: { label: string; value: ReactNode; pct?: string; sub?: ReactNode; loading: boolean; wrap?: boolean }) {
+export function MiniTile({ label, value, pct, sub, loading }: { label: string; value: ReactNode; pct?: string; sub?: ReactNode; loading: boolean }) {
   return (
     <div className="h-full rounded-lg border border-border bg-card px-3 py-2">
       <p className="truncate text-[11px] font-medium text-text-muted" title={label}>{label}</p>
@@ -29,7 +27,7 @@ export function MiniTile({ label, value, pct, sub, loading, wrap = false }: { la
           {pct ? <span className="text-[11px] font-semibold text-text-muted">{pct}</span> : null}
         </p>
       )}
-      {sub && !loading ? <div className={cn(!wrap && "line-clamp-2", "text-[10px] leading-tight text-text-muted")}>{sub}</div> : null}
+      {sub && !loading ? <p className="line-clamp-2 text-[10px] leading-tight text-text-muted">{sub}</p> : null}
     </div>
   )
 }
