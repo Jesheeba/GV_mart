@@ -1,7 +1,7 @@
 # TESTING — Leads Dashboard Enhancement
 
 ## serial-numbers direct-write lock (2026-12-08)
-- SQL `supabase/tests/warranty_serial_via_rpc_only.test.sql`, rolled-back rehearsal on live: **9/9 PASS** (create_sale serials OK; ops/sales direct update, clear, insert-with-serial refused; other columns + unchanged serial OK; master via RPC OK + 2 audit rows; trigger fn not executable by app roles). Residue clean. NOT applied.
+- SQL `supabase/tests/warranty_serial_via_rpc_only.test.sql`, rolled-back rehearsal on live: **9/9 PASS** (create_sale serials OK; ops/sales direct update, clear, insert-with-serial refused; other columns + unchanged serial OK; master via RPC OK + 2 audit rows; trigger fn not executable by app roles). Residue clean. Applied live 2026-12-09: APPLY_OK, post-apply re-run 9/9 PASS, residue clean.
 
 ## service-overview mini tiles (2026-12-08)
 - Empty-state notes: serviceOverview.test.ts 6/6 (averages null at 0 bills / 0 completed; en+ta keys). Live Dec figures cross-checked read-only against raw tickets/invoices: match.

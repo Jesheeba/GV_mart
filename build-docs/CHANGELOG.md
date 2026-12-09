@@ -1,6 +1,6 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
-## serial-numbers direct-write lock (2026-12-08): built, rehearsed, NOT applied
+## serial-numbers direct-write lock (2026-12-08): APPLIED LIVE 2026-12-09
 - Trigger `warranties_serial_via_rpc_only`: serial can only be set/changed via set_warranty_serial (audited, role-checked). Migration 20270211100000.
 
 ## service-overview mini tiles (2026-12-08)
