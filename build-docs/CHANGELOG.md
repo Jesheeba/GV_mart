@@ -1,6 +1,6 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
-## sales-management dashboard (2026-12-09): built, DB NOT applied, not merged
+## sales-management dashboard (2026-12-09): APPLIED LIVE 2026-12-09 (20270213100000), merged to main
 - Reports → "Sales Management" replaces "Sales & Service": 5 headline tiles (revenue, invoices, avg invoice, GP, NP) with change lines; revenue pillar table; product category table with brand→model drill; high/low margin products; discount/gift/returns/outstanding tiles; year-on-year table + 6-month chart. New read-only RPCs in migration 20270213100000.
 - Live data 2026-12-09: categories Under Sink RO, Alkaline RO, 20-inch Jumbo Filter added to the real org (owner "add the Categories").
 

@@ -296,3 +296,4 @@
 - YoY with no history → "No sales recorded last year" (data starts Nov 2026).
 - GP excludes uncosted lines (flagged); NP excludes expense category `purchase` (double count with COGS) — pending owner confirm in plan.
 - Built: ₹0 cost = missing; AMC/Rent zero direct cost at company level; outstanding master only; owner's 3 missing categories added LIVE 2026-12-09 (Under Sink RO, Alkaline RO, 20-inch Jumbo Filter); "Softener" rename and Innovica Alkaline recategorise NOT done (not asked).
+- 20270213100000 APPLIED LIVE 2026-12-09 on owner "go apply"; merged to main. Live Dec GP 65.4% is AMC-only (all 6 product bills lack a real cost) — owner told; fills in once cost prices are entered.
