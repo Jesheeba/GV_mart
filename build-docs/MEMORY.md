@@ -1,5 +1,11 @@
 # MEMORY — build-docs project memory
 
+## Decisions 2026-12-09 (sales-report-compare)
+- Day/Week + Compare With only on Reports → Sales & Service (owner). Other screens keep Month/Year/Custom via `PeriodFilter` default `modes`.
+- Week = Monday–Sunday (owner). Change shown as one line under each figure (owner).
+- Running period compares to-date (1–9 Dec vs 1–9 Dec last year); same-period-last-year shifts dates (29 Feb→28 Feb), not ISO week numbers.
+- Serial lock 20270211100000 applied live 2026-12-09 (owner "go apply"): serial_no only via set_warranty_serial.
+
 ## Decisions made (2026-11-10)
 - TDS field is the water-TDS domain concept, same as elsewhere in the app — not tax. No renaming needed; column `tds_status`, label "TDS". (My initial read of the requirements doc as "Tax Deducted at Source" was wrong — corrected by user.)
 - Referral: **correction 2026-11-10** — verified in code before building feature 5; there is no `referred_by_user_id` column on `leads` and no `ReferrerPicker` component (the earlier codebase survey was wrong on this point). The existing "referral" UI on `LeadDetailPanel.tsx` is just a manual "Award referral points" action (search a customer via Autocomplete, give points) — nothing is persisted on the lead record itself. So there's no coexistence to manage: `referred_by_name`/`referred_by_phone` are simply new, free-text columns, added without touching the existing points-award flow.

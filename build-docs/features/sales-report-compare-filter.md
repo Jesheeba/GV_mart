@@ -57,3 +57,15 @@ Owner wants the Reports → Sales & Service tab to answer "how are we doing agai
 6. Month/year/range results of `periodToRange` are unchanged (regression).
 7. en + ta text for every new label.
 8. If the comparison fails, the current figures still show.
+
+## As built (2026-12-09)
+- Owner approved the plan as written ("yes build and merge it to main").
+- Helpers in `services/reports.ts`: `weekStartIso`, the `day`/`week` cases in `periodToRange`, `compareRange`, `percentChange`, `rangeLabel`.
+- `PeriodFilter` takes an optional `modes`; the default is `DEFAULT_MODES` = month/year/range. Day/Week use a date picker. Week also shows "Mon–Sun · 7–13 Dec 2026".
+- New files:
+  - `CompareWithFilter.tsx`: native radios. Custom shows from/to pickers, a "choose dates" hint while either is blank, and an error when "from" is after "to".
+  - `ChangeLine.tsx`: the change line under each card.
+- **Deviation from design:** `KpiCard`'s `delta` slot was not extended. Its fixed "this month" caption and absolute % didn't fit. `ChangeLine` goes in the existing `subValue` slot instead.
+  - `HighlightKpiCard.caption` widened from `string` to `ReactNode`. This is additive; existing string callers are unchanged.
+- The comparison query is `useSalesServiceReport` with the compared range. It is off while a custom range is invalid.
+- Checked in a local preview with sample data at desktop width: Month vs last year (to-date 1–9 Dec 2025), Week vs previous (30 Nov – 2 Dec), Custom pickers. Not checked on the live site or at phone width.

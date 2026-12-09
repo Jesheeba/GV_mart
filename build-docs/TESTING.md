@@ -1,5 +1,9 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sales-report-compare (2026-12-09)
+- `src/services/salesReportCompare.test.ts` 17/17: AC6 month/year/range unchanged; AC2 day + Mon–Sun week (month/year edges); AC3 last year (29 Feb→28 Feb), previous (day/week/month/Jan→Dec/year/custom same length); AC5 running period to-date (incl. 31 Mar vs Feb); custom valid/future-cut/empty/reversed; AC4 up/down/new/same/missing; labels; AC1 default modes; AC7 en+ta keys.
+- Full suite 1917 passed / 17 skipped; tsc clean. Visual: local preview (stub data) desktop width. No component-test tooling in repo (no @testing-library), so the loading/failed states are covered only by reading the code.
+
 ## serial-numbers direct-write lock (2026-12-08)
 - SQL `supabase/tests/warranty_serial_via_rpc_only.test.sql`, rolled-back rehearsal on live: **9/9 PASS** (create_sale serials OK; ops/sales direct update, clear, insert-with-serial refused; other columns + unchanged serial OK; master via RPC OK + 2 audit rows; trigger fn not executable by app roles). Residue clean. Applied live 2026-12-09: APPLY_OK, post-apply re-run 9/9 PASS, residue clean.
 

@@ -17,7 +17,7 @@ export function HighlightKpiCard({
 }: {
   label: string
   value: ReactNode
-  caption?: string
+  caption?: ReactNode
   icon?: ReactNode
   loading?: boolean
   className?: string

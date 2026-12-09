@@ -90,14 +90,26 @@ export function dateRangeForPreset(preset: DateRangePreset, today: string = getI
 // bars to render. periodToRange() is the one place that collapses a
 // PeriodValue down to the plain DateRange every report hook already takes —
 // no query/RPC anywhere needs to change to support this.
-export type PeriodMode = "month" | "year" | "range"
+export type PeriodMode = "day" | "week" | "month" | "year" | "range"
 export type PeriodValue =
+  | { mode: "day"; date: string } // sales-report-compare 2026-12-09: Sales & Service tab only
+  | { mode: "week"; date: string } // any date in the week; the week is Monday–Sunday (owner 2026-12-09)
   | { mode: "month"; month: string } // "2026-07" — same shape <input type="month"> already produces (see hr/SalaryTab.tsx)
   | { mode: "year"; year: number }
   | { mode: "range"; range: DateRange }
 
+/** Monday of the week that contains `date` ("YYYY-MM-DD"). */
+export function weekStartIso(date: string): string {
+  return addDaysIso(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7))
+}
+
 export function periodToRange(value: PeriodValue): DateRange {
   if (value.mode === "range") return value.range
+  if (value.mode === "day") return { from: value.date, to: value.date }
+  if (value.mode === "week") {
+    const from = weekStartIso(value.date)
+    return { from, to: addDaysIso(from, 6) }
+  }
   if (value.mode === "year") {
     return { from: `${value.year}-01-01`, to: `${value.year}-12-31` }
   }
@@ -107,6 +119,70 @@ export function periodToRange(value: PeriodValue): DateRange {
 
 export function defaultPeriodValue(): PeriodValue {
   return { mode: "month", month: getIstNow().date.slice(0, 7) }
+}
+
+// ── sales-report-compare (2026-12-09): "Compare With" ────────────────────
+export type CompareValue = { kind: "lastYear" } | { kind: "previous" } | { kind: "custom"; range: DateRange }
+
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
+
+/** Same calendar date `years` away; 29 Feb becomes 28 Feb in a non-leap year. */
+function shiftYearsIso(date: string, years: number): string {
+  const [y, m, d] = date.split("-").map(Number)
+  const ny = y + years
+  const last = Number(lastDayOfMonthIso(`${ny}-${String(m).padStart(2, "0")}`).slice(8, 10))
+  return `${ny}-${String(m).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`
+}
+
+/**
+ * The period to compare against. Same period last year = every date a year back; previous period = the day / week /
+ * calendar month / year before, or for Custom a range of the same length ending the day before. A period still running
+ * (contains `today`) is compared to the same point, so 1–9 Dec is compared with 1–9 Dec / 1–9 Nov, never a full month.
+ * Custom comparison: null until from <= to. Any comparison is cut at today.
+ */
+export function compareRange(period: PeriodValue, compare: CompareValue, today: string = getIstNow().date): DateRange | null {
+  const cut = (r: DateRange): DateRange => (r.from <= today && r.to > today ? { from: r.from, to: today } : r)
+  if (compare.kind === "custom") {
+    const { from, to } = compare.range
+    return from && to && from <= to ? cut(compare.range) : null
+  }
+  const cur = periodToRange(period)
+  let base: DateRange
+  if (compare.kind === "lastYear") base = { from: shiftYearsIso(cur.from, -1), to: shiftYearsIso(cur.to, -1) }
+  else if (period.mode === "month") {
+    const [y, m] = period.month.split("-").map(Number)
+    const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`
+    base = { from: `${prev}-01`, to: lastDayOfMonthIso(prev) }
+  } else if (period.mode === "year") base = { from: `${period.year - 1}-01-01`, to: `${period.year - 1}-12-31` }
+  else {
+    const len = daysBetween(cur.from, cur.to) + 1
+    base = { from: addDaysIso(cur.from, -len), to: addDaysIso(cur.from, -1) }
+  }
+  if (cur.from <= today && cur.to > today) {
+    const toDate = addDaysIso(base.from, daysBetween(cur.from, today))
+    if (toDate < base.to) base = { from: base.from, to: toDate }
+  }
+  return cut(base)
+}
+
+export type Change = { pct: number } | "new" | "same" | null
+
+/** Change from `prev` to `cur`, whole %. null when either side is missing. */
+export function percentChange(cur: number | null | undefined, prev: number | null | undefined): Change {
+  if (cur == null || prev == null) return null
+  if (cur === prev) return "same"
+  if (prev === 0) return "new"
+  return { pct: Math.round(((cur - prev) / Math.abs(prev)) * 100) }
+}
+
+/** "9 Dec 2025", "1–9 Dec 2025", "28 Nov – 9 Dec 2025", "28 Dec 2025 – 3 Jan 2026". */
+export function rangeLabel(r: DateRange, locale = "en-IN"): string {
+  const f = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...o }).format(new Date(`${d}T00:00:00Z`))
+  const full = { day: "numeric", month: "short", year: "numeric" } as const
+  if (r.from === r.to) return f(r.from, full)
+  const sameYear = r.from.slice(0, 4) === r.to.slice(0, 4)
+  if (sameYear && r.from.slice(5, 7) === r.to.slice(5, 7)) return `${f(r.from, { day: "numeric" })}–${f(r.to, full)}`
+  return `${f(r.from, sameYear ? { day: "numeric", month: "short" } : full)} – ${f(r.to, full)}`
 }
 
 // ── ADM-27 Sales & Service report ───────────────────────────────────────

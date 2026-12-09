@@ -6,15 +6,19 @@ import { HighlightKpiCard } from "@/components/shared/HighlightKpiCard"
 import { DataTable, type DataTableColumn } from "@/components/shared/DataTable"
 import { useProfile } from "@/hooks/useProfile"
 import { useSalesServiceReport } from "@/hooks/useReports"
-import { defaultPeriodValue, downloadCsv, periodToRange, toCsv, type PeriodValue } from "@/services/reports"
+import { compareRange, defaultPeriodValue, downloadCsv, periodToRange, toCsv, type CompareValue, type PeriodMode, type PeriodValue } from "@/services/reports"
 import { formatCurrency } from "@/lib/sale-calc"
 import { ColumnPicker } from "@/components/shared/ColumnPicker"
 import { useColumnPrefs } from "@/hooks/useColumnPrefs"
 import { PeriodFilter } from "./PeriodFilter"
+import { CompareWithFilter } from "./CompareWithFilter"
+import { ChangeLine } from "./ChangeLine"
 import { KpiTileStrip } from "../kpi/KpiTileStrip"
 
 const REVENUE_TYPE_COLUMNS = ["revenue", "collected", "share", "count", "qty", "avgValue"] as const
 type RevenueTypeColumn = (typeof REVENUE_TYPE_COLUMNS)[number]
+/** sales-report-compare (owner 2026-12-09): this tab also offers Day and Week. */
+const PERIOD_MODES: PeriodMode[] = ["day", "week", "month", "year", "range"]
 
 export function SalesServiceReportTab() {
   const { t } = useTranslation()
@@ -23,6 +27,24 @@ export function SalesServiceReportTab() {
   const range = periodToRange(period)
 
   const { data, isLoading, isError, refetch } = useSalesServiceReport(profile?.org_id, range)
+  const [compare, setCompare] = useState<CompareValue>({ kind: "lastYear" })
+  const compared = compareRange(period, compare)
+  const prevQuery = useSalesServiceReport(compared ? profile?.org_id : undefined, compared ?? range)
+  const prev = compared ? prevQuery.data : undefined
+  const invoiceCount = (d: typeof data) => (d ? d.invoiceTypeRatio.reduce((s, r) => s + r.count, 0) : undefined)
+  /** One "▲ 13% vs 1–9 Dec 2025 (₹1,10,000)" line; `money` false for counts. */
+  const change = (cur: number | null | undefined, before: number | null | undefined, money = true, onAccent = false) => (
+    <ChangeLine
+      cur={data ? cur : undefined}
+      prev={before}
+      compared={compared}
+      format={money ? formatCurrency : String}
+      loading={!!compared && prevQuery.isLoading}
+      failed={!!compared && prevQuery.isError}
+      onRetry={() => prevQuery.refetch()}
+      onAccent={onAccent}
+    />
+  )
   const typeCols = useColumnPrefs<RevenueTypeColumn>("revenueByType", REVENUE_TYPE_COLUMNS, REVENUE_TYPE_COLUMNS)
 
   type RevenueTypeRow = NonNullable<typeof data>["revenueByType"][number]
@@ -56,7 +78,10 @@ export function SalesServiceReportTab() {
 
   return (
     <div className="space-y-4">
-      <PeriodFilter value={period} onChange={setPeriod} onExport={handleExport} />
+      <div className="space-y-3">
+        <PeriodFilter value={period} onChange={setPeriod} onExport={handleExport} modes={PERIOD_MODES} />
+        <CompareWithFilter value={compare} onChange={setCompare} compared={compared} />
+      </div>
 
       <KpiTileStrip range={range} only={["streams", "unitsSold", "openTickets", "resolved"]} />
 
@@ -78,28 +103,28 @@ export function SalesServiceReportTab() {
             <KpiCard
               label={t("reports.salesService.salesRevenue")}
               value={data ? formatCurrency(data.salesRevenue) : "—"}
-              subValue={data ? `${t("reports.collectedLabel")}: ${formatCurrency(data.salesCollected)}` : undefined}
+              subValue={data ? <>{`${t("reports.collectedLabel")}: ${formatCurrency(data.salesCollected)}`}{change(data.salesRevenue, prev?.salesRevenue)}</> : undefined}
               icon={<ReceiptText className="size-4" />}
               loading={isLoading}
             />
             <KpiCard
               label={t("reports.salesService.serviceRevenue")}
               value={data ? formatCurrency(data.serviceRevenue) : "—"}
-              subValue={data ? `${t("reports.collectedLabel")}: ${formatCurrency(data.serviceCollected)} · ${t("reports.salesService.visitsCount", { count: data.serviceVisitCount })}` : undefined}
+              subValue={data ? <>{`${t("reports.collectedLabel")}: ${formatCurrency(data.serviceCollected)} · ${t("reports.salesService.visitsCount", { count: data.serviceVisitCount })}`}{change(data.serviceRevenue, prev?.serviceRevenue)}</> : undefined}
               icon={<Wrench className="size-4" />}
               loading={isLoading}
             />
             <KpiCard
               label={t("reports.salesService.amcRevenue")}
               value={data ? formatCurrency(data.amcRevenue) : "—"}
-              subValue={data ? `${t("reports.collectedLabel")}: ${formatCurrency(data.amcCollected)}` : undefined}
+              subValue={data ? <>{`${t("reports.collectedLabel")}: ${formatCurrency(data.amcCollected)}`}{change(data.amcRevenue, prev?.amcRevenue)}</> : undefined}
               icon={<ShieldCheck className="size-4" />}
               loading={isLoading}
             />
             <KpiCard
               label={t("reports.salesService.rentalRevenue")}
               value={data ? formatCurrency(data.rentalRevenue) : "—"}
-              subValue={data ? `${t("reports.collectedLabel")}: ${formatCurrency(data.rentalCollected)}` : undefined}
+              subValue={data ? <>{`${t("reports.collectedLabel")}: ${formatCurrency(data.rentalCollected)}`}{change(data.rentalRevenue, prev?.rentalRevenue)}</> : undefined}
               icon={<CalendarClock className="size-4" />}
               loading={isLoading}
             />
@@ -109,20 +134,28 @@ export function SalesServiceReportTab() {
             <HighlightKpiCard
               label={t("reports.salesService.totalRevenue")}
               value={data ? formatCurrency(data.totalRevenue) : "—"}
-              caption={data ? `${t("reports.collectedLabel")}: ${formatCurrency(data.totalCollected)} · ${t("reports.salesService.ofWhichGst")}: ${formatCurrency(data.totalGst)}` : undefined}
+              caption={data ? <>{`${t("reports.collectedLabel")}: ${formatCurrency(data.totalCollected)} · ${t("reports.salesService.ofWhichGst")}: ${formatCurrency(data.totalGst)}`}{change(data.totalRevenue, prev?.totalRevenue, true, true)}</> : undefined}
               icon={<IndianRupee className="size-4" />}
               loading={isLoading}
             />
-            <KpiCard label={t("reports.salesService.salesCalls")} value={data?.salesCallsCount ?? "—"} icon={<PhoneCall className="size-4" />} loading={isLoading} />
+            <KpiCard
+              label={t("reports.salesService.salesCalls")}
+              value={data?.salesCallsCount ?? "—"}
+              subValue={data ? change(data.salesCallsCount, prev?.salesCallsCount, false) : undefined}
+              icon={<PhoneCall className="size-4" />}
+              loading={isLoading}
+            />
             <KpiCard
               label={t("reports.salesService.avgValuePerCall")}
               value={data ? formatCurrency(data.avgValuePerServiceCall) : "—"}
+              subValue={data ? change(data.avgValuePerServiceCall, prev?.avgValuePerServiceCall) : undefined}
               icon={<Wrench className="size-4" />}
               loading={isLoading}
             />
             <KpiCard
               label={t("reports.salesService.invoiceCount")}
-              value={data ? data.invoiceTypeRatio.reduce((s, r) => s + r.count, 0) : "—"}
+              value={invoiceCount(data) ?? "—"}
+              subValue={data ? change(invoiceCount(data), invoiceCount(prev), false) : undefined}
               icon={<ReceiptText className="size-4" />}
               loading={isLoading}
             />

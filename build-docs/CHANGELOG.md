@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## sales-report-compare (2026-12-09)
+- Reports → Sales & Service: Day/Week/Month/Year/Custom + Compare With (same period last year / previous / custom); ▲/▼ % vs the compared period under all 8 figures. No DB change.
+
 ## serial-numbers direct-write lock (2026-12-08): APPLIED LIVE 2026-12-09
 - Trigger `warranties_serial_via_rpc_only`: serial can only be set/changed via set_warranty_serial (audited, role-checked). Migration 20270211100000.
 

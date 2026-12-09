@@ -5680,11 +5680,30 @@
         "percent": "Percent"
       }
     },
+    "compare": {
+      "title": "Compare with",
+      "lastYear": "Same period – last year",
+      "previous": "Previous period",
+      "custom": "Custom comparison",
+      "pickDates": "Choose the dates to compare with",
+      "invalid": "The “From” date must be on or before the “To” date",
+      "comparedWith": "Compared with {{range}}",
+      "failed": "Comparison could not load.",
+      "change": {
+        "up": "▲ {{pct}}% vs {{range}} ({{value}})",
+        "down": "▼ {{pct}}% vs {{range}} ({{value}})",
+        "new": "New vs {{range}} (was {{value}})",
+        "same": "No change vs {{range}}"
+      }
+    },
     "filters": {
       "from": "From",
       "to": "To",
       "exportCsv": "Export CSV",
+      "weekRange": "Mon–Sun · {{range}}",
       "mode": {
+        "day": "Day",
+        "week": "Week",
         "month": "Month",
         "year": "Year",
         "range": "Custom"
