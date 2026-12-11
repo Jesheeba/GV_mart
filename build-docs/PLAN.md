@@ -1,27 +1,28 @@
-# PLAN — Reports → Sales Management dashboard (2026-12-09)
+# PLAN — Reports → Service Management dashboard (2026-12-11)
 
-Branch `feat/sales-dashboard` (from main 5d9f70e), worktree `_local_only/worktrees/sales-dashboard`. Previous plans are in git history.
-Feature doc: `features/sales-management-dashboard.md`.
+Branch `feat/service-management-dashboard` (from main 662a206), worktree `_local_only/worktrees/service-mgmt`. Previous plans are in git history.
+Feature doc: `features/service-management-dashboard.md`.
 
 ## Goal and scope
-- Combine the owner's KPI dashboard, revenue-pillar table and sales docx into one "Sales Management" tab, replacing "Sales & Service".
-- In scope: headline KPIs, pillar table, category table with brand/model drill, high/low margin ranking, leakage cards, YoY table + chart.
-- Out of scope: service operations (Service Overview), expense-allocation per pillar/category, entering past-year history, cost-price data entry (owner fills masters), new product categories.
+- Rebuild the Service Overview tab in the Sales Management style: period + Compare With filter, stat cards with change lines, a product-category table (Domestic RO and every other category) with brand → model drill, and a comparison table.
+- Keep all 20 existing Service Overview KPIs and their definitions.
+- Out of scope: other report tabs (owner: Service tab only), a 6-month service chart (Sales has one; can follow later), expense allocation per category (NM per category), cost-price data entry.
 
 ## Project memory
-- Keeps the shipped period + Compare With filter (sales-report-compare decisions).
-- DB: new read-only functions only; apply waits for the owner's exact "go apply" (no-DB-write rule). Rehearsal must end in RAISE.
-- Worktree-only policy; branch pushed, merged to main only on owner OK; DB applied before app merge (else "Could not load").
+- Reuses the shipped Compare filter and Sales Management pieces; same "running period compares to-date" rule.
+- DB: one new read-only function; applied only on the owner's words; rehearsal rolled back and ends in RAISE.
+- Worktree-only; branch pushed, merged to main only on owner OK; DB applied before the app merge (else "Could not load").
+- Visual check in the real app shell (local Vite + master test login), not a mock (lesson from Sales round 2).
 
-## Things I'm pushing back on (owner to confirm or overrule)
-- **Average Invoice Value "% chip"** (KPI html shows 1%): an average as a % of total revenue means nothing (it's just 1 ÷ invoice count). Dropped.
-- **8 separate count/value cards** in the KPI html (and "Total Outstanding" appears twice): merged into 4 leakage cards showing ₹, %, and count together, matching docx §07.
-- **Category list mismatch**: docx lists 10 categories; masters have 8. Missing: Under Sink RO, Alkaline RO, 20-inch Jumbo Filter. "Softener" vs "Water Softener"; "UV / Non-RO Filter" isn't in the docx. Dashboard shows the master's categories; add/rename them in masters (no code change).
-- **Cost prices**: only 1 of 34 products and 1 of 170 spares have a cost price, so GP/GM will mostly say "cost missing" until those are entered.
-- **`purchase` expenses** are left out of Net Profit, because the cost of goods sold already counts stock when it's sold.
+## Things I'm pushing back on / need your call
+1. **Revenue basis differs between tabs.** Service Overview's revenue card is **GST-inclusive**; Sales Management is **ex-GST**. So today Service revenue ≠ the Service row on Sales Management. Recommend: switch the Service card to ex-GST so the two tabs agree (the category table must be ex-GST anyway to reconcile). This changes one existing KPI's number.
+2. **Cost visibility is inconsistent.** On Service, Gross Profit and Spare Cost are visible to every role; on Sales, all cost/profit figures are master only. Recommend: master only on Service too. Keeping it as today is also fine — your call.
+3. **Product data may be thin.** Calls are grouped by the product on the ticket. Older tickets may have no product, or a typed (unlisted) name. Those land in "Product not recorded" / "Unlisted product" rows (never dropped). If that row is large, the table is less useful until tickets carry a product. I can run one read-only count on the live DB to tell you how big it is — only if you say so.
+4. **Pending and Overdue get no change line** — they are "as of now" states, so comparing with last year would almost always show a fake jump from 0.
+5. **Table width:** 17 columns per category don't fit; one table with a Calls / Money / Types & speed switch instead of three tables.
 
 ## Build order (one feature; stops marked ⏸)
-1. Migration: 3 report functions + SQL rehearsal on fixture data (rolled back, ends in RAISE). ⏸ owner "go apply".
-2. Service + mappers + hooks; vitest for mappers/growth/no-data rules.
-3. Tab UI: cards, pillar table, category table + drill dialog, ranking, leakage, YoY table + chart; en/ta.
-4. tsc + full vitest + local preview check; docs; commit `feat(sales-management): …`; push branch. ⏸ owner OK → apply then merge.
+1. Migration `report_service_by_product` + SQL rehearsal on fixture data (rolled back, ends in RAISE). ⏸ owner words to apply.
+2. Service + mapper + aggregation helpers + hook; vitest (sum-up, growth, no-data, reconciliation, unlisted/not-recorded rows).
+3. Move `StatCard`/`Block`/`GrowthText` to `ReportTiles.tsx`; rebuild the Service tab (filters, cards, category table + view switch, drill dialog, comparison table, notes); en/ta.
+4. tsc + full vitest + real-app check (Service and Sales tabs); docs; commit `feat(service-management): …`; push branch. ⏸ owner OK → apply, then merge.

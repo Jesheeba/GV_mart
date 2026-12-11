@@ -299,3 +299,8 @@
 - Layout fix 2026-12-09 (owner "UI very congested"): NM % column dropped from pillar/category tables (supersedes "show — with note"; owner told, can restore); whole-rupee display on this tab only (other reports keep paise).
 - Round 2 layout 2026-12-11: YoY growth with no history shows "—" + one note (not "No data" per row) — same intent as the "no data" decision, less noise. Visual checks must use the real app shell (Card has no side padding; sidebar takes ~300px), not a mock preview.
 - 20270213100000 APPLIED LIVE 2026-12-09 on owner "go apply"; merged to main. Live Dec GP 65.4% is AMC-only (all 6 product bills lack a real cost) — owner told; fills in once cost prices are entered.
+
+## Service Management dashboard (2026-12-11, owner)
+- Scope: rebuild the Service Overview tab only, in the Sales Management style (Compare filter, stat cards, product-category table with brand → model drill). Other report tabs unchanged.
+- Category table shows calls + status, money, call types and speed (owner picked all four).
+- All 20 existing Service KPIs stay. Open in plan: GST basis of revenue card, cost visibility, live count of tickets without a product.
