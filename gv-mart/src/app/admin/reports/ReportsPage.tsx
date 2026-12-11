@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router-dom"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card } from "@/components/ui/card"
 import { SalesManagementReportTab } from "./SalesManagementReportTab"
@@ -19,14 +18,6 @@ export function ReportsPage() {
     <div className="space-y-4 pt-2">
       <div className="print:hidden">
         <h1 className="text-2xl font-bold text-text">{t("nav.reports")}</h1>
-        <p className="text-sm text-text-muted">{t("reports.subtitle")}</p>
-        <p className="mt-1 text-xs text-text-muted">
-          {t("reports.pnlMovedNote")}{" "}
-          <Link to="/admin/accounts" className="font-semibold text-accent underline">
-            {t("nav.accounts")}
-          </Link>
-          .
-        </p>
       </div>
 
       <Tabs defaultValue="salesManagement">

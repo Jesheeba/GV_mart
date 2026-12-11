@@ -5721,8 +5721,6 @@
       "escalations": "Escalations",
       "escalationCounts": "{{pending}} pending · {{approved}} approved · {{rejected}} rejected"
     },
-    "subtitle": "Sales, service and performance — all in one place.",
-    "pnlMovedNote": "Looking for P&L? It now lives under",
     "empty": "No data for this range yet.",
     "loadFailed": "Could not load report data.",
     "invoicedLabel": "Invoiced",
