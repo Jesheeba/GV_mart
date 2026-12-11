@@ -125,6 +125,29 @@ export function formatRupees(n: number): string {
   return `${r < 0 ? "−" : ""}₹${Math.abs(r).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`
 }
 
+/** Chart axis label: ₹53,498 below a lakh, then ₹1.2L / ₹3.4Cr (trailing .0 dropped). */
+export function formatRupeesShort(n: number): string {
+  const a = Math.abs(n)
+  const sign = n < 0 ? "−" : ""
+  const one = (v: number) => String(Math.round(v * 10) / 10)
+  if (a >= 1e7) return `${sign}₹${one(a / 1e7)}Cr`
+  if (a >= 1e5) return `${sign}₹${one(a / 1e5)}L`
+  return `${sign}${formatRupees(a)}`
+}
+
+/** Round axis ticks (steps of 1/2/2.5/5 × 10ⁿ) from min (≤ 0) up to at least max; about `count` steps. */
+export function niceTicks(min: number, max: number, count = 4): number[] {
+  const lo = Math.min(0, min)
+  const hi = Math.max(0, max)
+  const raw = (hi - lo) / count
+  if (!(raw > 0)) return [0]
+  const p = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw)!
+  const out: number[] = []
+  for (let v = Math.floor(lo / step) * step; v < hi + step - 1e-9; v += step) out.push(Math.round(v * 100) / 100)
+  return out
+}
+
 /** part ÷ whole × 100, one decimal; null when the whole is not positive (no %, never NaN/∞). */
 export function pctOf(part: number | null | undefined, whole: number | null | undefined): number | null {
   if (part == null || whole == null || !(whole > 0)) return null

@@ -88,5 +88,12 @@ One screen that answers: what sells most, what earns most, where profit leaks, w
 - Pillar and category tables: **NM % column removed** (always "—"; changes the earlier "show — with a note" decision — company NM stays on the Net Profit card and YoY table). "Qty average" relabelled "Per unit".
 - Per-table notes moved into one collapsed "How these numbers are calculated" section.
 - Ranking hidden for non-masters (was an empty box).
+- Round 2 (2026-12-11, owner: "margins missing, KPIs lack space") — checked in the REAL app (login + live data), not a mock:
+  - Root cause of "no margins": Reports `Card` pads only top/bottom (sides come from `CardContent`), tabs sat flush to the border. `ReportsPage` Card now `px-(--card-spacing)` — fixes every report tab.
+  - Grids use container queries (`@container`), not window breakpoints — the sidebar leaves ~1000px at 1366. Summary: 1 col → 2 (revenue across) → 3 sales cards over 2 wider profit cards. Leakage 1 → 2 → 4. YoY table and chart stacked (side by side only ≥ 80rem).
+  - Compared period with no sales: one note under the filter, per-row growth column and card change lines hidden (was ~50 "No data").
+  - Chart drawn at measured pixel width (text no longer shrinks to ~6px), round ticks (`niceTicks`), whole-rupee axis (`formatRupeesShort`), every-other month label when narrow.
+  - GP card states coverage: "Covers ₹X of ₹Y — cost price missing on N bill(s)". Live: 0 of 33 active products have a cost price.
+  - Report tab strip: fixed height let "Referral Bonus" spill out of the pill; now grows to two rows.
 - Phone overflow fixed: chart's screen-reader `<table class=sr-only>` stretched the page to 514px → `sr-only` now on a wrapper div. `PeriodFilter` buttons scroll instead of being cut off in Tamil (shared, all report tabs).
 - Chart: plain SVG (no chart library in repo); colours validated light + dark.

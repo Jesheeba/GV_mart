@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## fix(sales-management): spacing round 2 (2026-12-11)
+- Side padding inside the Reports card (all tabs); space-aware grids; one "nothing to compare" note instead of per-row "No data"; readable full-width chart; GP card shows how much revenue it covers; report tab strip no longer spills. No DB change.
+
 ## fix(sales-management): decluttered layout (2026-12-09)
 - Whole-rupee amounts, bigger summary cards, short change lines, NM column dropped from both tables, notes folded into one "How these numbers are calculated" section, ranking hidden for non-masters, phone width overflow fixed, period buttons scroll in Tamil. No DB change.
 

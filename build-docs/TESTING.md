@@ -1,5 +1,9 @@
 # TESTING — Leads Dashboard Enhancement
 
+## sales-management layout round 2 (2026-12-11)
+- New tests: `formatRupeesShort` (₹/L/Cr, minus), `niceTicks` (round steps, negative, all-zero). 121/121 in file; full suite 2039 passed / 17 skipped; tsc clean.
+- Visual: real app on local dev server, logged in as master test account, live data; 1366 / 1024 / 390. Found + fixed: content flush to card edges (all report tabs), chart text ~6px, tab strip overflow, chart label clipped + month names colliding when narrow.
+
 ## sales-management layout fix (2026-12-09)
 - New tests: `formatRupees` (rounding, lakh grouping, minus sign, zero); `reports.compare.changeShort.*` en/ta with matching placeholders and no range. AC11 i18n guard picks up the new keys automatically.
 - Result: `salesManagement.test.ts` 119/119; full suite 2036 passed / 17 skipped (172 files); `tsc -p tsconfig.app.json` clean.

@@ -36,7 +36,7 @@ function GrowthText({ g, noData }: { g: Growth; noData: string }) {
 
 function Block({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="space-y-3" aria-label={title}>
+    <section className="space-y-4" aria-label={title}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <h2 className="text-base font-semibold text-text">{title}</h2>
         {hint ? <p className="text-xs text-text-muted">{hint}</p> : null}
@@ -47,22 +47,22 @@ function Block({ title, hint, children }: { title: string; hint?: string; childr
 }
 
 /** Summary card: label, big value with its % beside it, then one change line and at most one warning. */
-function StatCard({ label, value, pctText, change, note, warning, loading }: {
-  label: string; value: ReactNode; pctText?: string; change?: ReactNode; note?: ReactNode; warning?: ReactNode; loading: boolean
+function StatCard({ label, value, pctText, change, note, warning, loading, className }: {
+  label: string; value: ReactNode; pctText?: string; change?: ReactNode; note?: ReactNode; warning?: ReactNode; loading: boolean; className?: string
 }) {
   return (
-    <div className="flex h-full min-w-0 flex-col gap-1 rounded-xl border border-border bg-card p-4">
+    <div className={cn("flex h-full min-w-0 flex-col gap-1.5 rounded-xl border border-border bg-card p-5", className)}>
       <p className="truncate text-xs font-medium text-text-muted" title={label}>{label}</p>
       {loading ? (
         <Skeleton className="h-7 w-28" />
       ) : (
         <p className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-          <span className="text-xl font-bold text-text sm:text-2xl">{value}</span>
+          <span className="text-2xl font-bold text-text">{value}</span>
           {pctText ? <span className="rounded-full bg-surface-alt px-2 py-0.5 text-xs font-semibold text-text-muted">{pctText}</span> : null}
         </p>
       )}
       {!loading ? (
-        <div className="space-y-0.5 text-xs leading-snug">
+        <div className="space-y-1 text-xs leading-snug">
           {change}
           {note ? <p className="text-text-muted">{note}</p> : null}
           {warning ? <p className="text-warning">{warning}</p> : null}
@@ -89,6 +89,9 @@ export function SalesManagementReportTab() {
   const data = q.data
   const prev = compared ? pq.data : undefined
   const prevHasData = !!prev && prev.totals.invoices > 0
+  /** Compared period loaded but empty (e.g. last year, before the shop's data starts): say so once, hide per-row growth. */
+  const prevEmpty = !!compared && !!pq.data && !prevHasData
+  const showGrowth = !!compared && !prevEmpty
   const today = getIstNow().date
   const asOf = range.to < today ? range.to : today
   const shownRange = { from: range.from, to: asOf }
@@ -100,7 +103,7 @@ export function SalesManagementReportTab() {
   /** Short change line under a card: "▲ 25% (₹27,84,000)"; the compared range is stated once under the filter. */
   const change = (pick: (r: SalesManagement) => number | null, isMoney = true) => {
     if (!data || !compared) return null
-    if (pq.data && !prevHasData) return <p className="text-text-muted">{k("noData")}</p>
+    if (prevEmpty) return null
     return (
       <ChangeLine
         cur={pick(data)}
@@ -134,7 +137,7 @@ export function SalesManagementReportTab() {
     : []
   const prevPillar = (r: PRow) => (prev ? (r.isTotal ? prev.totals.revenue : prev.pillars.find((p) => p.pillar === r.pillar)?.revenue ?? null) : null)
   const growthCol = <T,>(prevOf: (r: T) => number | null, curOf: (r: T) => number, isTotal: (r: T) => boolean): DataTableColumn<T>[] =>
-    compared
+    showGrowth && compared
       ? [{
           key: "growth", header: k("cols.growth"), className: R,
           render: (r) => {
@@ -209,10 +212,13 @@ export function SalesManagementReportTab() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="@container space-y-10">
       <div className="space-y-3">
         <PeriodFilter value={period} onChange={setPeriod} onExport={handleExport} modes={PERIOD_MODES} />
         <CompareWithFilter value={compare} onChange={setCompare} compared={compared} />
+        {prevEmpty && compared ? (
+          <p className="rounded-lg bg-surface-alt px-3 py-2 text-xs text-text-muted">{k("noCompareData", { range: rangeLabel(compared, locale) })}</p>
+        ) : null}
       </div>
 
       {q.isError ? (
@@ -223,17 +229,22 @@ export function SalesManagementReportTab() {
       ) : (
         <>
           <Block title={k("sections.headline")} hint={k("exGst")}>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-              <StatCard label={k("revenue")} value={money(data?.totals.revenue)} change={change((r) => r.totals.revenue)} loading={q.isLoading} />
-              <StatCard label={k("invoices")} value={data?.totals.invoices ?? "—"} change={change((r) => r.totals.invoices, false)} loading={q.isLoading} />
-              <StatCard label={k("avgInvoice")} value={money(data?.totals.avgInvoice)} change={change((r) => r.totals.avgInvoice)} loading={q.isLoading} />
+            {/* 1 column on a phone; 2 (revenue across both) in a narrow panel; 3 sales cards over 2 wider profit cards when there is room */}
+            <div className="grid grid-cols-1 gap-4 @md:grid-cols-2 @4xl:grid-cols-6">
+              <StatCard className="@md:col-span-2" label={k("revenue")} value={money(data?.totals.revenue)} change={change((r) => r.totals.revenue)} loading={q.isLoading} />
+              <StatCard className="@4xl:col-span-2" label={k("invoices")} value={data?.totals.invoices ?? "—"} change={change((r) => r.totals.invoices, false)} loading={q.isLoading} />
+              <StatCard className="@4xl:col-span-2" label={k("avgInvoice")} value={money(data?.totals.avgInvoice)} change={change((r) => r.totals.avgInvoice)} loading={q.isLoading} />
               <StatCard
+                className="@4xl:col-span-3"
                 label={k("grossProfit")} loading={q.isLoading}
                 value={costs ? money(data?.totals.grossProfit) : "—"} pctText={costs ? pct(data?.totals.grossMargin) : undefined}
                 change={costs ? change((r) => r.totals.grossProfit) : undefined} note={masterOnly}
-                warning={costs && data && data.totals.uncoveredBills > 0 ? k("costMissingShort", { count: data.totals.uncoveredBills }) : undefined}
+                warning={costs && data && data.totals.uncoveredBills > 0
+                  ? k("costCoverage", { covered: formatRupees(data.totals.coveredRevenue ?? 0), total: formatRupees(data.totals.revenue), count: data.totals.uncoveredBills })
+                  : undefined}
               />
               <StatCard
+                className="@4xl:col-span-3"
                 label={k("netProfit")} loading={q.isLoading}
                 value={costs ? money(data?.totals.netProfit) : "—"} pctText={costs ? pct(data?.totals.netMargin) : undefined}
                 change={costs ? change((r) => r.totals.netProfit) : undefined}
@@ -262,9 +273,9 @@ export function SalesManagementReportTab() {
               {ranking.high.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border p-4 text-sm text-text-muted">{k("rankingEmpty")}</p>
               ) : (
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid gap-4 @3xl:grid-cols-2">
                   {(["high", "low"] as const).map((side) => (
-                    <div key={side} className="rounded-xl border border-border bg-card p-4">
+                    <div key={side} className="rounded-xl border border-border bg-card p-5">
                       <p className="mb-3 text-xs font-semibold text-text-muted">{k(`ranking.${side}`)}</p>
                       {ranking[side].length === 0 ? (
                         <p className="text-xs text-text-muted">{k("ranking.notEnough")}</p>
@@ -292,7 +303,7 @@ export function SalesManagementReportTab() {
           ) : null}
 
           <Block title={k("sections.leakage")}>
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 @md:grid-cols-2 @6xl:grid-cols-4">
               <StatCard
                 label={k("discount")} loading={q.isLoading} value={money(L?.discount)}
                 pctText={L && data ? pct(discountPct(L.discount, data.totals.revenue)) : undefined}
@@ -319,7 +330,7 @@ export function SalesManagementReportTab() {
           </Block>
 
           <Block title={compare.kind === "lastYear" ? k("sections.yoy") : k("sections.comparison")}>
-            <div className="grid gap-4 xl:grid-cols-2">
+            <div className="grid gap-6 @7xl:grid-cols-2">
               {!compared ? (
                 <p className="text-sm text-text-muted">{k("pickCompare")}</p>
               ) : (
@@ -339,22 +350,22 @@ export function SalesManagementReportTab() {
                           <td className="px-3 py-2">{k(`yoy.${r.key}`)}</td>
                           <td className={cn("px-3 py-2 text-text-muted", R)}>{pq.isLoading ? "…" : r.percent ? pct(r.prev) : money(r.prev)}</td>
                           <td className={cn("px-3 py-2", R)}>{r.percent ? pct(r.cur) : money(r.cur)}</td>
-                          <td className={cn("px-3 py-2", R)}>{pq.isLoading ? "…" : <GrowthText g={r.growth} noData={k("noData")} />}</td>
+                          <td className={cn("px-3 py-2", R)}>{pq.isLoading ? "…" : <GrowthText g={r.growth} noData="—" />}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                  {pq.data && !prevHasData ? <p className="border-t border-border px-3 py-2 text-xs text-text-muted">{k("noDataIn", { range: rangeLabel(compared, locale) })}</p> : null}
+                  {prevEmpty ? <p className="border-t border-border px-3 py-2 text-xs text-text-muted">{k("noDataIn", { range: rangeLabel(compared, locale) })}</p> : null}
                 </div>
               )}
-              <div className="min-w-0 rounded-xl border border-border bg-card p-4">
-                <p className="mb-2 text-sm font-semibold text-text">{k("chart.title")}</p>
+              <div className="min-w-0 rounded-xl border border-border bg-card p-5">
+                <p className="mb-3 text-sm font-semibold text-text">{k("chart.title")}</p>
                 <SalesYoyChart months={monthly.data} loading={monthly.isLoading} failed={monthly.isError} onRetry={() => monthly.refetch()} />
               </div>
             </div>
           </Block>
 
-          <details className="rounded-xl border border-border bg-surface-alt/50 px-4 py-3 text-xs text-text-muted">
+          <details className="rounded-xl border border-border bg-surface-alt/50 px-5 py-3 text-xs text-text-muted">
             <summary className="cursor-pointer select-none font-medium text-text">{k("howCalculated")}</summary>
             <ul className="mt-2 list-disc space-y-1.5 pl-4 leading-relaxed">
               <li>{k("footnote")}</li>

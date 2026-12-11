@@ -30,7 +30,7 @@ export function ReportsPage() {
       </div>
 
       <Tabs defaultValue="salesManagement">
-        <TabsList className="flex-wrap print:hidden">
+        <TabsList className="flex-wrap justify-start gap-y-1 rounded-2xl group-data-horizontal/tabs:h-auto print:hidden">
           <TabsTrigger value="salesManagement">{t("reports.tabs.salesManagement")}</TabsTrigger>
           <TabsTrigger value="serviceOverview">{t("reports.tabs.serviceOverview")}</TabsTrigger>
           <TabsTrigger value="performance">{t("reports.tabs.performance")}</TabsTrigger>
@@ -42,7 +42,7 @@ export function ReportsPage() {
           <TabsTrigger value="referralBonus">{t("reports.tabs.referralBonus")}</TabsTrigger>
         </TabsList>
 
-        <Card size="default" className="mt-3 print:m-0 print:border-0 print:p-0 print:shadow-none">
+        <Card size="default" className="mt-3 px-(--card-spacing) print:m-0 print:border-0 print:p-0 print:shadow-none">
           <TabsContent value="salesManagement">
             <SalesManagementReportTab />
           </TabsContent>

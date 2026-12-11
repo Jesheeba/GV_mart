@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest"
 import en from "@/lib/i18n/en.json"
 import ta from "@/lib/i18n/ta.json"
 import {
-  DEFAULT_CATEGORY_ORDER, PILLARS, avg, categoryRows, discountPct, formatRupees, growth, mapDrill, mapMonthly, mapSalesManagement,
-  marginRanking, pctOf, pillarRows, yoyRows, type SalesManagement,
+  DEFAULT_CATEGORY_ORDER, PILLARS, avg, categoryRows, discountPct, formatRupees, formatRupeesShort, growth, mapDrill, mapMonthly, mapSalesManagement,
+  marginRanking, niceTicks, pctOf, pillarRows, yoyRows, type SalesManagement,
 } from "./salesManagement"
 
 /** The rehearsal fixture's master result (20270213100000 rehearsal, 33/33), as the RPC returns it. */
@@ -88,6 +88,20 @@ describe("calculation rules (docx §10)", () => {
     expect(formatRupees(1234567.4)).toBe("₹12,34,567")
     expect(formatRupees(-1500)).toBe("−₹1,500")
     expect(formatRupees(0)).toBe("₹0")
+  })
+  it("layout: chart axis labels are short whole rupees, lakh and crore", () => {
+    expect(formatRupeesShort(53498)).toBe("₹53,498")
+    expect(formatRupeesShort(120000)).toBe("₹1.2L")
+    expect(formatRupeesShort(5000000)).toBe("₹50L")
+    expect(formatRupeesShort(34500000)).toBe("₹3.5Cr")
+    expect(formatRupeesShort(-250000)).toBe("−₹2.5L")
+  })
+  it("layout: chart ticks are round numbers from 0 that reach the max", () => {
+    expect(niceTicks(0, 53498)).toEqual([0, 20000, 40000, 60000])
+    expect(niceTicks(0, 5000000)).toEqual([0, 2000000, 4000000, 6000000])
+    expect(niceTicks(0, 1000)).toEqual([0, 250, 500, 750, 1000])
+    expect(niceTicks(-1000, 3000)).toEqual([-1000, 0, 1000, 2000, 3000])
+    expect(niceTicks(0, 0)).toEqual([0])
   })
 })
 
