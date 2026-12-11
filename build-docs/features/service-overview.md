@@ -23,12 +23,12 @@ Calls = `service_tickets` **created** in the period (same basis as `report_ops_r
 | Net Profit (%) | Gross profit − (technician salary expenses + petrol + parking expenses in the period) — owner 2026-12-07. Master only |
 | Total Service Calls | tickets whose call date is in the period (created_at; AMC contract visits: earliest appointment), excluding `delivery` tickets and test customers. Converted and not-yet-due AMC visits are part of the total and shown in a note |
 | Completed / Pending / Cancelled | current status of those tickets; Pending = open + assigned + in_progress, minus not-yet-due AMC visits (`_ticket_is_future_amc_visit`, same as Service page) |
+| Overdue Calls | not closed and `sla_due_at < now()` (same rule as `isTicketOverdue`). Shown in the Service Call Performance section right after Pending (owner 2026-12-11; was under Contracts) |
 | Rework Calls | tickets of type `rework` in the period; % of total calls |
 | First Time Fix | completed tickets with one visit, `needs_revisit = false`, no `passed` visit, and no rework raised against them; % of completed |
 | Average Cost per Call | (spare cost + technician salary + petrol + parking) ÷ completed calls. Master only |
 | Total Spare Cost | Σ qty × cost on service invoices; % of service revenue |
 | AMC / Warranty / Paid Calls | count by `service_tickets.type`, % of total calls; installation/rental/rework shown as "Other" in a note |
-| Overdue Calls | not closed and `sla_due_at < now()` (same rule as `isTicketOverdue`) |
 | Total Discount | Σ `invoices.discount` on service invoices; % of pre-discount subtotal |
 | Service & Labour Charges | Σ (subtotal − spare lines) on service invoices = labour + installation charges |
 | Average Resolution Time | completed tickets: last visit `timer_end` (fallback `updated_at`) − `created_at`; shown in hours/days |

@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## fix(service-overview): Overdue Calls moved to top row (2026-12-11)
+- Overdue tile now sits after Pending in Service Call Performance, removed from Contracts & Call Tracking. Order-only change.
+
 ## fix(sales-management): spacing round 2 (2026-12-11)
 - Side padding inside the Reports card (all tabs); space-aware grids; one "nothing to compare" note instead of per-row "No data"; readable full-width chart; GP card shows how much revenue it covers; report tab strip no longer spills. No DB change.
 

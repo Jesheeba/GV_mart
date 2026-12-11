@@ -81,6 +81,9 @@ export function ServiceOverviewReportTab() {
             <LinkedTile to={serviceLink("pending")} label={k("pending")}>
               {tile({ label: k("pending"), value: data?.calls.pending ?? "—", pctText: pct(data?.callPct.pending) })}
             </LinkedTile>
+            <LinkedTile to={serviceLink("overdue")} label={k("overdue")}>
+              {tile({ label: k("overdue"), value: data?.calls.overdue ?? "—", pctText: pct(data?.callPct.overdue) })}
+            </LinkedTile>
             <LinkedTile to={serviceLink("cancelled")} label={k("cancelled")}>
               {tile({ label: k("cancelled"), value: data?.calls.cancelled ?? "—", pctText: pct(data?.callPct.cancelled) })}
             </LinkedTile>
@@ -104,9 +107,6 @@ export function ServiceOverviewReportTab() {
             {tile({ label: k("warrantyCalls"), value: data?.calls.warranty ?? "—", pctText: pct(data?.callPct.warranty) })}
             {tile({ label: k("paidCalls"), value: data?.calls.paid ?? "—", pctText: pct(data?.callPct.paid),
               sub: data && data.calls.otherTypes > 0 ? k("otherTypesNote", { count: data.calls.otherTypes }) : undefined })}
-            <LinkedTile to={serviceLink("overdue")} label={k("overdue")}>
-              {tile({ label: k("overdue"), value: data?.calls.overdue ?? "—", pctText: pct(data?.callPct.overdue) })}
-            </LinkedTile>
           </Section>
 
           <Section title={k("sections.charges")}>
