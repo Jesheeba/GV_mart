@@ -14,7 +14,9 @@ Feature doc: `features/service-management-dashboard.md`.
 - Worktree-only; branch pushed, merged to main only on owner OK; DB applied before the app merge (else "Could not load").
 - Visual check in the real app shell (local Vite + master test login), not a mock (lesson from Sales round 2).
 
-## Things I'm pushing back on / need your call
+Status 2026-12-12: owner approved ("build as per the service dashboard") — points 1 and 2 resolved as **keep the Service tab's current rules** (GST-inclusive revenue, cost visibility as today); point 3 count not run. Steps 1–4 done; migration waits for the owner's words to apply.
+
+## Things I pushed back on (resolved above)
 1. **Revenue basis differs between tabs.** Service Overview's revenue card is **GST-inclusive**; Sales Management is **ex-GST**. So today Service revenue ≠ the Service row on Sales Management. Recommend: switch the Service card to ex-GST so the two tabs agree (the category table must be ex-GST anyway to reconcile). This changes one existing KPI's number.
 2. **Cost visibility is inconsistent.** On Service, Gross Profit and Spare Cost are visible to every role; on Sales, all cost/profit figures are master only. Recommend: master only on Service too. Keeping it as today is also fine — your call.
 3. **Product data may be thin.** Calls are grouped by the product on the ticket. Older tickets may have no product, or a typed (unlisted) name. Those land in "Product not recorded" / "Unlisted product" rows (never dropped). If that row is large, the table is less useful until tickets carry a product. I can run one read-only count on the live DB to tell you how big it is — only if you say so.

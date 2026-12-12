@@ -26,6 +26,7 @@
     "report_product_sales",
     "report_sales_management",
     "report_sales_service",
+    "report_service_by_product",
     "report_service_overview",
     "reward_candidates",
     "run_lead_followup_notifications",

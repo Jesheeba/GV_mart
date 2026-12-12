@@ -18,6 +18,7 @@ export function ChangeLine({
   onRetry,
   onAccent = false,
   short = false,
+  lowerIsBetter = false,
 }: {
   cur: number | null | undefined
   prev: number | null | undefined
@@ -30,6 +31,8 @@ export function ChangeLine({
   onAccent?: boolean
   /** Leave the compared range out (the screen states it once): "▲ 25% (₹27,84,000)". */
   short?: boolean
+  /** A rise is bad news (rework, cancellations, cost, resolution time): red up, green down. */
+  lowerIsBetter?: boolean
 }) {
   const { t, i18n } = useTranslation()
   if (!compared) return null
@@ -52,6 +55,6 @@ export function ChangeLine({
     c === "new" ? t(`${base}.new`, vars)
     : c === "same" ? t(`${base}.same`, vars)
     : t(c.pct >= 0 ? `${base}.up` : `${base}.down`, { ...vars, pct: Math.abs(c.pct) })
-  const tone = onAccent || typeof c === "string" || c.pct === 0 ? "" : c.pct > 0 ? "text-success" : "text-danger"
+  const tone = onAccent || typeof c === "string" || c.pct === 0 ? "" : (c.pct > 0) !== lowerIsBetter ? "text-success" : "text-danger"
   return <span className={cn("mt-0.5 block font-semibold tabular-nums", tone)}>{text}</span>
 }

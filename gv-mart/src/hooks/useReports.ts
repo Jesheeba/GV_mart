@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import * as reports from "@/services/reports"
 import * as insights from "@/services/reportsInsights"
 import * as salesMgmt from "@/services/salesManagement"
+import * as serviceMgmt from "@/services/serviceManagement"
 import type { CreateExpenseInput, DateRange } from "@/services/reports"
 
 export function useExpensesList(orgId: string | undefined, range: DateRange) {
@@ -74,6 +75,15 @@ export function useServiceOverviewReport(orgId: string | undefined, range: DateR
   return useQuery({
     queryKey: ["reports", "serviceOverview", orgId, range],
     queryFn: () => reports.getServiceOverviewReport(orgId!, range),
+    enabled: !!orgId,
+  })
+}
+
+/** Service tab product-wise rows (report_service_by_product); also used for the compared period. */
+export function useServiceByProduct(orgId: string | undefined, range: DateRange) {
+  return useQuery({
+    queryKey: ["reports", "serviceByProduct", orgId, range],
+    queryFn: () => serviceMgmt.getServiceByProduct(range),
     enabled: !!orgId,
   })
 }

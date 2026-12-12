@@ -1,5 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+
+## feat(service-management): Service tab in the Sales Management style (2026-12-12)
+- Service Overview tab: Day/Week/Month/Year/Custom + Compare With, all 20 KPIs as cards with change lines (none on Pending/Overdue), product-category table (Domestic RO and every category, plus unlisted / not-recorded rows) with Calls / Money / Types & speed views and brand → model drill, comparison table.
+- New read-only RPC `report_service_by_product` (migration 20270215100000, NOT applied). `StatCard`/`Block`/`GrowthText` shared via `ReportTiles.tsx`; `ChangeLine` gains `lowerIsBetter`.
+
 ## fix(service-overview): Overdue Calls moved to top row (2026-12-11)
 - Overdue tile now sits after Pending in Service Call Performance, removed from Contracts & Call Tracking. Order-only change.
 

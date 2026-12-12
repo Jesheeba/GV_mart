@@ -1,5 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
+
+## service-management dashboard (2026-12-12)
+- SQL `supabase/tests/report_service_by_product.test.sql`: rehearsal on the live DB inside one transaction ending in RAISE — **17/17 PASS** (category/brand/model keys, ticket brand beats product brand, unlisted + not-recorded rows, shared bill counted once on the earliest ticket, calls/FTF/SLA/money reconcile with `report_service_overview`, non-master, technician refused, empty period, bad input, grants). Residue check: function 0, test org 0, test users 0. First run failed on a fixture bug (`'service'` is not an `invoice_type`), fixed in the test.
+- Vitest `src/services/serviceManagement.test.ts` (AC4/AC6/AC7 + bad input): category order + zero rows, switched-off category kept only with activity, Domestic RO sums + derived rates, columns sum to Total, unknown category id still reconciles, empty period, brand → model drill sums, comparison % vs pp + lower-is-better, no-data compare.
+- Regression: `testCustomerGuard.test.ts` failed (new report fn not in manifest) → added to `must_exclude` (it filters `is_test_customer`); full suite **2053 passed / 17 skipped**, `tsc -p tsconfig.app.json` clean. Sales tab re-checked visually after moving `StatCard`/`Block`/`GrowthText` to `ReportTiles.tsx`.
+- Visual: real app, local dev server, master test login, 1366 + 390, product RPC answered with a fixture (function not live). Checked cards, Calls/Money/Types views, Domestic RO → Kent → models dialog, Previous-period compare (change lines + growth column), phone width 390 (no overflow). Found + fixed: empty "—" % badge next to ₹0 figures.
+
 ## sales-management layout round 2 (2026-12-11)
 - New tests: `formatRupeesShort` (₹/L/Cr, minus), `niceTicks` (round steps, negative, all-zero). 121/121 in file; full suite 2039 passed / 17 skipped; tsc clean.
 - Visual: real app on local dev server, logged in as master test account, live data; 1366 / 1024 / 390. Found + fixed: content flush to card edges (all report tabs), chart text ~6px, tab strip overflow, chart label clipped + month names colliding when narrow.

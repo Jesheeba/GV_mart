@@ -5743,7 +5743,10 @@
         "revenue": "Revenue & Profitability",
         "calls": "Service Call Performance",
         "contracts": "Service Contracts & Call Tracking",
-        "charges": "Charges, Discounts & Resolution"
+        "charges": "Charges, Discounts & Resolution",
+        "byProduct": "Service by Product Category",
+        "yoy": "Year-on-Year Comparison",
+        "comparison": "Period Comparison"
       },
       "revenue": "Total Service Revenue",
       "billsCount": "{{count}} service bills",
@@ -5789,10 +5792,74 @@
         "converted": "Converted to sale"
       },
       "footnote": "Calls are counted on the day they came in (AMC contract visits on their due date). Money is counted on the bill date. Tapping a figure opens the Service list, which shows every date, not only this period.",
+      "byProductHint": "Tap a category for brand and model figures",
+      "view": {
+        "label": "Show figures for",
+        "calls": "Calls",
+        "money": "Money",
+        "speed": "Types & speed"
+      },
+      "cols": {
+        "category": "Product category",
+        "calls": "Calls",
+        "callShare": "Share of calls",
+        "completed": "Completed",
+        "pending": "Pending",
+        "cancelled": "Cancelled",
+        "rework": "Rework",
+        "ftf": "First-time fix",
+        "revenue": "Revenue",
+        "revenueShare": "Share of revenue",
+        "bills": "Bills",
+        "avgBill": "Avg bill",
+        "spareCost": "Spare cost",
+        "gm": "Gross margin %",
+        "amc": "AMC",
+        "warranty": "Warranty",
+        "paid": "Paid",
+        "avgResolution": "Avg resolution",
+        "withinSla": "Within SLA",
+        "growth": "Growth",
+        "parameter": "Parameter"
+      },
+      "kind": {
+        "uncategorised": "Product without a category",
+        "unlisted": "Unlisted product (name typed)",
+        "none": "Product not recorded"
+      },
+      "total": "Total",
+      "linesMissingCost": "{{count}} spare lines have no cost price",
+      "noCompareData": "No service calls or bills in {{range}}, so there is nothing to compare with yet.",
+      "noDataIn": "No service data in {{range}}.",
+      "pickCompare": "Choose a period to compare with to see this table.",
+      "compareRows": {
+        "calls": "Total calls",
+        "completed": "Completed calls",
+        "revenue": "Service revenue",
+        "grossProfit": "Gross profit",
+        "netProfit": "Net profit",
+        "ftfPct": "First-time fix %",
+        "reworkPct": "Rework %",
+        "withinSlaPct": "Resolution rate %",
+        "avgResolution": "Average resolution time"
+      },
+      "asOfNow": "Where these calls stand today",
+      "asOfNowNote": "Pending and Overdue have no change line: they show where the period's calls stand today, so the compared period's figure is almost always 0.",
+      "productNote": "Product-wise: a call belongs to the product on its ticket (its category, brand and model; a brand or model typed on the ticket wins). A bill belongs to the ticket it was raised on. Calls with a typed product name or no product have their own rows, so the table always adds up to the cards.",
+      "howCalculated": "How these numbers are calculated",
+      "drill": {
+        "subtitle": "Brand-wise figures; open a brand to see its models.",
+        "empty": "No calls or bills for this category in this period.",
+        "brandModel": "Brand / model",
+        "noBrand": "No brand recorded",
+        "noModel": "No model recorded"
+      },
       "csv": {
         "metric": "Metric",
         "value": "Value",
-        "percent": "Percent"
+        "percent": "Percent",
+        "byProduct": "Service by product category",
+        "avgResolutionHours": "Avg resolution (hours)"
       }
     },
     "compare": {

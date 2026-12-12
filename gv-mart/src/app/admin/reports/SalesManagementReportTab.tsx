@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
 import { ChevronRight } from "lucide-react"
 import { DataTable, type DataTableColumn } from "@/components/shared/DataTable"
-import { Skeleton } from "@/components/ui/skeleton"
 import { useProfile } from "@/hooks/useProfile"
 import { useSalesManagementReport, useSalesMonthlyRevenue } from "@/hooks/useReports"
 import { getIstNow } from "@/lib/ist"
@@ -18,6 +17,7 @@ import { CompareWithFilter } from "./CompareWithFilter"
 import { ChangeLine } from "./ChangeLine"
 import { SalesYoyChart } from "./SalesYoyChart"
 import { SalesCategoryDrillDialog } from "./SalesCategoryDrillDialog"
+import { Block, GrowthText, StatCard } from "./ReportTiles"
 
 const PERIOD_MODES: PeriodMode[] = ["day", "week", "month", "year", "range"]
 const money = (v: number | null | undefined) => (v == null ? "—" : formatRupees(v))
@@ -25,52 +25,6 @@ const pct = (v: number | null | undefined) => (v == null ? "—" : `${v}%`)
 const R = "text-right tabular-nums"
 /** Units only mean something for Product and Spare; Service/AMC/Rent would just repeat the bills column. */
 const HAS_UNITS = new Set(["product", "spare"])
-
-/** "+25%" / "−5 pp" / "No data" / "—", green up, red down. */
-function GrowthText({ g, noData }: { g: Growth; noData: string }) {
-  if (g.kind === "noData") return <span className="text-text-muted">{noData}</span>
-  if (g.kind === "none") return <span className="text-text-muted">—</span>
-  const text = `${g.value > 0 ? "+" : ""}${g.value}${g.kind === "pp" ? " pp" : "%"}`
-  return <span className={cn("font-semibold", g.value > 0 ? "text-success" : g.value < 0 ? "text-danger" : "text-text-muted")}>{text}</span>
-}
-
-function Block({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <section className="space-y-4" aria-label={title}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <h2 className="text-base font-semibold text-text">{title}</h2>
-        {hint ? <p className="text-xs text-text-muted">{hint}</p> : null}
-      </div>
-      {children}
-    </section>
-  )
-}
-
-/** Summary card: label, big value with its % beside it, then one change line and at most one warning. */
-function StatCard({ label, value, pctText, change, note, warning, loading, className }: {
-  label: string; value: ReactNode; pctText?: string; change?: ReactNode; note?: ReactNode; warning?: ReactNode; loading: boolean; className?: string
-}) {
-  return (
-    <div className={cn("flex h-full min-w-0 flex-col gap-1.5 rounded-xl border border-border bg-card p-5", className)}>
-      <p className="truncate text-xs font-medium text-text-muted" title={label}>{label}</p>
-      {loading ? (
-        <Skeleton className="h-7 w-28" />
-      ) : (
-        <p className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-          <span className="text-2xl font-bold text-text">{value}</span>
-          {pctText ? <span className="rounded-full bg-surface-alt px-2 py-0.5 text-xs font-semibold text-text-muted">{pctText}</span> : null}
-        </p>
-      )}
-      {!loading ? (
-        <div className="space-y-1 text-xs leading-snug">
-          {change}
-          {note ? <p className="text-text-muted">{note}</p> : null}
-          {warning ? <p className="text-warning">{warning}</p> : null}
-        </div>
-      ) : null}
-    </div>
-  )
-}
 
 /** Reports → Sales Management (owner 2026-12-09): revenue, profit, product performance, leakage and growth in one place. */
 export function SalesManagementReportTab() {

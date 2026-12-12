@@ -303,4 +303,6 @@
 ## Service Management dashboard (2026-12-11, owner)
 - Scope: rebuild the Service Overview tab only, in the Sales Management style (Compare filter, stat cards, product-category table with brand → model drill). Other report tabs unchanged.
 - Category table shows calls + status, money, call types and speed (owner picked all four).
-- All 20 existing Service KPIs stay. Open in plan: GST basis of revenue card, cost visibility, live count of tickets without a product.
+- All 20 existing Service KPIs stay.
+- 2026-12-12 owner "build as per the service dashboard": keep the Service tab's rules — revenue GST-inclusive (category table too), GP/spare cost/category GM visible to all staff, NP + avg cost per call master only. Category GM uses the headline rule (net − spare cost over all bills), not Sales' covered-only rule. Live product-coverage count not run (not asked).
+- Migration 20270215100000 rehearsed 17/17, NOT applied; apply before merging the app.
