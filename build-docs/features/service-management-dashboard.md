@@ -4,6 +4,41 @@ Source: owner request 2026-12-11 — "build the service section like the sales s
 Branch `feat/service-management-dashboard` (rebased on main 56b1291), worktree `_local_only/worktrees/service-mgmt`.
 Status 2026-12-12: **built, branch pushed; migration 20270215100000 NOT applied** (needs owner's words); not merged. Apply DB before merging the app, else the product table shows "Could not load".
 
+## Phase 1 redesign (2026-12-14) — supersedes "Screen layout" below where they differ
+Owner sheets over ChatGPT's 7-section report; see PLAN.md for phases and the defaults taken.
+
+### Layout
+- **Overview:** sheet 1 cards — Total Service Revenue (₹; % = share of all GV Mart bills in the period), Total Service Calls (100%), Gross Profit (GM %), Net Profit (NM %, master). Average Call Value card removed (owner crossed it out; still in tables + YoY). Sheet 2 cards — Total Gifts, Total Discounts, Payment Outstanding, each % of service revenue (outstanding has no change line: as of now). Call cards: Completed, Pending, Overdue, Cancelled, Rework, FTF, Resolution rate, Spare cost.
+- **Service 1B** (Paid/Warranty/AMC/Rework/Other + Total): No. of calls, total + avg spare cost, total + avg service cost, total technician cost.
+- **Service 1C**: avg response time, productive time (total h + share) and avg per call, feedback rate, customer rating ★, avg resolution, FTF %, on-time %, same-day %. Travel time: not recorded (hint).
+- **Product-wise** (ChatGPT §02): Calls view adds Completed %, Pending %, Rework %; Money view adds Service cost, Gross profit, Net margin %. Drill unchanged.
+- **Ageing:** owner's Service Ageing (same day / 2nd / 3rd / 4–5 / 6–7 / >7 days, % of completed + count) by type; cards Completed within 2 / 3 days; pending ageing (same day / 1–2 / 3–5 / 6–7 / >7 days, as of today).
+- **Service type & contract** (§04A): calls, share, completed, pending, completion %, revenue, avg call value, total cost, avg cost per call, gross profit.
+- **Financial:** P&L (revenue incl GST → GST → ex GST → spares → GP → salaries → petrol & parking → NP, % of ex-GST revenue); leakage (discount, gift, warranty / AMC / rework service cost, outstanding, % of service revenue, note: already in P&L, not deducted again); YoY table (+ avg call value, GM, NM, same-day); 12-month service revenue chart vs last year (shared `SalesYoyChart`, own wording).
+- Old Contracts and Charges blocks removed: AMC/warranty/paid counts → §04A; discount → sheet 2; avg cost per call → 1B total; avg resolution → 1C; labour → note under P&L. CSV export keeps all old KPIs and adds type rows.
+
+### Calculation rules (report_service_dashboard)
+- Same call set and bill set as report_service_overview, split by ticket type (paid / warranty / amc / rework; installation, rental, none = other); every column reconciles with the headline (rehearsal checks).
+- A bill follows its earliest linked ticket. Warranty/AMC visits create ₹0 bills that carry spare cost, so spare cost by type is complete.
+- Response = call time → first visit start (negative clamped to 0). Work time = actual_duration_minutes, else timer span. On time = first visit start ≤ end of the first appointment window (available_to on that IST day, else ends_at, else scheduled_at + 1 h). Ageing = IST calendar days call → completion. Pending age = IST days call → today.
+- Rating = avg stars of ratings on the call's visits; feedback rate = completed calls with ≥1 rating ÷ completed.
+- Costs (master only): technician salaries (non-test) + petrol + parking in the period, split by completed calls to the paisa (`allocate`); products use one rate per completed call. No completed call → costs stay in the total only (hint shown).
+
+### Acceptance criteria (phase 1)
+- P1-1: type rows add up to the headline calls, completed, pending, cancelled, rework, FTF, resolution, revenue, net revenue, bills, spare cost, discount; salary + travel = headline operating costs. (SQL rehearsal)
+- P1-2: 1B service cost = spares + salary share + travel share; shares add back to the totals exactly. (vitest)
+- P1-3: 1C figures as defined above, incl. actual_duration over timer span, late arrival vs window. (SQL + vitest)
+- P1-4: ageing buckets and within 2/3 days are % of completed; pending ageing as of today. (SQL + vitest)
+- P1-5: revenue share of company revenue; gifts/discount/outstanding % of service revenue; null (not 0/NaN) with no revenue. (vitest)
+- P1-6: non-master: salary/travel/service cost/NP hidden ("—" with "owner only"), spare cost and GP shown; technician refused; anon no EXECUTE. (SQL)
+- P1-7: empty period → five zero groups, no crash; bad dates refused. (SQL + vitest)
+- P1-8: page works on laptop and phone (no page overflow), Sales tab unchanged. (real-app check)
+
+### Impact map (phase 1 additions)
+- New migration 20270216100000 (2 read-only functions, nothing else changed); test-customer-guard manifest (+2); database.ts (hand-patched).
+- `serviceManagement.ts` (+dashboard mapping/rules), `useReports.ts` (+2 hooks), `ServiceOverviewReportTab.tsx` (rewritten), new `ServiceTypeTables.tsx`, `ServiceFinance.tsx`; `serviceProductColumns.tsx` (new columns, rate arg); `SalesYoyChart.tsx` (optional `textKey`, Sales unchanged); en/ta `reports.serviceOverview.*`.
+- Until the DB is applied the new sections show "Could not load" — apply both migrations before merging.
+
 ## Owner decisions (2026-12-11)
 - Scope: the **Service Overview tab only** is rebuilt in the Sales Management style. Other report tabs unchanged.
 - Product-wise table shows all four groups: calls + status, money, call types, speed.

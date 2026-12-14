@@ -88,6 +88,22 @@ export function useServiceByProduct(orgId: string | undefined, range: DateRange)
   })
 }
 
+export function useServiceDashboard(orgId: string | undefined, range: DateRange) {
+  return useQuery({
+    queryKey: ["reports", "serviceDashboard", orgId, range],
+    queryFn: () => serviceMgmt.getServiceDashboard(range),
+    enabled: !!orgId,
+  })
+}
+
+export function useServiceMonthlyRevenue(orgId: string | undefined, asOf: string, months: number) {
+  return useQuery({
+    queryKey: ["reports", "serviceMonthlyRevenue", orgId, asOf, months],
+    queryFn: () => serviceMgmt.getServiceMonthlyRevenue(asOf, months),
+    enabled: !!orgId,
+  })
+}
+
 export function useTopCustomersReport(orgId: string | undefined, range: DateRange, limit: number) {
   return useQuery({
     queryKey: ["reports", "topCustomers", orgId, range, limit],

@@ -306,3 +306,12 @@
 - All 20 existing Service KPIs stay.
 - 2026-12-12 owner "build as per the service dashboard": keep the Service tab's rules — revenue GST-inclusive (category table too), GP/spare cost/category GM visible to all staff, NP + avg cost per call master only. Category GM uses the headline rule (net − spare cost over all bills), not Sales' covered-only rule. Live product-coverage count not run (not asked).
 - Migration 20270215100000 rehearsed 17/17, NOT applied; apply before merging the app.
+
+## Service Management phase 1 redesign (2026-12-14)
+- Owner sent sheets (KPI boxes, Service 1B, 1C, Ageing) + ChatGPT 7-section spec; "keep the rest from ChatGPT"; agreed 3 phases, "yes start to build them".
+- Defaults I chose (questions unanswered; change on owner's word): service cost = spares + tech salary + petrol/parking; non-per-call costs split by completed calls; gifts = service bills only; outstanding = period's service bills as of today; gift/discount/outstanding % of service revenue (discount % was of pre-discount bill value — changed on the card, CSV keeps the old one).
+- Avg Call Value card removed (owner crossed out); kept in tables/YoY.
+- Rework split into its own row (needed for the leakage "rework service cost" line).
+- Travel time and pending reasons are not recorded by the app → phase 3 data capture first.
+- Percentage cards get no change line (ChangeLine has no points mode); YoY table compares them in points.
+- Still missing: owner's "Service 1A" photo.

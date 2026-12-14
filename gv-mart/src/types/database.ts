@@ -9324,6 +9324,15 @@ export type Database = {
         Args: { p_from: string; p_to: string }
         Returns: Json
       }
+      // Hand-patched, see 20270216100000_report_service_dashboard.sql
+      report_service_dashboard: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
+      }
+      report_service_monthly_revenue: {
+        Args: { p_as_of: string; p_months: number }
+        Returns: Json
+      }
       // Hand-patched, see 20270207100000_report_service_overview.sql
       report_service_overview: {
         Args: { p_from: string; p_to: string }

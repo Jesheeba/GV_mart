@@ -1,6 +1,13 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## service-management phase 1 redesign (2026-12-14)
+- SQL rehearsal `supabase/tests/report_service_dashboard.test.sql` on live DB, rolled back via RAISE: **19/19 PASS**; residue check fn_live 0, test_org 0, test_users 0.
+  - Failures found + fixed: test typed rating_stars as int (sum is numeric) → test type fixed; monthly test expected 2 bills but the warranty bill is dated after the as-of day → expectation corrected (function right); empty "other" group returned no fields → function now returns zeros for every group (root cause: groups built from rows present).
+- vitest `serviceManagement.test.ts` 33/33 (allocate, type rows 1B/1C, hidden costs, unallocated, extras %, ageing, product money, bad input, same-day compare row).
+- Full vitest: 2072 passed / 17 skipped / 0 failed (an earlier run showed WhatsApp dispatcher tests failing once; not reproducible, unrelated files). tsc clean.
+- Real-app check (local Vite 5191, master test login, new RPCs answered by fixtures; headline from live DB): laptop + phone 390 (scrollWidth 390, no page overflow), Sales tab unchanged. Found: "within 2/3 days" cards showed a relative % change of a percentage → change line removed.
+
 ## service-management dashboard (2026-12-12)
 - SQL `supabase/tests/report_service_by_product.test.sql`: rehearsal on the live DB inside one transaction ending in RAISE — **17/17 PASS** (category/brand/model keys, ticket brand beats product brand, unlisted + not-recorded rows, shared bill counted once on the earliest ticket, calls/FTF/SLA/money reconcile with `report_service_overview`, non-master, technician refused, empty period, bad input, grants). Residue check: function 0, test org 0, test users 0. First run failed on a fixture bug (`'service'` is not an `invoice_type`), fixed in the test.
 - Vitest `src/services/serviceManagement.test.ts` (AC4/AC6/AC7 + bad input): category order + zero rows, switched-off category kept only with activity, Domestic RO sums + derived rates, columns sum to Total, unknown category id still reconciles, empty period, brand → model drill sums, comparison % vs pp + lower-is-better, no-data compare.

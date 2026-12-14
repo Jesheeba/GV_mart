@@ -1,6 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(service-management): phase 1 redesign per owner sheets + ChatGPT spec (2026-12-14)
+- Overview cards per owner sheets 1/2 (revenue % of GV Mart, calls, GP %, NP %; gifts, discounts, outstanding %), Service 1B cost and 1C speed/quality tables by Paid/Warranty/AMC/Rework, product table with ChatGPT columns (completed/pending/rework %, service cost, GP, NM %), service ageing + pending ageing, service type & contract table, P&L, leakage, YoY additions, 12-month trend.
+- New read-only RPCs `report_service_dashboard`, `report_service_monthly_revenue` (migration 20270216100000, NOT applied).
+
 ## feat(service-management): Service tab in the Sales Management style (2026-12-12)
 - Service Overview tab: Day/Week/Month/Year/Custom + Compare With, all 20 KPIs as cards with change lines (none on Pending/Overdue), product-category table (Domestic RO and every category, plus unlisted / not-recorded rows) with Calls / Money / Types & speed views and brand → model drill, comparison table.
 - New read-only RPC `report_service_by_product` (migration 20270215100000, NOT applied). `StatCard`/`Block`/`GrowthText` shared via `ReportTiles.tsx`; `ChangeLine` gains `lowerIsBetter`.

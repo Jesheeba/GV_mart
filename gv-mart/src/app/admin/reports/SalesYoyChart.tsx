@@ -23,10 +23,15 @@ function bar(x: number, w: number, y0: number, y1: number) {
     : `M${x},${top}V${bot - r}Q${x},${bot} ${x + r},${bot}H${x + w - r}Q${x + w},${bot} ${x + w},${bot - r}V${top}Z`
 }
 
-/** Net revenue per month, this year vs the same months last year (docx §08). A running month is compared to the same date. */
-export function SalesYoyChart({ months, loading, failed, onRetry }: { months: MonthRevenue[] | undefined; loading: boolean; failed: boolean; onRetry: () => void }) {
+/**
+ * Revenue per month, this year vs the same months last year (docx §08). A running month is compared to the same date.
+ * `textKey` = i18n prefix for the wording (the Service tab passes its own: GST-inclusive service revenue).
+ */
+export function SalesYoyChart({ months, loading, failed, onRetry, textKey = "reports.salesMgmt.chart" }: {
+  months: MonthRevenue[] | undefined; loading: boolean; failed: boolean; onRetry: () => void; textKey?: string
+}) {
   const { t, i18n } = useTranslation()
-  const k = (key: string, opts?: Record<string, unknown>) => t(`reports.salesMgmt.chart.${key}`, opts)
+  const k = (key: string, opts?: Record<string, unknown>) => t(`${textKey}.${key}`, opts)
   const [hover, setHover] = useState<number | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const [W, setW] = useState(640)

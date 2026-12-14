@@ -1,4 +1,19 @@
-# PLAN — Reports → Service Management dashboard (2026-12-11)
+# PLAN — Reports → Service Management dashboard (2026-12-11, redesign phase 1 2026-12-14)
+
+## Redesign 2026-12-14 (owner sheets + ChatGPT "Service Management Report")
+- Source: owner's 6 photos (sheets 1/2 KPIs, Service 1B, Service 1C, Service Ageing) over ChatGPT's 7-section spec (`_local_only/reports/2026-12-14_chatgpt_service_management_report_final.md`). Owner: "keep the rest from ChatGPT".
+- Owner agreed the 3 phases and said "yes start to build them":
+  - **Phase 1 (this build):** §01 overview (sheet 1: revenue as % of GV Mart revenue, calls, GP %, NP %, Avg Call Value card removed; sheet 2: gifts, discounts, outstanding %; call cards; Service 1B + 1C tables), §02 product-wise with ChatGPT's columns, §03 owner's Service Ageing + within 2/3 days + pending ageing, §04A coverage, §07 P&L + leakage + YoY + 12-month trend.
+  - **Phase 2:** §05 technician-wise (4 tabs), §06 complaint/area/rating, §04B purpose-wise, §04C AMC conversion.
+  - **Phase 3:** new data capture (travel time "leaving for job" tap; pending reason field) then the figures that need it; branch filter, KPI targets, PDF export, column sorting.
+- Defaults taken for the open questions (owner did not answer; recorded in MEMORY.md, easy to change):
+  1. Service cost = spare cost + technician salaries + petrol & parking (the Net Profit rule).
+  2. Salaries and petrol/parking split over Paid/Warranty/AMC/Rework/Other and over products by **completed calls**.
+  3. Gifts = gift cost on service bills only (likely ₹0).
+  4. Outstanding = unpaid on the period's service bills as of today; gifts/discount/outstanding % = of service revenue.
+- Still missing: the "Service 1A" photo (photos 2 and 3 were the same).
+- Build: new migration 20270216100000 (`report_service_dashboard`, `report_service_monthly_revenue`), rehearsed 19/19, NOT applied. ⏸ owner words to apply 20270215100000 + 20270216100000, then merge.
+
 
 Branch `feat/service-management-dashboard` (from main 662a206), worktree `_local_only/worktrees/service-mgmt`. Previous plans are in git history.
 Feature doc: `features/service-management-dashboard.md`.
