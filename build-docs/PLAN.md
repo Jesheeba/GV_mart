@@ -12,7 +12,7 @@
   3. Gifts = gift cost on service bills only (likely ₹0).
   4. Outstanding = unpaid on the period's service bills as of today; gifts/discount/outstanding % = of service revenue.
 - Still missing: the "Service 1A" photo (photos 2 and 3 were the same).
-- Build: new migration 20270216100000 (`report_service_dashboard`, `report_service_monthly_revenue`), rehearsed 19/19, NOT applied. ⏸ owner words to apply 20270215100000 + 20270216100000, then merge.
+- Build: new migration 20270216100000 (`report_service_dashboard`, `report_service_monthly_revenue`), rehearsed 19/19. APPLIED LIVE 2026-12-14 with 20270215100000 (owner's words), post-check reconciles; merged to main.
 
 
 Branch `feat/service-management-dashboard` (from main 662a206), worktree `_local_only/worktrees/service-mgmt`. Previous plans are in git history.

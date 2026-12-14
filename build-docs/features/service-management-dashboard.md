@@ -2,7 +2,7 @@
 
 Source: owner request 2026-12-11 — "build the service section like the sales section, include service product-wise (Domestic RO and all the products); keep all existing KPIs and the sales Compare".
 Branch `feat/service-management-dashboard` (rebased on main 56b1291), worktree `_local_only/worktrees/service-mgmt`.
-Status 2026-12-12: **built, branch pushed; migration 20270215100000 NOT applied** (needs owner's words); not merged. Apply DB before merging the app, else the product table shows "Could not load".
+Status 2026-12-14: **APPLIED LIVE** (owner "apply both migration and merge it in to main"): 20270215100000 + 20270216100000 recorded in schema_migrations; post-check on real org Dec 2026 reconciles with report_service_overview (23 calls / 23 pending / ₹0 service bills); anon no EXECUTE. Merged to main.
 
 ## Phase 1 redesign (2026-12-14) — supersedes "Screen layout" below where they differ
 Owner sheets over ChatGPT's 7-section report; see PLAN.md for phases and the defaults taken.
