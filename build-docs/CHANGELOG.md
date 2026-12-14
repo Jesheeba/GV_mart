@@ -1,6 +1,9 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(reports): rename report tabs (2026-12-16)
+- Reports tabs renamed per owner: Sales Management -> Sales, Service Overview -> Service, Performance -> Technician, Feedback -> Review, Top Customers -> Customers (en + ta labels only; tab ids, URLs and contents unchanged). Technician Scorecard tab label kept.
+
 ## Technician scorecard migrations applied live (2026-12-16)
 - 20270217100000..100300 LIVE (owner "go apply the 4 scorecard migrations"). Branch not merged to main yet.
 
