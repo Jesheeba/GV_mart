@@ -15,10 +15,7 @@ The client's employee-cost sheet has 11 lines; the app records only 4 of them (s
 
 - `technician_cost_profile(id, org_id, technician_id → technicians, effective_month date (1st of month), accommodation, food, esi_pf, other numeric(12,2) ≥0, note, created_by, created_at)`, unique(technician_id, effective_month). The amount for month M is the row with the latest effective_month ≤ M. Changing an amount from a given month leaves earlier months unchanged.
 - `technician_month_costs(id, org_id, technician_id, period date (1st of month), overtime, travel, rewards numeric(12,2) ≥0, note, updated_by, updated_at)`, unique(technician_id, period).
-- RLS: select for master only; no insert/update/delete policies. Writes go only through SECURITY DEFINER RPCs (house style):
-  - `set_technician_cost_profile(p_technician_id, p_effective_month, p_accommodation, p_food, p_esi_pf, p_other, p_note)` — upsert.
-  - `set_technician_month_costs(p_technician_id, p_period, p_overtime, p_travel, p_rewards, p_note)` — upsert.
-  - Both are master-only and same-org checked. The date is normalised to the 1st of the month. Each change goes to the audit trigger.
+- RLS: master only for read and write (`for all`), with a check that the technician is in the same org. The app upserts directly, the same pattern as `person_allowances`. This was **changed during the build from the planned RPCs**: same safety with less code. The DB enforces 1st-of-month. Fixed rows can be removed, which makes the earlier amounts apply again; month rows can't be deleted (set them to 0 instead). Every change goes to the `audit_master_change` trigger.
 - Helper `_technician_employee_cost(org, tech, period) returns jsonb`: all 11 lines, the total, and `payroll_computed bool`. It only reads tables and never calls `compute_salary`.
 - UI: Technician detail → new "Costs" tab (master only).
   - A "Fixed monthly" form with an "effective from" month picker, plus a history list.

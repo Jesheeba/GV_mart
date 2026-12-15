@@ -1,6 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(tech-scorecard-cost-inputs): technician cost inputs (2026-12-15)
+- New tables `technician_cost_profile` (fixed monthly, versioned by effective month) and `technician_month_costs` (overtime/travel/rewards per month), master-only RLS, audit triggers; `technician_employee_cost(tech, month)` RPC + internal `_technician_employee_cost` (11 lines of the client's 3-B sheet). Migration 20270217100000 — NOT applied.
+- Technician → Costs tab (master only): breakdown, this month's costs, fixed monthly costs + history.
+
 ## feat(service-management): phase 1 redesign per owner sheets + ChatGPT spec (2026-12-14)
 - Overview cards per owner sheets 1/2 (revenue % of GV Mart, calls, GP %, NP %; gifts, discounts, outstanding %), Service 1B cost and 1C speed/quality tables by Paid/Warranty/AMC/Rework, product table with ChatGPT columns (completed/pending/rework %, service cost, GP, NM %), service ageing + pending ageing, service type & contract table, P&L, leakage, YoY additions, 12-month trend.
 - New read-only RPCs `report_service_dashboard`, `report_service_monthly_revenue` (migration 20270216100000). Both 20270215100000 and 20270216100000 APPLIED LIVE 2026-12-14, merged to main.

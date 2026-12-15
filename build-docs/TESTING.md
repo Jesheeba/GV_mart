@@ -1,6 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## tech-scorecard-cost-inputs (2026-12-15)
+- SQL `supabase/tests/technician_cost_inputs.test.sql`, rehearsal on live DB rolled back via RAISE: **32/32 PASS** (AC1-AC7 + cross-org, null input, remove fixed row, month rows not deletable, audit rows). Residue: tables/RPC absent, test orgs 0, test users 0.
+- vitest `technicianCosts.test.ts` 8/8 (AC5 negatives/text/decimals, blank = 0, 1st-of-month, 11 lines, RPC parse, malformed rejected). Full suite 2080 passed / 17 skipped / 0 failed; tsc + build clean.
+- Offline UI check (local Vite, fake `.invalid` Supabase host, all calls answered by fixtures, no real login): desktop 1366 + phone 360. Found + fixed: cards had no side padding (Card has only vertical padding → `px-5`); amount column clipped at 360 px → "From" column hidden below `sm`, history table scrolls sideways. Non-master: Costs tab not rendered.
+
 ## service-management phase 1 redesign (2026-12-14)
 - SQL rehearsal `supabase/tests/report_service_dashboard.test.sql` on live DB, rolled back via RAISE: **19/19 PASS**; residue check fn_live 0, test_org 0, test_users 0.
   - Failures found + fixed: test typed rating_stars as int (sum is numeric) → test type fixed; monthly test expected 2 bills but the warranty bill is dated after the as-of day → expectation corrected (function right); empty "other" group returned no fields → function now returns zeros for every group (root cause: groups built from rows present).

@@ -5037,6 +5037,52 @@
     }
   },
   "technicians": {
+    "costs": {
+      "month": "Month",
+      "breakdownTitle": "Employee cost — {{month}}",
+      "item": "Item",
+      "source": "From",
+      "amount": "Amount",
+      "total": "Total employee cost",
+      "payrollNotComputed": "Payroll for this month isn't computed yet, so salary, incentive, petrol and mobile show ₹0.",
+      "loadFailed": "Could not load the cost breakdown.",
+      "monthTitle": "This month's costs — {{month}}",
+      "monthHint": "Overtime, travel and rewards paid in this month only.",
+      "fixedTitle": "Fixed monthly costs",
+      "fixedHint": "Repeat every month from the month you choose until you change them.",
+      "effectiveFrom": "From month",
+      "history": "Fixed cost history",
+      "notSet": "Fixed monthly costs not set yet.",
+      "save": "Save",
+      "saved": "Saved",
+      "saveFailed": "Could not save",
+      "removed": "Removed",
+      "remove": "Remove",
+      "removeRow": "Remove fixed costs from {{month}}",
+      "confirmRemove": "Remove the fixed costs that start in {{month}}? Earlier amounts will apply again.",
+      "lines": {
+        "accommodation": "Accommodation",
+        "food": "Food",
+        "other": "Other expenses",
+        "mobile": "Mobile",
+        "travel": "Travel expenses",
+        "petrol": "Petrol expenses",
+        "esi_pf": "ESI / PF",
+        "overtime": "Overtime",
+        "rewards": "Rewards",
+        "incentive": "Incentive",
+        "salary": "Salary"
+      },
+      "sources": {
+        "payroll": "Payroll",
+        "fixed": "Fixed monthly",
+        "month": "This month"
+      },
+      "errors": {
+        "amount": "Enter an amount of ₹0 or more (up to 2 decimals).",
+        "month": "Choose a month."
+      }
+    },
     "test": {
       "badge": "TEST",
       "field": "Technician type",
@@ -5154,7 +5200,8 @@
         "rewards": "Rewards",
         "referrals": "Referrals",
         "kpis": "KPIs",
-        "availability": "Availability"
+        "availability": "Availability",
+        "costs": "Costs"
       },
       "noCurrentJob": "No active job right now.",
       "noHistory": "No jobs assigned yet.",

@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react"
 import { toLocalDateString } from "@/lib/local-date"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
-import { Briefcase, ChevronLeft, ChevronRight, Gauge, Gift, History, KeyRound, Loader2, Pencil, Phone, Power, Trash2, TriangleAlert, UserPlus, X } from "lucide-react"
+import { Briefcase, ChevronLeft, ChevronRight, Gauge, Gift, History, KeyRound, Loader2, Pencil, Phone, Power, Trash2, TriangleAlert, UserPlus, Wallet, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -45,6 +45,7 @@ import { formatDurationMinutes, minutesBetween, resolveVisitDurationMinutes } fr
 import { cn, focusChoice } from "@/lib/utils"
 import { PasswordRevealDialog } from "@/app/admin/technicians/PasswordRevealDialog"
 import { TechnicianDocumentUpload } from "@/app/admin/technicians/TechnicianDocumentUpload"
+import { TechnicianCostsTab } from "@/app/admin/technicians/TechnicianCostsTab"
 import { ATTENDANCE_STATUS_I18N_KEY, ATTENDANCE_STATUS_TONE } from "@/lib/attendance-status"
 import { formatDate, formatShortDateTime, formatTime } from "@/lib/formatDate"
 import { istDateOf } from "@/lib/ist"
@@ -527,6 +528,11 @@ export function TechnicianDetailPage() {
             <Gauge className="size-3.5" /> {t("technicians.detail.tabs.kpis")}
           </TabsTrigger>
           <TabsTrigger value="availability">{t("technicians.detail.tabs.availability")}</TabsTrigger>
+          {isMaster ? (
+            <TabsTrigger value="costs">
+              <Wallet className="size-3.5" /> {t("technicians.detail.tabs.costs")}
+            </TabsTrigger>
+          ) : null}
         </TabsList>
 
         <TabsContent value="current" className="mt-3.5">
@@ -556,6 +562,12 @@ export function TechnicianDetailPage() {
         <TabsContent value="availability" className="mt-3.5">
           <AvailabilityTab technicianId={id} orgId={orgId} />
         </TabsContent>
+
+        {isMaster ? (
+          <TabsContent value="costs" className="mt-3.5">
+            <TechnicianCostsTab technicianId={id} orgId={orgId} />
+          </TabsContent>
+        ) : null}
       </Tabs>
 
       <PasswordRevealDialog password={revealedPassword} phone={technician.profiles?.phone} onClose={() => setRevealedPassword(null)} />

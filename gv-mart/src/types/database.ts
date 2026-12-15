@@ -269,6 +269,123 @@ export type Database = {
           },
         ]
       }
+      technician_cost_profile: {
+        Row: {
+          id: string
+          org_id: string
+          technician_id: string
+          effective_month: string
+          accommodation: number
+          food: number
+          esi_pf: number
+          other: number
+          note: string | null
+          updated_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          org_id: string
+          technician_id: string
+          effective_month: string
+          accommodation?: number
+          food?: number
+          esi_pf?: number
+          other?: number
+          note?: string | null
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          org_id?: string
+          technician_id?: string
+          effective_month?: string
+          accommodation?: number
+          food?: number
+          esi_pf?: number
+          other?: number
+          note?: string | null
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "technician_cost_profile_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "technician_cost_profile_technician_id_fkey"
+            columns: ["technician_id"]
+            isOneToOne: false
+            referencedRelation: "technicians"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      technician_month_costs: {
+        Row: {
+          id: string
+          org_id: string
+          technician_id: string
+          period: string
+          overtime: number
+          travel: number
+          rewards: number
+          note: string | null
+          updated_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          org_id: string
+          technician_id: string
+          period: string
+          overtime?: number
+          travel?: number
+          rewards?: number
+          note?: string | null
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          org_id?: string
+          technician_id?: string
+          period?: string
+          overtime?: number
+          travel?: number
+          rewards?: number
+          note?: string | null
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "technician_month_costs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "technician_month_costs_technician_id_fkey"
+            columns: ["technician_id"]
+            isOneToOne: false
+            referencedRelation: "technicians"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       technician_availability: {
         Row: {
           id: string
@@ -8225,6 +8342,10 @@ export type Database = {
         Returns: undefined
       }
       // F7 problems (20270130150000)
+      technician_employee_cost: {
+        Args: { p_technician_id: string; p_period: string }
+        Returns: Json
+      }
       technician_report_issue: {
         Args: { p_report_id: string; p_appointment_id: string | null; p_kind: string; p_note?: string | null; p_photo_url?: string | null; p_minutes?: number | null }
         Returns: Json
