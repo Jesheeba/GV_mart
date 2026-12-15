@@ -1,45 +1,48 @@
-# PLAN — Reports → Service Management dashboard (2026-12-11, redesign phase 1 2026-12-14)
+# PLAN — Technician Performance Scorecard (2026-12-15)
 
-## Redesign 2026-12-14 (owner sheets + ChatGPT "Service Management Report")
-- Source: owner's 6 photos (sheets 1/2 KPIs, Service 1B, Service 1C, Service Ageing) over ChatGPT's 7-section spec (`_local_only/reports/2026-12-14_chatgpt_service_management_report_final.md`). Owner: "keep the rest from ChatGPT".
-- Owner agreed the 3 phases and said "yes start to build them":
-  - **Phase 1 (this build):** §01 overview (sheet 1: revenue as % of GV Mart revenue, calls, GP %, NP %, Avg Call Value card removed; sheet 2: gifts, discounts, outstanding %; call cards; Service 1B + 1C tables), §02 product-wise with ChatGPT's columns, §03 owner's Service Ageing + within 2/3 days + pending ageing, §04A coverage, §07 P&L + leakage + YoY + 12-month trend.
-  - **Phase 2:** §05 technician-wise (4 tabs), §06 complaint/area/rating, §04B purpose-wise, §04C AMC conversion.
-  - **Phase 3:** new data capture (travel time "leaving for job" tap; pending reason field) then the figures that need it; branch filter, KPI targets, PDF export, column sorting.
-- Defaults taken for the open questions (owner did not answer; recorded in MEMORY.md, easy to change):
-  1. Service cost = spare cost + technician salaries + petrol & parking (the Net Profit rule).
-  2. Salaries and petrol/parking split over Paid/Warranty/AMC/Rework/Other and over products by **completed calls**.
-  3. Gifts = gift cost on service bills only (likely ₹0).
-  4. Outstanding = unpaid on the period's service bills as of today; gifts/discount/outstanding % = of service revenue.
-- Still missing: the "Service 1A" photo (photos 2 and 3 were the same).
-- Build: new migration 20270216100000 (`report_service_dashboard`, `report_service_monthly_revenue`), rehearsed 19/19. APPLIED LIVE 2026-12-14 with 20270215100000 (owner's words), post-check reconciles; merged to main.
+Branch `feat/technician-scorecard` (from main 05b6355), worktree `_local_only/worktrees/tech-scorecard`. Previous plans are in git history.
 
+## 1. Goal and scope
+A monthly scorecard per technician: score /100 + grade, built from the client's 5 photos:
+- Photo 2: **P1 Attendance & work-time utilisation**, **P2 Call productivity & time management** (+ "paid call average" added by owner).
+- Photo 1: **P3 Technician total employee cost** (3-B).
+- Photo 3: **P4 Cost & profitability**, **P5 Tech contribution** (ratings, reviews, incentive, avg cost, referral leads/conversion/revenue).
+- Photo 5: P5 referral revenue split into **AMC / Service / Product value**.
+- Photo 4: **final score card** — Attendance /10, Productivity /20, Profitability /25, Service Quality /25, Customer Experience /10, Sales Contribution /10 → /100, grade.
 
-Branch `feat/service-management-dashboard` (from main 662a206), worktree `_local_only/worktrees/service-mgmt`. Previous plans are in git history.
-Feature doc: `features/service-management-dashboard.md`.
+Who uses it: master (full card incl. costs, Reports); each technician (own score, grade, 6 bars, no money figures, app Profile).
 
-## Goal and scope
-- Rebuild the Service Overview tab in the Sales Management style: period + Compare With filter, stat cards with change lines, a product-category table (Domestic RO and every other category) with brand → model drill, and a comparison table.
-- Keep all 20 existing Service Overview KPIs and their definitions.
-- Out of scope: other report tabs (owner: Service tab only), a 6-month service chart (Sales has one; can follow later), expense allocation per category (NM per category), cost-price data entry.
+**Out of scope:** linking score to salary/incentive (no pay change); storing/freezing monthly scores; holiday calendar; GPS-derived travel/idle; editing the existing Performance tab; PDF export.
 
-## Project memory
-- Reuses the shipped Compare filter and Sales Management pieces; same "running period compares to-date" rule.
-- DB: one new read-only function; applied only on the owner's words; rehearsal rolled back and ends in RAISE.
-- Worktree-only; branch pushed, merged to main only on owner OK; DB applied before the app merge (else "Could not load").
-- Visual check in the real app shell (local Vite + master test login), not a mock (lesson from Sales round 2).
+## 2. Project memory respected
+- No composite score exists (Profile "KPI score" placeholder, TechniciansList comment) → this fills that gap, no duplicate. `report_performance` / Performance tab stays untouched (raw per-tech table); scorecard reuses its definitions where they overlap (jobs, on-time, rating, conversion).
+- Scope guard: no fixed ₹/% numbers in code — every target and cost amount is owner-editable data.
+- DB: no write unless owner names it; migrations rehearsed (`RAISE EXCEPTION 'RESULTS'`), applied only on owner's words. Never call `compute_salary` / Compute on the real month.
+- Report RPC pattern of `report_service_dashboard`: definer, `_report_org()`, IST window, test-data exclusion, cost fields master-only, manifest entry in `test-customer-guard.manifest.json`.
+- Worktree-only; push branch only; merge on owner's words.
 
-Status 2026-12-12: owner approved ("build as per the service dashboard") — points 1 and 2 resolved as **keep the Service tab's current rules** (GST-inclusive revenue, cost visibility as today); point 3 count not run. Steps 1–4 done; migration waits for the owner's words to apply.
+## 3. Decisions (owner, 2026-12-15)
+1. Missing cost items → **fixed monthly amounts per technician** (accommodation, food, ESI/PF, other), versioned by effective month; **per-month entries** for overtime ₹, travel ₹, rewards ₹. Salary, incentive, petrol, mobile come from the period's `salaries` row.
+2. Overhead → **shared by revenue**: tech overhead = month's overhead expenses × (tech revenue ÷ company revenue).
+3. Scoring → **editable targets**: each metric scores linearly between a "zero" and a "full marks" value; defaults proposed in `features/tech-scorecard-scoring.md`; grades A+ ≥90, A ≥80, B ≥70, C ≥60, D <60.
+4. Visibility → **master full card; technician sees own score/grade/bars only**.
 
-## Things I pushed back on (resolved above)
-1. **Revenue basis differs between tabs.** Service Overview's revenue card is **GST-inclusive**; Sales Management is **ex-GST**. So today Service revenue ≠ the Service row on Sales Management. Recommend: switch the Service card to ex-GST so the two tabs agree (the category table must be ex-GST anyway to reconcile). This changes one existing KPI's number.
-2. **Cost visibility is inconsistent.** On Service, Gross Profit and Spare Cost are visible to every role; on Sales, all cost/profit figures are master only. Recommend: master only on Service too. Keeping it as today is also fine — your call.
-3. **Product data may be thin.** Calls are grouped by the product on the ticket. Older tickets may have no product, or a typed (unlisted) name. Those land in "Product not recorded" / "Unlisted product" rows (never dropped). If that row is large, the table is less useful until tickets carry a product. I can run one read-only count on the live DB to tell you how big it is — only if you say so.
-4. **Pending and Overdue get no change line** — they are "as of now" states, so comparing with last year would almost always show a fake jump from 0.
-5. **Table width:** 17 columns per category don't fit; one table with a Calls / Money / Types & speed switch instead of three tables.
+## 4. Challenges / assumptions (owner to correct)
+- ChatGPT share link is dead (503) — scoring rules there were not used. Paste it and targets can be adjusted (data only, no rebuild).
+- Photo 3's example figures don't add up (2,00,000 revenue − 1,60,000 cost = 40,000, sheet says net 10,000 / gross 30,000). Using: **Gross = revenue − spare cost − employee cost; Net = gross − overhead.**
+- Profit uses revenue **excluding GST** (GST isn't income). Service tab shows GST-inclusive revenue, so the two screens will differ by the GST amount — labelled.
+- Spare cost = real cost price (`spares.cost_price` / invoice cost snapshot) incl. free warranty/AMC spares. Missing cost prices make profit look too high → card shows "N spares without cost price".
+- "Paid call average" read as **average bill value per paid call**; "Average cost" (photo 3) as **total tech cost ÷ completed calls**. Both shown.
+- "Ideal hours" read as **Idle hours**. Travel hours = km logged × `per_km_minutes` (estimate); idle = on-duty − on-job − breaks − travel. Labelled "estimate".
+- Working days = org work weekdays (no holiday calendar exists — holidays count as absent until one is built).
+- Metric with no data (e.g. no ratings) is left out and the score is rescaled; the card says "scored on X of 100 points".
+- If the month's payroll isn't computed yet, salary/incentive/petrol/mobile show ₹0 with a warning — the scorecard never computes payroll.
 
-## Build order (one feature; stops marked ⏸)
-1. Migration `report_service_by_product` + SQL rehearsal on fixture data (rolled back, ends in RAISE). ⏸ owner words to apply.
-2. Service + mapper + aggregation helpers + hook; vitest (sum-up, growth, no-data, reconciliation, unlisted/not-recorded rows).
-3. Move `StatCard`/`Block`/`GrowthText` to `ReportTiles.tsx`; rebuild the Service tab (filters, cards, category table + view switch, drill dialog, comparison table, notes); en/ta.
-4. tsc + full vitest + real-app check (Service and Sales tabs); docs; commit `feat(service-management): …`; push branch. ⏸ owner OK → apply, then merge.
+## 5. Features (build order = dependency order)
+1. [tech-scorecard-cost-inputs](features/tech-scorecard-cost-inputs.md) — 2 tables + RPCs + Technician → "Costs" tab. Needed by P3/P4.
+2. [tech-scorecard-scoring](features/tech-scorecard-scoring.md) — `scorecard_metrics` targets table, seeded defaults, Masters → "Scorecard targets" tab.
+3. [tech-scorecard-report](features/tech-scorecard-report.md) — `report_technician_scorecard(p_month)`: all 5 pillar blocks + 6 scores + grade per technician.
+4. [tech-scorecard-reports-tab](features/tech-scorecard-reports-tab.md) — Reports → "Technician Scorecard": ranked list + photo-4 card + 5 pillar sections.
+5. [tech-scorecard-technician-view](features/tech-scorecard-technician-view.md) — `technician_my_scorecard(p_month)` + Profile card replacing the placeholder.
+
+Features 1–3 share one migration (DB first); 4–5 are app-only. Each feature: tests → commit → push branch. One rehearsal of the migration, applied only on owner's words, then merge on owner's words.

@@ -315,3 +315,8 @@
 - Travel time and pending reasons are not recorded by the app → phase 3 data capture first.
 - Percentage cards get no change line (ChangeLine has no points mode); YoY table compares them in points.
 - Still missing: owner's "Service 1A" photo.
+
+## Technician scorecard (2026-12-15) — plan awaiting approval
+- Source: owner's 5 client photos. ChatGPT share link dead (503); its scoring rules NOT used.
+- Owner picks: fixed monthly per-tech cost items (accommodation/food/ESI-PF/other, versioned) + per-month overtime/travel/rewards; overhead shared by revenue share of company revenue; editable linear targets (14 metrics, total 100), grades A+≥90/A≥80/B≥70/C≥60/D; master full card, technician own score only (no money).
+- My calls (owner may correct): profit ex-GST; gross = rev − spares − employee cost, net = gross − overhead (photo 3 example numbers don't add up); "paid call average" = avg bill per paid call; "Ideal hours" = idle; travel hours estimated from km log; no-data metric excluded + rescaled; scorecard never computes payroll; score not linked to pay.
