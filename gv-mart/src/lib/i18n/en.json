@@ -1,4 +1,38 @@
 {
+  "scorecard": {
+    "pillars": {
+      "attendance": "Attendance",
+      "productivity": "Productivity",
+      "profitability": "Profitability",
+      "service_quality": "Service Quality",
+      "customer_experience": "Customer Experience",
+      "sales_contribution": "Sales Contribution"
+    },
+    "metrics": {
+      "attendance_pct": "Attendance %",
+      "late_days": "Late days",
+      "completion_pct": "Completion %",
+      "calls_per_day": "Calls per day",
+      "productive_hours_pct": "Productive hours %",
+      "net_margin_pct": "Net profit %",
+      "gross_margin_pct": "Gross profit %",
+      "rework_pct": "Rework %",
+      "first_time_fix_pct": "First-time fix %",
+      "pending_pct": "Pending %",
+      "avg_rating": "Customer rating",
+      "review_count": "Reviews",
+      "referral_revenue": "Referral revenue",
+      "lead_conversion_pct": "Lead conversion %"
+    },
+    "units": {
+      "pct": "in %",
+      "days": "in days",
+      "perDay": "calls a day",
+      "stars": "stars (1–5)",
+      "count": "number of reviews",
+      "rupees": "in ₹"
+    }
+  },
   "kpi": {
     "salesReturns": {
       "title": "Sales returns",
@@ -812,6 +846,31 @@
     }
   },
   "masters": {
+    "scorecard": {
+      "title": "Technician scorecard targets",
+      "howItWorks": "Each metric earns 0 points at \"0 marks at\" and full points at \"Full marks at\", in a straight line between. If \"Full marks at\" is lower, lower is better. Active points must total 100.",
+      "grades": "Grades: A+ 90 and above, A 80+, B 70+, C 60+, D below 60.",
+      "pillarPoints": "{{points}} points",
+      "metric": "Metric",
+      "points": "Points",
+      "zeroAt": "0 marks at",
+      "fullAt": "Full marks at",
+      "active": "Active",
+      "lowerIsBetter": "lower is better",
+      "total": "Total: {{points}} / 100 points",
+      "reset": "Undo changes",
+      "save": "Save targets",
+      "saved": "Scorecard targets saved",
+      "loadFailed": "Could not load scorecard targets.",
+      "empty": "Scorecard targets are not set up for this organisation.",
+      "errors": {
+        "points": "Points must be more than 0 and at most 100.",
+        "target": "Enter a number (up to 2 decimals).",
+        "sameTargets": "\"0 marks at\" and \"Full marks at\" must differ.",
+        "total": "Points must total 100 (now {{total}}).",
+        "pillarEmpty": "Each pillar needs at least one active metric."
+      }
+    },
     "pageTitle": "Masters & Settings",
     "groups": {
       "dailyFollowup": "Daily Followup"
@@ -844,6 +903,7 @@
       "amcPlansDesc": "{{count}} AMC plans",
       "rentalPlansDesc": "{{count}} rental plans",
       "technicianTiersDesc": "{{count}} tiers",
+      "scorecardTargetsDesc": "Points and targets for the technician scorecard",
       "incentivesDesc": "{{count}} incentive rules",
       "roleSalariesDesc": "{{count}} staff roles",
       "complaintTypesDesc": "{{count}} complaint types",
@@ -871,6 +931,7 @@
       "amcPlans": "AMC Plans",
       "rentalPlans": "Rental Plans",
       "technicianTiers": "Technician Tiers",
+      "scorecardTargets": "Scorecard Targets",
       "incentives": "Incentives",
       "roleSalaries": "Role Salaries",
       "complaintTypes": "Name of Complaint",

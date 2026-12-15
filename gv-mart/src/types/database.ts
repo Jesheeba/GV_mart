@@ -269,6 +269,59 @@ export type Database = {
           },
         ]
       }
+      scorecard_metrics: {
+        Row: {
+          id: string
+          org_id: string
+          key: string
+          pillar: string
+          sort: number
+          points: number
+          zero_at: number
+          full_at: number
+          is_active: boolean
+          updated_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          org_id: string
+          key: string
+          pillar: string
+          sort: number
+          points: number
+          zero_at: number
+          full_at: number
+          is_active?: boolean
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          org_id?: string
+          key?: string
+          pillar?: string
+          sort?: number
+          points?: number
+          zero_at?: number
+          full_at?: number
+          is_active?: boolean
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scorecard_metrics_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       technician_cost_profile: {
         Row: {
           id: string
@@ -8342,6 +8395,10 @@ export type Database = {
         Returns: undefined
       }
       // F7 problems (20270130150000)
+      set_scorecard_metrics: {
+        Args: { p_rows: Json }
+        Returns: Database["public"]["Tables"]["scorecard_metrics"]["Row"][]
+      }
       technician_employee_cost: {
         Args: { p_technician_id: string; p_period: string }
         Returns: Json

@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Ban, PhoneCall, Megaphone, CalendarClock, CheckSquare, ClipboardList, Droplet, Gift, Hammer, Package, QrCode, ShieldCheck, SlidersHorizontal, SquareStack, Tag, TrendingUp, Wallet, Wrench } from "lucide-react"
+import { Ban, PhoneCall, Megaphone, CalendarClock, CheckSquare, ClipboardList, Droplet, Gauge, Gift, Hammer, Package, QrCode, ShieldCheck, SlidersHorizontal, SquareStack, Tag, TrendingUp, Wallet, Wrench } from "lucide-react"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { Card } from "@/components/ui/card"
 import { useProfile } from "@/hooks/useProfile"
@@ -32,6 +32,7 @@ import { AmcPlansTab } from "./AmcPlansTab"
 import { RentalPlansTab } from "./RentalPlansTab"
 import { useTechnicianTiers } from "@/hooks/useTechnicianTiers"
 import { TechnicianTiersTab } from "./TechnicianTiersTab"
+import { ScorecardTargetsTab } from "./ScorecardTargetsTab"
 import { IncentiveRulesTab } from "./IncentiveRulesTab"
 import { ReferralBonusRateCard } from "./ReferralBonusRateCard"
 import { RoleSalariesTab } from "./RoleSalariesTab"
@@ -57,6 +58,7 @@ type ModuleId =
   | "amcPlans"
   | "rentalPlans"
   | "technicianTiers"
+  | "scorecardTargets"
   | "incentives"
   | "referralBonusRate"
   | "roleSalaries"
@@ -129,6 +131,7 @@ export function MastersPage() {
     { id: "amcPlans", icon: ShieldCheck, swatch: "info", title: t("masters.tabs.amcPlans"), desc: t("masters.overview.amcPlansDesc", { count: amcPlans?.length ?? 0 }) },
     { id: "rentalPlans", icon: CalendarClock, swatch: "warning", title: t("masters.tabs.rentalPlans"), desc: t("masters.overview.rentalPlansDesc", { count: rentalPlans?.length ?? 0 }) },
     { id: "technicianTiers", icon: TrendingUp, swatch: "accent", title: t("masters.tabs.technicianTiers"), desc: t("masters.overview.technicianTiersDesc", { count: technicianTiers?.length ?? 0 }) },
+    { id: "scorecardTargets", icon: Gauge, swatch: "info", title: t("masters.tabs.scorecardTargets"), desc: t("masters.overview.scorecardTargetsDesc") },
     { id: "incentives", icon: TrendingUp, swatch: "green", title: t("masters.tabs.incentives"), desc: t("masters.overview.incentivesDesc", { count: incentiveRules?.length ?? 0 }) },
     { id: "referralBonusRate", icon: TrendingUp, swatch: "warning", title: t("masters.tabs.referralBonusRate"), desc: t("masters.overview.referralBonusRateDesc") },
     { id: "installationRates", icon: Hammer, swatch: "green", title: t("masters.tabs.installationRates"), desc: t("masters.overview.installationRatesDesc", { count: installationRates?.length ?? 0 }) },
@@ -232,6 +235,9 @@ export function MastersPage() {
           </TabsContent>
           <TabsContent value="technicianTiers">
             <TechnicianTiersTab />
+          </TabsContent>
+          <TabsContent value="scorecardTargets">
+            <ScorecardTargetsTab />
           </TabsContent>
           <TabsContent value="incentives">
             <IncentiveRulesTab />

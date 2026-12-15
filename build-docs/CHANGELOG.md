@@ -1,6 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(tech-scorecard-scoring): scorecard targets (2026-12-15)
+- `scorecard_metrics` (14 metrics / 6 pillars, defaults per feature doc, seeded for every org + new orgs by trigger), `set_scorecard_metrics` RPC (master only, active points = 100, each pillar keeps a metric), `_scorecard_points` / `_scorecard_grade` helpers. Migration 20270217100100 — NOT applied.
+- Masters → Scorecard Targets tab.
+
 ## feat(tech-scorecard-cost-inputs): technician cost inputs (2026-12-15)
 - New tables `technician_cost_profile` (fixed monthly, versioned by effective month) and `technician_month_costs` (overtime/travel/rewards per month), master-only RLS, audit triggers; `technician_employee_cost(tech, month)` RPC + internal `_technician_employee_cost` (11 lines of the client's 3-B sheet). Migration 20270217100000 — NOT applied.
 - Technician → Costs tab (master only): breakdown, this month's costs, fixed monthly costs + history.

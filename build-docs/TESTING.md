@@ -1,6 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## tech-scorecard-scoring (2026-12-15)
+- SQL `supabase/tests/scorecard_metrics.test.sql`, rehearsal on live DB (with 20270217100000) rolled back via RAISE: **30/30 PASS** (AC1 existing + new orgs seeded 14 rows/100 pts, photo-4 pillar maxima; AC2 99 refused, nothing changed; empty pillar, same targets, unknown key, empty payload, 0 points refused; direct update refused; AC3 ops/tech; AC4 maths incl. lower-is-better + clamp + null; AC5 grade bands; audit; grants). Residue clean (7 pre-existing Oct test orgs, none from this run).
+- vitest `scorecard.test.ts` 7/7. definerOrgGuard.test.ts caught `seed_scorecard_metrics` (definer + p_org_id, no `_` prefix) → renamed `_seed_scorecard_metrics`, re-rehearsed 30/30.
+- Offline UI check desktop + 360 px: Save disabled until changed; 99 → "Points must total 100 (now 99)." + Save disabled; back to 100 → enabled; RPC payload 14 rows; toast. Unit hints reworded ("in %").
+
 ## tech-scorecard-cost-inputs (2026-12-15)
 - SQL `supabase/tests/technician_cost_inputs.test.sql`, rehearsal on live DB rolled back via RAISE: **32/32 PASS** (AC1-AC7 + cross-org, null input, remove fixed row, month rows not deletable, audit rows). Residue: tables/RPC absent, test orgs 0, test users 0.
 - vitest `technicianCosts.test.ts` 8/8 (AC5 negatives/text/decimals, blank = 0, 1st-of-month, 11 lines, RPC parse, malformed rejected). Full suite 2080 passed / 17 skipped / 0 failed; tsc + build clean.
