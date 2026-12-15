@@ -66,15 +66,23 @@ Returns `{month, config_missing, grade_bands, technicians: [ … ]}`. Per techni
 - An unassigned call is counted in no technician's figures, and the total is shown on the tab as "N unassigned calls".
 - Zero revenue with zero cost → profitability has no data and is excluded. Zero revenue with cost → 0 points.
 - Company revenue of 0 → overhead share is 0, so there is no division by zero.
-- Non-master staff → money fields are null and `can_see_costs=false`. The profitability score is still returned as points only. Reports is master-only today anyway.
+- Non-master staff → money keys are removed (not null) and `can_see_costs=false`. The profitability score is still returned as points only. Reports is master-only today anyway.
 - Missing `scorecard_metrics` → `config_missing=true`; the data blocks are still returned and the scores are null.
 
 ## Acceptance criteria (SQL rehearsal, rolled back, ends in `RAISE EXCEPTION 'RESULTS'`)
 1. Synthetic org with 2 technicians and known data. Every P1–P5 figure matches hand-computed values.
 2. A test technician and a test customer's calls are excluded.
-3. The non-master result has all money fields null.
-4. The no-ratings technician gets Customer Experience = no data, and the total is rescaled.
+3. The non-master result has no money keys (cost, profit, pool, paid-call average, referral money, incentive, margin/referral metric values).
+4. A metric with no data (e.g. a technician with no attendance: late days, calls/day, productive %) is excluded, and the score is rescaled over the points available.
 5. The sum of the technicians' overhead shares is at most the overhead pool (it equals the pool × technician revenue share of company revenue).
 6. No referral invoice is counted in both P4 and P5.
 7. Future month → error. Missing config → `config_missing=true`.
 8. `anon` has no EXECUTE, and the guard-manifest test passes.
+
+## As built (2026-12-15)
+- Migration `20270217100200_report_technician_scorecard.sql`: `_ticket_technician`, `_technician_scorecard_rows` (internal, also feeds feature 5), `report_technician_scorecard`.
+- Converted (lead conversion) = won leads; review count metric = ratings count (Google photo reviews shown separately, not scored).
+- Rental bills count in referral product value. Returns lower revenue but not cost.
+- Inactive and test technicians are left out of the list; feature 5 passes the technician id so their own card still works.
+- Late hours count only on days marked late (a Sunday/early check-in is not lateness): found by the test fixture.
+- A call belongs to the latest appointment's technician, else the latest visit's; a rework is the doing technician's call, and counts against the responsible technician's rework %.

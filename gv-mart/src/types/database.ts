@@ -9516,6 +9516,11 @@ export type Database = {
         Args: { p_from: string; p_to: string }
         Returns: Json
       }
+      // Hand-patched, see 20270217100200_report_technician_scorecard.sql
+      report_technician_scorecard: {
+        Args: { p_month: string }
+        Returns: Json
+      }
       set_warranty_serial: {
         Args: { p_warranty_id: string; p_serial: string }
         Returns: undefined

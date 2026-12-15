@@ -1,6 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(tech-scorecard-report): technician scorecard report RPC (2026-12-15)
+- `report_technician_scorecard(p_month)`: per technician P1 attendance, P2 calls, P3 employee cost, P4 profit (overhead shared by revenue), P5 contribution (referral AMC/service/product), 14 metric points, 6 pillars, /100 score + grade. Money master only.
+- NOT applied live.
+
 ## feat(tech-scorecard-scoring): scorecard targets (2026-12-15)
 - `scorecard_metrics` (14 metrics / 6 pillars, defaults per feature doc, seeded for every org + new orgs by trigger), `set_scorecard_metrics` RPC (master only, active points = 100, each pillar keeps a metric), `_scorecard_points` / `_scorecard_grade` helpers. Migration 20270217100100 — NOT applied.
 - Masters → Scorecard Targets tab.

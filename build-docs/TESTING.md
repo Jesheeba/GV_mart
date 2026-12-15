@@ -1,6 +1,14 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## tech-scorecard-report (2026-12-15)
+- `supabase/tests/report_technician_scorecard.test.sql`: 31 checks, rehearsed with all 3 scorecard migrations in one rolled-back request: **31/31 PASS**. Fixture: Jan 2026, technician A (full data, hand-computed P1-P5 + score 14.5 D) and B (joined 20 Jan, no attendance, rescaled 63.15/84 = 75.2 B), test + inactive technicians, test customer, delivery, unassigned call, future AMC, voided/Feb expenses, test lead, Google review without photo / in Feb.
+- Covers AC1-AC8 + consistency with `report_service_dashboard` call count, technician refused, null/future/empty month, config missing.
+- Bug found: late hours summed check-in lateness on every present day (incl. a Sunday 10:00 check-in): now only days marked late.
+- Fixture fixes (not logic): service bills are invoice type `spare` (class comes from the linked visit); test technician's visit moved off the unassigned ticket.
+- Residue after: tables/functions absent, this test org 0, test users 0 (7 old Oct `__TEST_` orgs pre-exist).
+- vitest full 2087 passed / 17 skipped (guards incl. test-customer manifest + definer-org); tsc + build clean.
+
 ## tech-scorecard-scoring (2026-12-15)
 - SQL `supabase/tests/scorecard_metrics.test.sql`, rehearsal on live DB (with 20270217100000) rolled back via RAISE: **30/30 PASS** (AC1 existing + new orgs seeded 14 rows/100 pts, photo-4 pillar maxima; AC2 99 refused, nothing changed; empty pillar, same targets, unknown key, empty payload, 0 points refused; direct update refused; AC3 ops/tech; AC4 maths incl. lower-is-better + clamp + null; AC5 grade bands; audit; grants). Residue clean (7 pre-existing Oct test orgs, none from this run).
 - vitest `scorecard.test.ts` 7/7. definerOrgGuard.test.ts caught `seed_scorecard_metrics` (definer + p_org_id, no `_` prefix) → renamed `_seed_scorecard_metrics`, re-rehearsed 30/30.
