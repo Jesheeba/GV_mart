@@ -1433,3 +1433,4 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Impact map: `technician_my_scorecard.test.sql` re-run against the new function: **18/18 PASS**.
 - After both: live function unchanged, version not registered, 0 test orgs/users left.
 - vitest full suite 2099 passed / 17 skipped (keysComplete, manifest and definer guards included).
+- **Applied live 2026-12-16**: guarded apply (version free, 1 overload, not yet changed) -> APPLY_OK, version registered. Post-check: real org December unassigned 23 -> 24 = Service tab 24; scores unchanged (3.9 D, 0.0 D); anon/authenticated still no EXECUTE on the internal function.
