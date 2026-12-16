@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card"
 import { SalesManagementReportTab } from "./SalesManagementReportTab"
 import { ServiceOverviewReportTab } from "./ServiceOverviewReportTab"
 import { PerformanceReportTab } from "./PerformanceReportTab"
+import { TechnicianScorecardTab } from "./TechnicianScorecardTab"
 import { FeedbackReportTab } from "./FeedbackReportTab"
 import { TopCustomersReportTab } from "./TopCustomersReportTab"
 import { CoverageReportTab } from "./CoverageReportTab"
@@ -25,6 +26,7 @@ export function ReportsPage() {
           <TabsTrigger value="salesManagement">{t("reports.tabs.salesManagement")}</TabsTrigger>
           <TabsTrigger value="serviceOverview">{t("reports.tabs.serviceOverview")}</TabsTrigger>
           <TabsTrigger value="performance">{t("reports.tabs.performance")}</TabsTrigger>
+          <TabsTrigger value="technicianScorecard">{t("reports.tabs.technicianScorecard")}</TabsTrigger>
           <TabsTrigger value="feedback">{t("reports.tabs.feedback")}</TabsTrigger>
           <TabsTrigger value="topCustomers">{t("reports.tabs.topCustomers")}</TabsTrigger>
           <TabsTrigger value="coverage">{t("reports.tabs.coverage")}</TabsTrigger>
@@ -42,6 +44,9 @@ export function ReportsPage() {
           </TabsContent>
           <TabsContent value="performance">
             <PerformanceReportTab />
+          </TabsContent>
+          <TabsContent value="technicianScorecard">
+            <TechnicianScorecardTab />
           </TabsContent>
           <TabsContent value="feedback">
             <FeedbackReportTab />

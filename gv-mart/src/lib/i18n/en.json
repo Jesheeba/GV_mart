@@ -1,5 +1,13 @@
 {
   "scorecard": {
+    "card": {
+      "title": "Monthly performance score",
+      "noScore": "No score",
+      "noData": "No data",
+      "outOf": "{{value}} / {{max}}",
+      "scoreAria": "Score {{score}} out of 100, grade {{grade}}",
+      "scoredOn": "Scored on {{points}} of 100 points: metrics with no data are left out."
+    },
     "pillars": {
       "attendance": "Attendance",
       "productivity": "Productivity",
@@ -5702,6 +5710,76 @@
     }
   },
   "reports": {
+    "scorecard": {
+      "month": "Month",
+      "asOf": "Up to {{date}}",
+      "exGst": "Money excludes GST",
+      "ranking": "Ranking",
+      "empty": "No technicians for this month.",
+      "estimate": "Estimate",
+      "metricPoints": "{{earned}} / {{points}} pts",
+      "configMissing": "Scorecard targets are not set, so there are no scores.",
+      "setTargets": "Set targets",
+      "unassigned": "{{count}} call(s) had no technician and are not counted for anyone.",
+      "missingCost": "{{count}} line(s) without cost price, so this is too low",
+      "hiddenMoney": "Money figures are visible to the master only.",
+      "sections": {
+        "attendance": "Attendance & work time",
+        "calls": "Call productivity & time management",
+        "employeeCost": "Technician total employee cost",
+        "profit": "Cost & profitability",
+        "contribution": "Tech contribution"
+      },
+      "att": {
+        "workingDays": "Working days",
+        "present": "Present",
+        "absent": "Absent",
+        "leave": "Leave",
+        "lateHours": "{{hours}} h late",
+        "paidHours": "Paid hours",
+        "productiveHours": "Productive hours",
+        "travelHours": "Travel hours",
+        "idleHours": "Idle hours",
+        "overtimeHours": "Overtime hours"
+      },
+      "calls": {
+        "assigned": "Assigned calls",
+        "assignedShare": "{{pct}} of all calls",
+        "completed": "Completed",
+        "pending": "Pending",
+        "cancelled": "Cancelled",
+        "paid": "Paid calls",
+        "warranty": "Warranty calls",
+        "amc": "AMC calls",
+        "reworkCaused": "{{count}} rework(s) caused",
+        "paidAvg": "Paid call average",
+        "paidAvgNote": "Average bill of {{count}} completed paid call(s)"
+      },
+      "cost": {
+        "edit": "Edit costs",
+        "total": "Total employee cost"
+      },
+      "profit": {
+        "revenue": "Total revenue",
+        "spareCost": "Spare cost",
+        "employeeCost": "Employee cost",
+        "overhead": "Overhead share",
+        "totalCost": "Total technician cost",
+        "gross": "Gross profit",
+        "net": "Net profit",
+        "avgCost": "Average cost per call",
+        "ofRevenue": "{{pct}} of revenue"
+      },
+      "contrib": {
+        "googleReviews": "Google reviews (with photo)",
+        "leads": "Total leads",
+        "converted": "Converted",
+        "incentive": "Incentive",
+        "amc": "AMC value",
+        "service": "Service value",
+        "product": "Product value"
+      }
+    },
     "salesMgmt": {
       "masterOnly": "Master only",
       "noDataIn": "No sales recorded in {{range}}",
@@ -5839,6 +5917,7 @@
       "salesService": "Sales & Service",
       "pnl": "P&L",
       "performance": "Performance",
+      "technicianScorecard": "Technician Scorecard",
       "feedback": "Feedback",
       "topCustomers": "Top Customers",
       "coverage": "Coverage",

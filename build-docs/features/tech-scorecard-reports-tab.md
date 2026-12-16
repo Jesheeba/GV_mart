@@ -38,3 +38,10 @@ The master's monthly view: who is performing, why, and what each technician cost
 3. Non-master fixture → no ₹ values rendered.
 4. Grade chip text matches `gradeFor`, and the bars' widths match points / max.
 5. vitest, tsc and build pass. A real-app check uses local vite with a master test login, the Playwright route fixture, and screenshots at desktop and mobile widths.
+
+## As built (2026-12-15/16)
+- Grade comes from the RPC (`_scorecard_grade`), not a client `gradeFor`: one rule, no drift. AC4 checks the chip shows the RPC grade.
+- Shared `src/components/shared/ScoreCard.tsx` (ring, grade chip, pillar bars) is reused by feature 5.
+- "Missing cost price" note sits on the selected technician's Spare cost tile (it is per technician), not in the page notices.
+- Technician -> Costs link uses `/admin/technicians/:id?tab=costs` (TechnicianDetailPage opens the Costs tab for the master).
+- `MiniTile` value row now wraps (value + % no longer clipped at 360 px); affects the Service tab tiles the same way.

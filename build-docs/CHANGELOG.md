@@ -1,6 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(tech-scorecard-reports-tab): Reports -> Technician Scorecard tab (2026-12-16)
+- Month picker, ranked list, photo-4 score card, the five sheets (attendance, calls, employee cost, profit, contribution) with points per metric; money master only.
+- Works only after the 3 scorecard migrations are applied (not applied yet).
+
 ## feat(tech-scorecard-report): technician scorecard report RPC (2026-12-15)
 - `report_technician_scorecard(p_month)`: per technician P1 attendance, P2 calls, P3 employee cost, P4 profit (overhead shared by revenue), P5 contribution (referral AMC/service/product), 14 metric points, 6 pillars, /100 score + grade. Money master only.
 - NOT applied live.

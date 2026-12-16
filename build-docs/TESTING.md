@@ -1,6 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## tech-scorecard-reports-tab (2026-12-16)
+- `src/app/admin/reports/technicianScorecard.test.ts`, 7 tests (react-dom/server render, real en strings): AC1 every fixture figure in its section (technician A from the SQL fixture), AC2 no-score chip, AC3 non-master render has no ₹ and no cost sections, AC4 RPC grade + bar widths, rescale note, shareOf, bad response rejected.
+- Offline UI check (local vite + mocked API, master fixture, 1366 px + 360 px): month change refetches with the new month, row select (aria-pressed), payroll warning, "scored on 84", no horizontal overflow, no page errors.
+- Bugs found by the UI check: "% of revenue" showed a raw i18n key (wrong key path; test now fails on any unresolved `reports.scorecard.` key); names cut to 1 letter at 360 px (row now wraps); ring rounded 83.9 to 84 (now same as list); value + % clipped in MiniTile (wraps).
+- vitest full 2094 passed / 17 skipped; tsc, oxlint, build clean.
+
 ## tech-scorecard-report (2026-12-15)
 - `supabase/tests/report_technician_scorecard.test.sql`: 31 checks, rehearsed with all 3 scorecard migrations in one rolled-back request: **31/31 PASS**. Fixture: Jan 2026, technician A (full data, hand-computed P1-P5 + score 14.5 D) and B (joined 20 Jan, no attendance, rescaled 63.15/84 = 75.2 B), test + inactive technicians, test customer, delivery, unassigned call, future AMC, voided/Feb expenses, test lead, Google review without photo / in Feb.
 - Covers AC1-AC8 + consistency with `report_service_dashboard` call count, technician refused, null/future/empty month, config missing.

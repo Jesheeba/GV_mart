@@ -24,7 +24,7 @@ export function MiniTile({ label, value, pct, sub, loading }: { label: string; v
       {loading ? (
         <Skeleton className="mt-1 h-5 w-16" />
       ) : (
-        <p className="flex items-baseline gap-1.5 tabular-nums">
+        <p className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
           <span className="text-base font-bold text-text">{value}</span>
           {pct ? <span className="text-[11px] font-semibold text-text-muted">{pct}</span> : null}
         </p>

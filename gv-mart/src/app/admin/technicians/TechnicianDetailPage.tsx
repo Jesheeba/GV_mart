@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react"
 import { toLocalDateString } from "@/lib/local-date"
 import { useTranslation } from "react-i18next"
-import { useNavigate, useParams } from "react-router-dom"
+import { useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { Briefcase, ChevronLeft, ChevronRight, Gauge, Gift, History, KeyRound, Loader2, Pencil, Phone, Power, Trash2, TriangleAlert, UserPlus, Wallet, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -105,6 +105,7 @@ export function TechnicianDetailPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
+  const [searchParams] = useSearchParams()
   const { data: profile } = useProfile()
   const orgId = profile?.org_id
 
@@ -509,7 +510,7 @@ export function TechnicianDetailPage() {
         </div>
       </Card>
 
-      <Tabs defaultValue="current">
+      <Tabs defaultValue={isMaster && searchParams.get("tab") === "costs" ? "costs" : "current"}>
         <TabsList className="border border-border bg-surface p-1.25">
           <TabsTrigger value="current">
             <Briefcase className="size-3.5" /> {t("technicians.detail.tabs.current")}
