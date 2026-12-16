@@ -1,5 +1,5 @@
--- Rolled-back test for 20270217100200_report_technician_scorecard.sql (build-docs/features/tech-scorecard-report.md).
--- Run as ONE request: rehearsal helpers + 20270217100000 + 20270217100100 + 20270217100200 + this block.
+-- Rolled-back test for 20270217100200_report_technician_scorecard.sql + 20270217100400 (build-docs/features/tech-scorecard-report.md).
+-- Run as ONE request: rehearsal helpers + 20270217100000 + 20270217100100 + 20270217100200 + 20270217100400 + this block.
 -- Ends in RAISE EXCEPTION 'RESULTS' (nothing is committed). Fixture month: January 2026 (27 Mon-Sat working days).
 -- Hand-computed expectations are in the comments next to each check.
 do $t$
@@ -7,7 +7,7 @@ declare
   v_org uuid; v_master uuid; v_ops uuid; v_pa uuid; v_pb uuid; v_pt uuid; v_pi uuid; v_tp_user uuid;
   tA uuid; tB uuid; tT uuid; tI uuid;
   c1 uuid; c2 uuid; c3 uuid; c_test uuid;
-  t1 uuid; t2 uuid; t3 uuid; t4 uuid; t5 uuid; t6 uuid; t7 uuid; t8 uuid; t10 uuid;
+  t1 uuid; t2 uuid; t3 uuid; t4 uuid; t5 uuid; t6 uuid; t7 uuid; t8 uuid; t10 uuid; t11 uuid;
   v1 uuid; v2 uuid; v5 uuid; v10 uuid; vT uuid; att_a5 uuid;
   i1 uuid; i2 uuid; i3 uuid; i4 uuid; i6 uuid; i8 uuid; s1 uuid; s2 uuid;
   r jsonb; a jsonb; b jsonb; m jsonb; v_err text; v_n numeric;
@@ -92,6 +92,9 @@ begin
   update service_tickets set invoice_id = i4 where id = t10;
   -- test technician's visit on the delivery ticket (left out everywhere; keeps T6 unassigned)
   insert into service_visits (org_id, ticket_id, technician_id, timer_start, timer_end) values (v_org, t7, tT, day + interval '9 days 10 hours', day + interval '9 days 12 hours') returning id into vT;
+  -- T11 open paid call assigned to the TEST technician -> counted as unassigned (20270217100400)
+  insert into service_tickets (org_id, customer_id, type, status, created_at) values (v_org, c1, 'paid', 'open', day + interval '10 days') returning id into t11;
+  insert into appointments (org_id, ticket_id, technician_id, scheduled_at, status) values (v_org, t11, tT, day + interval '10 days 10 hours', 'scheduled');
 
   -- ---------------- P4 / P5 other bills
   -- I2 product sold by A to c2 (net 10000, cost 6000) -> A's own revenue, NOT referral even though c2 is A's won lead
@@ -155,12 +158,13 @@ begin
     and a #>> '{calls,rework_responsible}' = '1' and (a #>> '{calls,paid_call_avg}')::numeric = 1000, (a -> 'calls')::text);
   perform pg_temp.chk('P2 B: T5 rework + T10 paid, FTF 1/1, paid avg 2000', b #>> '{calls,assigned}' = '2' and b #>> '{calls,rework}' = '1'
     and b #>> '{calls,first_time_fix}' = '1' and (b #>> '{calls,paid_call_avg}')::numeric = 2000, (b -> 'calls')::text);
-  perform pg_temp.chk('unassigned calls = 1 (T6); delivery + test customer left out', r ->> 'unassigned_calls' = '1', r ->> 'unassigned_calls');
+  perform pg_temp.chk('unassigned calls = 2 (T6 no technician + T11 test technician); delivery + test customer left out', r ->> 'unassigned_calls' = '2', r ->> 'unassigned_calls');
   perform pg_temp.as_user(v_master);
   m := public.report_service_dashboard(date '2026-01-01', date '2026-01-31');
   perform pg_temp.as_pg();
-  perform pg_temp.chk('consistency: technicians'' calls + unassigned = Service tab calls (7)',
-    (select sum((g ->> 'calls')::int) from jsonb_array_elements(m -> 'groups') g) = 4 + 2 + 1, m::text);
+  perform pg_temp.chk('consistency: technicians'' calls + unassigned = Service tab calls (8)',
+    (select sum((g ->> 'calls')::int) from jsonb_array_elements(m -> 'groups') g) = 8
+    and (select sum((e #>> '{calls,assigned}')::int) from jsonb_array_elements(r -> 'technicians') e) + (r ->> 'unassigned_calls')::int = 8, m::text);
 
   -- P3 (A): salary 2000, incentive 500, food 1000, overtime 500 -> 4000
   perform pg_temp.chk('P3 A employee cost 4000', (a #>> '{employee_cost,total}')::numeric = 4000, (a -> 'employee_cost')::text);

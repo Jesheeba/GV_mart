@@ -1427,3 +1427,9 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Two test bugs fixed on the way (not logic): audit_log counted while acting as the technician (RLS hides it); count assumed only our audit rows (a generic trigger logs warranty writes too) → narrowed to action `warranty_serial_set`.
 - Rollback rehearsal: create_sale md5 back to 28a88aee… exactly; new function + index gone. Leak check after: 0 test orgs/users, live create_sale unchanged, no new objects.
 - **S1 applied live 2026-12-08** (owner "go apply"): one atomic DO block (md5 pin 28a88aee, version not registered, new fns absent; grants/index/overload post-checks; invoices/tickets/warranties hashes unchanged) → APPLY_OK, version row 1, create_sale md5 bff0048665c80be69013b373de520e7d. Post-apply test (tests/serial_numbers.test.sql alone, rolled back): **32/32 PASS**. Leak check: 0 test orgs/users, warranties still 4.
+
+## tech-scorecard fix: unassigned includes test-technician calls (2026-12-16)
+- `report_technician_scorecard.test.sql`: added T11 (open call on the test technician); unassigned 1 -> 2; consistency check now also asserts technicians' calls + unassigned = Service tab calls (8). Rolled-back rehearsal (helpers + 20270217100400 + test) on live: **32/32 PASS**.
+- Impact map: `technician_my_scorecard.test.sql` re-run against the new function: **18/18 PASS**.
+- After both: live function unchanged, version not registered, 0 test orgs/users left.
+- vitest full suite 2099 passed / 17 skipped (keysComplete, manifest and definer guards included).

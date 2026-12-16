@@ -1,6 +1,9 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## fix(tech-scorecard-report): unassigned calls include test-technician calls (2026-12-16)
+- Migration 20270217100400 re-issues `_technician_scorecard_rows`; notice wording (en/ta) updated. Not applied live yet.
+
 ## Technician scorecard migrations applied live (2026-12-16)
 - 20270217100000..100300 LIVE (owner "go apply the 4 scorecard migrations"). Branch not merged to main yet.
 

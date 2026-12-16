@@ -64,6 +64,7 @@ Returns `{month, config_missing, grade_bands, technicians: [ … ]}`. Per techni
 - A future month is refused. The current month runs to date, and the working days stop at today.
 - A technician created mid-month: working days count from their created date.
 - An unassigned call is counted in no technician's figures, and the total is shown on the tab as "N unassigned calls".
+- Change 2026-12-16 (owner, migration 20270217100400): "unassigned" also counts calls held by a test technician, so technicians' calls + unassigned = Service tab calls. Calls held by an inactive non-test technician stay out of the count (owner chose test technicians only).
 - Zero revenue with zero cost → profitability has no data and is excluded. Zero revenue with cost → 0 points.
 - Company revenue of 0 → overhead share is 0, so there is no division by zero.
 - Non-master staff → money keys are removed (not null) and `can_see_costs=false`. The profitability score is still returned as points only. Reports is master-only today anyway.

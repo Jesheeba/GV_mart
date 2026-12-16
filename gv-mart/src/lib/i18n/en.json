@@ -5729,7 +5729,7 @@
       "metricPoints": "{{earned}} / {{points}} pts",
       "configMissing": "Scorecard targets are not set, so there are no scores.",
       "setTargets": "Set targets",
-      "unassigned": "{{count}} call(s) had no technician and are not counted for anyone.",
+      "unassigned": "{{count}} call(s) had no technician or sat with a test technician, and are not counted for anyone.",
       "missingCost": "{{count}} line(s) without cost price, so this is too low",
       "hiddenMoney": "Money figures are visible to the master only.",
       "sections": {
