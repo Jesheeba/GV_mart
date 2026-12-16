@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import * as scorecard from "@/services/scorecard"
-import { getTechnicianScorecard } from "@/services/technicianScorecard"
+import { getMyScorecard, getTechnicianScorecard } from "@/services/technicianScorecard"
 
 export function useScorecardMetrics(orgId: string | undefined) {
   return useQuery({ queryKey: ["scorecard_metrics", orgId], queryFn: () => scorecard.listScorecardMetrics(orgId!), enabled: !!orgId })
@@ -25,4 +25,9 @@ export function useTechnicianScorecard(orgId: string | undefined, month: string)
     queryFn: () => getTechnicianScorecard(month),
     enabled: !!orgId,
   })
+}
+
+/** Technician app Profile: own scorecard. `month` = YYYY-MM-01. */
+export function useMyScorecard(enabled: boolean, month: string) {
+  return useQuery({ queryKey: ["technician_scorecard", "mine", month], queryFn: () => getMyScorecard(month), enabled })
 }

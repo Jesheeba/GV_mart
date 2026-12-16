@@ -1,6 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(tech-scorecard-technician-view): technician's own scorecard on Profile (2026-12-16)
+- `technician_my_scorecard(p_month)` (own row only, no money) + Profile "KPI score" card: score ring, grade, pillar bars, per-pillar "how to gain points". Replaces the placeholder.
+- NOT applied live (needs all 4 scorecard migrations).
+
 ## feat(tech-scorecard-reports-tab): Reports -> Technician Scorecard tab (2026-12-16)
 - Month picker, ranked list, photo-4 score card, the five sheets (attendance, calls, employee cost, profit, contribution) with points per metric; money master only.
 - Works only after the 3 scorecard migrations are applied (not applied yet).

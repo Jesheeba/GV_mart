@@ -4182,7 +4182,16 @@
       "ratingCount_one": "{{count}} rating",
       "ratingCount_other": "{{count}} ratings",
       "kpiTitle": "KPI score",
-      "kpiNote": "A composite KPI score isn't computed yet — this shows the raw numbers behind it.",
+      "scorecard": {
+        "days_one": "{{count}} day",
+        "days_other": "{{count}} days",
+        "points": "{{earned}} / {{points}} pts",
+        "noData": "No data",
+        "fullAt": "Full marks at {{value}}",
+        "notSetUp": "Scorecard isn't set up yet.",
+        "notEnoughData": "Not enough data yet for this month.",
+        "asOf": "Up to {{date}}. Tap a part to see how to gain points."
+      },
       "referralsTitle": "My Referrals",
       "referralsCount_one": "{{count}} customer referred",
       "referralsCount_other": "{{count}} customers referred",

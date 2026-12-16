@@ -1,6 +1,15 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## tech-scorecard-technician-view (2026-12-16)
+- `supabase/tests/technician_my_scorecard.test.sql`, 18 checks, rehearsed with all 4 scorecard migrations, rolled back: **18/18 PASS**. AC3 score/grade/pillars/every metric equal the master report for the same technician + month; AC2 exact key sets at every level, money metrics points only; test technician gets own card; joined later -> null; other org's technician sees only own org; AC5 ops + master refused; AC1 single `p_month date` signature; future/null month; config missing; anon no EXECUTE.
+- Test fix (not logic): variable `tO` is a reserved word in PL/pgSQL.
+- Residue after: functions/tables absent, test orgs of this session 0, test users 0.
+- `src/app/technician/myScorecard.test.ts`, 5 tests: parse (incl. null card), AC2 money metric shows points only / no ₹, improve hints ("Full marks at 2%", none when already full), AC4 ring aria-label + meters + rescale note, unit formatting.
+- Offline UI check (technician Profile, 360 px, light + dark): month toggle refetches Nov, pillar disclosure shows hints, no overflow, no page errors.
+- vitest full 2099 passed / 17 skipped; tsc, oxlint, build clean.
+- Seen, not touched: Referral bonus card shows a raw "{{count}} pending/voided" label (pre-existing).
+
 ## tech-scorecard-reports-tab (2026-12-16)
 - `src/app/admin/reports/technicianScorecard.test.ts`, 7 tests (react-dom/server render, real en strings): AC1 every fixture figure in its section (technician A from the SQL fixture), AC2 no-score chip, AC3 non-master render has no ₹ and no cost sections, AC4 RPC grade + bar widths, rescale note, shareOf, bad response rejected.
 - Offline UI check (local vite + mocked API, master fixture, 1366 px + 360 px): month change refetches with the new month, row select (aria-pressed), payroll warning, "scored on 84", no horizontal overflow, no page errors.

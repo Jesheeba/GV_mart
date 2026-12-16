@@ -80,3 +80,23 @@ export const shareOf = (part: number, whole: number): number | null => (whole ? 
 /** Bar fill for a pillar or metric: earned / max as 0..100 (0 when there is nothing to earn). */
 export const fillPct = (earned: number | null, max: number): number =>
   max > 0 && earned != null ? Math.max(0, Math.min(100, Math.round((earned * 100) / max))) : 0
+
+// ── technician's own card (feature 5) ─────────────────────────────────────
+
+const myScorecardSchema = z.object({
+  month: z.string(),
+  as_of: z.string(),
+  config_missing: z.boolean(),
+  scorecard: technicianSchema.pick({ score: true, grade: true, points_available: true, pillars: true, metrics: true }).nullable(),
+})
+export type MyScorecard = z.infer<typeof myScorecardSchema>
+export const parseMyScorecard = (data: unknown): MyScorecard => myScorecardSchema.parse(data)
+
+/** The signed-in technician's own card (technician_my_scorecard: no money, own row only). */
+export async function getMyScorecard(month: string): Promise<MyScorecard> {
+  const { data, error } = await (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>)(
+    "technician_my_scorecard", { p_month: month },
+  )
+  if (error) throw error
+  return parseMyScorecard(data)
+}

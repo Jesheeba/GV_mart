@@ -8403,6 +8403,11 @@ export type Database = {
         Args: { p_technician_id: string; p_period: string }
         Returns: Json
       }
+      // Hand-patched, see 20270217100300_technician_my_scorecard.sql
+      technician_my_scorecard: {
+        Args: { p_month: string }
+        Returns: Json
+      }
       technician_report_issue: {
         Args: { p_report_id: string; p_appointment_id: string | null; p_kind: string; p_note?: string | null; p_photo_url?: string | null; p_minutes?: number | null }
         Returns: Json

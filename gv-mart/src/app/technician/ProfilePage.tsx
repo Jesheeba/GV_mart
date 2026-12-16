@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
 import { Capacitor } from "@capacitor/core"
-import { CalendarRange, Gift, LogOut, Star, StarOff, TrendingUp, UserPlus } from "lucide-react"
+import { CalendarRange, Gift, LogOut, Star, StarOff, UserPlus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { FullPageError, FullPageLoader } from "@/components/shared/FullPageLoader"
@@ -11,6 +11,7 @@ import { useLeads } from "@/hooks/useAutomation"
 import { useProfile } from "@/hooks/useProfile"
 import { useReferralBonusPreview } from "@/hooks/useReferrals"
 import { useMyTechnician, useTechnicianStats } from "@/hooks/useTechnician"
+import { MyScorecardCard } from "./MyScorecardCard"
 import { signOut } from "@/services/auth"
 import { formatCurrency } from "@/lib/sale-calc"
 import { formatDate } from "@/lib/formatDate"
@@ -120,17 +121,10 @@ export function ProfilePage() {
             </div>
           </Card>
 
-          <Card className="flex-row items-center gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-info/10 text-info">
-              <TrendingUp className="size-5" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-text">{t("technician.profile.kpiTitle")}</p>
-              <p className="text-xs text-text-muted">{t("technician.profile.kpiNote")}</p>
-            </div>
-          </Card>
         </>
       )}
+
+      <MyScorecardCard enabled={profile.role === "technician"} />
 
       <Card className="gap-3">
         <div className="flex items-center gap-2 px-1">

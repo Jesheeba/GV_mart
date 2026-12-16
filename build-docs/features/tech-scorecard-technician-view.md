@@ -29,3 +29,9 @@ The Profile "KPI score" card has been a placeholder ("A composite KPI score isn'
 3. Points equal the master report's points for the same technician and month.
 4. The card renders in light and dark themes at 360 px, and the bars have text equivalents.
 5. Non-technician staff calling the RPC get an error.
+
+## As built (2026-12-16)
+- Migration `20270217100300_technician_my_scorecard.sql`. Result is an allow-list: `{month, as_of, config_missing, scorecard: {score, grade, points_available, pillars, metrics}}`; net/gross margin and referral metrics carry key/pillar/points/earned only. Leads/converted counts are not returned (only the conversion metric).
+- Technician row resolved from `auth.uid()` (no parameter); master and office staff are refused; a test or inactive technician gets their own card; a technician who joined after the month gets `scorecard: null` ("Not enough data yet").
+- `getMyScorecard` lives in `src/services/technicianScorecard.ts` (with the report's schema), not `technician.ts`.
+- `src/app/technician/MyScorecardCard.tsx`: This month / Previous month, shared `ScoreCard`, per pillar a native `<details>` list with value, points and "Full marks at ..." when points are missing. Replaces the `technician.profile.kpiNote` placeholder (key removed).
