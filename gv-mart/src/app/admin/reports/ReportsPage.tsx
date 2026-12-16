@@ -26,7 +26,6 @@ export function ReportsPage() {
           <TabsTrigger value="salesManagement">{t("reports.tabs.salesManagement")}</TabsTrigger>
           <TabsTrigger value="serviceOverview">{t("reports.tabs.serviceOverview")}</TabsTrigger>
           <TabsTrigger value="performance">{t("reports.tabs.performance")}</TabsTrigger>
-          <TabsTrigger value="technicianScorecard">{t("reports.tabs.technicianScorecard")}</TabsTrigger>
           <TabsTrigger value="feedback">{t("reports.tabs.feedback")}</TabsTrigger>
           <TabsTrigger value="topCustomers">{t("reports.tabs.topCustomers")}</TabsTrigger>
           <TabsTrigger value="coverage">{t("reports.tabs.coverage")}</TabsTrigger>
@@ -42,11 +41,15 @@ export function ReportsPage() {
           <TabsContent value="serviceOverview">
             <ServiceOverviewReportTab />
           </TabsContent>
-          <TabsContent value="performance">
+          {/* Technician tab = performance on top, monthly scorecard below (owner 2026-12-16); each keeps its own date filter. */}
+          <TabsContent value="performance" className="space-y-8">
             <PerformanceReportTab />
-          </TabsContent>
-          <TabsContent value="technicianScorecard">
-            <TechnicianScorecardTab />
+            <section aria-labelledby="technician-scorecard-heading" className="space-y-4 border-t border-border pt-6">
+              <h2 id="technician-scorecard-heading" className="text-[17px] font-bold tracking-tight text-text">
+                {t("reports.tabs.technicianScorecard")}
+              </h2>
+              <TechnicianScorecardTab />
+            </section>
           </TabsContent>
           <TabsContent value="feedback">
             <FeedbackReportTab />

@@ -5,6 +5,7 @@ The master's monthly view: who is performing, why, and what each technician cost
 
 ## Architecture
 - A new tab key `technicianScorecard` in `ReportsPage.tsx`, placed after `performance`. Reports is master-only (nav.ts).
+- **Changed 2026-12-16 (owner):** no separate tab any more. The scorecard is shown inside the Technician (`performance`) tab, below the performance scoreboard, under a "Technician Scorecard" heading. Each part keeps its own date filter (any period on top, one month below).
 - `src/services/technicianScorecard.ts`: `getTechnicianScorecard(month)` uses `callReport()`, with a zod-checked mapper (pattern of `serviceManagement.ts`). Scoring helpers (`pointsFor`, `gradeFor`) are shared with feature 5 and unit-tested.
 - `src/app/admin/reports/TechnicianScorecardTab.tsx`:
   - Month picker (default: current month, to date).
