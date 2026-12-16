@@ -1,17 +1,20 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## Technician scorecard migrations applied live (2026-12-16)
+- 20270217100000..100300 LIVE (owner "go apply the 4 scorecard migrations"). Branch not merged to main yet.
+
 ## feat(tech-scorecard-technician-view): technician's own scorecard on Profile (2026-12-16)
 - `technician_my_scorecard(p_month)` (own row only, no money) + Profile "KPI score" card: score ring, grade, pillar bars, per-pillar "how to gain points". Replaces the placeholder.
-- NOT applied live (needs all 4 scorecard migrations).
+- Applied live 2026-12-16.
 
 ## feat(tech-scorecard-reports-tab): Reports -> Technician Scorecard tab (2026-12-16)
 - Month picker, ranked list, photo-4 score card, the five sheets (attendance, calls, employee cost, profit, contribution) with points per metric; money master only.
-- Works only after the 3 scorecard migrations are applied (not applied yet).
+- Migrations applied live 2026-12-16.
 
 ## feat(tech-scorecard-report): technician scorecard report RPC (2026-12-15)
 - `report_technician_scorecard(p_month)`: per technician P1 attendance, P2 calls, P3 employee cost, P4 profit (overhead shared by revenue), P5 contribution (referral AMC/service/product), 14 metric points, 6 pillars, /100 score + grade. Money master only.
-- NOT applied live.
+- Applied live 2026-12-16.
 
 ## feat(tech-scorecard-scoring): scorecard targets (2026-12-15)
 - `scorecard_metrics` (14 metrics / 6 pillars, defaults per feature doc, seeded for every org + new orgs by trigger), `set_scorecard_metrics` RPC (master only, active points = 100, each pillar keeps a metric), `_scorecard_points` / `_scorecard_grade` helpers. Migration 20270217100100 — NOT applied.

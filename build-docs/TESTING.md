@@ -1,6 +1,13 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## tech-scorecard live apply (2026-12-16)
+- Owner: "go apply the 4 scorecard migrations". Pre-check (read-only): versions free, latest live 20270216100000, no name collisions, 11 deps present, 8 orgs.
+- Applied 20270217100000..100300 in one transaction + 4 schema_migrations rows -> APPLY_OK. Files `_local_only/rehearsal-files/2026-12-16_scorecard.{precheck,apply,postcheck}.sql`.
+- Post-check (rolled back): versions 4; anon EXECUTE on none; internal fns not executable by authenticated; anon table grants 0; RLS on 3 tables; org trigger present; 14 metrics / 100 points in all 8 orgs.
+- Real org Dec 2026 as master: config ok, 2 technicians, 23 unassigned, pool 0, company revenue 54,233; real technician's own card = report (score + pillars), keys allow-listed.
+- Calls 23 vs Service tab 24: the extra call is an open paid call assigned to a test technician (left out of the list, and not "unassigned"). Not a data error; open question whether the notice should count it.
+
 ## tech-scorecard-technician-view (2026-12-16)
 - `supabase/tests/technician_my_scorecard.test.sql`, 18 checks, rehearsed with all 4 scorecard migrations, rolled back: **18/18 PASS**. AC3 score/grade/pillars/every metric equal the master report for the same technician + month; AC2 exact key sets at every level, money metrics points only; test technician gets own card; joined later -> null; other org's technician sees only own org; AC5 ops + master refused; AC1 single `p_month date` signature; future/null month; config missing; anon no EXECUTE.
 - Test fix (not logic): variable `tO` is a reserved word in PL/pgSQL.
