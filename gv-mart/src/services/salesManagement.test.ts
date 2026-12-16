@@ -242,7 +242,7 @@ describe("AC11 i18n: en / ta complete for Sales Management", () => {
     expect(placeholders(t!)).toEqual(placeholders(e!))
   })
   it("the tab label exists in both locales", () => {
-    expect(get(en as Tree, "reports.tabs.salesManagement")).toBe("Sales Management")
+    expect(get(en as Tree, "reports.tabs.salesManagement")).toBe("Sales")
     expect(get(ta as Tree, "reports.tabs.salesManagement")).toBeTruthy()
   })
   it.each(["up", "down", "new", "same"])("layout: short change line reports.compare.changeShort.%s exists in both locales", (key) => {

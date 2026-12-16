@@ -4,6 +4,12 @@
 ## fix(tech-scorecard-report): unassigned calls include test-technician calls (2026-12-16)
 - Migration 20270217100400 re-issues `_technician_scorecard_rows`; notice wording (en/ta) updated. Applied live 2026-12-16.
 
+## feat(reports): merge Technician Scorecard into the Technician tab (2026-12-16)
+- Owner: one Technician tab. Performance scoreboard on top, monthly Technician Scorecard below with its own heading and month filter; the separate Scorecard tab is removed. Layout only, no data or DB change.
+
+## feat(reports): rename report tabs (2026-12-16)
+- Reports tabs renamed per owner: Sales Management -> Sales, Service Overview -> Service, Performance -> Technician, Feedback -> Review, Top Customers -> Customers (en + ta labels only; tab ids, URLs and contents unchanged). Technician Scorecard tab label kept.
+
 ## Technician scorecard migrations applied live (2026-12-16)
 - 20270217100000..100300 LIVE (owner "go apply the 4 scorecard migrations"). Branch not merged to main yet.
 
