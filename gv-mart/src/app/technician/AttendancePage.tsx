@@ -12,6 +12,8 @@ import { useCheckOut, useMarkAttendance, useMyTechnician, useTechnicianSettings,
 import { BreakCard } from "./components/BreakCard"
 import type { AttendanceRowWithCheckOut } from "@/services/technician"
 import { classifyGeoError, getCurrentPosition, isInsideGeofence, type GeoPoint } from "@/lib/offline/geo"
+import { shouldAutoRequestLocation } from "@/lib/offline/locationPermission"
+import { useLocationPermission } from "@/hooks/useLocationPermission"
 import { useGeoPermissionRecheck } from "@/hooks/useGeoPermissionRecheck"
 import { attendanceSchema } from "@/lib/validation/technician"
 import { ATTENDANCE_STATUS_I18N_KEY, ATTENDANCE_STATUS_TONE } from "@/lib/attendance-status"
@@ -86,10 +88,15 @@ export function AttendancePage() {
     }
   }
 
+  // Waits for the location gate so opening Attendance can't fire the
+  // browser's one-time popup before the explainer tap
+  // (location-permission-web.md). The Retry button still asks on tap.
+  const permission = useLocationPermission()
+  const canAutoRequest = shouldAutoRequestLocation(permission.state, permission.asked)
   useEffect(() => {
-    void refreshLocation()
+    if (canAutoRequest) void refreshLocation()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [canAutoRequest])
 
   // Self-heal: once a location error is showing, re-check automatically when
   // the tab regains focus/visibility or the permission itself changes, so

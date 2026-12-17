@@ -9,11 +9,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { useProfile } from "@/hooks/useProfile"
 import { useLiveLocationStream, useMyTechnician } from "@/hooks/useTechnician"
 import { getCurrentPosition } from "@/lib/offline/geo"
+import { locationCardMode, shouldAutoRequestLocation } from "@/lib/offline/locationPermission"
+import { requestLocationPermission, useLocationPermission } from "@/hooks/useLocationPermission"
 import { useUnreadNotificationCount } from "@/hooks/useSystemPages"
 import { FullPageError, FullPageLoader } from "@/components/shared/FullPageLoader"
 import { SyncStatusChip } from "./components/SyncStatusChip"
 import { NewJobAssignedBanner } from "./components/NewJobAssignedBanner"
 import { NewTaskAssignedBanner } from "./components/NewTaskAssignedBanner"
+import { LocationPermissionCard } from "./components/LocationPermissionCard"
 import { ShiftEndPromptModal } from "./components/ShiftEndPromptModal"
 import { startSyncEngine, stopSyncEngine } from "@/lib/offline/sync"
 import { signOut } from "@/services/auth"
@@ -58,7 +61,13 @@ export function TechnicianShell() {
   // (Technician Lifecycle Mgmt Phase 3), passing `undefined` below no-ops it.
   const technician = useMyTechnician()
   const isDeactivated = technician.data != null && technician.data.is_active === false
-  const { error: locationError } = useLiveLocationStream(profile?.org_id, isDeactivated ? undefined : technician.data?.id)
+  // Gate: the background watch must not fire the browser's one-time popup
+  // by itself at login — it waits for permission or the explainer tap
+  // (build-docs/features/location-permission-web.md).
+  const permission = useLocationPermission()
+  const canAutoRequest = shouldAutoRequestLocation(permission.state, permission.asked)
+  const { error: locationError } = useLiveLocationStream(profile?.org_id, isDeactivated || !canAutoRequest ? undefined : technician.data?.id)
+  const cardMode = locationCardMode(permission.state, permission.asked, permission.requestDenied || locationError === "permissionDenied")
   const [requestingLocation, setRequestingLocation] = useState(false)
 
   // The background watch above already requests location automatically on
@@ -165,7 +174,9 @@ export function TechnicianShell() {
           <UserMenu fullName={profile.full_name} role={profile.role} />
         </div>
       </header>
-      {locationError ? (
+      {cardMode !== "none" ? (
+        <LocationPermissionCard mode={cardMode} requesting={permission.requesting} onAllow={() => void requestLocationPermission()} />
+      ) : locationError ? (
         <div className="mx-4 mb-3 flex items-center gap-3 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 print:hidden">
           <AlertTriangle className="size-5 shrink-0 text-danger" />
           <div className="min-w-0 flex-1">

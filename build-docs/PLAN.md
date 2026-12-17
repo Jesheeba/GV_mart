@@ -46,3 +46,26 @@ Who uses it: master (full card incl. costs, Reports); each technician (own score
 5. [tech-scorecard-technician-view](features/tech-scorecard-technician-view.md) — `technician_my_scorecard(p_month)` + Profile card replacing the placeholder.
 
 Features 1–3 share one migration (DB first); 4–5 are app-only. Each feature: tests → commit → push branch. One rehearsal of the migration, applied only on owner's words, then merge on owner's words.
+
+---
+
+# PLAN — Technician location permission flow (2026-12-17, awaiting approval)
+
+## 1. Goal and scope
+- Stop technicians getting stuck on "Location access denied" (repeated on an iPhone, test tech Aakash). Make the flow feel like a normal app.
+- Cause: location is requested automatically at login with no explanation. One "Don't Allow" and the browser blocks the site permanently. Help text is Android-only.
+- **Out of scope:** background tracking while the app is closed, changes to geofence/attendance rules, the admin live map, any DB change.
+
+## 2. Project memory respected
+- Self-heal banner fix (`useGeoPermissionRecheck`, merged 2026-10-29) is reused, not rebuilt.
+- `geo.ts` error classification is correct (browser really returns code 1) — not changed.
+- OTA updates can't ship native code → Part B needs new APK/iOS builds.
+- Worktree-only: `_local_only/worktrees/location-permission-flow`, branch `feat/location-permission-flow`.
+
+## 3. Features (build order)
+1. **[location-permission-web](features/location-permission-web.md)** — explain-before-popup gate + exact-phone help steps. Ships via Vercel on merge. Helps everyone at once.
+2. **[location-permission-native](features/location-permission-native.md)** — "Open Settings" + auto re-check in the installed app. Depends on 1 (same hook/card). Android APK first; iOS when a Mac + Apple account exist.
+
+## 4. Open questions
+- iOS build: is there a Mac + Apple Developer account, or should we use a cloud Mac build?
+- Merge to main / deploy after Part A tests pass: needs owner's go.

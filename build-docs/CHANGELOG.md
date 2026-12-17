@@ -624,3 +624,10 @@
 - No IP stored (owner decision). Migration applied live 2026-11-23.
 - fix: HR tab bar + role chips wrap at phone width (E2E found sideways overflow at 390px).
 - Branch `feat/login-activity`, worktree `_local_only/worktrees/login-activity`.
+
+## location-permission-web (2026-12-17)
+- Technician app no longer fires the browser's one-time location popup automatically at login. The shell, Map and Attendance auto-requests wait for permission or a tap on the new "Allow location" explainer card.
+- Blocked card shows fix steps for the exact phone/browser (iPhone Safari/Chrome/other, in-app WhatsApp/Instagram/Facebook with Copy link, Android Chrome/Samsung/other, desktop) + "check again" (reload). en + ta.
+- Map/Attendance denied text now points to the card (old text was Android-only).
+- New: `lib/offline/locationPermission.ts`, `hooks/useLocationPermission.ts` (shared store), `technician/components/LocationPermissionCard.tsx`. No DB change.
+- Branch `feat/location-permission-flow`, worktree `_local_only/worktrees/location-permission-flow`.

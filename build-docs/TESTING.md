@@ -1434,3 +1434,9 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - After both: live function unchanged, version not registered, 0 test orgs/users left.
 - vitest full suite 2099 passed / 17 skipped (keysComplete, manifest and definer guards included).
 - **Applied live 2026-12-16**: guarded apply (version free, 1 overload, not yet changed) -> APPLY_OK, version registered. Post-check: real org December unassigned 23 -> 24 = Service tab 24; scores unchanged (3.9 D, 0.0 D); anon/authenticated still no EXECUTE on the internal function.
+
+## location-permission-web (2026-12-17)
+- `src/lib/offline/locationPermission.test.ts`: **33/33 PASS**. AC3: 12 user-agent cases (iPhone Safari/Chrome/Firefox, iPad desktop mode, WhatsApp, Instagram, Facebook, Android Chrome/Samsung/Edge/WebView, Windows) + every platform has steps in en and ta. AC1/2/5: gate truth table (granted auto-starts; prompt/denied/checking wait; no-API waits for first tap). Card mode incl. "API says granted but real request refused" → blocked. Permissions API granted/prompt/denied/missing/throws/odd value. Asked-flag storage incl. blocked storage.
+- Failure found: type-check broke `reportsNotes.test.ts`, because the i18n files are string-only trees and the steps were arrays. Fix: steps became `step1..stepN` keys. The test was right, so it was not changed.
+- Regression: full vitest **2132 passed / 17 skipped** (i18n parity + keysComplete included); `tsc -p tsconfig.app.json` clean; oxlint shows nothing on changed files; `vite build` OK.
+- Not yet run: browser E2E as the test technician (a live login writes a login-session row, so it needs owner OK under the no-DB-write rule). Real-iPhone check (AC1/3/4) needs a technician.

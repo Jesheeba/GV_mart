@@ -322,3 +322,12 @@
 - My calls (owner may correct): profit ex-GST; gross = rev − spares − employee cost, net = gross − overhead (photo 3 example numbers don't add up); "paid call average" = avg bill per paid call; "Ideal hours" = idle; travel hours estimated from km log; no-data metric excluded + rescaled; scorecard never computes payroll; score not linked to pay.
 - 2026-12-16: scorecard migrations 20270217100000..100300 applied live (owner's words). Calls on a test technician are in neither a technician's figures nor the unassigned count (Service tab counts them): open question for the owner.
 - 2026-12-16: owner decided: count test-technician calls in "unassigned" (not inactive technicians'). Migration 20270217100400 applied live 2026-12-16 (owner "go apply 20270217100400 and merge it to main").
+
+## Decisions (2026-12-17) — location permission flow
+- Owner chose **both** web fix (A) and installed-app fix (B), ASAP. Plan: PLAN.md "Technician location permission flow".
+- Told the owner plainly: a website can never re-ask after "Don't Allow". Only the installed app can offer one-tap "Open Settings".
+- Open-settings uses `capacitor-native-settings` (no built-in Capacitor API; avoids custom Swift/Kotlin).
+- Plan approved 2026-12-17: web (A) first, then the installed app (B).
+- Permission state is one module-level store (`useSyncExternalStore`), not a React provider, so shell/Map/Attendance see the tap at once.
+- On native, `useLocationPermission` already reads `Geolocation.checkPermissions()`, so Part A does not make the installed app show the explainer forever.
+- Open: iOS build route (Mac/Apple account) undecided.

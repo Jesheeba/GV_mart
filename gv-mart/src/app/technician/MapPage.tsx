@@ -10,6 +10,8 @@ import { useDirectionsDistance } from "@/hooks/useMaps"
 import { useJobDetail, useMyTechnician, useStartVisit, useTechnicianSettings, useTodaysJobs } from "@/hooks/useTechnician"
 import { useGeoPermissionRecheck } from "@/hooks/useGeoPermissionRecheck"
 import { arrivalMode, classifyGeoError, distanceKm, expectedMinutes, getCurrentPosition, isInsideGeofence, watchPosition, type GeoPoint } from "@/lib/offline/geo"
+import { shouldAutoRequestLocation } from "@/lib/offline/locationPermission"
+import { useLocationPermission } from "@/hooks/useLocationPermission"
 import { findOpenVisit, isTicketClosed, OFFICE_LOCATION, queueArrivalAddressConfirm, queueArrivalBlock, queuePinCorrection, selectNextJob } from "@/services/technician"
 import { cn } from "@/lib/utils"
 import { formatTime } from "@/lib/formatDate"
@@ -231,14 +233,19 @@ export function MapPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Waits for the location gate so opening Map can't fire the browser's
+  // one-time popup before the explainer tap (location-permission-web.md).
+  const permission = useLocationPermission()
+  const canAutoRequest = shouldAutoRequestLocation(permission.state, permission.asked)
   useEffect(() => {
+    if (!canAutoRequest) return
     setGeoError(null)
     startWatch()
     return () => {
       watchStopRef.current?.()
       watchStopRef.current = null
     }
-  }, [startWatch])
+  }, [startWatch, canAutoRequest])
 
   useGeoPermissionRecheck(!!geoError, startWatch)
 

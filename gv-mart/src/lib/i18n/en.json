@@ -3481,6 +3481,65 @@
       "body": "Your account has been deactivated. You won't see active bookings or receive new assignments. Please contact the office — call or visit in person to sort this out.",
       "signOut": "Sign out"
     },
+    "locationPermission": {
+      "explainTitle": "Allow location to start your day",
+      "explainBody": "GV Mart uses your location for attendance check-in, directions to customers, and so the office can see you are on the way. It is only used while this app is open.",
+      "allowButton": "Allow location",
+      "explainHint": "On the next popup, tap \"Allow\".",
+      "blockedTitle": "Location is blocked on this phone",
+      "blockedIntro": "This app needs location to work. Follow these steps once:",
+      "checkAgain": "I've done this — check again",
+      "copyLink": "Copy link",
+      "copied": "Link copied",
+      "steps": {
+        "iosSafari": {
+          "step1": "Open the iPhone Settings app → Privacy & Security → Location Services. Make sure it is ON.",
+          "step2": "In the same list, tap \"Safari Websites\" and choose \"While Using the App\".",
+          "step3": "Come back to this page, tap \"aA\" in the address bar → Website Settings → Location → Allow.",
+          "step4": "Tap the button below."
+        },
+        "iosChrome": {
+          "step1": "Open the iPhone Settings app → Privacy & Security → Location Services. Make sure it is ON.",
+          "step2": "In the same list, tap \"Chrome\", choose \"While Using the App\" and turn on \"Precise Location\".",
+          "step3": "Come back to Chrome. If it still doesn't work, close this tab and open the link again in a new tab.",
+          "step4": "Tap the button below."
+        },
+        "iosOther": {
+          "step1": "Open the iPhone Settings app → Privacy & Security → Location Services. Make sure it is ON.",
+          "step2": "In the same list, tap your browser and choose \"While Using the App\".",
+          "step3": "If it still doesn't work, open this link in Safari instead.",
+          "step4": "Tap the button below."
+        },
+        "inApp": {
+          "step1": "You opened this link inside another app (like WhatsApp). Location does not work there.",
+          "step2": "Tap \"Copy link\" below.",
+          "step3": "Open Safari or Chrome, paste the link in the address bar and open it."
+        },
+        "androidChrome": {
+          "step1": "Swipe down from the top of the screen and make sure Location is ON.",
+          "step2": "Tap the icon on the left of the address bar → Permissions → Location → Allow.",
+          "step3": "Open phone Settings → Apps → Chrome → Permissions → Location → \"Allow only while using the app\".",
+          "step4": "Come back here and tap the button below."
+        },
+        "androidSamsung": {
+          "step1": "Swipe down from the top of the screen and make sure Location is ON.",
+          "step2": "Tap the lock icon in the address bar → Permissions → Location → Allow.",
+          "step3": "Open phone Settings → Apps → Samsung Internet → Permissions → Location → \"Allow only while using the app\".",
+          "step4": "Come back here and tap the button below."
+        },
+        "androidOther": {
+          "step1": "Swipe down from the top of the screen and make sure Location is ON.",
+          "step2": "Open phone Settings → Apps → your browser → Permissions → Location → \"Allow only while using the app\".",
+          "step3": "If it still doesn't work, open this link in Chrome instead.",
+          "step4": "Tap the button below."
+        },
+        "desktop": {
+          "step1": "Click the icon on the left of the address bar.",
+          "step2": "Set Location to \"Allow\".",
+          "step3": "Click the button below."
+        }
+      }
+    },
     "locationPrompt": {
       "title": "Turn on location to use this app",
       "enableButton": "Enable location"
@@ -3508,7 +3567,7 @@
       "recheckLocation": "Recheck location",
       "locationError": "Unable to get your location. Please enable location services and try again.",
       "locationUnknown": "Location unknown",
-      "locationPermissionDenied": "Location access denied. Tap the lock icon next to the address, then Permissions, then Location, then Allow, and reload. Chrome also needs Location allowed in your phone's Settings → Apps → Chrome → Permissions → Location.",
+      "locationPermissionDenied": "Location is blocked. Follow the steps in the box at the top of the screen.",
       "locationUnavailable": "Turn on Location in your phone's quick settings, or move to an area with a clearer GPS/network signal.",
       "locationTimeout": "Couldn't get your location, try again.",
       "lowAccuracyWarning": "GPS accuracy is low (~{{accuracy}} m). Move to an open area and retry.",
@@ -3758,7 +3817,7 @@
     "map": {
       "title": "Map",
       "locationError": "Unable to get your location. Please enable location services.",
-      "locationPermissionDenied": "Location access denied. Tap the lock icon next to the address, then Permissions, then Location, then Allow, and reload. Chrome also needs Location allowed in your phone's Settings → Apps → Chrome → Permissions → Location.",
+      "locationPermissionDenied": "Location is blocked. Follow the steps in the box at the top of the screen.",
       "locationUnavailable": "Turn on Location in your phone's quick settings, or move to an area with a clearer GPS/network signal.",
       "locationTimeout": "Couldn't get your location, try again.",
       "locationInsecureContext": "Location requires a secure connection. Open the technician app using its HTTPS address, then allow location access.",
