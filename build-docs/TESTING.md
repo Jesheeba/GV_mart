@@ -1,6 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## myday-type-filter (2026-12-17)
+- `src/lib/daily-followup-merge.test.ts`: 4 new tests (AC1-AC4 typeShows + merged buckets) -> 14/14 PASS; i18n parity/keys suites pass (86/86 across 5 files); `tsc --noEmit` clean.
+- Browser check (local dev on this branch, live data, master, read-only): All = 142 overdue / 1 today; Post-service calls = 0 / 1 (only the dummy "jeshee test trigger" card, Stage disabled); Lead follow-ups = 142 / 0; Service reminders = 0; Clear filters back to All.
+
 ## tech-scorecard live apply (2026-12-16)
 - Owner: "go apply the 4 scorecard migrations". Pre-check (read-only): versions free, latest live 20270216100000, no name collisions, 11 deps present, 8 orgs.
 - Applied 20270217100000..100300 in one transaction + 4 schema_migrations rows -> APPLY_OK. Files `_local_only/rehearsal-files/2026-12-16_scorecard.{precheck,apply,postcheck}.sql`.

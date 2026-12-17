@@ -20,7 +20,7 @@ import { FollowupCard } from "./FollowupCard"
 import { PostServiceCard } from "./PostServiceCard"
 import { PostServiceCallSheet } from "./PostServiceCallSheet"
 import { usePostServiceFollowups } from "@/hooks/usePostServiceFollowups"
-import { lifecycleFollowupVisible, mergeBuckets, postServiceVisible } from "@/lib/daily-followup-merge"
+import { type FollowupType, lifecycleFollowupVisible, mergeBuckets, postServiceVisible, typeShows } from "@/lib/daily-followup-merge"
 import type { PostServiceFollowupItem } from "@/services/postServiceFollowups"
 import { LogInteractionSheet } from "./LogInteractionSheet"
 import { formatIstDate, getIstNow } from "@/lib/lead-followups"
@@ -37,7 +37,7 @@ const TABS: MyDayTab[] = ["overdue", "today", "upcoming", "none"]
 const STAGES: Enums<"lead_status">[] = ["new", "contacted", "quoted"]
 
 const selectClass =
-  "h-9 rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+  "h-9 rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50"
 
 /** The shared follow-up list for master + sales_admin: what to call, in order, today. */
 export function MyDayPage() {
@@ -49,6 +49,7 @@ export function MyDayPage() {
   const [source, setSource] = useState("")
   const [kind, setKind] = useState("")
   const [stuckOnly, setStuckOnly] = useState(false)
+  const [type, setType] = useState<FollowupType>("")
   const { data: profile } = useProfile()
   const role = profile?.role as UserRole | undefined
   const isMaster = role === "master"
@@ -68,20 +69,25 @@ export function MyDayPage() {
   const list = useFollowups({ bucket: "all", stage: stage || undefined, source: source || undefined, kind: kind || undefined, stuckOnly, scope })
 
   const none = useLeadsWithoutFollowup({ stage: stage || undefined, source: source || undefined, kind: kind || undefined, scope })
-  const noneRows = none.data ?? []
+  // The Type filter: lead-only filters (stage, source, kind, stuck) don't apply to the other two row types.
+  const showLeads = typeShows(type, "lead")
+  const noneRows = showLeads ? (none.data ?? []) : []
 
   // Post-service calls (item 13) come from their own function and are merged in by due time. An error there (e.g. the
   // function not deployed yet) just means "no post-service calls" — it must never take the lead list down with it.
   const postService = usePostServiceFollowups(scope, role)
-  const showPostService = postServiceVisible({ stage, source, kind, stuckOnly })
+  const showPostService = typeShows(type, "post") && postServiceVisible({ stage, source, kind, stuckOnly })
   // Product Lifecycle service reminders (W5): a third source merged in the same way, by due time. Same rule as
   // post-service calls — a failed/undeployed RPC here just means "no lifecycle reminders", never a broken page.
   const lifecycle = useLifecycleFollowups(profile?.org_id)
-  const showLifecycle = lifecycleFollowupVisible({ stage, source, kind, stuckOnly })
+  const showLifecycle = typeShows(type, "lifecycle") && lifecycleFollowupVisible({ stage, source, kind, stuckOnly })
   const byBucket = useMemo(
-    () => mergeBuckets(list.data, showPostService ? postService.data : undefined, showLifecycle ? lifecycle.data : undefined),
-    [list.data, postService.data, showPostService, lifecycle.data, showLifecycle]
+    () => mergeBuckets(showLeads ? list.data : undefined, showPostService ? postService.data : undefined, showLifecycle ? lifecycle.data : undefined),
+    [list.data, showLeads, postService.data, showPostService, lifecycle.data, showLifecycle]
   )
+  // The lead list's loading/error state only matters while lead rows are shown.
+  const leadsLoading = showLeads && list.isLoading
+  const leadsError = showLeads && list.isError
 
   // nothing due, but leads waiting to be scheduled: land on them so they are never out of sight
   const tab: MyDayTab = chosenTab ?? (byBucket.overdue.length > 0 ? "overdue" : byBucket.today.length > 0 ? "today" : noneRows.length > 0 ? "none" : "today")
@@ -90,7 +96,7 @@ export function MyDayPage() {
   const technicianNames = useLeadTechnicianNames((list.data ?? []).map((i) => i.lead_id))
   const selectedIds = noneRows.filter((r) => selected.has(r.lead_id)).map((r) => r.lead_id)
   const schedulable = (r: LeadWithoutFollowup) => canScheduleLead(role, profile?.id, r.assignee_id, assignees)
-  const filtersActive = !!(stage || source || kind || stuckOnly || scope !== "auto")
+  const filtersActive = !!(stage || source || kind || stuckOnly || type || scope !== "auto")
 
   return (
     <div className="space-y-4 pt-2">
@@ -115,13 +121,35 @@ export function MyDayPage() {
             >
               {t(`leads.myDay.tab.${b}`)}
               <span className={cn("rounded-full px-1.5 text-[10px] tabular-nums", tab === b ? "bg-white/20" : "bg-surface-alt")} data-testid={`tab-count-${b}`}>
-                {b === "none" ? (none.isLoading ? "…" : noneRows.length) : list.isLoading ? "…" : byBucket[b].length}
+                {b === "none" ? (showLeads && none.isLoading ? "…" : noneRows.length) : leadsLoading ? "…" : byBucket[b].length}
               </span>
             </button>
           ))}
         </div>
 
-        <select value={stage} onChange={(e) => setStage(e.target.value as Enums<"lead_status"> | "")} className={selectClass} aria-label={t("leads.myDay.filters.stage")}>
+        <select
+          value={type}
+          onChange={(e) => {
+            const next = e.target.value as FollowupType
+            setType(next)
+            // stage/source/kind/stuck are lead-only: clear them so they can't silently empty the other types
+            if (next && next !== "lead") {
+              setStage("")
+              setSource("")
+              setKind("")
+              setStuckOnly(false)
+            }
+          }}
+          className={selectClass}
+          aria-label={t("leads.myDay.filters.type")}
+          data-testid="type-select"
+        >
+          <option value="">{t("leads.myDay.filters.allTypes")}</option>
+          <option value="lead">{t("leads.myDay.filters.typeLead")}</option>
+          <option value="post">{t("leads.myDay.filters.typePost")}</option>
+          <option value="lifecycle">{t("leads.myDay.filters.typeLifecycle")}</option>
+        </select>
+        <select value={stage} onChange={(e) => setStage(e.target.value as Enums<"lead_status"> | "")} disabled={!showLeads} className={selectClass} aria-label={t("leads.myDay.filters.stage")}>
           <option value="">{t("leads.myDay.filters.allStages")}</option>
           {STAGES.map((s) => (
             <option key={s} value={s}>
@@ -129,7 +157,7 @@ export function MyDayPage() {
             </option>
           ))}
         </select>
-        <select value={source} onChange={(e) => setSource(e.target.value)} className={selectClass} aria-label={t("leads.myDay.filters.source")}>
+        <select value={source} onChange={(e) => setSource(e.target.value)} disabled={!showLeads} className={selectClass} aria-label={t("leads.myDay.filters.source")}>
           <option value="">{t("leads.filters.allSources")}</option>
           {sources.map((s) => (
             <option key={s.key} value={s.key}>
@@ -137,7 +165,7 @@ export function MyDayPage() {
             </option>
           ))}
         </select>
-        <select value={kind} onChange={(e) => setKind(e.target.value)} className={selectClass} aria-label={t("leads.myDay.filters.kind")}>
+        <select value={kind} onChange={(e) => setKind(e.target.value)} disabled={!showLeads} className={selectClass} aria-label={t("leads.myDay.filters.kind")}>
           <option value="">{t("leads.filters.allKinds")}</option>
           {activeKinds.map((k) => (
             <option key={k.key} value={k.key}>
@@ -162,8 +190,9 @@ export function MyDayPage() {
         <button
           type="button"
           aria-pressed={stuckOnly}
+          disabled={!showLeads}
           onClick={() => setStuckOnly((v) => !v)}
-          className={cn("rounded-full border px-3.5 py-2 text-xs font-semibold", stuckOnly ? "border-danger bg-danger text-white" : "border-border bg-surface text-text-muted")}
+          className={cn("rounded-full border px-3.5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50", stuckOnly ? "border-danger bg-danger text-white" : "border-border bg-surface text-text-muted")}
         >
           {t("leads.myDay.filters.stuckOnly")}
         </button>
@@ -175,6 +204,7 @@ export function MyDayPage() {
               setSource("")
               setKind("")
               setStuckOnly(false)
+              setType("")
               setScope("auto")
             }}
             className="text-xs font-semibold text-text-muted hover:text-text"
@@ -256,7 +286,7 @@ export function MyDayPage() {
             </div>
           )}
         </div>
-      ) : list.isError ? (
+      ) : leadsError ? (
         <div className="flex flex-col items-center gap-3 rounded-card border border-border bg-surface py-12 text-center">
           <TriangleAlert className="size-6 text-danger" />
           <p className="text-sm text-text-muted">{t("leads.myDay.loadFailed")}</p>
@@ -264,7 +294,7 @@ export function MyDayPage() {
             {t("common.retry")}
           </Button>
         </div>
-      ) : list.isLoading ? (
+      ) : leadsLoading ? (
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-28 w-full rounded-subcard" />

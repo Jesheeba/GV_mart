@@ -1,6 +1,9 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(myday-type-filter): Type filter on Daily Follow Up (2026-12-17)
+- New Type select (All / Lead follow-ups / Post-service calls / Service reminders); lead-only filters disabled for other types. UI only, no DB change.
+
 ## fix(tech-scorecard-report): unassigned calls include test-technician calls (2026-12-16)
 - Migration 20270217100400 re-issues `_technician_scorecard_rows`; notice wording (en/ta) updated. Applied live 2026-12-16.
 

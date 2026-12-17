@@ -4599,7 +4599,12 @@
         "allStages": "All stages",
         "source": "Source",
         "kind": "Kind",
-        "stuckOnly": "Stuck only"
+        "stuckOnly": "Stuck only",
+        "type": "Type",
+        "allTypes": "All types",
+        "typeLead": "Lead follow-ups",
+        "typePost": "Post-service calls",
+        "typeLifecycle": "Service reminders"
       },
       "empty": {
         "overdue": "Nothing overdue — you're on top of it.",

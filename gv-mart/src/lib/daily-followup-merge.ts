@@ -37,6 +37,13 @@ export function mergeBuckets<L extends Dated, P extends Dated, F extends Lifecyc
   return out
 }
 
+/** Type filter on Daily Follow Up: "" shows every kind of row, otherwise only that one. */
+export type FollowupType = "" | "lead" | "post" | "lifecycle"
+
+export function typeShows(type: FollowupType, row: Exclude<FollowupType, "">): boolean {
+  return !type || type === row
+}
+
 /**
  * Post-service calls have no lead stage, no lead source, no "stuck" state. So a stage, source or stuck filter hides
  * them; the Kind filter keeps them only for "service" (that is what they are).

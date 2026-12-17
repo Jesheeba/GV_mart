@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { lifecycleBucket, lifecycleFollowupVisible, mergeBuckets, postServiceVisible } from "./daily-followup-merge"
+import { lifecycleBucket, lifecycleFollowupVisible, mergeBuckets, postServiceVisible, typeShows } from "./daily-followup-merge"
 
 const lead = (id: string, bucket: string, due_at: string) => ({ id, bucket, due_at })
 const post = (id: string, bucket: string, due_at: string) => ({ id, bucket, due_at })
@@ -63,6 +63,34 @@ describe("lifecycleFollowupVisible", () => {
     expect(lifecycleFollowupVisible({ source: "whatsapp" })).toBe(false)
     expect(lifecycleFollowupVisible({ stuckOnly: true })).toBe(false)
     expect(lifecycleFollowupVisible({ kind: "service" })).toBe(false)
+  })
+})
+
+describe("typeShows (Type filter)", () => {
+  it("AC1: 'All types' shows every kind of row", () => {
+    expect(typeShows("", "lead")).toBe(true)
+    expect(typeShows("", "post")).toBe(true)
+    expect(typeShows("", "lifecycle")).toBe(true)
+  })
+  it("AC2: 'Post-service calls' shows only post-service calls", () => {
+    expect(typeShows("post", "post")).toBe(true)
+    expect(typeShows("post", "lead")).toBe(false)
+    expect(typeShows("post", "lifecycle")).toBe(false)
+  })
+  it("AC3: 'Lead follow-ups' and 'Service reminders' each show only their own rows", () => {
+    expect(typeShows("lead", "lead")).toBe(true)
+    expect(typeShows("lead", "post")).toBe(false)
+    expect(typeShows("lifecycle", "lifecycle")).toBe(true)
+    expect(typeShows("lifecycle", "lead")).toBe(false)
+  })
+  it("AC4: with 'Post-service calls' picked, the merged buckets hold only post-service rows", () => {
+    const type = "post" as const
+    const m = mergeBuckets(
+      typeShows(type, "lead") ? [lead("l1", "today", "2026-10-13T10:00:00Z")] : undefined,
+      typeShows(type, "post") ? [post("p1", "today", "2026-10-13T08:00:00Z")] : undefined,
+      typeShows(type, "lifecycle") ? [lifecycle("f1", "due", "2026-10-13T09:00:00Z")] : undefined
+    )
+    expect(m.today.map((x) => x.type)).toEqual(["post"])
   })
 })
 
