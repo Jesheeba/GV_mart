@@ -3635,6 +3635,8 @@
         "handsOnHint": "Checking out passes a job you are still on to your next working day, and gives today's jobs you have not started to other technicians.",
         "title": "Check Out",
         "button": "Check Out",
+        "confirmTitle": "Check out now?",
+        "confirmYes": "Yes, check out",
         "checkedOutAt": "Checked out at {{time}}",
         "workedHours": "Worked: {{duration}}"
       }

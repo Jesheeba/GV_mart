@@ -1,6 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## fix(attendance-checkout-confirm): ask before checking out (2026-12-19)
+- Technician Attendance: Check Out opens a "Check out now?" dialog (Cancel / Yes, check out) that repeats the jobs hint; the write happens only on Yes. UI + i18n (en/ta) only, no DB change.
+- Cause: a technician was checked out 1m51s after check-in on 2026-12-19 by one stray tap (two phones in use), which dropped him from duty and job assignment.
+
 ## fix(location-timeout-help): fresh-fix-only attendance verdict + "How to fix this" steps (2026-12-19)
 - Attendance: a failed recheck clears the old reading -> "Location unknown" instead of a stale "outside the office".
 - Attendance + Map: phone-specific steps under timeout/unavailable errors and (Attendance) when a fix is rougher than the geofence. iPhone step 1 = Safari Websites -> Precise Location.

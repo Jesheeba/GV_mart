@@ -1,6 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## attendance-checkout-confirm (2026-12-19)
+- Every t() key in AttendancePage.tsx present in en + ta (30/30 each).
+- Full suite: 2145 pass / 17 skipped (178 files), no regressions; `tsc -b` clean.
+- Dialog open/cancel/confirm not unit-tested: no DOM test library in repo. Not run: Playwright E2E (test technician must be checked in today = live DB write, not approved).
+
 ## location-timeout-help (2026-12-19)
 - `locationPermission.test.ts`: 9 new tests (TH-AC2 noFixStepsKey per UA, iOS text has Precise Location/Wi-Fi/Low Power Mode, en/ta lists non-empty; TH-AC2-4 showNoFixSteps truth table incl. radius 0; TH-AC5 blocked-card iosSafari step2). First run: 3 FAIL (keys/text missing) as expected; PASS after i18n added.
 - Full suite: 2145 pass / 17 skipped (178 files); `tsc -b` clean; oxlint clean on changed files.
