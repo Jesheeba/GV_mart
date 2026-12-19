@@ -92,7 +92,12 @@ begin
     and (select stock_qty from technician_stock_levels where technician_id = v_t and item_id = v_sp_van) = 1
     and not exists (select 1 from inventory_movements where ref_id = v_v), v_res::text);
 
-  -- input checks still refuse before any stock logic: spare from no org / qty 0
+  -- input checks still refuse before any stock logic. Needs a fresh open job: the last one is completed, and a completed
+  -- ticket returns already_completed before any check (1st rehearsal run's FAIL was this test reusing it).
+  insert into service_tickets (org_id, customer_id, address_id, type, status, unlisted_product_name, name_of_complaint)
+    values (v_org, v_c, v_addr, 'paid', 'assigned', 'RO', '__TEST_ bss job 3') returning id into v_tk;
+  insert into appointments (org_id, ticket_id, technician_id, scheduled_at, status) values (v_org, v_tk, v_t, now() + interval '4 hours', 'in_progress');
+  insert into service_visits (org_id, ticket_id, technician_id, timer_start) values (v_org, v_tk, v_t, now() - interval '5 minutes') returning id into v_v;
   perform pg_temp.as_user(v_p);
   begin
     perform public.create_service_invoice(v_org, v_v, 0, 0, jsonb_build_array(jsonb_build_object('spare_id', gen_random_uuid(), 'qty', 1)),
