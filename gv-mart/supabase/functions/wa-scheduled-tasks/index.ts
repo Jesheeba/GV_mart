@@ -22,14 +22,14 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2"
 import { getDispatchV2Scope, isDispatchV2Enabled, resolveWasiTransport, sendMessage } from "../_shared/whatsapp.ts"
 import { v2Active, v2AppliesTo, type DispatchV2Scope } from "../_shared/wa-dispatch-scope.ts"
-import { markJobRan, shouldRunJob } from "../_shared/wa-job-pacing.ts"
+import { isJobEnabled, markJobRan, shouldRunJob } from "../_shared/wa-job-pacing.ts"
 import { MAX_SEND_ATTEMPTS, MILESTONE_REF_TYPES, notifyGaveUpOnSend } from "../_shared/wa-milestone-dispatch-core.ts"
 import { customerLanguageAndName } from "../_shared/wa-event-context.ts"
 import { mapWasiTemplateList } from "../_shared/wasi-templates.ts"
 import { ALERT_TYPES, istDayStartIso, skippedAlertDue, stuckAlertDue, stuckBeforeIso } from "../_shared/wa-alerts.ts"
 import { checkAndAlertStaleJobs, recordHeartbeat } from "../_shared/cron-heartbeat.ts"
 import { bearerMatches } from "../_shared/bearer.ts"
-import { issueRatingLink, latestCompletedVisit, type VisitForRating } from "../_shared/rating-link.ts"
+import { isFeedbackQuietHourIst, issueRatingLink, latestCompletedVisit, type VisitForRating } from "../_shared/rating-link.ts"
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
@@ -505,14 +505,19 @@ Deno.serve(async (req) => {
   const errors: string[] = []
   const results = []
   for (const org of orgs ?? []) {
+    // The customer rating link goes out soon after the job is completed (owner 2026-12-19), so it runs on every
+    // 5-minute tick, not on the once-a-day interval below. It still honours the scheduled_tasks on/off switch and
+    // quiet hours; runFeedbackRequests' own 25 h dedupe keeps it to one message per ticket.
+    const feedback = !isFeedbackQuietHourIst() && (await isJobEnabled(admin, org.id, "scheduled_tasks"))
+      ? await runFeedbackRequests(admin, org.id, errors)
+      : { sent: 0, skipped: 0, held: true }
     if (!(await shouldRunJob(admin, org.id, "scheduled_tasks"))) {
-      results.push({ orgId: org.id, skipped: true })
+      results.push({ orgId: org.id, skipped: true, feedback })
       continue
     }
     const templateSync = await runWasiTemplateSync(admin, org.id, errors)
     const dispatchAlerts = await runDispatchAlerts(admin, org.id, errors)
     const amc = await runAmcReminders(admin, org.id, errors)
-    const feedback = await runFeedbackRequests(admin, org.id, errors)
     const retries = await runFailedSendRetries(admin, org.id, errors)
     const monthlyRfq = await runMonthlyQuoteRequests(admin, org.id, errors)
     const resolvedQuotes = await runResolveQuoteRequests(admin, org.id, errors)

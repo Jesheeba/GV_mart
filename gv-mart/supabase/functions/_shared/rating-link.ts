@@ -4,6 +4,13 @@ import { hashRatingToken, newRatingToken } from "./rate-visit.handler.ts"
 
 export const RATING_LINK_TTL_DAYS = 14
 
+/** Owner answer 2026-10-12 Q12: no feedback/review messages 9 pm to 8 am IST. A ticket finished in quiet hours is
+ *  picked up at 8 am (the 25 h lookback covers it). */
+export function isFeedbackQuietHourIst(nowMs: number = Date.now()): boolean {
+  const istHour = new Date(nowMs + 5.5 * 3_600_000).getUTCHours()
+  return istHour >= 21 || istHour < 8
+}
+
 export type VisitForRating = { id: string; timer_end: string | null; ratings: { id: string } | { id: string }[] | null }
 
 /** The ticket's most recently finished visit: the one the customer is asked to rate. */

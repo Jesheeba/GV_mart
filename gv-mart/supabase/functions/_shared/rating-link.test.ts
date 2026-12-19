@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { issueRatingLink, latestCompletedVisit, RATING_LINK_TTL_DAYS, type RatingLinkRow } from "./rating-link"
+import { isFeedbackQuietHourIst, issueRatingLink, latestCompletedVisit, RATING_LINK_TTL_DAYS, type RatingLinkRow } from "./rating-link"
 import { hashRatingToken, TOKEN_PATTERN } from "./rate-visit.handler"
 
 // build-docs/features/customer-whatsapp-rating.md, AC2
@@ -39,5 +39,19 @@ describe("issueRatingLink", () => {
   it("edge a failed store propagates (caller skips the send rather than sending a dead link)", async () => {
     const upsert = vi.fn(async () => { throw new Error("db down") })
     await expect(issueRatingLink(upsert, { orgId: "o", visitId: "v", appUrl: "https://a" })).rejects.toThrow("db down")
+  })
+})
+
+describe("isFeedbackQuietHourIst (owner Q12: 9 pm - 8 am IST)", () => {
+  const ist = (h: number, m = 0) => Date.UTC(2026, 11, 19, h, m) - 5.5 * 3_600_000
+  it("sends in the day: 08:00, 13:30, 20:59 IST", () => {
+    expect(isFeedbackQuietHourIst(ist(8))).toBe(false)
+    expect(isFeedbackQuietHourIst(ist(13, 30))).toBe(false)
+    expect(isFeedbackQuietHourIst(ist(20, 59))).toBe(false)
+  })
+  it("holds at night: 21:00, 01:36, 07:59 IST", () => {
+    expect(isFeedbackQuietHourIst(ist(21))).toBe(true)
+    expect(isFeedbackQuietHourIst(ist(1, 36))).toBe(true)
+    expect(isFeedbackQuietHourIst(ist(7, 59))).toBe(true)
   })
 })
