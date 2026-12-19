@@ -1,6 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## service-header-mobile (2026-12-19)
+- Throwaway seeded local preview (no DB): page scrollWidth = viewport at 320/360 (en + ta), 768, 1280; no header button past the screen edge (only the period pills, inside their own scroll strip, by design). Screenshots: 320 three rows, ta 360 two rows, 1280 one row as before.
+- CSS-only change: no unit test possible without a DOM test library; full suite + `tsc -b` run for regressions.
+
 ## service-time-filter (2026-12-19)
 - `src/lib/ticketFilters.period.test.ts` 21 PASS: AC2 day/week (Sunday, year cross)/month (leap Feb)/year/custom inclusive, AC4 IST 23:30/00:15 boundary, inverted range, null/malformed created_at, AC3 chip count = list length incl. All, URL round-trip for every mode, bad params -> All time, other params kept.
 - `src/app/admin/reports/PeriodFilter.render.test.ts` 4 PASS (SSR render): AC6 no All time without `all`; AC1 only All time pressed + no inputs; one "All time" in Custom with/without `all`.

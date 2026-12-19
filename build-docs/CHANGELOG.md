@@ -1,6 +1,9 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## fix(service-header-mobile): Service page header buttons wrap on phones (2026-12-19)
+- Admin → Service: Table/Kanban, Appointments and New Complaint now wrap onto new lines instead of running off the screen (`flex-wrap` on the actions row). Desktop layout unchanged.
+
 ## feat(service-time-filter): time filter on the Service page (2026-12-19)
 - Admin → Service: "Raised" All time / Day / Week / Month / Year / Custom by ticket raised date (IST), opens on All time; new All status chip; subtitle names the period; every count follows it; empty-period card with Show all time.
 - Period, status chip and Rework kept in the URL (Back restores the view). Shared PeriodFilter: optional `all` + `label`; empty Month input no longer crashes. No DB change.

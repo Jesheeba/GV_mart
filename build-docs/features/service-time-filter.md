@@ -41,3 +41,6 @@
 - AC5 "Clear filters" returns to All time; "Clear filters" appears when a period is active.
 - AC6 Other `PeriodFilter` screens render exactly as before (no All time button).
 - AC7 Back from a ticket keeps the period and the status chip.
+
+## Follow-up fix (2026-12-19)
+- Header action buttons (Table/Kanban, Appointments, New Complaint) wrap on narrow screens; they used to run off the right edge on phones (pre-existing, found in this feature's visual check).

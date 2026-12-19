@@ -141,7 +141,7 @@ export function TicketsListPage() {
                 : t("service.stats", { open: counts.pending, overdue: counts.overdue })}
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex gap-[3px] rounded-full border border-border bg-surface p-1">
             <button
               type="button"
