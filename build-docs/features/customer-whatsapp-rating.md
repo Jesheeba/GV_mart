@@ -12,6 +12,12 @@
 - `settings.google_review_url`: already the source of the review link.
 - `gvm_customer_feedback` confirmed **approved** (Wasi read 2026-12-19). Owner also asked for a dedicated `gvm_service_rating` (customer_name + feedback_link, Utility, en_US): submitted 2026-12-19, pending Meta, meta id 1173526842109709. Once approved, switching to it is a one-row mapping change.
 
+## Live findings (read-only, 2026-12-19)
+- `feedback_request` outbox: 0 rows in 30 days, 1 ever (17 Nov, `blocked: test_mode_not_allow_listed`).
+- Why: `scheduled_tasks` runs **once a day** (interval 1440 min, last run 01:36 IST), and all 3 completed tickets in 30 days were completed today. So the customer would get the link up to ~a day after the job, in the middle of the night (IST).
+- Real org has `wa_test_mode_enabled = true`: customer sends are blocked unless the number is allow-listed. Owner decision, out of scope here.
+- The 3 tickets completed today were already rated by technicians, so the new code will skip them.
+
 ## Architecture
 **DB (one migration, needs apply words):**
 - `rating_links(id, org_id, visit_id unique, token_hash text unique, expires_at, used_at, google_opened_at, created_at)`. RLS on, no policies, all privileges revoked from anon/authenticated (service_role only).

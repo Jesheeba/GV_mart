@@ -1,4 +1,4 @@
--- DB test for 20270219100000_customer_whatsapp_rating (build-docs/features/customer-whatsapp-rating.md).
+-- DB test for 20270221100000_customer_whatsapp_rating (build-docs/features/customer-whatsapp-rating.md).
 -- Rehearsal only: BEGIN; the migration; this file; ends in RAISE, so everything rolls back.
 create temp table res (n serial, line text);
 create function pg_temp.chk(p_name text, p_ok boolean, p_info text default '') returns void language plpgsql as $f$

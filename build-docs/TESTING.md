@@ -6,7 +6,8 @@
 - `_shared/rating-link.test.ts` 5 PASS: AC2 latest finished visit, rated detection, hash + 14-day expiry stored, URL shape, failed store propagates.
 - `src/services/publicRating.test.ts` 7 PASS (page states), `src/lib/reviewLink.test.ts` 5 PASS (AC3/AC4/AC8 threshold, https-only Google URL), `src/router.test.ts` +2 (AC3 /rate/:token before RequireAuth, AC1 technician rating route gone).
 - Removed with the code: `ratingSchema` tests (technician RatingPage deleted).
-- **Not run:** `supabase/tests/customer_whatsapp_rating.test.sql` (AC4-AC7 in SQL). It needs a rolled-back rehearsal on the live DB, which needs owner OK.
+- `supabase/tests/customer_whatsapp_rating.test.sql` **31/31 PASS**, rehearsed on live 2026-12-19 (owner OK): one transaction (migration + tests) ending in RAISE. Independent read-only leak check afterwards found nothing persisted (no table, functions, test org/users/customers/tickets/notifications/ratings, no migration row).
+- Migration renumbered 20270219100000 -> **20270221100000**: live already has 20270219100000 = invoice_share (applied by another session today), and 20270220100000 is used by bill-stock-shortfall.
 - Full suite: 2237 pass / 17 skipped (189 files), run twice. `tsc -p tsconfig.app.json` clean; oxlint clean on changed files. One earlier run showed 28 failures in WhatsApp dispatch tests (`abortSignal is not a function`). They did not recur, and the same files pass on clean main. Likely another session using the shared node_modules at the same time.
 - Visual check (headless Chromium 390px, rate-visit responses mocked, no DB): form, 5 stars -> Google button + google_opened call, 4 stars -> call-back text and no Google button, Tamil, already rated, expired, invalid, `javascript:` Google URL dropped. Typing keeps focus. 0 page errors. Not checked on the deployed site.
 
