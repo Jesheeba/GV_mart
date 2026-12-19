@@ -47,7 +47,7 @@ import {
 import { useProfile } from "@/hooks/useProfile"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
 import { useGeocodeAddress } from "@/hooks/useMaps"
-import { isPreciseGeocodeResult } from "@/services/maps"
+import { isPreciseGeocodeResult, isTooManyRequestsError } from "@/services/maps"
 import {
   getPrimaryAddressId,
   setAddressStructuredFields,
@@ -57,7 +57,7 @@ import {
   updateCustomerFamilySize,
   saveWaterHousehold,
 } from "@/services/customers"
-import { resolveFullAddress, splitAddressForForm, type StructuredAddressFields } from "@/lib/address"
+import { canAutoLocate, resolveFullAddress, splitAddressForForm, type StructuredAddressFields } from "@/lib/address"
 import {
   useAreaAutocomplete,
   useCreateCustomer,
@@ -355,7 +355,7 @@ export function CustomerFormPage() {
   const [suggestedPin, setSuggestedPin] = useState<{ lat: number; lng: number; formatted: string; precise: boolean } | null>(null)
   useEffect(() => {
     if (locationLocked || (lat != null && lng != null)) return
-    if (!area.trim() || pincode.trim().length !== 6) return
+    if (!canAutoLocate({ area, pincode, query: autoLocateQuery, settledQuery: debouncedAutoLocateQuery })) return
     autoLocate.mutate(debouncedAutoLocateQuery, {
       onSuccess: (results) => {
         const top = results[0]
@@ -368,7 +368,7 @@ export function CustomerFormPage() {
       },
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedAutoLocateQuery, pincode, lat, lng, locationLocked])
+  }, [debouncedAutoLocateQuery, lat, lng, locationLocked])
 
   // Bug fix: this effect's guard above ("once set... later edits must not
   // silently yank an already-placed pin") was written to protect a pin staff
@@ -923,6 +923,11 @@ export function CustomerFormPage() {
                 <span className="flex items-center gap-1 text-xs text-text-muted">
                   <Loader2 className="size-3 animate-spin" />
                   {t("customers.form.map.autoLocating")}
+                </span>
+              ) : null}
+              {lat == null && !suggestedPin && (autoLocate.isError || autoLocate.data?.length === 0) ? (
+                <span className="text-xs text-warning">
+                  {t(isTooManyRequestsError(autoLocate.error) ? "customers.form.map.tooManyRequests" : "customers.form.map.autoLocateNoMatch")}
                 </span>
               ) : null}
             </div>

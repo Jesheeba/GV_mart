@@ -794,6 +794,7 @@
         "resetConfirm": "Reset location",
         "title": "Pin location on map",
         "autoLocating": "Locating from the address above…",
+        "autoLocateNoMatch": "Couldn't find this address on the map. Tap the search box to pick a match, or use your current location.",
         "pinned": "Location pinned",
         "notPinned": "Exact location not pinned",
         "verifiedChip": "Verified on site",

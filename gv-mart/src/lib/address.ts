@@ -98,6 +98,16 @@ export function resolveFullAddress(f: StructuredAddressFields & { fullAddress?: 
 }
 
 /**
+ * Whether the typed address is ready to auto-place a suggested map pin: typing has settled (the debounced text
+ * caught up with the live text, so no stale/partial string is sent) and there is a Main Area or a full 6-digit PIN.
+ * Requiring BOTH used to leave the map blank while the typed address already sat in the map's search box.
+ */
+export function canAutoLocate(f: { area?: string; pincode?: string; query: string; settledQuery: string }): boolean {
+  if (f.settledQuery !== f.query) return false
+  return !!f.area?.trim() || /^\d{6}$/.test(f.pincode?.trim() ?? "")
+}
+
+/**
  * Decides what the address step should show: structured fields loaded from
  * their own columns when any are present, or — for a customer saved before
  * this change, whose columns are all empty — the old free-text full_address

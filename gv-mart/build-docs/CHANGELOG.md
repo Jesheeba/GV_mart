@@ -1,5 +1,14 @@
 # Changelog
 
+## Address map auto-locate fix — 2026-12-19
+Owner bug: typed address appeared in the map search box but no pin showed on the map.
+- Root cause: auto-locate needed BOTH Main Area and a 6-digit PIN; with either missing nothing ran, silently.
+  It also fired early with the stale debounced text (400 "at least 3 characters").
+- `canAutoLocate()` in `src/lib/address.ts`: Main Area OR 6-digit PIN, and only once typing has settled.
+  Used by `CustomerFormPage.tsx` (admin) and `AddressForm.tsx` (customer app).
+- No match / error now shows `customers.form.map.autoLocateNoMatch` (en/ta) or the rate-limit message.
+- Pin is still an amber DRAFT that staff must confirm; UI-only, no DB/API change.
+
 ## Customer header layout — 2026-11-26
 Owner feedback (screenshot): address too small, language picker in the way, data order wrong.
 - `CustomerDetailPage.tsx` header order now: name → customer since → full address (15px, own line,

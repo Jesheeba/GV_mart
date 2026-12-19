@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { addressLine, addressLocalityText, composeFullAddress, hasStreetLevelFields, pinStatus, resolveFullAddress, splitAddressForForm } from "./address"
+import { addressLine, addressLocalityText, canAutoLocate, composeFullAddress, hasStreetLevelFields, pinStatus, resolveFullAddress, splitAddressForForm } from "./address"
 
 describe("composeFullAddress", () => {
   it("joins all structured fields in order, skipping blanks", () => {
@@ -222,4 +222,24 @@ describe("pinStatus", () => {
     expect(pinStatus(addr, { event: "corrected", new_lat: 10.9, new_lng: 78.7 })).toBe("pinned"))
   it("latest event is a reset -> pinned", () => expect(pinStatus(addr, { event: "reset", new_lat: null, new_lng: null })).toBe("pinned"))
   it("no events -> pinned", () => expect(pinStatus(addr, undefined)).toBe("pinned"))
+})
+
+describe("canAutoLocate (map pin from typed address)", () => {
+  const q = "12, Usman Road, T Nagar"
+  it("auto-locates with Main Area but no PIN (bug: map stayed blank while the search box showed the address)", () => {
+    expect(canAutoLocate({ area: "T Nagar", pincode: "", query: q, settledQuery: q })).toBe(true)
+  })
+  it("auto-locates with a 6-digit PIN but no Main Area", () => {
+    expect(canAutoLocate({ area: "", pincode: "600017", query: "600017", settledQuery: "600017" })).toBe(true)
+  })
+  it("waits while typing has not settled, so no stale/partial query is sent", () => {
+    expect(canAutoLocate({ area: "T Nagar", pincode: "600017", query: `${q}, 600017`, settledQuery: q })).toBe(false)
+  })
+  it("does not auto-locate with neither Main Area nor a full PIN", () => {
+    expect(canAutoLocate({ area: "  ", pincode: "6000", query: "12, 6000", settledQuery: "12, 6000" })).toBe(false)
+    expect(canAutoLocate({ area: undefined, pincode: undefined, query: "", settledQuery: "" })).toBe(false)
+  })
+  it("rejects a 6-character PIN that is not all digits", () => {
+    expect(canAutoLocate({ area: "", pincode: "60001a", query: "60001a", settledQuery: "60001a" })).toBe(false)
+  })
 })

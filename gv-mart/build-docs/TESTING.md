@@ -1,5 +1,16 @@
 # Testing
 
+## Address map auto-locate fix (2026-12-19)
+
+| Area | Test | Result |
+|---|---|---|
+| Gate logic | `src/lib/address.test.ts` › `canAutoLocate` (area-only, PIN-only, unsettled typing, neither, non-digit PIN) | ✅ 5/5 |
+| Regression: full suite | `npx vitest run` | ✅ 2178 passed, 17 skipped |
+| Types | `tsc -p tsconfig.app.json --noEmit` | ✅ clean |
+| Real app (local dev, master login, headless) | door+street+area, no PIN → pin shows | ❌ before (no request) → ✅ after |
+| Real app | with PIN → single geocode request | ❌ before (extra 400 request) → ✅ after |
+| Real app | unknown area → no-match message | ✅ message shown |
+
 ## Customer header layout
 
 | Area | Test | Result |

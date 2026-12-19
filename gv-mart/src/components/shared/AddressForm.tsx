@@ -14,7 +14,7 @@ import { isPreciseGeocodeResult, isTooManyRequestsError } from "@/services/maps"
 import { geocodeResultToAddressFields, mergeAddressFieldsPreservingTyped } from "@/lib/geocodeToAddressFields"
 import { customerAddressSchema, type CustomerAddressInput } from "@/lib/validation/customerApp"
 import { ADDRESS_TYPES } from "@/lib/validation/customer"
-import { addressLocalityText } from "@/lib/address"
+import { addressLocalityText, canAutoLocate } from "@/lib/address"
 import type { AddressRow } from "@/services/customerApp"
 import { FIELD_W } from "@/lib/fieldWidth"
 
@@ -109,7 +109,7 @@ export function AddressForm({
   const [suggestedPin, setSuggestedPin] = useState<{ lat: number; lng: number; formatted: string; precise: boolean } | null>(null)
   useEffect(() => {
     if (lat != null && lng != null) return
-    if (!area.trim() || pincode.trim().length !== 6) return
+    if (!canAutoLocate({ area, pincode, query: autoLocateQuery, settledQuery: debouncedAutoLocateQuery })) return
     geocodeAddress.mutate(debouncedAutoLocateQuery, {
       onSuccess: (results) => {
         const top = results[0]
@@ -122,7 +122,7 @@ export function AddressForm({
       },
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedAutoLocateQuery, pincode, lat, lng])
+  }, [debouncedAutoLocateQuery, lat, lng])
 
   useEffect(() => {
     setSuggestedPin(null)
@@ -213,6 +213,11 @@ export function AddressForm({
             <span className="flex items-center gap-1 text-xs text-text-muted">
               <Loader2 className="size-3 animate-spin" />
               {t("customers.form.map.autoLocating")}
+            </span>
+          ) : null}
+          {lat == null && !suggestedPin && (geocodeAddress.isError || geocodeAddress.data?.length === 0) ? (
+            <span className="text-xs text-warning">
+              {t(isTooManyRequestsError(geocodeAddress.error) ? "customers.form.map.tooManyRequests" : "customers.form.map.autoLocateNoMatch")}
             </span>
           ) : null}
         </div>
