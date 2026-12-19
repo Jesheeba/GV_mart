@@ -6,7 +6,8 @@ import { useLeadSourceOptions } from "@/hooks/useLeadSources"
 import { useLeads } from "@/hooks/useAutomation"
 import { useKpiTiles } from "@/hooks/useKpiTiles"
 import { useQuotationsList } from "@/hooks/useQuotations"
-import { defaultPeriodValue, periodToRange, type PeriodValue } from "@/services/reports"
+import { periodToRange, type PeriodValue } from "@/services/reports"
+import { todayPeriodValue } from "./dashboardMath"
 import { cn } from "@/lib/utils"
 import { PeriodFilter } from "../reports/PeriodFilter"
 import { KpiTileStrip } from "../kpi/KpiTileStrip"
@@ -29,7 +30,7 @@ export function SalesDashboard({ orgId, firstName }: { orgId: string; firstName:
   const { t } = useTranslation()
   const { label: sourceLabel } = useLeadSourceOptions()
   const navigate = useNavigate()
-  const [period, setPeriod] = useState<PeriodValue>(defaultPeriodValue())
+  const [period, setPeriod] = useState<PeriodValue>(todayPeriodValue)
   const range = periodToRange(period)
 
   const { data: kpi } = useKpiTiles(range)

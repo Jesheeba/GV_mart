@@ -13,10 +13,10 @@ import { Button } from "@/components/ui/button"
 import { KpiCard } from "@/components/shared/KpiCard"
 import { HighlightKpiCard } from "@/components/shared/HighlightKpiCard"
 import { MissingProductAlert } from "@/components/shared/MissingProductAlert"
-import { defaultPeriodValue, periodToRange, type PeriodValue } from "@/services/reports"
+import { periodToRange, type PeriodValue } from "@/services/reports"
 import { PeriodFilter } from "../reports/PeriodFilter"
 import { KpiTileStrip } from "../kpi/KpiTileStrip"
-import { todayRange } from "./dashboardMath"
+import { todayPeriodValue, todayRange } from "./dashboardMath"
 
 const APPT_STATUS_TONE: Record<string, string> = {
   scheduled: "var(--text-muted)",
@@ -29,8 +29,8 @@ export function OpsDashboard({ orgId, firstName }: { orgId: string; firstName: s
   const { t } = useTranslation()
   const navigate = useNavigate()
   const today = todayRange().from
-  // Server tiles follow a period (default: current IST month); the live tiles in the strip ignore it.
-  const [period, setPeriod] = useState<PeriodValue>(defaultPeriodValue())
+  // Server tiles follow a period (default: today, IST); the live tiles in the strip ignore it.
+  const [period, setPeriod] = useState<PeriodValue>(todayPeriodValue)
   const range = periodToRange(period)
 
   const { data: tickets, isLoading: ticketsLoading } = useTicketsList(orgId, { excludeTest: true })
