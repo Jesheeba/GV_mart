@@ -6326,6 +6326,7 @@
         "range": "Custom"
       },
       "presets": {
+        "today": "Today",
         "thisMonth": "This month",
         "previousMonth": "Previous month",
         "thisYear": "This year",
