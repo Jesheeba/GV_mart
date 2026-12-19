@@ -1,7 +1,7 @@
 # Technician-added spares (not in inventory)
 
 Status: BUILT 2026-12-19 on `feat/tech-adhoc-spares` (worktree `_local_only/worktrees/tech-adhoc-spares`, off main ec881ad).
-Migration `20270218100000_tech_custom_spares.sql` APPLIED LIVE 2026-12-19 (owner "yes apply it"): pre-apply md5 a6d516a5…, post-apply md5 1facacab…. Branch NOT merged, so the live app doesn't show the UI yet.
+Migration `20270218100000_tech_custom_spares.sql` APPLIED LIVE 2026-12-19 (owner "yes apply it"): pre-apply md5 a6d516a5…, post-apply md5 1facacab…. MERGED to main 4cc946c 2026-12-19 and live on gv-mart.vercel.app (E2E passed on the live site).
 
 ## Purpose
 - A job booked as "Not in inventory" (or any job) can need a part that isn't in the Spares master. Before this, the technician could only bill catalog spares, and the invoice RPC refused anything else.

@@ -9,6 +9,8 @@
 - Rehearsal (live, one request, RAISE): 24/24 PASS on the 2nd run. The 1st run had 1 FAIL caused by a test bug (expected 1 alert; the earlier free-visit bill correctly adds a 2nd) -> test compares the count before/after. Before/after row counts and function md5 were identical both times.
 - Applied live; post-apply: one 15-arg overload, anon no EXECUTE, column present, version registered.
 - E2E (local branch app -> live DB, Karthik Raja = TECHNICIAN_TEST, customer "jeshee test trigger", ticket 29866554): both add paths work, no SOP step added, Create invoice locked until every price is set, draft keeps prices after reload, total 900 + GST 162 = 1062 cash; DB: 2 hidden rows flagged to Karthik, cost null, 2 spares-used, 0 stock moves, 1 alert. Master: lines + total on invoice and ticket; hidden from Masters spares; alert NOT on master's Notifications page (known limitation).
+- After merging main (e72caad sop fix): tsc, oxlint, vite build clean; full suite 2173 pass / 17 skipped. Merged to main 4cc946c.
+- LIVE E2E on gv-mart.vercel.app (ticket 3690e84a, bill 48B2AABF): 2 parts (one with a long name, qty 3), Create invoice locked until priced, 120.50x3 + 75 = 436.50 + GST 78.57 = 515.07 cash; outbox fully synced in 18 s incl. the sticker step (1 service_sop_steps row); 0 console errors; DB lines/flags/0 stock moves/1 alert correct; master sees lines + total on invoice and ticket, hidden from Masters spares. Long name + qty fully visible on mobile.
 - Found: mobile invoice row truncated name/qty -> label on its own line (not re-checked in the browser, no open test job).
 - Found (pre-existing, not this feature): `sop_step.complete` outbox job fails 400 `invalid input syntax for type uuid: "__brand_sticker__"`.
 
