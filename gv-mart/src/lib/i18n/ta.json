@@ -6331,6 +6331,7 @@
         "range": "தனிப்பயன்"
       },
       "presets": {
+        "today": "இன்று",
         "thisMonth": "இந்த மாதம்",
         "previousMonth": "முந்தைய மாதம்",
         "thisYear": "இந்த ஆண்டு",

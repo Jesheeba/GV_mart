@@ -43,6 +43,7 @@ describe("IST-anchored defaults", () => {
     expect(defaultPeriodValue()).toEqual({ mode: "month", month: "2026-11" })
     expect(defaultDateRange(30)).toEqual({ from: "2026-10-02", to: "2026-11-01" })
     expect(dateRangeForPreset("thisMonth")).toEqual({ from: "2026-11-01", to: "2026-11-01" })
+    expect(dateRangeForPreset("today")).toEqual({ from: "2026-11-01", to: "2026-11-01" })
   })
 
   it("presets derive from the given day with pure date arithmetic", () => {
@@ -52,6 +53,7 @@ describe("IST-anchored defaults", () => {
     expect(dateRangeForPreset("previousMonth", "2028-03-10")).toEqual({ from: "2028-02-01", to: "2028-02-29" })
     expect(dateRangeForPreset("thisYear", "2026-10-06")).toEqual({ from: "2026-01-01", to: "2026-10-06" })
     expect(dateRangeForPreset("allTime", "2026-10-06")).toEqual({ from: "2000-01-01", to: "2026-10-06" })
+    expect(dateRangeForPreset("today", "2026-10-06")).toEqual({ from: "2026-10-06", to: "2026-10-06" })
   })
 
   it("addDaysIso crosses month and year ends", () => {

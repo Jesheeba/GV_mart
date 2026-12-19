@@ -59,7 +59,7 @@ export function defaultDateRange(days = 30): DateRange {
 }
 
 // ── F2 quick-select date presets ─────────────────────────────────────────
-export const dateRangePresets = ["thisMonth", "previousMonth", "thisYear", "allTime"] as const
+export const dateRangePresets = ["today", "thisMonth", "previousMonth", "thisYear", "allTime"] as const
 export type DateRangePreset = (typeof dateRangePresets)[number]
 
 /** Meeting spec F2 — "month / previous month / this year / all-time" presets
@@ -70,6 +70,7 @@ export type DateRangePreset = (typeof dateRangePresets)[number]
 export function dateRangeForPreset(preset: DateRangePreset, today: string = getIstNow().date): DateRange {
   const [y, m] = today.split("-").map(Number)
   const pad = (n: number) => String(n).padStart(2, "0")
+  if (preset === "today") return { from: today, to: today }
   if (preset === "thisMonth") return { from: `${y}-${pad(m)}-01`, to: today }
   if (preset === "previousMonth") {
     const py = m === 1 ? y - 1 : y
