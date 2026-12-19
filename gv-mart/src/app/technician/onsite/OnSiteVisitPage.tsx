@@ -1710,11 +1710,11 @@ export function OnSiteVisitPage() {
             {customSpares.map((c) => {
               const price = parseCustomSparePrice(c.price)
               return (
-                <div key={c.id} className="flex items-center justify-between gap-2 text-text-muted">
-                  <label htmlFor={`custom-price-${c.id}`} className="min-w-0 truncate">
+                <div key={c.id} className="space-y-1 text-text-muted">
+                  <label htmlFor={`custom-price-${c.id}`} className="block break-words">
                     {c.name} × {c.qty} <span className="text-xs text-warning">· {t("technician.onsite.spares.customShort")}</span>
                   </label>
-                  <span className="flex shrink-0 items-center gap-2">
+                  <span className="flex items-center justify-end gap-2">
                     <Input
                       id={`custom-price-${c.id}`}
                       type="number"

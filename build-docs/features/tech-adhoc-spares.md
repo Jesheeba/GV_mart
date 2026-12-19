@@ -1,7 +1,7 @@
 # Technician-added spares (not in inventory)
 
 Status: BUILT 2026-12-19 on `feat/tech-adhoc-spares` (worktree `_local_only/worktrees/tech-adhoc-spares`, off main ec881ad).
-Migration `20270218100000_tech_custom_spares.sql` is NOT applied. It waits for the owner to name the rehearsal, then the apply.
+Migration `20270218100000_tech_custom_spares.sql` APPLIED LIVE 2026-12-19 (owner "yes apply it"): pre-apply md5 a6d516a5…, post-apply md5 1facacab…. Branch NOT merged, so the live app doesn't show the UI yet.
 
 ## Purpose
 - A job booked as "Not in inventory" (or any job) can need a part that isn't in the Spares master. Before this, the technician could only bill catalog spares, and the invoice RPC refused anything else.
@@ -49,6 +49,9 @@ Migration `20270218100000_tech_custom_spares.sql` is NOT applied. It waits for t
 5. The master sees the line on the bill and gets one notification → SQL AC5.
 6. Never shown in catalog lists → `customSpares.test.ts` AC6.
 7. Old payloads still sync → `customSpares.test.ts` AC7, SQL AC7.
+
+## Known limitation (owner 2026-12-19: leave as is)
+- The `custom_spare_billed` alert goes to role operation_admin. The master's Notifications page and bell query only `role = <own role>`, so the master doesn't see it (RLS would allow it). This matches 127 other operation_admin alerts. The master sees the lines on the invoice and the ticket.
 
 ## Out of scope
 - Price approval, merging into catalog spares, and a "Technician-added" Masters screen.

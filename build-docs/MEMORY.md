@@ -5,6 +5,7 @@
 - Scope = ALL jobs, not only "Not in inventory" product tickets (owner chose it knowing a technician could skip catalog/stock; control = master notification per bill).
 - No master price approval; master just sees it on the bill + notification (owner).
 - Stored as hidden `spares` rows (`is_active false`, `added_by_technician`) so every invoice/report reader keeps working; no stock movement; cost null -> reports list them as missing-cost lines.
+- Alert stays role operation_admin even though the master's notification page doesn't list it (owner "leave the alert as is"); E2E test job 29866554 kept for owner review.
 - `customSpares` outbox key is optional on purpose (not in OUTBOX_REQUIRED_FIELDS): assertRequiredFields runs at replay, so a required key would fail jobs queued before the update.
 
 ## Decisions 2026-12-09 (sales-report-compare)

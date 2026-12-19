@@ -6,7 +6,11 @@
 - First run failed type check: new props not destructured in SpareSelectStep -> fixed. Render test first named `.test.tsx` was not picked up (vitest include = `*.test.ts`) -> renamed.
 - Full suite: 2170 pass / 17 skipped (180 files); `tsc -b` clean; oxlint clean on changed files.
 - `supabase/tests/tech_custom_spares.test.sql` (AC1/3/4/5/7, free visit, replay, grants) written; NOT run yet — live rehearsal needs owner OK (rehearsal file `_local_only/rehearsal-files/2026-12-19_tech_custom_spares.rehearsal.sql`, ends in RAISE).
-- Not run: browser/E2E as test technician.
+- Rehearsal (live, one request, RAISE): 24/24 PASS on the 2nd run. The 1st run had 1 FAIL caused by a test bug (expected 1 alert; the earlier free-visit bill correctly adds a 2nd) -> test compares the count before/after. Before/after row counts and function md5 were identical both times.
+- Applied live; post-apply: one 15-arg overload, anon no EXECUTE, column present, version registered.
+- E2E (local branch app -> live DB, Karthik Raja = TECHNICIAN_TEST, customer "jeshee test trigger", ticket 29866554): both add paths work, no SOP step added, Create invoice locked until every price is set, draft keeps prices after reload, total 900 + GST 162 = 1062 cash; DB: 2 hidden rows flagged to Karthik, cost null, 2 spares-used, 0 stock moves, 1 alert. Master: lines + total on invoice and ticket; hidden from Masters spares; alert NOT on master's Notifications page (known limitation).
+- Found: mobile invoice row truncated name/qty -> label on its own line (not re-checked in the browser, no open test job).
+- Found (pre-existing, not this feature): `sop_step.complete` outbox job fails 400 `invalid input syntax for type uuid: "__brand_sticker__"`.
 
 ## location-timeout-help (2026-12-19)
 - `locationPermission.test.ts`: 9 new tests (TH-AC2 noFixStepsKey per UA, iOS text has Precise Location/Wi-Fi/Low Power Mode, en/ta lists non-empty; TH-AC2-4 showNoFixSteps truth table incl. radius 0; TH-AC5 blocked-card iosSafari step2). First run: 3 FAIL (keys/text missing) as expected; PASS after i18n added.

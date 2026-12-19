@@ -86,12 +86,13 @@ begin
     values (v_org, v_c, v_addr, 'paid', 'assigned', 'RO', '__TEST_ cs job 3') returning id into v_tk;
   insert into appointments (org_id, ticket_id, technician_id, scheduled_at, status) values (v_org, v_tk, v_t, now() + interval '6 hours', 'in_progress');
   insert into service_visits (org_id, ticket_id, technician_id, timer_start) values (v_org, v_tk, v_t, now() - interval '5 minutes') returning id into v_v;
+  select count(*) into v_n from notifications where org_id = v_org and type = 'custom_spare_billed';
   perform pg_temp.as_user(v_p);
   v_res := public.create_service_invoice(v_org, v_v, 400, 0, '[]'::jsonb, 'cash', null, null, true, null, '[]'::jsonb, null, true);
   perform pg_temp.as_pg();
   perform pg_temp.chk('AC7 old 13-arg call still bills (400) and adds no notification',
     (select total = 400 from invoices where id = (v_res ->> 'invoice_id')::uuid)
-    and (select count(*) from notifications where org_id = v_org and type = 'custom_spare_billed') = 1, v_res::text);
+    and (select count(*) from notifications where org_id = v_org and type = 'custom_spare_billed') = v_n, v_res::text);
   perform pg_temp.as_user(v_p);
   v_res := public.create_service_invoice(v_org, v_v, 400, 0, '[]'::jsonb, 'cash', null, null, true, null, '[]'::jsonb, null, true, null, '[{"name":"Replay","qty":1,"price":5}]'::jsonb);
   perform pg_temp.as_pg();
