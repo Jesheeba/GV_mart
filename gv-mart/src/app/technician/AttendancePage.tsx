@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { CheckCircle2, Lock, LogOut, MapPin, Loader2, TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { FullPageError, FullPageLoader } from "@/components/shared/FullPageLoader"
 import { PhotoCapture } from "./components/PhotoCapture"
 import { useToast } from "@/components/ui/toast-context"
@@ -67,6 +68,8 @@ export function AttendancePage() {
   const [geoErrorKind, setGeoErrorKind] = useState<GeoErrorKind | null>(null)
   const geoError = geoErrorKind ? t(GEO_ERROR_KEYS[geoErrorKind]) : null
   const [checkingGeo, setCheckingGeo] = useState(false)
+  // Check-out is ask-first: one stray tap checked a technician out 2 min after check-in (2026-12-19).
+  const [confirmCheckOut, setConfirmCheckOut] = useState(false)
   const [selfie, setSelfie] = useState<string | null>(null)
   const [ticks, setTicks] = useState<Record<Tick, boolean>>({ affirmation: false, pledge: false, meeting: false })
   const [now, setNow] = useState(() => new Date())
@@ -179,6 +182,7 @@ export function AttendancePage() {
   // this cast is safe (the migration adding the column already exists).
   const checkOutAt = attendance.data ? (attendance.data as AttendanceRowWithCheckOut).check_out_at : null
   function handleCheckOut() {
+    setConfirmCheckOut(false)
     if (!technician.data || !attendance.data) return
     checkOut.mutate({ technicianId: technician.data.id, date: attendance.data.date })
   }
@@ -240,9 +244,23 @@ export function AttendancePage() {
             <>
               {/* F4: what check-out does to his work, so it is never a surprise */}
               <p className="px-1 text-xs text-text-muted">{t("technician.attendance.checkout.handsOnHint")}</p>
-              <Button type="button" variant="outline" disabled={checkOut.isPending} onClick={handleCheckOut}>
+              <Button type="button" variant="outline" disabled={checkOut.isPending} onClick={() => setConfirmCheckOut(true)}>
                 {checkOut.isPending ? <Loader2 className="size-4 animate-spin" /> : t("technician.attendance.checkout.button")}
               </Button>
+              <Dialog open={confirmCheckOut} onOpenChange={setConfirmCheckOut}>
+                <DialogContent className="max-w-md space-y-3">
+                  <DialogTitle>{t("technician.attendance.checkout.confirmTitle")}</DialogTitle>
+                  <DialogDescription>{t("technician.attendance.checkout.handsOnHint")}</DialogDescription>
+                  <div className="flex justify-end gap-2">
+                    <Button type="button" variant="outline" onClick={() => setConfirmCheckOut(false)}>
+                      {t("common.cancel")}
+                    </Button>
+                    <Button type="button" onClick={handleCheckOut} disabled={checkOut.isPending}>
+                      {t("technician.attendance.checkout.confirmYes")}
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
             </>
           ) : (
             <>

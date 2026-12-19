@@ -1,6 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## attendance-checkout-confirm (2026-12-19)
+- Every t() key in AttendancePage.tsx present in en + ta (30/30 each).
+- Full suite: 2145 pass / 17 skipped (178 files), no regressions; `tsc -b` clean.
+- Dialog open/cancel/confirm not unit-tested: no DOM test library in repo. Not run: Playwright E2E (test technician must be checked in today = live DB write, not approved).
 ## tech-adhoc-spares (2026-12-19)
 - `src/lib/customSpares.test.ts` 23 PASS (AC1 total/payload, AC4 limits, AC6 catalog lists filter, AC7 old/new outbox replay via flushOutbox); `SpareSelectStep.custom.test.ts` 2 PASS (AC1 on any job).
 - First run failed type check: new props not destructured in SpareSelectStep -> fixed. Render test first named `.test.tsx` was not picked up (vitest include = `*.test.ts`) -> renamed.

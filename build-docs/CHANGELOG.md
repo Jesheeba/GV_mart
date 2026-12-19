@@ -1,6 +1,9 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## fix(attendance-checkout-confirm): ask before checking out (2026-12-19)
+- Technician Attendance: Check Out opens a "Check out now?" dialog (Cancel / Yes, check out) that repeats the jobs hint; the write happens only on Yes. UI + i18n (en/ta) only, no DB change.
+- Cause: a technician was checked out 1m51s after check-in on 2026-12-19 by one stray tap (two phones in use), which dropped him from duty and job assignment.
 ## feat(tech-adhoc-spares): technician can bill a spare not in inventory (2026-12-19)
 - Spares step: "Spare not in the list? Add it" + "Add "<search>" as a spare not in inventory"; Invoice step: required price per such line, included in the total.
 - DB 20270218100000 (APPLIED LIVE 2026-12-19): `spares.added_by_technician`, `create_service_invoice(..., p_custom_spares)` writes hidden spare rows + invoice lines, no stock, one master notification per bill.

@@ -344,3 +344,8 @@
 - Owner approved: a failed Attendance recheck drops an earlier reading, even an "inside" one (fresh fix required to mark). Steps shown on Map too.
 - Not changed on purpose: geo.ts timeouts / maximumAge (accepting older fixes would weaken the attendance check).
 - Likely cause of iPhone timeouts while Apple Maps works: Safari Websites "Precise Location" OFF (separate from Maps' own permission). Unconfirmed.
+
+
+## Decisions (2026-12-19) — check-out confirm
+- Technician check-out needs a confirm tap (owner asked). Reason: a stray tap checks the technician out, which hands today's jobs to others and blocks assignment.
+- Aakash's 2026-12-19 check-out was cleared live on owner request (backup in `_local_only/backups/2026-12-19_aakash_undo_checkout`).
