@@ -4019,7 +4019,17 @@
         "empty": "No spares found.",
         "noneSelected": "No spares selected.",
         "standardTime": "{{minutes}} min productivity time",
-        "suggestedTitle": "Suggested for this issue"
+        "suggestedTitle": "Suggested for this issue",
+        "addCustom": "Spare not in the list? Add it",
+        "addCustomTerm": "Add \"{{name}}\" as a spare not in inventory",
+        "customNameLabel": "Spare name",
+        "customNamePlaceholder": "e.g. Pressure switch 24V",
+        "customAdd": "Add",
+        "customShort": "Not in inventory",
+        "customQtyLabel": "Quantity of {{name}}",
+        "customBadge": "Not in inventory · enter price at Invoice",
+        "customPriceLabel": "Price per unit (₹) for {{name}}",
+        "customPriceRequired": "Enter a price (0 to 1,00,000) for every spare not in inventory."
       },
       "installations": {
         "title": "Products Installed",

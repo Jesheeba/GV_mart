@@ -25,6 +25,7 @@ import { PaymentProofUpload } from "../components/PaymentProofUpload"
 import { SignaturePad } from "../components/SignaturePad"
 import { VoiceNoteRecorder } from "../components/VoiceNoteRecorder"
 import { SpareSelectStep, type SelectedSpare } from "./SpareSelectStep"
+import { CUSTOM_SPARE_PRICE_MAX, customSparesPriced, customSparesTotal, parseCustomSparePrice, toCustomSparesPayload, type CustomSpare } from "@/lib/customSpares"
 import { InstallationSelectStep, type SelectedInstallation } from "./InstallationSelectStep"
 import { SellAmcSection } from "./SellAmcSection"
 import { PaymentQRCode } from "@/app/customer/components/PaymentQRCode"
@@ -35,6 +36,7 @@ import { sopStepTemplatesHooks } from "@/hooks/useMasters"
 import { computeJobOverrun } from "@/lib/job-overrun"
 import { computeAllowedDurationMinutes } from "@/lib/job-allowance"
 import { formatElapsed, planMinutes, stepStartMs, workLeftMinutes } from "@/lib/onsite-timer"
+import { BRAND_STICKER_STEP_ID, toServerSopStepId } from "./sopStepIds"
 import { checkPartPayment } from "@/lib/partPayment"
 import { getIstNow } from "@/lib/ist"
 import {
@@ -104,7 +106,6 @@ const DEFAULT_SOP_STEP_MINUTES = 10
 // technician can leave this step, and "afterphoto" only comes later in
 // STEP_KEYS, this one seeded item is enough to gate the after-service image
 // upload behind it — no separate visibility condition needed on that step.
-const BRAND_STICKER_STEP_ID = "__brand_sticker__"
 function makeBrandStickerStep(t: (key: string) => string): SopStep {
   return { id: BRAND_STICKER_STEP_ID, name: t("technician.onsite.sopBrandStickerStep"), expectedMinutes: DEFAULT_SOP_STEP_MINUTES, doneAt: null, mandatory: true }
 }
@@ -130,6 +131,8 @@ type VisitDraftData = {
   sopSteps: SopStep[]
   evidenceImages: string[]
   selectedSpares: SelectedSpare[]
+  /** Technician-added spares (not in inventory); optional: older drafts lack it. */
+  customSpares?: CustomSpare[]
   selectedInstallations: SelectedInstallation[]
   // Rework jobs only: the technician's Free rework / Paid choice (optional: older drafts lack it).
   reworkChoice?: ReworkChoice | null
@@ -240,6 +243,8 @@ export function OnSiteVisitPage() {
   const [selectedTemplateId, setSelectedTemplateId] = useState("")
 
   const [selectedSpares, setSelectedSpares] = useState<SelectedSpare[]>([])
+  // Technician-added spares (not in inventory): billed at the price typed at the Invoice step, no stock, master notified.
+  const [customSpares, setCustomSpares] = useState<CustomSpare[]>([])
   const [reworkChoice, setReworkChoice] = useState<ReworkChoice | null>(null)
   // Installation Tracking + Incentive (2026-09-25) — separate from
   // selectedSpares: logs which products were newly installed, for incentive
@@ -432,6 +437,7 @@ export function OnSiteVisitPage() {
       }
       if (d.evidenceImages?.length) setEvidenceImages(d.evidenceImages)
       if (d.selectedSpares?.length) setSelectedSpares(d.selectedSpares)
+      if (d.customSpares?.length) setCustomSpares(d.customSpares)
       if (d.selectedInstallations?.length) setSelectedInstallations(d.selectedInstallations)
       if (d.reworkChoice) setReworkChoice(d.reworkChoice)
       if (d.discountEnabled != null) setDiscountEnabled(d.discountEnabled)
@@ -490,6 +496,7 @@ export function OnSiteVisitPage() {
     sopSteps,
     evidenceImages,
     selectedSpares,
+    customSpares,
     selectedInstallations,
     reworkChoice,
     discountEnabled,
@@ -776,7 +783,9 @@ export function OnSiteVisitPage() {
   const serviceCharge = chargeable ? Math.max(0, Number(serviceChargeInput) || 0) : 0
 
   const spareLinesTotal = selectedSpares.reduce((sum, s) => sum + (chargeable ? s.price * s.qty : 0), 0)
-  const subtotal = serviceCharge + spareLinesTotal
+  // Same rule as create_service_invoice: a spare not in inventory is never covered, so it is billed even on a free visit.
+  const subtotal = serviceCharge + spareLinesTotal + customSparesTotal(customSpares)
+  const customSparesReady = customSparesPriced(customSpares)
   // Task 1 — ₹-amount entry mode converts to the equivalent % against this
   // visit's own subtotal; every existing consumer below (blocked/approval
   // banners, invoice total, create_service_invoice payload) only ever sees
@@ -884,7 +893,7 @@ export function OnSiteVisitPage() {
     const elapsedMin = startMs != null ? (new Date(doneAt).getTime() - startMs) / 60_000 : 0
     const overdueMinutes = Math.max(0, Math.round(elapsedMin - s.expectedMinutes))
     setSopSteps((prev) => prev.map((p) => (p.id === s.id ? { ...p, doneAt, overdueMinutes } : p)))
-    await queueSopStepComplete.mutateAsync({ id: s.id, orgId: profile.org_id, visitId, stepName: s.name, expectedMinutes: s.expectedMinutes, doneAt, overdueMinutes })
+    await queueSopStepComplete.mutateAsync({ id: toServerSopStepId(s.id), orgId: profile.org_id, visitId, stepName: s.name, expectedMinutes: s.expectedMinutes, doneAt, overdueMinutes })
   }
 
   function addSopStep() {
@@ -956,6 +965,7 @@ export function OnSiteVisitPage() {
       serviceCharge,
       discountPercent,
       spares: selectedSpares.map((s) => ({ spareId: s.spareId, qty: s.qty })),
+      customSpares: toCustomSparesPayload(customSpares),
       installations: selectedInstallations.map((s) => ({ productId: s.productId, qty: s.qty })),
       paymentMethod: method,
       txnId: paymentDetailPayload(method, txnId, paymentDescription).txnId ?? undefined,
@@ -1294,30 +1304,36 @@ export function OnSiteVisitPage() {
                         flagged ? "border-danger bg-danger/5" : "border-border"
                       )}
                     >
+                      {/* Whole row (circle + text) is the tap target — the bare
+                          borderless circle was invisible on the overdue tint, so
+                          technicians tapped the text and nothing happened. */}
                       <button
                         type="button"
                         onClick={() => toggleSopStep(s)}
                         disabled={!!s.doneAt}
-                        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-alt text-text-muted disabled:opacity-100"
+                        aria-pressed={!!s.doneAt}
+                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left disabled:cursor-default"
                       >
-                        {s.doneAt ? <CheckCircle2 className="size-6 text-success" /> : null}
+                        <span className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-text-muted bg-surface">
+                          {s.doneAt ? <CheckCircle2 className="size-6 text-success" /> : null}
+                        </span>
+                        <span className="block min-w-0 flex-1">
+                          <span className="block truncate text-sm text-text">{s.name}</span>
+                          <span className={cn("block text-xs", flagged ? "font-medium text-danger" : "text-text-muted")}>
+                            {t("technician.onsite.sopExpected", { minutes: s.expectedMinutes })}
+                          </span>
+                          {isOverdue ? (
+                            <span className="mt-0.5 flex items-center gap-1 text-xs text-danger">
+                              <TriangleAlert className="size-3" /> {t("technician.onsite.sopOverdue")}
+                            </span>
+                          ) : null}
+                          {completedLate ? (
+                            <span className="mt-0.5 flex items-center gap-1 text-xs text-danger">
+                              <TriangleAlert className="size-3" /> {t("technician.onsite.sopCompletedLate", { minutes: s.overdueMinutes })}
+                            </span>
+                          ) : null}
+                        </span>
                       </button>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm text-text">{s.name}</p>
-                        <p className={cn("text-xs", flagged ? "font-medium text-danger" : "text-text-muted")}>
-                          {t("technician.onsite.sopExpected", { minutes: s.expectedMinutes })}
-                        </p>
-                        {isOverdue ? (
-                          <p className="mt-0.5 flex items-center gap-1 text-xs text-danger">
-                            <TriangleAlert className="size-3" /> {t("technician.onsite.sopOverdue")}
-                          </p>
-                        ) : null}
-                        {completedLate ? (
-                          <p className="mt-0.5 flex items-center gap-1 text-xs text-danger">
-                            <TriangleAlert className="size-3" /> {t("technician.onsite.sopCompletedLate", { minutes: s.overdueMinutes })}
-                          </p>
-                        ) : null}
-                      </div>
                       {!s.doneAt && !s.mandatory ? (
                         pendingRemoveStepId === s.id ? (
                           <div className="flex shrink-0 items-center gap-1">
@@ -1437,6 +1453,8 @@ export function OnSiteVisitPage() {
               visitId={visitId}
               selected={selectedSpares}
               onChange={setSelectedSpares}
+              custom={customSpares}
+              onCustomChange={setCustomSpares}
             />
           ) : null}
           {ticket.type === "installation" && (ticket.installation_charge_snapshot ?? 0) > 0 ? (
@@ -1695,7 +1713,36 @@ export function OnSiteVisitPage() {
                 <span>{formatCurrency(chargeable ? s.price * s.qty : 0)}</span>
               </div>
             ))}
+            {customSpares.map((c) => {
+              const price = parseCustomSparePrice(c.price)
+              return (
+                <div key={c.id} className="space-y-1 text-text-muted">
+                  <label htmlFor={`custom-price-${c.id}`} className="block break-words">
+                    {c.name} × {c.qty} <span className="text-xs text-warning">· {t("technician.onsite.spares.customShort")}</span>
+                  </label>
+                  <span className="flex items-center justify-end gap-2">
+                    <Input
+                      id={`custom-price-${c.id}`}
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      max={CUSTOM_SPARE_PRICE_MAX}
+                      step="0.01"
+                      placeholder="₹"
+                      value={c.price}
+                      disabled={invoiceQueued}
+                      aria-label={t("technician.onsite.spares.customPriceLabel", { name: c.name })}
+                      aria-invalid={c.price !== "" && price === null}
+                      onChange={(e) => setCustomSpares((prev) => prev.map((x) => (x.id === c.id ? { ...x, price: e.target.value } : x)))}
+                      className="h-8 w-24 px-2 text-right"
+                    />
+                    <span className="w-20 text-right">{formatCurrency((price ?? 0) * c.qty)}</span>
+                  </span>
+                </div>
+              )
+            })}
           </div>
+          {!customSparesReady && !invoiceQueued ? <p className="px-1 text-xs text-danger" role="alert">{t("technician.onsite.spares.customPriceRequired")}</p> : null}
           {!chargeable ? <p className="px-1 text-xs text-text-muted">{t("technician.jobDetail.costingRuleFree")}</p> : null}
 
           {chargeable && subtotal > 0 ? (
@@ -1884,7 +1931,7 @@ export function OnSiteVisitPage() {
               />
             ) : null}
             {oldUnitPending ? <p className="px-1 text-xs text-warning">{t("exchange.recordBeforeBill")}</p> : null}
-            <Button type="button" onClick={handleCreateInvoice} disabled={createInvoice.isPending || !visitId || isDiscountBlocked(discountPercent, adminMax) || oldUnitPending}>
+            <Button type="button" onClick={handleCreateInvoice} disabled={createInvoice.isPending || !visitId || isDiscountBlocked(discountPercent, adminMax) || oldUnitPending || !customSparesReady}>
               {createInvoice.isPending ? <Loader2 className="size-4 animate-spin" /> : t("technician.onsite.invoice.create")}
             </Button>
             </>

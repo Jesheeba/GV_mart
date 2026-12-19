@@ -232,6 +232,8 @@ async function runJob(job: OutboxJob): Promise<void> {
         p_no_gst: (p.noGst as boolean | null | undefined) ?? null,
         // F8: jobs queued before part payment have no paymentFollowupDate -> null (they were always paid in full / UPI)
         p_payment_followup_date: (p.paymentFollowupDate as string | null | undefined) ?? null,
+        // Jobs queued before technician-added spares have no customSpares -> [] (optional key, not in the contract on purpose).
+        p_custom_spares: (p.customSpares as Json | undefined) ?? [],
       })
       if (error) throw error
       triggerWaDispatchNow()
