@@ -3,8 +3,12 @@
 
 ## feat(tech-adhoc-spares): technician can bill a spare not in inventory (2026-12-19)
 - Spares step: "Spare not in the list? Add it" + "Add "<search>" as a spare not in inventory"; Invoice step: required price per such line, included in the total.
-- DB 20270218100000 (NOT applied): `spares.added_by_technician`, `create_service_invoice(..., p_custom_spares)` writes hidden spare rows + invoice lines, no stock, one master notification per bill.
+- DB 20270218100000 (APPLIED LIVE 2026-12-19): `spares.added_by_technician`, `create_service_invoice(..., p_custom_spares)` writes hidden spare rows + invoice lines, no stock, one master notification per bill.
 - Masters spares list and supplier linking hide technician-added rows.
+
+## fix(sop-checklist-tap): brand-sticker checklist item tappable + syncs (2026-12-19)
+- Activities checklist: whole row (circle + text) is now the tap target; circle has a visible border. Before, only a borderless circle invisible on the overdue tint was tappable, so technicians could not tick "Pasted the brand sticker" and were stuck on Next.
+- Sticker step now syncs with a fresh uuid (`toServerSopStepId`); its fixed local id `__brand_sticker__` failed every `service_sop_steps` upsert (uuid column). UI only, no DB change.
 
 ## fix(location-timeout-help): fresh-fix-only attendance verdict + "How to fix this" steps (2026-12-19)
 - Attendance: a failed recheck clears the old reading -> "Location unknown" instead of a stale "outside the office".

@@ -12,6 +12,11 @@
 - Found: mobile invoice row truncated name/qty -> label on its own line (not re-checked in the browser, no open test job).
 - Found (pre-existing, not this feature): `sop_step.complete` outbox job fails 400 `invalid input syntax for type uuid: "__brand_sticker__"`.
 
+## sop-checklist-tap (2026-12-19)
+- `sopStepIds.test.ts`: 3 new tests (sticker id -> valid uuid, unique per visit, other step ids unchanged) PASS.
+- Full suite: 2148 pass / 17 skipped (179 files); `npm run build` (tsc -b + vite) clean; oxlint clean on onsite folder.
+- Tap-target change not unit-tested (no DOM test library); needs a manual tap check on a phone.
+
 ## location-timeout-help (2026-12-19)
 - `locationPermission.test.ts`: 9 new tests (TH-AC2 noFixStepsKey per UA, iOS text has Precise Location/Wi-Fi/Low Power Mode, en/ta lists non-empty; TH-AC2-4 showNoFixSteps truth table incl. radius 0; TH-AC5 blocked-card iosSafari step2). First run: 3 FAIL (keys/text missing) as expected; PASS after i18n added.
 - Full suite: 2145 pass / 17 skipped (178 files); `tsc -b` clean; oxlint clean on changed files.

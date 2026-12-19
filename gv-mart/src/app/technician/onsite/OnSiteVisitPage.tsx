@@ -36,6 +36,7 @@ import { sopStepTemplatesHooks } from "@/hooks/useMasters"
 import { computeJobOverrun } from "@/lib/job-overrun"
 import { computeAllowedDurationMinutes } from "@/lib/job-allowance"
 import { formatElapsed, planMinutes, stepStartMs, workLeftMinutes } from "@/lib/onsite-timer"
+import { BRAND_STICKER_STEP_ID, toServerSopStepId } from "./sopStepIds"
 import { checkPartPayment } from "@/lib/partPayment"
 import { getIstNow } from "@/lib/ist"
 import {
@@ -105,7 +106,6 @@ const DEFAULT_SOP_STEP_MINUTES = 10
 // technician can leave this step, and "afterphoto" only comes later in
 // STEP_KEYS, this one seeded item is enough to gate the after-service image
 // upload behind it — no separate visibility condition needed on that step.
-const BRAND_STICKER_STEP_ID = "__brand_sticker__"
 function makeBrandStickerStep(t: (key: string) => string): SopStep {
   return { id: BRAND_STICKER_STEP_ID, name: t("technician.onsite.sopBrandStickerStep"), expectedMinutes: DEFAULT_SOP_STEP_MINUTES, doneAt: null, mandatory: true }
 }
@@ -893,7 +893,7 @@ export function OnSiteVisitPage() {
     const elapsedMin = startMs != null ? (new Date(doneAt).getTime() - startMs) / 60_000 : 0
     const overdueMinutes = Math.max(0, Math.round(elapsedMin - s.expectedMinutes))
     setSopSteps((prev) => prev.map((p) => (p.id === s.id ? { ...p, doneAt, overdueMinutes } : p)))
-    await queueSopStepComplete.mutateAsync({ id: s.id, orgId: profile.org_id, visitId, stepName: s.name, expectedMinutes: s.expectedMinutes, doneAt, overdueMinutes })
+    await queueSopStepComplete.mutateAsync({ id: toServerSopStepId(s.id), orgId: profile.org_id, visitId, stepName: s.name, expectedMinutes: s.expectedMinutes, doneAt, overdueMinutes })
   }
 
   function addSopStep() {
@@ -1304,30 +1304,36 @@ export function OnSiteVisitPage() {
                         flagged ? "border-danger bg-danger/5" : "border-border"
                       )}
                     >
+                      {/* Whole row (circle + text) is the tap target — the bare
+                          borderless circle was invisible on the overdue tint, so
+                          technicians tapped the text and nothing happened. */}
                       <button
                         type="button"
                         onClick={() => toggleSopStep(s)}
                         disabled={!!s.doneAt}
-                        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-alt text-text-muted disabled:opacity-100"
+                        aria-pressed={!!s.doneAt}
+                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left disabled:cursor-default"
                       >
-                        {s.doneAt ? <CheckCircle2 className="size-6 text-success" /> : null}
+                        <span className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-text-muted bg-surface">
+                          {s.doneAt ? <CheckCircle2 className="size-6 text-success" /> : null}
+                        </span>
+                        <span className="block min-w-0 flex-1">
+                          <span className="block truncate text-sm text-text">{s.name}</span>
+                          <span className={cn("block text-xs", flagged ? "font-medium text-danger" : "text-text-muted")}>
+                            {t("technician.onsite.sopExpected", { minutes: s.expectedMinutes })}
+                          </span>
+                          {isOverdue ? (
+                            <span className="mt-0.5 flex items-center gap-1 text-xs text-danger">
+                              <TriangleAlert className="size-3" /> {t("technician.onsite.sopOverdue")}
+                            </span>
+                          ) : null}
+                          {completedLate ? (
+                            <span className="mt-0.5 flex items-center gap-1 text-xs text-danger">
+                              <TriangleAlert className="size-3" /> {t("technician.onsite.sopCompletedLate", { minutes: s.overdueMinutes })}
+                            </span>
+                          ) : null}
+                        </span>
                       </button>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm text-text">{s.name}</p>
-                        <p className={cn("text-xs", flagged ? "font-medium text-danger" : "text-text-muted")}>
-                          {t("technician.onsite.sopExpected", { minutes: s.expectedMinutes })}
-                        </p>
-                        {isOverdue ? (
-                          <p className="mt-0.5 flex items-center gap-1 text-xs text-danger">
-                            <TriangleAlert className="size-3" /> {t("technician.onsite.sopOverdue")}
-                          </p>
-                        ) : null}
-                        {completedLate ? (
-                          <p className="mt-0.5 flex items-center gap-1 text-xs text-danger">
-                            <TriangleAlert className="size-3" /> {t("technician.onsite.sopCompletedLate", { minutes: s.overdueMinutes })}
-                          </p>
-                        ) : null}
-                      </div>
                       {!s.doneAt && !s.mandatory ? (
                         pendingRemoveStepId === s.id ? (
                           <div className="flex shrink-0 items-center gap-1">
