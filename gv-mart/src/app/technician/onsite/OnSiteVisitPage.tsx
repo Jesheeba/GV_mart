@@ -63,6 +63,7 @@ import {
 import { findOpenVisit, isChargeableTicketType, isTicketClosed, openAppointmentOf } from "@/services/technician"
 import { PassJobButton } from "../components/PassJobButton"
 import { JobSerialsCard } from "./JobSerialsCard"
+import { TechInvoiceShare } from "./TechInvoiceShare"
 import { ProblemButton } from "../components/ProblemButton"
 import { discountNeedsApproval, isDiscountBlocked, roChecklistSchema, servicePaymentSchema, enquiryLeadSchema, fromYesNo, toYesNo, ENQUIRY_TYPE_REQUIRED, type YesNo } from "@/lib/validation/technician"
 import { billBreakdown, defaultGstMode, formatCurrency, gstModeParts, toGstMode, type GstMode } from "@/lib/sale-calc"
@@ -1916,9 +1917,12 @@ export function OnSiteVisitPage() {
           {ticket && (ticket.type === "installation" || ticket.type === "delivery") ? <JobSerialsCard ticketId={ticket.id} /> : null}
 
           {invoiceQueued ? (
-            <p className="flex items-center gap-1.5 rounded-xl bg-success/10 px-3.5 py-2.5 text-sm text-success">
-              <CheckCircle2 className="size-4" /> {t("technician.onsite.invoice.queued")}
-            </p>
+            <>
+              <p className="flex items-center gap-1.5 rounded-xl bg-success/10 px-3.5 py-2.5 text-sm text-success">
+                <CheckCircle2 className="size-4" /> {t("technician.onsite.invoice.queued")}
+              </p>
+              {ticket ? <TechInvoiceShare ticketId={ticket.id} customerMobile={ticket.customers?.mobile} /> : null}
+            </>
           ) : (
             <>
             {tradeIn.data ? (

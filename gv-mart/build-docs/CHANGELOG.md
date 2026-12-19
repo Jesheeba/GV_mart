@@ -1,5 +1,11 @@
 # Changelog
 
+## Share invoice on WhatsApp (PDF) — 2026-12-19 (branch feat/invoice-share; not applied/deployed)
+- New `invoice-share` Edge Function + invoice PDF builder (pdf-lib): phone share returns the PDF; business share sends `gvm_invoice_document` with the PDF as document header.
+- Technician bill step: Share appears once the bill has synced. Service ticket page: Share (master/operation_admin) + View invoice (master).
+- Migration `20270219100000_invoice_share.sql` (private bucket, `invoice_shares` log, `invoices.pdf_path`) + rollback — **not applied**.
+- Business send stays disabled until the template has a document header (Wasi's approved copy has none).
+
 ## Quantity boxes: backspace can clear the 1 — 2026-12-19
 Owner bug: technician spare quantity "1" could not be removed with backspace (typing 2 gave 12/21; Revathi's job billed tube ×20 instead of 2).
 - Cause: `onChange` forced `Number(value) || 1` on every keystroke, so a blank box snapped straight back to 1.

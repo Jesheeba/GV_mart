@@ -1,42 +1,49 @@
-# Share invoice on WhatsApp (2026-12-19)
+# Share invoice on WhatsApp (2026-12-19, revised to owner's decisions)
 
 ## Purpose
-Customers ask for their bill on WhatsApp, often on a different number. Today they only get an automatic text with the total on the saved mobile; there is no PDF and no way to send it elsewhere, and the Service page has no share option or even a link to the bill.
+Customers ask for their bill on WhatsApp, often on another number. Until now they got only an automatic text (and, in practice, nothing: business sends are held, see MEMORY). There was no PDF and no share option, and the Service page didn't link to the bill.
+
+## Owner decisions
+- Technician: only the bill of **his own job**, right when he creates it (bill step). Office (master / operation_admin): from the Service ticket page.
+- The customer's mobile is filled in; retyped only if they want another number. The typed number is logged, not saved to the customer.
+- **No link: the PDF itself is attached** in both ways.
 
 ## Architecture
-### DB (one migration, waits for owner's apply words)
-- `invoices.pdf_path text` (random object path), `invoices.pdf_generated_at timestamptz`.
-- Public storage bucket `invoice-pdfs`; object name `<org>/<random uuid>.pdf` (not guessable from the invoice id). Meta must fetch it without auth.
-- `invoice_shares` log: invoice_id, to_mobile, channel (`business`|`phone`), consent_confirmed (must be true), shared_by, created_at, outbox_id. RLS: ops staff read; inserts only by the function.
+### DB: `20270219100000_invoice_share.sql` (not applied; needs the owner's apply words)
+- `invoices.pdf_path`, `invoices.pdf_generated_at`.
+- **Private** bucket `invoice-pdfs` (PDF only, 2 MB). Meta gets a 1-hour signed URL; nobody gets a lasting link.
+- `invoice_shares` log: invoice, to_mobile (10-digit check), channel `phone`|`business`, consent_confirmed (must be true), shared_by, outbox_id. RLS: ops staff read; writes only by the function.
 
-### Edge Functions
-- `invoice-pdf` (POST {invoiceId}): caller must be ops staff, or the technician whose visit produced the bill. Builds the PDF (letterhead from organization profile, customer, lines, discount, GST/no-GST, total, paid/balance, payment mode) with `pdf-lib`, uploads, saves `pdf_path`; returns the public URL. Rebuilds only if the invoice changed after `pdf_generated_at`.
-- `invoice-share` (POST {invoiceId, mobile, consent, channel}): same caller check; mobile = 10-digit Indian number (normalised to 91XXXXXXXXXX); consent must be true; per-user rate limit (10 shares / 10 min). `business`: ensures the PDF, then sends `gvm_invoice_document` (customer_name, invoice_number, invoice_date, amount + PDF header) through `wa-send-core` → `whatsapp_outbox` row (`ref_type = invoice`, `sent_by`). `phone`: ensures the PDF and returns the prepared text + link. Both write `invoice_shares`.
+### Edge Function `invoice-share` (POST {invoiceId, action, channel, mobile, consent})
+- `status`: whether the business way is ready + the customer's mobile.
+- `share`: checks access (`_shared/invoice-share-rules.ts`), consent, number, rate limit (5 per invoice per 10 min), not cancelled. Builds the PDF (`_shared/invoice-pdf.ts`, pdf-lib; maths in `invoice-pdf-model.ts`, same as InvoicePage), stores it, logs the share.
+  - `phone` → returns the PDF bytes.
+  - `business` → `sendMessage` with template `gvm_invoice_document` + PDF as the document header; reports sent / not sent (test mode, provider error) from the outbox row.
+- Access: master/operation_admin any bill; technician only a `spare` (service) bill on a ticket with his appointment, ≤ 24 h old.
+- Business way is enabled only when the synced template cache has `gvm_invoice_document` approved **with a DOCUMENT header**, synced ≤ 3 days ago.
 
 ### App
-- `ShareInvoiceDialog` (shared): number box prefilled with the customer's mobile, editable; required tick "Customer agreed to receive the invoice on this number"; buttons **Send from GV Mart WhatsApp** (hidden until the template is approved) and **Share from my phone** (opens `https://wa.me/91XXXXXXXXXX?text=…`). Shows the result (sent / failed with reason).
-- Placed on: technician bill confirmation (after the bill is saved) + technician History detail; Sales → invoice page; Service ticket page (with a new "View invoice" link).
+- `ShareInvoiceButton` (shared dialog): mobile prefilled + editable, consent tick, **Share PDF from my phone** (Web Share API with the file → WhatsApp; download where files can't be shared), **Send from GV Mart WhatsApp** (disabled with a note until the template can carry the PDF).
+- Technician bill step (`TechInvoiceShare`): after "Create invoice", waits for the bill to sync (ticket completed with its invoice), then shows Share.
+- Service ticket page: **Share invoice** (master, operation_admin) and **View invoice** (master only; the invoice page is sales-role only).
 
 ## Impact map
-- `invoices`: two new nullable columns — no existing reader breaks. `create_service_invoice` / `create_sale` unchanged.
-- WhatsApp: new outbox rows of `ref_type = invoice` via the existing dispatcher; the automatic text bill message is unchanged.
-- Storage: new public bucket (bills become public to anyone holding the random link).
-- Technician app: the dialog needs a live connection (no offline queue) — shows "You're offline" instead.
-- i18n: new keys en + ta.
+- `invoices`: two nullable columns; no reader changes. `create_service_invoice` / `create_sale` untouched.
+- WhatsApp: business shares add `whatsapp_outbox` rows (`ref_type invoice`, template `invoice.share`); test mode and dispatcher rules apply as for every send. The signed URL (1 h) sits in that row's payload.
+- OnSiteVisitPage invoice step, TicketDetailPage header, en/ta i18n (`invoiceShare.*`).
 
-## Edge cases and failure modes
-- Bill not yet saved (still in the phone's queue) → Share disabled with "Bill not saved yet".
-- Cancelled invoice → share refused; credit-note shares out of scope.
-- Wrong/short number → blocked before sending. Consent not ticked → buttons disabled; server rejects too.
-- Template not approved / Wasi down / Meta rejects → outbox row failed, dialog shows the reason, "From my phone" still works.
-- PDF build fails → nothing sent, clear error. Same invoice shared twice → allowed, each logged.
-- Customer outside 24 h window → fine, a template is used.
-- Security: function re-checks role and job ownership; a technician can't share another technician's or a sale bill; rate limit stops misuse.
+## Edge cases
+- Bill still queued on the phone → "Share will appear once the bill reaches the office…" (polls every 5 s). A bill the server rejects (e.g. zero stock) never shows Share.
+- Installation ticket whose invoice_id is still the sale bill → technician waits for completion; server refuses non-`spare` bills to technicians.
+- Wrong number / no consent → blocked in the dialog and by the server.
+- Template without a document header, test mode, Wasi/Meta failure → clear message; phone share still works.
+- Cancelled invoice → refused. Tamil text: the standard PDF font can't draw it, so Tamil letters are left out of the PDF (names fall back to their English part or "Customer").
+- Share sheet closed → nothing logged as an error; the share row is still written (the PDF was produced for that number).
 
 ## Acceptance criteria
-1. Technician bills a job → Share opens → number prefilled → edit to another number → tick consent → "From my phone" opens WhatsApp with the message and a working PDF link.
-2. Once the template is approved: "Send from GV Mart WhatsApp" delivers the PDF to the typed number; the outbox row and `invoice_shares` row exist with the sender and number.
-3. Without the tick, nothing can be sent (UI and server).
-4. Service ticket page shows "View invoice" and Share for a billed job; Sales invoice page has Share.
-5. A technician cannot share a bill that isn't from his own job (server returns 403).
-6. PDF totals match the invoice page exactly (GST, no-GST, discount, part-paid cases).
+1. Technician creates a bill → Share appears once synced → number prefilled → retype → tick → PDF opens in the phone's share sheet.
+2. No consent tick or a bad number → nothing is sent (UI and server).
+3. A technician can't share another technician's bill, a sale bill, or a bill older than 24 h (403).
+4. Service ticket page shows Share (master/operation_admin) and View invoice (master) for a billed ticket.
+5. PDF totals match the invoice page (GST, no-GST, discount, exchange, part-paid).
+6. Business send works only with an approved template that has a document header; otherwise disabled with a note.

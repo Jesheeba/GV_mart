@@ -1,4 +1,33 @@
 {
+  "invoiceShare": {
+    "button": "Share invoice",
+    "viewInvoice": "View invoice",
+    "title": "Share invoice #{{number}}",
+    "subtitle": "The invoice PDF goes to the customer on WhatsApp. No link — the file itself.",
+    "mobile": "Customer's WhatsApp number",
+    "mobileHint": "Filled in from the customer. If they want it on another number, type that number.",
+    "consent": "The customer asked for the invoice on this number and agrees to receive it on WhatsApp.",
+    "fromPhone": "Share PDF from my phone",
+    "fromBusiness": "Send from GV Mart WhatsApp",
+    "businessNotReady": "GV Mart WhatsApp can't attach invoices yet — use “Share PDF from my phone”.",
+    "shareTitle": "GV MART invoice #{{number}}",
+    "sharedFromPhone": "Invoice PDF shared.",
+    "downloaded": "Invoice PDF downloaded — attach it in WhatsApp.",
+    "sentFromBusiness": "Invoice PDF sent to {{mobile}} from GV Mart WhatsApp.",
+    "waitingForSync": "Share invoice will appear once the bill reaches the office…",
+    "errors": {
+      "badMobile": "Enter a valid 10-digit mobile number.",
+      "noConsent": "Tick the box to confirm the customer agreed.",
+      "templateNotReady": "GV Mart WhatsApp can't attach invoices yet. Share from your phone instead.",
+      "rateLimited": "This invoice was just shared several times. Try again in a few minutes.",
+      "notAllowed": "You can't share this invoice.",
+      "windowClosed": "This bill is more than a day old — the office can share it from the Service page.",
+      "testMode": "GV Mart WhatsApp is in test mode, so it can't send to this number. Share from your phone instead.",
+      "notSent": "GV Mart WhatsApp did not send it. Share from your phone instead.",
+      "cancelled": "This invoice was cancelled, so it can't be shared.",
+      "failed": "Couldn't share the invoice. Check the connection and try again."
+    }
+  },
   "scorecard": {
     "card": {
       "title": "Monthly performance score",
