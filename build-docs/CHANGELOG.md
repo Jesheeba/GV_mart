@@ -7,6 +7,8 @@
 - Edge Function `rate-visit` + migration 20270221100000 (`rating_links`, three service_role-only functions). Customer rating credits the technician (`google_review_clicked = true`).
 - Fix: feedback WhatsApp now passes `feedback_link` (template param), so the send no longer fails with missing_param, and creates a one-time 14-day link per visit.
 - Customer app booking page: Google button follows the same threshold.
+- Feedback runs on every 5-minute tick (soon after completion), honours the scheduled_tasks switch, holds 9 pm-8 am IST.
+- Status: migration 20270221100000 + `rate-visit` LIVE; `wa-scheduled-tasks` and frontend wait for the merge to main.
 - Template `gvm_service_rating` submitted to Meta (pending, not wired). The feedback event still uses the approved `gvm_customer_feedback`.
 
 ## fix(service-header-mobile): Service page header buttons wrap on phones (2026-12-19)

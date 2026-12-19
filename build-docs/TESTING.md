@@ -2,6 +2,9 @@
 
 
 ## customer-wa-rating (2026-12-19)
+- **LIVE 2026-12-19 (owner: "apply and deploy"):** migration 20270221100000 applied in one transaction + registered (sha256 8cb69c34...). Read-only post-check: table + RLS on, 0 rows, anon/authenticated have no table or EXECUTE rights, service_role has both, all 3 functions SECURITY DEFINER, bad token -> invalid. `rate-visit` deployed (verify_jwt off). Live probes: malformed/unknown token -> invalid, stars 9 -> 400, OPTIONS 200; no rating created.
+- After merging origin/main (7eb3028): full suite 2275 pass / 17 skipped (192 files), tsc clean. `rating-link.test.ts` +2 (quiet hours 21:00-08:00 IST).
+- **Held:** `wa-scheduled-tasks` deploy. Its link opens `/rate/<token>`, which only exists once this branch's frontend is on main/Vercel.
 - `_shared/rate-visit.handler.test.ts` 11 PASS: token format/hash (raw token never reaches the DB), AC3 view/submit/google_opened, AC5 bad token/stars (0, 6, 4.5, "5", null) and review (>1000, non-string) refused with no DB call, bad JSON/method/CORS, DB error -> 500 without leaking the message.
 - `_shared/rating-link.test.ts` 5 PASS: AC2 latest finished visit, rated detection, hash + 14-day expiry stored, URL shape, failed store propagates.
 - `src/services/publicRating.test.ts` 7 PASS (page states), `src/lib/reviewLink.test.ts` 5 PASS (AC3/AC4/AC8 threshold, https-only Google URL), `src/router.test.ts` +2 (AC3 /rate/:token before RequireAuth, AC1 technician rating route gone).

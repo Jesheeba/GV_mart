@@ -27,10 +27,11 @@
 
 **Edge function `rate-visit` (public, `verify_jwt = false`):**
 - `GET ?t=<token>` → view, `POST {t, stars, review}` → submit, `POST {t, action:"google_opened"}`.
-- Hashes the token (SHA-256) before every DB call; the raw token is never stored. Validates the token format (43-char base64url) before touching the DB. CORS limited to `WA_PUBLIC_APP_URL`.
+- Hashes the token (SHA-256) before every DB call; the raw token is never stored. Validates the token format (43-char base64url) before touching the DB. CORS is `*` (shared cors.ts): no cookies or session are involved, and the token is the only credential.
 - Why an edge function and not anon RPCs: the project keeps anon EXECUTE at zero (2026-08-27 leak fix). This keeps it that way.
 
 **Sender (`runFeedbackRequests`):**
+- Runs on every 5-minute tick, not the once-a-day `scheduled_tasks` interval (owner 2026-12-19: send soon after completion). Honours `scheduled_tasks_enabled`; holds 21:00-08:00 IST (owner Q12).
 - Picks the ticket's last completed visit (`timer_end` not null). Skips it if it's already rated.
 - Creates a 32-byte random token, upserts `rating_links` on `visit_id` (a re-send replaces the old token), expiry 14 days.
 - Passes `feedback_link = {WA_PUBLIC_APP_URL}/rate/{token}`. Skips and logs if `WA_PUBLIC_APP_URL` is unset (never sends a broken link).
