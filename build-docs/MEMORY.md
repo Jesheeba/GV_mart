@@ -331,3 +331,8 @@
 - Permission state is one module-level store (`useSyncExternalStore`), not a React provider, so shell/Map/Attendance see the tap at once.
 - On native, `useLocationPermission` already reads `Geolocation.checkPermissions()`, so Part A does not make the installed app show the explainer forever.
 - Open: iOS build route (Mac/Apple account) undecided.
+
+## Decisions (2026-12-19) — location timeout help
+- Owner approved: a failed Attendance recheck drops an earlier reading, even an "inside" one (fresh fix required to mark). Steps shown on Map too.
+- Not changed on purpose: geo.ts timeouts / maximumAge (accepting older fixes would weaken the attendance check).
+- Likely cause of iPhone timeouts while Apple Maps works: Safari Websites "Precise Location" OFF (separate from Maps' own permission). Unconfirmed.

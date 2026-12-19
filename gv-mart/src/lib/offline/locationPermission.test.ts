@@ -6,8 +6,10 @@ import {
   hasAskedForLocation,
   locationCardMode,
   markAskedForLocation,
+  noFixStepsKey,
   queryLocationPermission,
   shouldAutoRequestLocation,
+  showNoFixSteps,
   type HelpPlatform,
 } from "./locationPermission"
 
@@ -139,5 +141,63 @@ describe("asked flag survives reloads and tolerates blocked storage", () => {
     }
     expect(() => markAskedForLocation(throwing)).not.toThrow()
     expect(hasAskedForLocation(throwing)).toBe(false)
+  })
+})
+
+// Mapped to build-docs/features/location-timeout-help.md acceptance criteria (TH-AC#).
+
+describe("TH-AC2 — no-fix steps for the exact phone", () => {
+  it("iPhone (any browser) → iOS steps; Android → Android; in-app → open-in-browser; other → desktop", () => {
+    expect(noFixStepsKey(detectLocationHelpPlatform(UA.iphoneSafari))).toBe("ios")
+    expect(noFixStepsKey(detectLocationHelpPlatform(UA.iphoneChrome))).toBe("ios")
+    expect(noFixStepsKey(detectLocationHelpPlatform(UA.iphoneFirefox))).toBe("ios")
+    expect(noFixStepsKey(detectLocationHelpPlatform(UA.androidChrome))).toBe("android")
+    expect(noFixStepsKey(detectLocationHelpPlatform(UA.androidSamsung))).toBe("android")
+    expect(noFixStepsKey(detectLocationHelpPlatform(UA.iphoneWhatsApp))).toBe("inApp")
+    expect(noFixStepsKey(detectLocationHelpPlatform(UA.windowsChrome))).toBe("desktop")
+    expect(noFixStepsKey(detectLocationHelpPlatform(""))).toBe("desktop")
+  })
+  it("iOS steps mention Precise Location, Wi-Fi and Low Power Mode (en)", () => {
+    const ios = Object.values(en.technician.locationHelp.noFix.ios).join(" ")
+    expect(ios).toMatch(/Precise Location/)
+    expect(ios).toMatch(/Wi-Fi/)
+    expect(ios).toMatch(/Low Power Mode/)
+  })
+  it("every no-fix list exists and is non-empty in en and ta", () => {
+    for (const lang of [en, ta]) {
+      for (const k of ["ios", "android", "inApp", "desktop"] as const) {
+        expect(Object.keys(lang.technician.locationHelp.noFix[k]).length).toBeGreaterThan(0)
+      }
+    }
+  })
+})
+
+describe("TH-AC2/3/4 — when the no-fix steps show", () => {
+  it("timeout or unavailable → shown", () => {
+    expect(showNoFixSteps("timeout", null, 100)).toBe(true)
+    expect(showNoFixSteps("unavailable", 5, 100)).toBe(true)
+  })
+  it("denied and other error kinds → not shown (they have their own help)", () => {
+    for (const k of ["permissionDenied", "unsupported", "braveBlocked", "insecureContext", "unknown"] as const) {
+      expect(showNoFixSteps(k, 5000, 100)).toBe(false)
+    }
+  })
+  it("no error, fix rougher than the geofence radius → shown", () => {
+    expect(showNoFixSteps(null, 3000, 100)).toBe(true)
+  })
+  it("no error, fix within the radius, or no accuracy → not shown", () => {
+    expect(showNoFixSteps(null, 100, 100)).toBe(false)
+    expect(showNoFixSteps(null, 20, 100)).toBe(false)
+    expect(showNoFixSteps(null, null, 100)).toBe(false)
+    expect(showNoFixSteps(null, undefined, 100)).toBe(false)
+  })
+  it("radius missing/0 → accuracy rule skipped", () => {
+    expect(showNoFixSteps(null, 3000, 0)).toBe(false)
+  })
+})
+
+describe("TH-AC5 — blocked-card iPhone Safari steps mention Precise Location", () => {
+  it("en step2", () => {
+    expect(en.technician.locationPermission.steps.iosSafari.step2).toMatch(/Precise Location/)
   })
 })

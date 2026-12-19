@@ -9,8 +9,9 @@ import { useProfile } from "@/hooks/useProfile"
 import { useDirectionsDistance } from "@/hooks/useMaps"
 import { useJobDetail, useMyTechnician, useStartVisit, useTechnicianSettings, useTodaysJobs } from "@/hooks/useTechnician"
 import { useGeoPermissionRecheck } from "@/hooks/useGeoPermissionRecheck"
-import { arrivalMode, classifyGeoError, distanceKm, expectedMinutes, getCurrentPosition, isInsideGeofence, watchPosition, type GeoPoint } from "@/lib/offline/geo"
-import { shouldAutoRequestLocation } from "@/lib/offline/locationPermission"
+import { arrivalMode, classifyGeoError, distanceKm, expectedMinutes, getCurrentPosition, isInsideGeofence, watchPosition, type GeoErrorKind, type GeoPoint } from "@/lib/offline/geo"
+import { shouldAutoRequestLocation, showNoFixSteps } from "@/lib/offline/locationPermission"
+import { LocationFixSteps } from "./components/LocationFixSteps"
 import { useLocationPermission } from "@/hooks/useLocationPermission"
 import { findOpenVisit, isTicketClosed, OFFICE_LOCATION, queueArrivalAddressConfirm, queueArrivalBlock, queuePinCorrection, selectNextJob } from "@/services/technician"
 import { cn } from "@/lib/utils"
@@ -86,7 +87,8 @@ export function MapPage() {
   const startVisit = useStartVisit()
 
   const [position, setPosition] = useState<GeoPoint | null>(null)
-  const [geoError, setGeoError] = useState<string | null>(null)
+  const [geoErrorKind, setGeoErrorKind] = useState<GeoErrorKind | null>(null)
+  const geoError = geoErrorKind ? t(GEO_ERROR_KEYS[geoErrorKind]) : null
   const [refreshingLocation, setRefreshingLocation] = useState(false)
   const [arrived, setArrived] = useState(false)
   const [arrivedAt, setArrivedAt] = useState<number | null>(null)
@@ -225,10 +227,10 @@ export function MapPage() {
     watchStopRef.current?.()
     watchStopRef.current = watchPosition(
       (pos) => {
-        setGeoError(null)
+        setGeoErrorKind(null)
         setPosition(pos)
       },
-      (err) => setGeoError(t(GEO_ERROR_KEYS[classifyGeoError(err)]))
+      (err) => setGeoErrorKind(classifyGeoError(err))
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -239,7 +241,7 @@ export function MapPage() {
   const canAutoRequest = shouldAutoRequestLocation(permission.state, permission.asked)
   useEffect(() => {
     if (!canAutoRequest) return
-    setGeoError(null)
+    setGeoErrorKind(null)
     startWatch()
     return () => {
       watchStopRef.current?.()
@@ -255,12 +257,12 @@ export function MapPage() {
   // stuck looking at an old reading with no way to force a retry.
   async function refreshLocation() {
     setRefreshingLocation(true)
-    setGeoError(null)
+    setGeoErrorKind(null)
     try {
       const pos = await getCurrentPosition({ maximumAge: 0 })
       setPosition(pos)
     } catch (err) {
-      setGeoError(t(GEO_ERROR_KEYS[classifyGeoError(err)]))
+      setGeoErrorKind(classifyGeoError(err))
     } finally {
       setRefreshingLocation(false)
     }
@@ -526,9 +528,12 @@ export function MapPage() {
             ) : (
             <>
             {geoError ? (
-              <p className="flex items-center gap-1.5 px-1 text-xs text-danger">
-                <TriangleAlert className="size-3.5" /> {geoError}
-              </p>
+              <>
+                <p className="flex items-center gap-1.5 px-1 text-xs text-danger">
+                  <TriangleAlert className="size-3.5" /> {geoError}
+                </p>
+                {showNoFixSteps(geoErrorKind, null, 0) ? <LocationFixSteps /> : null}
+              </>
             ) : !position ? (
               <p className="px-1 text-xs text-text-muted">{t("technician.map.awaitingLocation")}</p>
             ) : position.accuracy != null && position.accuracy > LOW_ACCURACY_WARNING_M ? (

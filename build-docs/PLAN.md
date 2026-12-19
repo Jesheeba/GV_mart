@@ -69,3 +69,28 @@ Features 1–3 share one migration (DB first); 4–5 are app-only. Each feature:
 ## 4. Open questions
 - iOS build: is there a Mac + Apple Developer account, or should we use a cloud Mac build?
 - Merge to main / deploy after Part A tests pass: needs owner's go.
+
+---
+
+# PLAN — Location timeout help + stale attendance verdict (2026-12-19, approved: both questions yes)
+
+Branch `fix/location-timeout-help` (from main 4f60f59), worktree `_local_only/worktrees/location-timeout-help`.
+
+## 1. Goal and scope
+- An iPhone Safari technician can't mark attendance: the card says "outside the office geofence" **and** "Couldn't get your location" (a timeout, so permission is fine).
+- Fix 1: when a recheck fails, Attendance stops using the old reading → shows "Location unknown".
+- Fix 2: under timeout/unavailable errors (Attendance + Map), and when a reading is rougher than the geofence radius, show phone-specific "How to fix this" steps (iPhone: Precise Location, Wi-Fi, Low Power Mode).
+- **Out of scope:** changing `geo.ts` timeouts or accepting older cached fixes (that would weaken the attendance check), geofence rules, native/APK changes, any DB change.
+
+## 2. Project memory respected
+- Reuses `detectLocationHelpPlatform` + i18n step-key pattern from `location-permission-web` (no new detection).
+- `geo.ts` classification is correct for this case (Safari returns code 3) → unchanged.
+- No DB write. E2E login as test technician writes `login_sessions` → only with owner OK.
+- Worktree-only; push branch; merge to main on owner's words.
+
+## 3. Features
+1. **[location-timeout-help](features/location-timeout-help.md)**: both fixes, one commit (same screen, same tests).
+
+## 4. Open questions
+- OK that Attendance drops an earlier *inside* reading when a recheck fails (the technician must get a fresh fix to mark)? Recommended: yes.
+- Show the steps on the Map page too, or Attendance only? Recommended: both, because the error is identical.

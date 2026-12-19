@@ -1,6 +1,13 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## location-timeout-help (2026-12-19)
+- `locationPermission.test.ts`: 9 new tests (TH-AC2 noFixStepsKey per UA, iOS text has Precise Location/Wi-Fi/Low Power Mode, en/ta lists non-empty; TH-AC2-4 showNoFixSteps truth table incl. radius 0; TH-AC5 blocked-card iosSafari step2). First run: 3 FAIL (keys/text missing) as expected; PASS after i18n added.
+- Full suite: 2145 pass / 17 skipped (178 files); `tsc -b` clean; oxlint clean on changed files.
+- TH-AC1 (failed recheck -> "Location unknown") not unit-tested: one-line `setPosition(null)`, no DOM test library in repo. Needs E2E/manual.
+- Not run: Playwright E2E as test technician (login writes `login_sessions`, needs owner OK); real-iPhone check.
+- Read-only DB check of the technician's ping accuracy was blocked by the permission classifier, so the Precise Location cause is unconfirmed.
+
 ## myday-type-filter (2026-12-17)
 - `src/lib/daily-followup-merge.test.ts`: 4 new tests (AC1-AC4 typeShows + merged buckets) -> 14/14 PASS; i18n parity/keys suites pass (86/86 across 5 files); `tsc --noEmit` clean.
 - Browser check (local dev on this branch, live data, master, read-only): All = 142 overdue / 1 today; Post-service calls = 0 / 1 (only the dummy "jeshee test trigger" card, Stage disabled); Lead follow-ups = 142 / 0; Service reminders = 0; Clear filters back to All.

@@ -11,8 +11,9 @@ import { useProfile } from "@/hooks/useProfile"
 import { useCheckOut, useMarkAttendance, useMyTechnician, useTechnicianSettings, useTodayAttendance } from "@/hooks/useTechnician"
 import { BreakCard } from "./components/BreakCard"
 import type { AttendanceRowWithCheckOut } from "@/services/technician"
-import { classifyGeoError, getCurrentPosition, isInsideGeofence, type GeoPoint } from "@/lib/offline/geo"
-import { shouldAutoRequestLocation } from "@/lib/offline/locationPermission"
+import { classifyGeoError, getCurrentPosition, isInsideGeofence, type GeoErrorKind, type GeoPoint } from "@/lib/offline/geo"
+import { shouldAutoRequestLocation, showNoFixSteps } from "@/lib/offline/locationPermission"
+import { LocationFixSteps } from "./components/LocationFixSteps"
 import { useLocationPermission } from "@/hooks/useLocationPermission"
 import { useGeoPermissionRecheck } from "@/hooks/useGeoPermissionRecheck"
 import { attendanceSchema } from "@/lib/validation/technician"
@@ -51,7 +52,6 @@ const GEO_ERROR_KEYS: Record<ReturnType<typeof classifyGeoError>, string> = {
   timeout: "technician.attendance.locationTimeout",
   unknown: "technician.attendance.locationError",
 }
-const geoErrorKey = (err: unknown) => GEO_ERROR_KEYS[classifyGeoError(err)]
 
 export function AttendancePage() {
   const { t } = useTranslation()
@@ -64,7 +64,8 @@ export function AttendancePage() {
   const checkOut = useCheckOut()
 
   const [position, setPosition] = useState<GeoPoint | null>(null)
-  const [geoError, setGeoError] = useState<string | null>(null)
+  const [geoErrorKind, setGeoErrorKind] = useState<GeoErrorKind | null>(null)
+  const geoError = geoErrorKind ? t(GEO_ERROR_KEYS[geoErrorKind]) : null
   const [checkingGeo, setCheckingGeo] = useState(false)
   const [selfie, setSelfie] = useState<string | null>(null)
   const [ticks, setTicks] = useState<Record<Tick, boolean>>({ affirmation: false, pledge: false, meeting: false })
@@ -77,12 +78,15 @@ export function AttendancePage() {
 
   async function refreshLocation() {
     setCheckingGeo(true)
-    setGeoError(null)
+    setGeoErrorKind(null)
     try {
       const pos = await getCurrentPosition()
       setPosition(pos)
     } catch (err) {
-      setGeoError(t(geoErrorKey(err)))
+      // Drop the old reading: a failed recheck must not leave a stale
+      // "outside/inside the office" verdict on screen (location-timeout-help.md).
+      setPosition(null)
+      setGeoErrorKind(classifyGeoError(err))
     } finally {
       setCheckingGeo(false)
     }
@@ -282,6 +286,7 @@ export function AttendancePage() {
               {t("technician.attendance.lowAccuracyWarning", { accuracy: Math.round(position.accuracy).toLocaleString("en-IN") })}
             </p>
           ) : null}
+          {showNoFixSteps(geoErrorKind, position?.accuracy, radiusM) ? <LocationFixSteps /> : null}
 
           <PhotoCapture label={t("technician.attendance.selfieLabel")} dataUrl={selfie} onCaptured={setSelfie} />
 

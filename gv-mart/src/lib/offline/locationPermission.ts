@@ -10,6 +10,8 @@
  * button once.
  */
 
+import type { GeoErrorKind } from "./geo"
+
 export type LocationPermission = "granted" | "prompt" | "denied" | "unknown"
 
 type PermissionsLike = { permissions?: Pick<Permissions, "query"> }
@@ -80,4 +82,27 @@ export function markAskedForLocation(storage: Pick<Storage, "setItem"> | undefin
   } catch {
     // storage blocked — see hasAskedForLocation
   }
+}
+
+/**
+ * "How to fix this" steps for when permission is fine but the phone gives no
+ * usable fix (build-docs/features/location-timeout-help.md). One list per
+ * OS: the fixes (Precise Location, Wi-Fi, Low Power Mode / Google Location
+ * Accuracy) are phone settings, not browser settings.
+ */
+export function noFixStepsKey(platform: HelpPlatform): "ios" | "android" | "inApp" | "desktop" {
+  if (platform === "inapp") return "inApp"
+  if (platform.startsWith("ios-")) return "ios"
+  if (platform.startsWith("android-")) return "android"
+  return "desktop"
+}
+
+/**
+ * Show those steps on a timeout/unavailable error, or when a fix is rougher
+ * than the geofence (its in/out verdict can't be trusted). Denied and the
+ * other error kinds have their own help, so never both.
+ */
+export function showNoFixSteps(errorKind: GeoErrorKind | null, accuracyM: number | null | undefined, radiusM: number): boolean {
+  if (errorKind) return errorKind === "timeout" || errorKind === "unavailable"
+  return radiusM > 0 && accuracyM != null && accuracyM > radiusM
 }

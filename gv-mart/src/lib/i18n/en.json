@@ -3494,7 +3494,7 @@
       "steps": {
         "iosSafari": {
           "step1": "Open the iPhone Settings app → Privacy & Security → Location Services. Make sure it is ON.",
-          "step2": "In the same list, tap \"Safari Websites\" and choose \"While Using the App\".",
+          "step2": "In the same list, tap \"Safari Websites\", choose \"While Using the App\" and turn on \"Precise Location\".",
           "step3": "Come back to this page, tap \"aA\" in the address bar → Website Settings → Location → Allow.",
           "step4": "Tap the button below."
         },
@@ -3537,6 +3537,32 @@
           "step1": "Click the icon on the left of the address bar.",
           "step2": "Set Location to \"Allow\".",
           "step3": "Click the button below."
+        }
+      }
+    },
+    "locationHelp": {
+      "summary": "How to fix this",
+      "noFix": {
+        "ios": {
+          "step1": "Open the iPhone Settings app → Privacy & Security → Location Services → \"Safari Websites\" (or \"Chrome\"). Choose \"While Using the App\" and turn ON \"Precise Location\". Apple Maps has its own setting, so Maps working does not mean this is on.",
+          "step2": "Come back to this page, tap \"aA\" in the address bar → Website Settings → Location → Allow, then reload the page.",
+          "step3": "Turn Wi-Fi ON, even if you are not connected to a network. The iPhone uses nearby Wi-Fi to find you indoors.",
+          "step4": "Turn off Low Power Mode (Settings → Battery). A yellow battery icon means it is on.",
+          "step5": "Move near a door or window and try again."
+        },
+        "android": {
+          "step1": "Swipe down from the top of the screen and make sure Location is ON.",
+          "step2": "Open phone Settings → Location → Location services → Google Location Accuracy. Turn it ON.",
+          "step3": "Open phone Settings → Apps → your browser → Permissions → Location. Turn ON \"Use precise location\".",
+          "step4": "Turn Wi-Fi ON, even if you are not connected to a network.",
+          "step5": "Move near a door or window and try again."
+        },
+        "inApp": {
+          "step1": "You opened this link inside another app (like WhatsApp). Location often does not work there.",
+          "step2": "Open Safari or Chrome, paste the link in the address bar and open it."
+        },
+        "desktop": {
+          "step1": "Computers have no GPS, so location can be far off. Mark attendance from your phone instead."
         }
       }
     },

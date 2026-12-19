@@ -1,6 +1,11 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## fix(location-timeout-help): fresh-fix-only attendance verdict + "How to fix this" steps (2026-12-19)
+- Attendance: a failed recheck clears the old reading -> "Location unknown" instead of a stale "outside the office".
+- Attendance + Map: phone-specific steps under timeout/unavailable errors and (Attendance) when a fix is rougher than the geofence. iPhone step 1 = Safari Websites -> Precise Location.
+- Blocked-card iPhone Safari step mentions Precise Location. UI + i18n only, no DB change.
+
 ## feat(myday-type-filter): Type filter on Daily Follow Up (2026-12-17)
 - New Type select (All / Lead follow-ups / Post-service calls / Service reminders); lead-only filters disabled for other types. UI only, no DB change.
 
