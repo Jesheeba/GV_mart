@@ -1,3 +1,4 @@
+import { useId } from "react"
 import { useTranslation } from "react-i18next"
 import { toLocalDateString, toLocalMonthString } from "@/lib/local-date"
 import { Download } from "lucide-react"
@@ -5,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { SegButton } from "@/components/shared/SegButton"
 import { cn } from "@/lib/utils"
-import { periodToRange, rangeLabel, type PeriodMode, type PeriodValue } from "@/services/reports"
+import { dateRangePresets, periodToRange, rangeLabel, type PeriodMode, type PeriodValue } from "@/services/reports"
 import { DateRangeFilter } from "./DateRangeFilter"
 
 const SELECT_CLASS =
@@ -25,8 +26,15 @@ export function PeriodFilter({
   onExport,
   exportLabel,
   modes = DEFAULT_MODES,
+  all,
+  label,
 }: {
   value: PeriodValue
+  /** Optional "All time" button shown first (Service page, 2026-12-19). While `active`, no other mode
+   * is highlighted and the date inputs are hidden; `value` is then only the fallback a mode click replaces. */
+  all?: { active: boolean; onSelect: () => void }
+  /** Visible label before the buttons, also the group's accessible name (e.g. "Raised"). */
+  label?: string
   /** Which buttons to show; Day/Week only where a screen opts in (Sales & Service, 2026-12-09). */
   modes?: PeriodMode[]
   onChange: (value: PeriodValue) => void
@@ -37,9 +45,11 @@ export function PeriodFilter({
   const now = new Date()
   const currentYear = now.getFullYear()
   const years = Array.from({ length: 6 }, (_, i) => currentYear - i)
+  const labelId = useId()
+  const allActive = all?.active ?? false
 
   function switchMode(mode: PeriodMode) {
-    if (mode === value.mode) return
+    if (mode === value.mode && !allActive) return
     if (mode === "day" || mode === "week") onChange({ mode, date: toLocalDateString(now) })
     else if (mode === "month") onChange({ mode: "month", month: toLocalMonthString(now) })
     else if (mode === "year") onChange({ mode: "year", year: currentYear })
@@ -50,15 +60,29 @@ export function PeriodFilter({
     <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 max-w-full flex-wrap items-end gap-2.5">
-          <div className="flex max-w-full gap-[3px] overflow-x-auto rounded-full border border-border bg-surface-alt p-1">
+          {label ? (
+            <span id={labelId} className="self-end pb-3 text-xs font-semibold text-text-muted">
+              {label}
+            </span>
+          ) : null}
+          <div
+            role={label ? "group" : undefined}
+            aria-labelledby={label ? labelId : undefined}
+            className="flex max-w-full gap-[3px] overflow-x-auto rounded-full border border-border bg-surface-alt p-1"
+          >
+            {all ? (
+              <SegButton className="shrink-0" active={allActive} onClick={all.onSelect}>
+                {t("reports.filters.presets.allTime")}
+              </SegButton>
+            ) : null}
             {modes.map((mode) => (
-              <SegButton key={mode} className="shrink-0" active={value.mode === mode} onClick={() => switchMode(mode)}>
+              <SegButton key={mode} className="shrink-0" active={!allActive && value.mode === mode} onClick={() => switchMode(mode)}>
                 {t(`reports.filters.mode.${mode}`)}
               </SegButton>
             ))}
           </div>
 
-          {value.mode === "day" || value.mode === "week" ? (
+          {allActive ? null : value.mode === "day" || value.mode === "week" ? (
             <div className="space-y-1">
               <label htmlFor="period-filter-date" className="block text-xs font-medium text-text-muted">
                 {t(`reports.filters.mode.${value.mode}`)}
@@ -81,7 +105,7 @@ export function PeriodFilter({
             </div>
           ) : null}
 
-          {value.mode === "month" ? (
+          {!allActive && value.mode === "month" ? (
             <div className="space-y-1">
               <label htmlFor="period-filter-month" className="block text-xs font-medium text-text-muted">
                 {t("reports.filters.mode.month")}
@@ -90,13 +114,13 @@ export function PeriodFilter({
                 id="period-filter-month"
                 type="month"
                 value={value.month}
-                onChange={(e) => onChange({ mode: "month", month: e.target.value })}
+                onChange={(e) => e.target.value && onChange({ mode: "month", month: e.target.value })}
                 className="h-9 w-auto"
               />
             </div>
           ) : null}
 
-          {value.mode === "year" ? (
+          {!allActive && value.mode === "year" ? (
             <div className="space-y-1">
               <label htmlFor="period-filter-year" className="block text-xs font-medium text-text-muted">
                 {t("reports.filters.mode.year")}
@@ -117,7 +141,7 @@ export function PeriodFilter({
           ) : null}
         </div>
 
-        {onExport && value.mode !== "range" ? (
+        {onExport && (allActive || value.mode !== "range") ? (
           <Button type="button" variant="outline" size="sm" onClick={onExport}>
             <Download className="size-3.5" />
             {exportLabel ?? t("reports.filters.exportCsv")}
@@ -125,9 +149,11 @@ export function PeriodFilter({
         ) : null}
       </div>
 
-      {value.mode === "range" ? (
+      {!allActive && value.mode === "range" ? (
         <DateRangeFilter
           range={value.range}
+          // The top "All time" button replaces the preset of the same name, so there is only one.
+          presets={all ? dateRangePresets.filter((p) => p !== "allTime") : undefined}
           onChange={(range) => onChange({ mode: "range", range })}
           onExport={onExport}
           exportLabel={exportLabel}

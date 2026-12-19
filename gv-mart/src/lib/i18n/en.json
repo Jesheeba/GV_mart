@@ -2277,6 +2277,11 @@
     },
     "subtitle": "Service tickets and job assignments.",
     "stats": "{{open}} open · {{overdue}} overdue",
+    "periodLabel": "Raised",
+    "statsPeriod_one": "Raised {{range}} · {{count}} ticket · {{open}} open · {{overdue}} overdue",
+    "statsPeriod_other": "Raised {{range}} · {{count}} tickets · {{open}} open · {{overdue}} overdue",
+    "emptyPeriod": "No tickets raised in this period match these filters.",
+    "showAllTime": "Show all time",
     "loadFailed": "Couldn't load tickets. Check your connection and try again.",
     "empty": "No tickets yet.",
     "view": {

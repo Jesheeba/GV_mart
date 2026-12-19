@@ -349,3 +349,7 @@
 ## Decisions (2026-12-19) — check-out confirm
 - Technician check-out needs a confirm tap (owner asked). Reason: a stray tap checks the technician out, which hands today's jobs to others and blocks assignment.
 - Aakash's 2026-12-19 check-out was cleared live on owner request (backup in `_local_only/backups/2026-12-19_aakash_undo_checkout`).
+
+## Decisions (2026-12-19) — Service page time filter
+- Filter by raised date (created_at, IST), not appointment date (owner). Opens on All time so old open/overdue stay visible (owner).
+- After a designer/usability/QA review: added an All status chip, URL-kept period + status chip, period in the subtitle. Step arrows / "Today" tag left out (would change the shared picker on every screen).

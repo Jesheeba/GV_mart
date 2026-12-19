@@ -1,6 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(service-time-filter): time filter on the Service page (2026-12-19)
+- Admin → Service: "Raised" All time / Day / Week / Month / Year / Custom by ticket raised date (IST), opens on All time; new All status chip; subtitle names the period; every count follows it; empty-period card with Show all time.
+- Period, status chip and Rework kept in the URL (Back restores the view). Shared PeriodFilter: optional `all` + `label`; empty Month input no longer crashes. No DB change.
+
 ## fix(attendance-checkout-confirm): ask before checking out (2026-12-19)
 - Technician Attendance: Check Out opens a "Check out now?" dialog (Cancel / Yes, check out) that repeats the jobs hint; the write happens only on Yes. UI + i18n (en/ta) only, no DB change.
 - Cause: a technician was checked out 1m51s after check-in on 2026-12-19 by one stray tap (two phones in use), which dropped him from duty and job assignment.
