@@ -1,6 +1,9 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(service-time-filter): time filter on the Service page (2026-12-19)
+- Admin → Service: "Raised" All time / Day / Week / Month / Year / Custom by ticket raised date (IST), opens on All time; new All status chip; subtitle names the period; every count follows it; empty-period card with Show all time.
+- Period, status chip and Rework kept in the URL (Back restores the view). Shared PeriodFilter: optional `all` + `label`; empty Month input no longer crashes. No DB change.
 
 ## feat(dashboard-today-default): dashboards open on Today (2026-12-19)
 - Owner, Ops and Sales dashboards start in Custom with From = To = today (IST) via `todayPeriodValue()` in dashboard/dashboardMath.ts; was current month. Reports/Accounts unchanged. UI only, no DB change.

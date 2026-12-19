@@ -48,7 +48,7 @@ const ids = (xs: { id: string }[]) => xs.map((x) => x.id).sort()
 
 describe("service page primary filters", () => {
   it("is ordered Overdue, Unassigned, Pending, Cancelled, Completed", () => {
-    expect([...PRIMARY_FILTERS]).toEqual(["overdue", "unassigned", "pending", "cancelled", "completed"])
+    expect([...PRIMARY_FILTERS]).toEqual(["all", "overdue", "unassigned", "pending", "cancelled", "completed"])
   })
 
   it("pending = open + assigned + in_progress", () => {

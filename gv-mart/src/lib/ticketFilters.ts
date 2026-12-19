@@ -1,13 +1,16 @@
 import type { Enums } from "@/types/database"
 import { isClosedTicketStatus } from "@/lib/ticketStatus"
 import { isTicketOverdue } from "@/lib/ticketOverdue"
+import { istDayEndIso, istDayStartIso } from "@/lib/ist"
+import type { DateRange, PeriodValue } from "@/services/reports"
 
 /**
  * Service page primary filters, in display order. The chips OVERLAP on
- * purpose: Overdue and Unassigned are subsets of Pending. One predicate per
+ * purpose: Overdue and Unassigned are subsets of Pending; All is every ticket
+ * (added 2026-12-19 so a time period can show everything raised in it). One predicate per
  * filter feeds both the chip count and the list, so they cannot disagree.
  */
-export const PRIMARY_FILTERS = ["overdue", "unassigned", "pending", "cancelled", "completed"] as const
+export const PRIMARY_FILTERS = ["all", "overdue", "unassigned", "pending", "cancelled", "completed"] as const
 export type PrimaryFilter = (typeof PRIMARY_FILTERS)[number]
 
 /** `?filter=` from a link (e.g. the Service Overview report) -> a known primary filter, or null for anything else. */
@@ -68,6 +71,8 @@ export function isMissingProduct(r: Pick<FilterableTicket, "product_id" | "unlis
 
 export function matchesPrimaryFilter(r: FilterableTicket, filter: PrimaryFilter, now: number, windowDays: number = DEFAULT_AMC_ASSIGN_WINDOW_DAYS): boolean {
   switch (filter) {
+    case "all":
+      return true
     case "overdue":
       return isTicketOverdue(r, now)
     case "unassigned":
@@ -82,7 +87,7 @@ export function matchesPrimaryFilter(r: FilterableTicket, filter: PrimaryFilter,
 }
 
 export function countByPrimaryFilter(rows: FilterableTicket[], now: number, windowDays: number = DEFAULT_AMC_ASSIGN_WINDOW_DAYS): Record<PrimaryFilter, number> {
-  const counts = { overdue: 0, unassigned: 0, pending: 0, cancelled: 0, completed: 0 }
+  const counts = { all: 0, overdue: 0, unassigned: 0, pending: 0, cancelled: 0, completed: 0 }
   for (const f of PRIMARY_FILTERS) counts[f] = rows.filter((r) => matchesPrimaryFilter(r, f, now, windowDays)).length
   return counts
 }
@@ -96,4 +101,65 @@ export function filterTickets<T extends FilterableTicket>(
   let out = rows.filter((r) => matchesPrimaryFilter(r, filter, now, opts.windowDays ?? DEFAULT_AMC_ASSIGN_WINDOW_DAYS))
   if (opts.missingProductOnly) out = out.filter(isMissingProduct)
   return out
+}
+
+/**
+ * Service page time filter (2026-12-19): tickets raised (created_at) on an
+ * IST calendar day inside `range`, both ends inclusive. The range is turned
+ * into two instants once, so a few thousand rows cost one Date.parse each.
+ * A missing/unparseable created_at never matches; from > to matches nothing.
+ */
+export function filterRaisedInRange<T extends { created_at: string | null }>(rows: T[], range: DateRange): T[] {
+  const start = Date.parse(istDayStartIso(range.from))
+  const end = Date.parse(istDayEndIso(range.to))
+  if (!(start <= end)) return []
+  return rows.filter((r) => {
+    const at = r.created_at ? Date.parse(r.created_at) : NaN
+    return Number.isFinite(at) && at >= start && at <= end
+  })
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+const isIsoDate = (s: string | null): s is string =>
+  !!s && ISO_DATE.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s
+
+/** `?period=` (+ date/month/year/from/to) -> a period, or null (= All time) for anything missing or invalid. */
+export function parsePeriodParams(params: URLSearchParams): PeriodValue | null {
+  const mode = params.get("period")
+  if (mode === "day" || mode === "week") {
+    const date = params.get("date")
+    return isIsoDate(date) ? { mode, date } : null
+  }
+  if (mode === "month") {
+    const month = params.get("month")
+    return month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? { mode, month } : null
+  }
+  if (mode === "year") {
+    const year = Number(params.get("year"))
+    return Number.isInteger(year) && year >= 2000 && year <= 2100 ? { mode, year } : null
+  }
+  if (mode === "range") {
+    const from = params.get("from")
+    const to = params.get("to")
+    return isIsoDate(from) && isIsoDate(to) && from <= to ? { mode, range: { from, to } } : null
+  }
+  return null
+}
+
+const PERIOD_KEYS = ["period", "date", "month", "year", "from", "to"]
+
+/** Copy of `params` with the period keys replaced; other keys (filter, rework) are kept. */
+export function withPeriodParams(params: URLSearchParams, period: PeriodValue | null): URLSearchParams {
+  const next = new URLSearchParams(params)
+  for (const k of PERIOD_KEYS) next.delete(k)
+  if (!period) return next
+  next.set("period", period.mode)
+  if (period.mode === "day" || period.mode === "week") next.set("date", period.date)
+  else if (period.mode === "month") next.set("month", period.month)
+  else if (period.mode === "year") next.set("year", String(period.year))
+  else {
+    next.set("from", period.range.from)
+    next.set("to", period.range.to)
+  }
+  return next
 }

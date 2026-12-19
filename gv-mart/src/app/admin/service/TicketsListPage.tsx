@@ -7,7 +7,20 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useProfile } from "@/hooks/useProfile"
 import { useRepeatComplaintCustomers, useTicketsList } from "@/hooks/useService"
 import type { TicketFiltersInput, TicketListItem } from "@/services/service"
-import { DEFAULT_AMC_ASSIGN_WINDOW_DAYS, PRIMARY_FILTERS, countByPrimaryFilter, filterTickets, isMissingProduct, parsePrimaryFilter, type PrimaryFilter } from "@/lib/ticketFilters"
+import {
+  DEFAULT_AMC_ASSIGN_WINDOW_DAYS,
+  PRIMARY_FILTERS,
+  countByPrimaryFilter,
+  filterRaisedInRange,
+  filterTickets,
+  isMissingProduct,
+  parsePeriodParams,
+  parsePrimaryFilter,
+  withPeriodParams,
+  type PrimaryFilter,
+} from "@/lib/ticketFilters"
+import { defaultPeriodValue, periodToRange, rangeLabel, type PeriodValue } from "@/services/reports"
+import { PeriodFilter } from "@/app/admin/reports/PeriodFilter"
 import { useSettings } from "@/hooks/useMasters"
 import { cn } from "@/lib/utils"
 import { formatShortDate, formatShortDateTime } from "@/lib/formatDate"
@@ -28,6 +41,7 @@ const TABLE_GRID_COLS =
 const NO_SERVER_FILTERS: TicketFiltersInput = {}
 
 const FILTER_LABEL_KEYS: Record<PrimaryFilter, string> = {
+  all: "service.filters.all",
   overdue: "service.quickFilters.overdue",
   unassigned: "service.quickFilters.unassigned",
   pending: "service.quickFilters.pending",
@@ -36,15 +50,33 @@ const FILTER_LABEL_KEYS: Record<PrimaryFilter, string> = {
 }
 
 export function TicketsListPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { data: profile } = useProfile()
   const orgId = profile?.org_id
 
   const [view, setView] = useState<"table" | "kanban">("table")
   // Links (e.g. Reports > Service Overview) can open the page pre-filtered: ?filter=<primary filter>&rework=1
-  const [searchParams] = useSearchParams()
-  const [primaryFilter, setPrimaryFilter] = useState<PrimaryFilter>(() => parsePrimaryFilter(searchParams.get("filter")) ?? "pending")
+  const [searchParams, setSearchParams] = useSearchParams()
+  // Time filter by raised date (2026-12-19). Lives in the URL (?period=…) so Back from a ticket keeps it;
+  // no period params = All time, which is also what ?filter= links from Reports open on.
+  const period = useMemo(() => parsePeriodParams(searchParams), [searchParams])
+  const setPeriod = (next: PeriodValue | null) => setSearchParams((prev) => withPeriodParams(prev, next), { replace: true })
+  // Status chip and Rework also live in the URL (2026-12-19), so Back from a ticket restores the whole view.
+  const primaryFilter: PrimaryFilter = parsePrimaryFilter(searchParams.get("filter")) ?? "pending"
+  const reworkOnly = searchParams.get("rework") === "1"
+  const setParam = (key: string, value: string | null) =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (value === null) next.delete(key)
+        else next.set(key, value)
+        return next
+      },
+      { replace: true }
+    )
+  const setPrimaryFilter = (f: PrimaryFilter) => setParam("filter", f === "pending" ? null : f)
+  const setReworkOnly = (on: boolean) => setParam("rework", on ? "1" : null)
   // Independent toggles — AND with the primary filter instead of being
   // mutually exclusive with it. `repeatOnly` surfaces the same
   // repeat-customer set this page already used for row badges as a
@@ -53,7 +85,6 @@ export function TicketsListPage() {
   // in favor of this; Complaints itself is untouched here).
   const [missingProductOnly, setMissingProductOnly] = useState(false)
   const [repeatOnly, setRepeatOnly] = useState(false)
-  const [reworkOnly, setReworkOnly] = useState(() => searchParams.get("rework") === "1")
 
   const { data: rows, isLoading, isError, refetch } = useTicketsList(orgId, NO_SERVER_FILTERS)
   const { data: repeatCustomers } = useRepeatComplaintCustomers(orgId)
@@ -61,7 +92,13 @@ export function TicketsListPage() {
   const { data: orgSettings } = useSettings(orgId)
   const amcWindowDays = (orgSettings as { amc_assign_window_days?: number } | undefined)?.amc_assign_window_days ?? DEFAULT_AMC_ASSIGN_WINDOW_DAYS
 
-  const allRows = useMemo(() => rows ?? [], [rows])
+  const range = period ? periodToRange(period) : null
+  const allRows = useMemo(() => {
+    const loaded = rows ?? []
+    return range ? filterRaisedInRange(loaded, range) : loaded
+    // range is rebuilt each render; its two strings are the real dependency
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, range?.from, range?.to])
   const now = Date.now()
 
   // Chip counts and the visible list come from the same predicates
@@ -79,12 +116,11 @@ export function TicketsListPage() {
   const reworkCount = allRows.filter((r) => r.type === "rework").length
   const repeatCount = allRows.filter((r) => repeatCustomers?.has(r.customer_id)).length
 
-  const hasActiveFilters = primaryFilter !== "pending" || missingProductOnly || repeatOnly || reworkOnly
+  const hasActiveFilters = primaryFilter !== "pending" || missingProductOnly || repeatOnly || reworkOnly || period !== null
   function clearAllFilters() {
-    setPrimaryFilter("pending")
+    setSearchParams(new URLSearchParams(), { replace: true }) // period, status chip and rework
     setMissingProductOnly(false)
     setRepeatOnly(false)
-    setReworkOnly(false)
   }
 
   return (
@@ -93,7 +129,16 @@ export function TicketsListPage() {
         <div>
           <h1 className="text-2xl font-bold text-text">{t("nav.service")}</h1>
           <p className="text-sm font-medium text-text-muted">
-            {isLoading ? t("service.subtitle") : t("service.stats", { open: counts.pending, overdue: counts.overdue })}
+            {isLoading
+              ? t("service.subtitle")
+              : range
+                ? t("service.statsPeriod", {
+                    range: rangeLabel(range, i18n.language === "ta" ? "ta-IN" : "en-IN"),
+                    count: counts.all,
+                    open: counts.pending,
+                    overdue: counts.overdue,
+                  })
+                : t("service.stats", { open: counts.pending, overdue: counts.overdue })}
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -138,6 +183,14 @@ export function TicketsListPage() {
         </div>
       </div>
 
+      <PeriodFilter
+        label={t("service.periodLabel")}
+        value={period ?? defaultPeriodValue()}
+        onChange={setPeriod}
+        modes={["day", "week", "month", "year", "range"]}
+        all={{ active: period === null, onSelect: () => setPeriod(null) }}
+      />
+
       <div className="flex flex-wrap items-center gap-2.5">
         {PRIMARY_FILTERS.map((f) =>
           f === "overdue" ? (
@@ -173,7 +226,7 @@ export function TicketsListPage() {
           </span>
         </QuickFilterChip>
 
-        <QuickFilterChip active={reworkOnly} onClick={() => setReworkOnly((v) => !v)}>
+        <QuickFilterChip active={reworkOnly} onClick={() => setReworkOnly(!reworkOnly)}>
           {t("service.quickFilters.rework")} · {reworkCount}
         </QuickFilterChip>
 
@@ -184,7 +237,15 @@ export function TicketsListPage() {
         ) : null}
       </div>
 
-      {view === "table" ? (
+      {range && !isLoading && !isError && visibleRows.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-card border border-border bg-surface py-12 text-center">
+          <Inbox className="size-6 text-text-muted" />
+          <p className="text-sm text-text-muted">{t("service.emptyPeriod")}</p>
+          <Button variant="outline" size="sm" onClick={() => setPeriod(null)}>
+            {t("service.showAllTime")}
+          </Button>
+        </div>
+      ) : view === "table" ? (
         <TicketsTable
           rows={visibleRows}
           loading={isLoading}

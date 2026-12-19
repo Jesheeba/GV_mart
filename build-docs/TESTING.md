@@ -1,6 +1,13 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## service-time-filter (2026-12-19)
+- `src/lib/ticketFilters.period.test.ts` 21 PASS: AC2 day/week (Sunday, year cross)/month (leap Feb)/year/custom inclusive, AC4 IST 23:30/00:15 boundary, inverted range, null/malformed created_at, AC3 chip count = list length incl. All, URL round-trip for every mode, bad params -> All time, other params kept.
+- `src/app/admin/reports/PeriodFilter.render.test.ts` 4 PASS (SSR render): AC6 no All time without `all`; AC1 only All time pressed + no inputs; one "All time" in Custom with/without `all`.
+- `ticketFilters.test.ts` order test updated to include `all` (the list changed on purpose).
+- Full suite: 2211 pass / 17 skipped (184 files); `tsc -b` clean; oxlint: one pre-existing warning.
+- Visual check: throwaway local preview with seeded tickets, Supabase URL pointed at a dead port (no DB request, 0 page errors). Every mode, All chip, Back from ticket (kept period; 1st run reset the status chip -> moved chip + Rework into the URL, re-run OK), empty month card + Show all time, cleared Month input (no crash), Clear filters, Kanban, 360px English + Tamil. Not checked on the deployed site.
+
 ## attendance-checkout-confirm (2026-12-19)
 - Every t() key in AttendancePage.tsx present in en + ta (30/30 each).
 - Full suite: 2145 pass / 17 skipped (178 files), no regressions; `tsc -b` clean.
