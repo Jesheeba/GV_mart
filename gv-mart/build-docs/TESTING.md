@@ -11,7 +11,8 @@
 | Full suite + tsc + `deno check invoice-share` | — | 2221 pass / 17 skipped; clean |
 
 - Failures found: row dividers were drawn through the next row's text (moved to 7 pt under the last line); "Discount"/"Amount" headers overlapped (columns now right-aligned with gaps); "Paid by: Upi" (now uses the app's labels).
-- Not yet run: browser check of the dialog, live share (needs migration + function deploy).
+- Live (2026-12-19, after deploy): function 401 without login, master status 200 (businessReady false), share without consent 400 no_consent; browser on Revathi's ticket: Share + View invoice shown, mobile prefilled, consent required, business button disabled with note. No real share sent (send buttons not pressed).
+- Post-merge: 2249 pass / 17 skipped, tsc + vite build clean.
 
 ## Quantity boxes backspace fix (2026-12-19)
 

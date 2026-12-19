@@ -1,9 +1,9 @@
 # Changelog
 
-## Share invoice on WhatsApp (PDF) — 2026-12-19 (branch feat/invoice-share; not applied/deployed)
+## Share invoice on WhatsApp (PDF) — 2026-12-19 — LIVE (main 50887f3; migration applied, `invoice-share` deployed)
 - New `invoice-share` Edge Function + invoice PDF builder (pdf-lib): phone share returns the PDF; business share sends `gvm_invoice_document` with the PDF as document header.
 - Technician bill step: Share appears once the bill has synced. Service ticket page: Share (master/operation_admin) + View invoice (master).
-- Migration `20270219100000_invoice_share.sql` (private bucket, `invoice_shares` log, `invoices.pdf_path`) + rollback — **not applied**.
+- Migration `20270219100000_invoice_share.sql` (private bucket, `invoice_shares` log, `invoices.pdf_path`) + rollback — applied live 2026-12-19 (bucket private, RLS on, authenticated SELECT only).
 - Business send stays disabled until the template has a document header (Wasi's approved copy has none).
 
 ## Quantity boxes: backspace can clear the 1 — 2026-12-19
