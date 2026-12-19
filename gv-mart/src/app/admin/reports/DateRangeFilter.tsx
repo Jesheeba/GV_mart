@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next"
 import { Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
-import { dateRangePresets, dateRangeForPreset, type DateRange } from "@/services/reports"
+import { dateRangePresets, dateRangeForPreset, type DateRange, type DateRangePreset } from "@/services/reports"
 
 /** Shared date-range + presets + CSV export bar reused by every Reports tab.
  * F2: quick-select presets (this month / previous month / this year /
@@ -14,8 +14,11 @@ export function DateRangeFilter({
   onChange,
   onExport,
   exportLabel,
+  presets = dateRangePresets,
 }: {
   range: DateRange
+  /** Quick-select buttons to show; every preset by default. */
+  presets?: readonly DateRangePreset[]
   onChange: (range: DateRange) => void
   onExport?: () => void
   exportLabel?: string
@@ -33,7 +36,7 @@ export function DateRangeFilter({
           <DatePicker value={range.to} min={range.from} onChange={(v) => onChange({ ...range, to: v })} className="h-9 w-36" />
         </div>
         <div className="flex flex-wrap items-center gap-1.5 pb-0.5">
-          {dateRangePresets.map((preset) => (
+          {presets.map((preset) => (
             <button
               key={preset}
               type="button"
