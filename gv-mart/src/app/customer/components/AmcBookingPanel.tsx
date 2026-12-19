@@ -13,6 +13,7 @@ import type { AmcPlanRow } from "@/services/customerApp"
 import { addressLocalityText } from "@/lib/address"
 import { FIELD_W } from "@/lib/fieldWidth"
 import { cn } from "@/lib/utils"
+import { MinNumberInput } from "@/components/shared/MinNumberInput"
 
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount)
@@ -127,14 +128,11 @@ export function AmcBookingPanel({
       {selectedPlan && withinWindow ? (
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-text-muted">{t("customerApp.amc.years")}</label>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            step={1}
+          <MinNumberInput
             value={selectedYears}
-            onChange={(e) => setSelectedYears(Math.max(1, Number(e.target.value) || 1))}
-            className={cn("block h-10 rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none", FIELD_W.qty)}
+            aria-label={t("customerApp.amc.years")}
+            onValueChange={setSelectedYears}
+            className={cn("block", FIELD_W.qty)}
           />
           <p className="text-sm text-text">{t("customerApp.amc.planPrice", { amount: formatCurrency(computedTotal) })}</p>
           <GstSummary net={computedTotal} rate={gstRate} mode={gstInclusive ? "included" : "extra"} totalLabel={t("customerApp.amc.payable")} />

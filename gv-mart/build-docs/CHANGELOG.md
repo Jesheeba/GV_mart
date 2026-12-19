@@ -1,5 +1,12 @@
 # Changelog
 
+## Quantity boxes: backspace can clear the 1 — 2026-12-19
+Owner bug: technician spare quantity "1" could not be removed with backspace (typing 2 gave 12/21; Revathi's job billed tube ×20 instead of 2).
+- Cause: `onChange` forced `Number(value) || 1` on every keystroke, so a blank box snapped straight back to 1.
+- New `src/components/shared/MinNumberInput.tsx`: local text draft, commits only a valid whole number ≥ min (≤ max), blank on leave → last valid value.
+- Used in: technician spares + custom spares + installations, PO quantity, sale warranty months, customer AMC years, automation interval.
+- UI-only, no DB/API change.
+
 ## Address map auto-locate fix — 2026-12-19
 Owner bug: typed address appeared in the map search box but no pin showed on the map.
 - Root cause: auto-locate needed BOTH Main Area and a 6-digit PIN; with either missing nothing ran, silently.

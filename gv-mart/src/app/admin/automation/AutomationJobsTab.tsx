@@ -3,11 +3,11 @@ import { useTranslation } from "react-i18next"
 import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useSettings, useUpdateSettings } from "@/hooks/useMasters"
 import { useProfile } from "@/hooks/useProfile"
 import type { TablesUpdate } from "@/types/database"
+import { MinNumberInput } from "@/components/shared/MinNumberInput"
 
 type JobKey = "milestone_dispatch" | "scheduled_tasks"
 
@@ -124,13 +124,10 @@ function JobCard({
 
         <div className="space-y-1">
           <Label htmlFor={`${jobKey}-interval`}>{t("automation.jobs.intervalMinutes")}</Label>
-          <Input
+          <MinNumberInput
             id={`${jobKey}-interval`}
-            type="number"
-            min={1}
-            step={1}
             value={localInterval}
-            onChange={(e) => setLocalInterval(Math.max(1, Number(e.target.value) || 1))}
+            onValueChange={setLocalInterval}
             className="w-32"
           />
         </div>

@@ -13,6 +13,7 @@ import { formatCurrency } from "@/lib/sale-calc"
 import { formatShortDate } from "@/lib/formatDate"
 import { cn } from "@/lib/utils"
 import { CUSTOM_SPARE_NAME_MAX, CUSTOM_SPARE_QTY_MAX, clampCustomSpareQty, cleanCustomSpareName, type CustomSpare } from "@/lib/customSpares"
+import { MinNumberInput } from "@/components/shared/MinNumberInput"
 
 // GV.md 1.1/D4: standardTimeMinutes (admin-set on the spare master) rides
 // along with each selection so the SOP step (next in the flow — see
@@ -381,13 +382,11 @@ export function SpareSelectStep({
                   <p className="text-xs text-warning">{t("technician.onsite.spares.customBadge")}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <Input
-                    type="number"
-                    min={1}
+                  <MinNumberInput
                     max={CUSTOM_SPARE_QTY_MAX}
                     value={c.qty}
                     aria-label={t("technician.onsite.spares.customQtyLabel", { name: c.name })}
-                    onChange={(e) => onCustomChange(custom.map((x) => (x.id === c.id ? { ...x, qty: clampCustomSpareQty(Number(e.target.value)) } : x)))}
+                    onValueChange={(qty) => onCustomChange(custom.map((x) => (x.id === c.id ? { ...x, qty: clampCustomSpareQty(qty) } : x)))}
                     className="h-8 w-16 px-2 text-center"
                   />
                   <Button type="button" variant="ghost" size="icon-sm" aria-label={t("common.remove")} onClick={() => onCustomChange(custom.filter((x) => x.id !== c.id))}>
@@ -414,11 +413,10 @@ export function SpareSelectStep({
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <Input
-                    type="number"
-                    min={1}
+                  <MinNumberInput
                     value={s.qty}
-                    onChange={(e) => setQty(s.spareId, Number(e.target.value) || 1)}
+                    aria-label={s.name}
+                    onValueChange={(qty) => setQty(s.spareId, qty)}
                     className="h-8 w-16 px-2 text-center"
                   />
                   <Button type="button" variant="ghost" size="icon-sm" onClick={() => remove(s.spareId)}>

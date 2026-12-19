@@ -9,6 +9,7 @@ import { SparePicker } from "@/components/shared/SparePicker"
 import { productsHooks, sparesHooks } from "@/hooks/useMasters"
 import { productMatchesQuery, productSearchLabel } from "@/lib/productSearch"
 import { emptyPoItem, type PoItemDraft } from "@/lib/validation/automation"
+import { MinNumberInput } from "@/components/shared/MinNumberInput"
 
 /** Shared "line items" editor for both Purchase Order creation and Bill
  * Entry — same shape (item type/id/qty/price), matching how the sales cart
@@ -90,14 +91,12 @@ export function PoItemRows({ orgId, items, onChange }: { orgId: string | undefin
               />
             </fieldset>
           )}
-          <Input
-            type="number"
-            min={1}
-            step={1}
+          <MinNumberInput
             className="w-20"
             placeholder={t("purchase.items.qty")}
+            aria-label={t("purchase.items.qty")}
             value={row.qty}
-            onChange={(e) => update(i, { qty: Math.max(1, Math.floor(Number(e.target.value) || 1)) })}
+            onValueChange={(qty) => update(i, { qty })}
           />
           <Input
             type="number"

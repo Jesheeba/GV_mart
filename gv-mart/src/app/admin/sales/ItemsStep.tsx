@@ -18,6 +18,7 @@ import { ExchangeCard } from "./ExchangeCard"
 import { SerialNumbersCard } from "./SerialNumbersCard"
 import { FIELD_W } from "@/lib/fieldWidth"
 import { cn } from "@/lib/utils"
+import { MinNumberInput } from "@/components/shared/MinNumberInput"
 
 const selectClass = "h-8 w-full rounded-xl border border-border bg-surface px-3.5 text-sm text-text outline-none disabled:opacity-50"
 
@@ -319,12 +320,10 @@ export function ItemsStep({
             {line.warranty ? (
               <span className="flex items-center gap-1.5 text-sm text-text-muted">
                 {t("sales.items.warrantyMonths")}
-                <Input
-                  type="number"
-                  min={1}
-                  step={1}
+                <MinNumberInput
                   value={line.warrantyMonths}
-                  onChange={(e) => updateProductLine(i, { warrantyMonths: Math.max(1, Math.floor(Number(e.target.value) || 1)) })}
+                  aria-label={t("sales.items.warrantyMonths")}
+                  onValueChange={(warrantyMonths) => updateProductLine(i, { warrantyMonths })}
                   className="w-16"
                 />
               </span>

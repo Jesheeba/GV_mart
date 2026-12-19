@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useProductSearch } from "@/hooks/useTechnician"
 import { productSearchLabel } from "@/lib/productSearch"
+import { MinNumberInput } from "@/components/shared/MinNumberInput"
 
 // Installation Tracking + Incentive (2026-09-25) — logs a SPECIFIC product
 // as newly installed on this visit, independent of the ticket's own type
@@ -88,11 +89,10 @@ export function InstallationSelectStep({
             <div key={s.productId} className="flex items-center justify-between gap-2 px-1 py-2">
               <p className="min-w-0 truncate text-sm font-medium text-text">{s.name}</p>
               <div className="flex shrink-0 items-center gap-2">
-                <Input
-                  type="number"
-                  min={1}
+                <MinNumberInput
                   value={s.qty}
-                  onChange={(e) => setQty(s.productId, Number(e.target.value) || 1)}
+                  aria-label={s.name}
+                  onValueChange={(qty) => setQty(s.productId, qty)}
                   className="h-8 w-16 px-2 text-center"
                 />
                 <Button type="button" variant="ghost" size="icon-sm" onClick={() => remove(s.productId)}>

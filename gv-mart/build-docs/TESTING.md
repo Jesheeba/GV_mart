@@ -1,5 +1,14 @@
 # Testing
 
+## Quantity boxes backspace fix (2026-12-19)
+
+| Area | Test | Result |
+|---|---|---|
+| Parse rules | `MinNumberInput.test.ts` (blank allowed, 2 not 12, multi-digit, below min, decimals, max cap, non-numbers) | ✅ 7/7 |
+| Regression: full suite | `npx vitest run` | ✅ 2185 passed, 17 skipped |
+| Types | `tsc -p tsconfig.app.json --noEmit` | ✅ clean |
+| Real app (local dev, PO qty box, writes blocked) | 1 → backspace → "" → 2 → 20; clear + leave → last valid | ✅ |
+
 ## Address map auto-locate fix (2026-12-19)
 
 | Area | Test | Result |
