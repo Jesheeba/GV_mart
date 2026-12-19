@@ -4148,7 +4148,8 @@
           "locked": "Too many incorrect attempts. Tap Resend to get a new one.",
           "missing": "No code has been generated yet. Tap Resend.",
           "offline": "You're offline — connect to the internet to verify and complete this job.",
-          "generateFailed": "Couldn't send the code. Check your connection and tap Resend."
+          "generateFailed": "Couldn't send the code. Check your connection and tap Resend.",
+          "billNotSent": "The bill hasn't reached the office yet, so the job can't be closed. Stay online and tap Verify & complete visit again. If it keeps failing, call the office."
         }
       },
       "sellAmc": {

@@ -353,3 +353,8 @@
 ## Decisions (2026-12-19) — Service page time filter
 - Filter by raised date (created_at, IST), not appointment date (owner). Opens on All time so old open/overdue stay visible (owner).
 - After a designer/usability/QA review: added an All status chip, URL-kept period + status chip, period in the subtitle. Step arrows / "Today" tag left out (would change the shared picker on every screen).
+
+## Decisions (2026-12-19) — service bill refused for zero stock
+- Owner: a spare with no recorded stock is billed anyway + staff alert (not blocked). Why: 163/171 spares show 0 stock, so blocking would stop almost every job.
+- Owner: remove the Copilot wrapper (applied live 19 Dec, never registered, untracked file 20261219160500 in the shared checkout).
+- OTP close requires the bill on the server (bill_missing). Doc: features/service-bill-stock-shortfall.md.

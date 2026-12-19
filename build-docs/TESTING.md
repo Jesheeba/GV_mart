@@ -1,6 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## service-bill-stock-shortfall (2026-12-19)
+- `src/lib/offline/flushVisitBill.test.ts` 6 PASS (AC4: no bill, bill lands, refused bill keeps job + returns reason, stuck/backoff bill retried now, other visit's bill ignored). It failed once on the first cold run (IndexedDB missing, mock not applied), then passed on 3 runs in a row.
+- Full suite: 2219 pass / 17 skipped (186 files); `tsc -b` clean; oxlint clean on the changed files.
+- `supabase/tests/service_bill_stock_shortfall.test.sql` (AC1/2/3/5, replay, partial van, unknown spare) written; NOT run yet. The live rehearsal needs owner OK (`_local_only/rehearsal-files/2026-12-19_bill_stock_shortfall.rehearsal.sql`, ends in RAISE); after it, re-check that the md5s are unchanged and no `__TEST_bill_stock_shortfall` org remains.
+
 ## service-header-mobile (2026-12-19)
 - Throwaway seeded local preview (no DB): page scrollWidth = viewport at 320/360 (en + ta), 768, 1280; no header button past the screen edge (only the period pills, inside their own scroll strip, by design). Screenshots: 320 three rows, ta 360 two rows, 1280 one row as before.
 - CSS-only change: no unit test possible without a DOM test library; full suite + `tsc -b` run for regressions.

@@ -410,6 +410,24 @@ export async function flushOutbox() {
   }
 }
 
+/**
+ * Before a visit is closed (OTP step, online only): send this visit's queued bill now, including one that gave up
+ * auto-retrying (`stuck`), and report whether it is still unsent and why. verify_visit_otp refuses a visit with no
+ * bill (`bill_missing`), so closing the visit is never left to race the background queue.
+ */
+export async function flushVisitBill(visitId: string): Promise<{ sent: true } | { sent: false; error?: string }> {
+  const find = () =>
+    db.outbox
+      .filter((j) => j.kind === "service_invoice.create" && (j.payload as { visitId?: unknown } | null)?.visitId === visitId)
+      .first()
+  const job = await find()
+  if (!job) return { sent: true }
+  await db.outbox.update(job.id!, { status: job.status === "stuck" ? "pending" : job.status, nextRetryAt: undefined, updatedAt: Date.now() })
+  await flushOutbox()
+  const left = await find()
+  return left ? { sent: false, error: left.lastError } : { sent: true }
+}
+
 let started = false
 let intervalHandle: ReturnType<typeof setInterval> | null = null
 

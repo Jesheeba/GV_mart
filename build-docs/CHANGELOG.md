@@ -1,6 +1,11 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## fix(service-bill-stock-shortfall): finished jobs no longer come back (2026-12-19)
+- Bill no longer refused for a spare with no van/warehouse stock: billed, stock untouched, staff alert `spare_billed_no_stock` (migration 20270220100000, NOT applied).
+- OTP needs the bill: `verify_visit_otp` raises `bill_missing`; the app sends the visit's queued bill first (`flushVisitBill`) and shows the server's reason if it is refused.
+- Removes Copilot's live wrapper (create_service_invoice -> create_service_invoice_v20261114); one function again. Rollback restores the 19 Dec live state.
+
 ## fix(service-header-mobile): Service page header buttons wrap on phones (2026-12-19)
 - Admin → Service: Table/Kanban, Appointments and New Complaint now wrap onto new lines instead of running off the screen (`flex-wrap` on the actions row). Desktop layout unchanged.
 

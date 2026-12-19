@@ -68,7 +68,7 @@ import { discountNeedsApproval, isDiscountBlocked, roChecklistSchema, servicePay
 import { billBreakdown, defaultGstMode, formatCurrency, gstModeParts, toGstMode, type GstMode } from "@/lib/sale-calc"
 import { isReworkChargeable, type ReworkChoice } from "@/lib/rework"
 import { db } from "@/lib/offline/db"
-import { startSyncEngine } from "@/lib/offline/sync"
+import { flushVisitBill, startSyncEngine } from "@/lib/offline/sync"
 import type { Enums } from "@/types/database"
 import { FIELD_W } from "@/lib/fieldWidth"
 
@@ -307,6 +307,9 @@ export function OnSiteVisitPage() {
   // session so revisiting the Payment step doesn't spam generate_visit_otp.
   const [otpCode, setOtpCode] = useState("")
   const [otpErrorKey, setOtpErrorKey] = useState<string | null>(null)
+  // Server reason a queued bill was refused, shown under the billNotSent message so the office can act on it.
+  const [billError, setBillError] = useState<string | null>(null)
+  const [billSending, setBillSending] = useState(false)
   const [otpRemaining, setOtpRemaining] = useState<number | null>(null)
   const [otpGenerating, setOtpGenerating] = useState(false)
   const otpRequestedForVisitRef = useRef<string | null>(null)
@@ -1042,7 +1045,17 @@ export function OnSiteVisitPage() {
 
     setOtpErrorKey(null)
     setOtpRemaining(null)
+    setBillError(null)
     try {
+      // The bill is queued offline; the visit may only close once it has reached the server (verify_visit_otp
+      // also refuses with bill_missing). Otherwise a refused bill leaves a closed visit on an open job.
+      setBillSending(true)
+      const bill = await flushVisitBill(visitId).finally(() => setBillSending(false))
+      if (!bill.sent) {
+        setBillError(bill.error ?? null)
+        setOtpErrorKey("technician.onsite.otp.errors.billNotSent")
+        return
+      }
       const outcome = await verifyOtp.mutateAsync({ orgId: profile.org_id, visitId, code: trimmedCode, enquiryGenerated, notes: visitNotes })
       if (!outcome.ok) {
         setOtpRemaining(outcome.remaining_attempts)
@@ -1060,6 +1073,7 @@ export function OnSiteVisitPage() {
       if (message.includes("otp_expired")) setOtpErrorKey("technician.onsite.otp.errors.expired")
       else if (message.includes("otp_locked")) setOtpErrorKey("technician.onsite.otp.errors.locked")
       else if (message.includes("otp_missing")) setOtpErrorKey("technician.onsite.otp.errors.missing")
+      else if (message.includes("bill_missing")) setOtpErrorKey("technician.onsite.otp.errors.billNotSent")
       else toast.error(t("common.actionFailed"))
     }
   }
@@ -2080,14 +2094,17 @@ export function OnSiteVisitPage() {
                   </Button>
                 </div>
                 {otpErrorKey ? (
-                  <p className="text-xs text-danger">
+                  <p className="text-xs text-danger" role="alert">
                     {t(otpErrorKey, { remaining: otpRemaining ?? 0 })}
+                    {otpErrorKey === "technician.onsite.otp.errors.billNotSent" && billError ? (
+                      <span className="mt-1 block break-words text-muted-foreground">{billError}</span>
+                    ) : null}
                   </p>
                 ) : null}
               </div>
 
-              <Button type="button" onClick={handlePaymentSubmit} disabled={verifyOtp.isPending}>
-                {verifyOtp.isPending ? <Loader2 className="size-4 animate-spin" /> : t("technician.onsite.payment.complete")}
+              <Button type="button" onClick={handlePaymentSubmit} disabled={verifyOtp.isPending || billSending}>
+                {verifyOtp.isPending || billSending ? <Loader2 className="size-4 animate-spin" /> : t("technician.onsite.payment.complete")}
               </Button>
             </>
           ) : null}
