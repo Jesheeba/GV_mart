@@ -353,3 +353,9 @@
 ## Decisions (2026-12-19) — Service page time filter
 - Filter by raised date (created_at, IST), not appointment date (owner). Opens on All time so old open/overdue stay visible (owner).
 - After a designer/usability/QA review: added an All status chip, URL-kept period + status chip, period in the subtitle. Step arrows / "Today" tag left out (would change the shared picker on every screen).
+
+## Customer WhatsApp rating (2026-12-19)
+- Owner decision: Google review link only for 5-star ratings (via `settings.review_link_min_stars = 5`). Replaces the 12 Oct "every customer, no condition" answer. Warned it is review gating under Google policy; owner chose it.
+- Technician rating screen is removed; the customer rates from a no-login WhatsApp link. A customer rating credits the technician (`google_review_clicked = true`), whatever the stars.
+- Public page uses an edge function (service_role), not anon RPCs. Keeps anon EXECUTE at zero.
+- Found: `runFeedbackRequests` passes `rating_link`, but the template wants `feedback_link` → feedback sends are likely failing (`missing_param`). Unverified live.
