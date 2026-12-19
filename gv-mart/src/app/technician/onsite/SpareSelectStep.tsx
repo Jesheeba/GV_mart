@@ -12,6 +12,7 @@ import { getIstNow } from "@/lib/ist"
 import { formatCurrency } from "@/lib/sale-calc"
 import { formatShortDate } from "@/lib/formatDate"
 import { cn } from "@/lib/utils"
+import { CUSTOM_SPARE_NAME_MAX, CUSTOM_SPARE_QTY_MAX, clampCustomSpareQty, cleanCustomSpareName, type CustomSpare } from "@/lib/customSpares"
 
 // GV.md 1.1/D4: standardTimeMinutes (admin-set on the spare master) rides
 // along with each selection so the SOP step (next in the flow — see
@@ -215,6 +216,8 @@ export function SpareSelectStep({
   visitId,
   selected,
   onChange,
+  custom,
+  onCustomChange,
 }: {
   orgId: string | undefined
   /** Issue-based spare suggestions (2026-08-06) — the job's complaint_type,
@@ -232,9 +235,14 @@ export function SpareSelectStep({
   visitId: string | null | undefined
   selected: SelectedSpare[]
   onChange: (next: SelectedSpare[]) => void
+  /** Technician-added spares (not in inventory): kept apart from `selected` so they never seed SOP steps or stock; priced at the Invoice step. */
+  custom: CustomSpare[]
+  onCustomChange: (next: CustomSpare[]) => void
 }) {
   const { t } = useTranslation()
   const [term, setTerm] = useState("")
+  const [customOpen, setCustomOpen] = useState(false)
+  const [customName, setCustomName] = useState("")
   const results = useSpareSearch(orgId, term)
   const suggested = useSparesForComplaintType(complaintTypeId ?? undefined)
   const suggestedToShow = (suggested.data ?? []).filter((s) => !selected.some((sel) => sel.spareId === s.id))
@@ -254,6 +262,15 @@ export function SpareSelectStep({
 
   function remove(spareId: string) {
     onChange(selected.filter((s) => s.spareId !== spareId))
+  }
+
+  function addCustom(raw: string) {
+    const name = cleanCustomSpareName(raw)
+    if (!name) return
+    onCustomChange([...custom, { id: crypto.randomUUID(), name, qty: 1, price: "" }])
+    setTerm("")
+    setCustomName("")
+    setCustomOpen(false)
   }
 
   return (
@@ -312,12 +329,79 @@ export function SpareSelectStep({
                 </button>
               ))
             )}
+            {!results.isFetching && cleanCustomSpareName(term) ? (
+              <button
+                type="button"
+                onClick={() => addCustom(term)}
+                className="flex w-full items-center gap-1.5 border-t border-border px-3.5 py-2.5 text-left text-sm font-medium text-accent hover:bg-surface-alt"
+              >
+                <Plus className="size-3.5 shrink-0" />
+                {t("technician.onsite.spares.addCustomTerm", { name: term.trim() })}
+              </button>
+            ) : null}
+          </div>
+        ) : customOpen ? (
+          <form
+            className="space-y-2 rounded-xl border border-border bg-surface-alt p-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              addCustom(customName)
+            }}
+          >
+            <label htmlFor="custom-spare-name" className="text-xs text-text-muted">{t("technician.onsite.spares.customNameLabel")}</label>
+            <Input
+              id="custom-spare-name"
+              autoFocus
+              value={customName}
+              maxLength={CUSTOM_SPARE_NAME_MAX}
+              onChange={(e) => setCustomName(e.target.value)}
+              placeholder={t("technician.onsite.spares.customNamePlaceholder")}
+            />
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={() => { setCustomOpen(false); setCustomName("") }}>
+                {t("common.cancel")}
+              </Button>
+              <Button type="submit" size="sm" disabled={!cleanCustomSpareName(customName)}>
+                {t("technician.onsite.spares.customAdd")}
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => setCustomOpen(true)}>
+            <Plus className="size-3.5" /> {t("technician.onsite.spares.addCustom")}
+          </Button>
+        )}
+
+        {custom.length > 0 ? (
+          <div className="divide-y divide-border">
+            {custom.map((c) => (
+              <div key={c.id} className="flex items-center justify-between gap-2 px-1 py-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-text">{c.name}</p>
+                  <p className="text-xs text-warning">{t("technician.onsite.spares.customBadge")}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Input
+                    type="number"
+                    min={1}
+                    max={CUSTOM_SPARE_QTY_MAX}
+                    value={c.qty}
+                    aria-label={t("technician.onsite.spares.customQtyLabel", { name: c.name })}
+                    onChange={(e) => onCustomChange(custom.map((x) => (x.id === c.id ? { ...x, qty: clampCustomSpareQty(Number(e.target.value)) } : x)))}
+                    className="h-8 w-16 px-2 text-center"
+                  />
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t("common.remove")} onClick={() => onCustomChange(custom.filter((x) => x.id !== c.id))}>
+                    <Trash2 className="size-3.5 text-danger" />
+                  </Button>
+                </div>
+              </div>
+            ))}
           </div>
         ) : null}
 
-        {selected.length === 0 ? (
+        {selected.length === 0 && custom.length === 0 ? (
           <p className="px-1 text-xs text-text-muted">{t("technician.onsite.spares.noneSelected")}</p>
-        ) : (
+        ) : selected.length === 0 ? null : (
           <div className="divide-y divide-border">
             {selected.map((s) => (
               <div key={s.spareId} className="flex items-center justify-between gap-2 px-1 py-2">

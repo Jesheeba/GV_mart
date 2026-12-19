@@ -1,6 +1,11 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(tech-adhoc-spares): technician can bill a spare not in inventory (2026-12-19)
+- Spares step: "Spare not in the list? Add it" + "Add "<search>" as a spare not in inventory"; Invoice step: required price per such line, included in the total.
+- DB 20270218100000 (NOT applied): `spares.added_by_technician`, `create_service_invoice(..., p_custom_spares)` writes hidden spare rows + invoice lines, no stock, one master notification per bill.
+- Masters spares list and supplier linking hide technician-added rows.
+
 ## fix(location-timeout-help): fresh-fix-only attendance verdict + "How to fix this" steps (2026-12-19)
 - Attendance: a failed recheck clears the old reading -> "Location unknown" instead of a stale "outside the office".
 - Attendance + Map: phone-specific steps under timeout/unavailable errors and (Attendance) when a fix is rougher than the geofence. iPhone step 1 = Safari Websites -> Precise Location.

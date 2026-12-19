@@ -1455,6 +1455,7 @@ export type Database = {
           cost_price: number | null
           hsn_code: string | null
           standard_time_minutes: number | null
+          added_by_technician: string | null
           is_active: boolean
           created_at: string
           updated_at: string
@@ -1468,6 +1469,7 @@ export type Database = {
           cost_price?: number | null
           hsn_code?: string | null
           standard_time_minutes?: number | null
+          added_by_technician?: string | null
           is_active?: boolean
           created_at?: string
           updated_at?: string
@@ -1481,6 +1483,7 @@ export type Database = {
           cost_price?: number | null
           hsn_code?: string | null
           standard_time_minutes?: number | null
+          added_by_technician?: string | null
           is_active?: boolean
           created_at?: string
           updated_at?: string
@@ -8963,6 +8966,7 @@ export type Database = {
           p_gst_inclusive?: boolean | null
           p_no_gst?: boolean | null
           p_payment_followup_date?: string | null
+          p_custom_spares?: Json
         }
         Returns: Json
       }

@@ -113,7 +113,8 @@ export async function productHasReferences(id: string) {
 
 // ── Spares ───────────────────────────────────────────────────────────────
 export async function listSpares(orgId: string) {
-  const { data, error } = await supabase.from("spares").select("*").eq("org_id", orgId).order("name")
+  // Technician-added spares (one hidden row per billed line) are not catalog items: kept out of the master list.
+  const { data, error } = await supabase.from("spares").select("*").eq("org_id", orgId).is("added_by_technician", null).order("name")
   if (error) throw error
   return data
 }

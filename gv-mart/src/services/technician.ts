@@ -1320,6 +1320,8 @@ export type CreateServiceInvoiceInput = {
   noGst?: boolean
   /** F8: required by the server when more than Rs 1 is left unpaid (not UPI). */
   paymentFollowupDate?: string | null
+  /** Technician-added spares (not in inventory), priced by the technician; see lib/customSpares. */
+  customSpares?: { name: string; qty: number; price: number }[]
 }
 
 export async function queueCreateServiceInvoice(input: CreateServiceInvoiceInput) {
@@ -1338,6 +1340,7 @@ export async function queueCreateServiceInvoice(input: CreateServiceInvoiceInput
     gstInclusive: input.gstInclusive,
     noGst: input.noGst,
     paymentFollowupDate: input.paymentFollowupDate ?? null,
+    customSpares: input.customSpares ?? [],
   })
 }
 

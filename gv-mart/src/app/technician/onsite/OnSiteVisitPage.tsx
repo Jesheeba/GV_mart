@@ -25,6 +25,7 @@ import { PaymentProofUpload } from "../components/PaymentProofUpload"
 import { SignaturePad } from "../components/SignaturePad"
 import { VoiceNoteRecorder } from "../components/VoiceNoteRecorder"
 import { SpareSelectStep, type SelectedSpare } from "./SpareSelectStep"
+import { CUSTOM_SPARE_PRICE_MAX, customSparesPriced, customSparesTotal, parseCustomSparePrice, toCustomSparesPayload, type CustomSpare } from "@/lib/customSpares"
 import { InstallationSelectStep, type SelectedInstallation } from "./InstallationSelectStep"
 import { SellAmcSection } from "./SellAmcSection"
 import { PaymentQRCode } from "@/app/customer/components/PaymentQRCode"
@@ -130,6 +131,8 @@ type VisitDraftData = {
   sopSteps: SopStep[]
   evidenceImages: string[]
   selectedSpares: SelectedSpare[]
+  /** Technician-added spares (not in inventory); optional: older drafts lack it. */
+  customSpares?: CustomSpare[]
   selectedInstallations: SelectedInstallation[]
   // Rework jobs only: the technician's Free rework / Paid choice (optional: older drafts lack it).
   reworkChoice?: ReworkChoice | null
@@ -240,6 +243,8 @@ export function OnSiteVisitPage() {
   const [selectedTemplateId, setSelectedTemplateId] = useState("")
 
   const [selectedSpares, setSelectedSpares] = useState<SelectedSpare[]>([])
+  // Technician-added spares (not in inventory): billed at the price typed at the Invoice step, no stock, master notified.
+  const [customSpares, setCustomSpares] = useState<CustomSpare[]>([])
   const [reworkChoice, setReworkChoice] = useState<ReworkChoice | null>(null)
   // Installation Tracking + Incentive (2026-09-25) — separate from
   // selectedSpares: logs which products were newly installed, for incentive
@@ -432,6 +437,7 @@ export function OnSiteVisitPage() {
       }
       if (d.evidenceImages?.length) setEvidenceImages(d.evidenceImages)
       if (d.selectedSpares?.length) setSelectedSpares(d.selectedSpares)
+      if (d.customSpares?.length) setCustomSpares(d.customSpares)
       if (d.selectedInstallations?.length) setSelectedInstallations(d.selectedInstallations)
       if (d.reworkChoice) setReworkChoice(d.reworkChoice)
       if (d.discountEnabled != null) setDiscountEnabled(d.discountEnabled)
@@ -490,6 +496,7 @@ export function OnSiteVisitPage() {
     sopSteps,
     evidenceImages,
     selectedSpares,
+    customSpares,
     selectedInstallations,
     reworkChoice,
     discountEnabled,
@@ -776,7 +783,9 @@ export function OnSiteVisitPage() {
   const serviceCharge = chargeable ? Math.max(0, Number(serviceChargeInput) || 0) : 0
 
   const spareLinesTotal = selectedSpares.reduce((sum, s) => sum + (chargeable ? s.price * s.qty : 0), 0)
-  const subtotal = serviceCharge + spareLinesTotal
+  // Same rule as create_service_invoice: a spare not in inventory is never covered, so it is billed even on a free visit.
+  const subtotal = serviceCharge + spareLinesTotal + customSparesTotal(customSpares)
+  const customSparesReady = customSparesPriced(customSpares)
   // Task 1 — ₹-amount entry mode converts to the equivalent % against this
   // visit's own subtotal; every existing consumer below (blocked/approval
   // banners, invoice total, create_service_invoice payload) only ever sees
@@ -956,6 +965,7 @@ export function OnSiteVisitPage() {
       serviceCharge,
       discountPercent,
       spares: selectedSpares.map((s) => ({ spareId: s.spareId, qty: s.qty })),
+      customSpares: toCustomSparesPayload(customSpares),
       installations: selectedInstallations.map((s) => ({ productId: s.productId, qty: s.qty })),
       paymentMethod: method,
       txnId: paymentDetailPayload(method, txnId, paymentDescription).txnId ?? undefined,
@@ -1437,6 +1447,8 @@ export function OnSiteVisitPage() {
               visitId={visitId}
               selected={selectedSpares}
               onChange={setSelectedSpares}
+              custom={customSpares}
+              onCustomChange={setCustomSpares}
             />
           ) : null}
           {ticket.type === "installation" && (ticket.installation_charge_snapshot ?? 0) > 0 ? (
@@ -1695,7 +1707,36 @@ export function OnSiteVisitPage() {
                 <span>{formatCurrency(chargeable ? s.price * s.qty : 0)}</span>
               </div>
             ))}
+            {customSpares.map((c) => {
+              const price = parseCustomSparePrice(c.price)
+              return (
+                <div key={c.id} className="flex items-center justify-between gap-2 text-text-muted">
+                  <label htmlFor={`custom-price-${c.id}`} className="min-w-0 truncate">
+                    {c.name} × {c.qty} <span className="text-xs text-warning">· {t("technician.onsite.spares.customShort")}</span>
+                  </label>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <Input
+                      id={`custom-price-${c.id}`}
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      max={CUSTOM_SPARE_PRICE_MAX}
+                      step="0.01"
+                      placeholder="₹"
+                      value={c.price}
+                      disabled={invoiceQueued}
+                      aria-label={t("technician.onsite.spares.customPriceLabel", { name: c.name })}
+                      aria-invalid={c.price !== "" && price === null}
+                      onChange={(e) => setCustomSpares((prev) => prev.map((x) => (x.id === c.id ? { ...x, price: e.target.value } : x)))}
+                      className="h-8 w-24 px-2 text-right"
+                    />
+                    <span className="w-20 text-right">{formatCurrency((price ?? 0) * c.qty)}</span>
+                  </span>
+                </div>
+              )
+            })}
           </div>
+          {!customSparesReady && !invoiceQueued ? <p className="px-1 text-xs text-danger" role="alert">{t("technician.onsite.spares.customPriceRequired")}</p> : null}
           {!chargeable ? <p className="px-1 text-xs text-text-muted">{t("technician.jobDetail.costingRuleFree")}</p> : null}
 
           {chargeable && subtotal > 0 ? (
@@ -1884,7 +1925,7 @@ export function OnSiteVisitPage() {
               />
             ) : null}
             {oldUnitPending ? <p className="px-1 text-xs text-warning">{t("exchange.recordBeforeBill")}</p> : null}
-            <Button type="button" onClick={handleCreateInvoice} disabled={createInvoice.isPending || !visitId || isDiscountBlocked(discountPercent, adminMax) || oldUnitPending}>
+            <Button type="button" onClick={handleCreateInvoice} disabled={createInvoice.isPending || !visitId || isDiscountBlocked(discountPercent, adminMax) || oldUnitPending || !customSparesReady}>
               {createInvoice.isPending ? <Loader2 className="size-4 animate-spin" /> : t("technician.onsite.invoice.create")}
             </Button>
             </>

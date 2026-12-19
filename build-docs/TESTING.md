@@ -1,6 +1,13 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## tech-adhoc-spares (2026-12-19)
+- `src/lib/customSpares.test.ts` 23 PASS (AC1 total/payload, AC4 limits, AC6 catalog lists filter, AC7 old/new outbox replay via flushOutbox); `SpareSelectStep.custom.test.ts` 2 PASS (AC1 on any job).
+- First run failed type check: new props not destructured in SpareSelectStep -> fixed. Render test first named `.test.tsx` was not picked up (vitest include = `*.test.ts`) -> renamed.
+- Full suite: 2170 pass / 17 skipped (180 files); `tsc -b` clean; oxlint clean on changed files.
+- `supabase/tests/tech_custom_spares.test.sql` (AC1/3/4/5/7, free visit, replay, grants) written; NOT run yet — live rehearsal needs owner OK (rehearsal file `_local_only/rehearsal-files/2026-12-19_tech_custom_spares.rehearsal.sql`, ends in RAISE).
+- Not run: browser/E2E as test technician.
+
 ## location-timeout-help (2026-12-19)
 - `locationPermission.test.ts`: 9 new tests (TH-AC2 noFixStepsKey per UA, iOS text has Precise Location/Wi-Fi/Low Power Mode, en/ta lists non-empty; TH-AC2-4 showNoFixSteps truth table incl. radius 0; TH-AC5 blocked-card iosSafari step2). First run: 3 FAIL (keys/text missing) as expected; PASS after i18n added.
 - Full suite: 2145 pass / 17 skipped (178 files); `tsc -b` clean; oxlint clean on changed files.
