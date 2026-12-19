@@ -2,6 +2,9 @@
 
 
 
+## feat(dashboard-today-default): dashboards open on Today (2026-12-19)
+- Owner, Ops and Sales dashboards start in Custom with From = To = today (IST) via `todayPeriodValue()` in dashboard/dashboardMath.ts; was current month. Reports/Accounts unchanged. UI only, no DB change.
+
 ## feat(date-preset-today): "Today" quick filter (2026-12-19)
 - Shared DateRangeFilter (Dashboard Custom + every Reports tab) gets a "Today" chip before "This month"; sets From = To = today (IST). UI + i18n (en/ta) only, no DB change.
 ## fix(attendance-checkout-confirm): ask before checking out (2026-12-19)

@@ -1,4 +1,4 @@
-import type { DateRange } from "@/services/reports"
+import type { DateRange, PeriodValue } from "@/services/reports"
 import { toLocalDateString } from "@/lib/local-date"
 import { getIstNow } from "@/lib/ist"
 
@@ -36,6 +36,11 @@ export function thisMonthRange(): DateRange {
 export function todayRange(): DateRange {
   const today = getIstNow().date
   return { from: today, to: today }
+}
+
+/** Dashboards open on today (owner 2026-12-19): Custom range, From = To = today (IST). */
+export function todayPeriodValue(): PeriodValue {
+  return { mode: "range", range: todayRange() }
 }
 
 /** Height percentage relative to the max value in the series, floored so non-zero values stay visible. */

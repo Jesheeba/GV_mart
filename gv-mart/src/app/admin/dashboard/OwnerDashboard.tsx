@@ -10,10 +10,10 @@ import { useInventoryList } from "@/hooks/useInventory"
 import { useLeads } from "@/hooks/useAutomation"
 import { AssignLeadDialog, type AssignableLead } from "../leads/AssignLeadDialog"
 import * as reports from "@/services/reports"
-import { defaultPeriodValue, periodToRange, type PeriodValue } from "@/services/reports"
+import { periodToRange, type PeriodValue } from "@/services/reports"
 import { formatCurrency } from "@/lib/sale-calc"
 import { cn } from "@/lib/utils"
-import { lastNMonthsEnding, monthsOfYear, todayRange, barHeights } from "./dashboardMath"
+import { lastNMonthsEnding, monthsOfYear, todayPeriodValue, todayRange, barHeights } from "./dashboardMath"
 import { PeriodFilter } from "../reports/PeriodFilter"
 import { KpiTileStrip } from "../kpi/KpiTileStrip"
 
@@ -34,7 +34,7 @@ export function OwnerDashboard({ orgId, firstName }: { orgId: string; firstName:
   // drives everything that's genuinely period-shaped (revenue, sales mix,
   // top technicians, lead conversion, the P&L trend). Today's Sales and Open
   // Tickets deliberately stay outside `period` — see their own comments below.
-  const [period, setPeriod] = useState<PeriodValue>(defaultPeriodValue())
+  const [period, setPeriod] = useState<PeriodValue>(todayPeriodValue)
   const range = periodToRange(period)
 
   // P&L trend chart granularity changes meaning by mode (owner-confirmed):
