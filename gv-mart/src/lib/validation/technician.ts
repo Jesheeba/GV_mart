@@ -115,16 +115,3 @@ export const enquiryLeadSchema = z.object({
 })
 export type EnquiryLeadInput = z.infer<typeof enquiryLeadSchema>
 
-// TECH-08 Rating
-export const ratingSchema = z
-  .object({
-    stars: z.coerce.number().min(1, "technician.errors.starsRequired").max(5),
-    review: z.string().trim().max(500).optional().or(z.literal("")),
-    lowRatingReason: z.string().trim().max(300).optional().or(z.literal("")),
-  })
-  .refine((v) => v.stars >= 3 || !!v.lowRatingReason, {
-    message: "technician.errors.lowRatingReasonRequired",
-    path: ["lowRatingReason"],
-  })
-export type RatingInput = z.infer<typeof ratingSchema>
-

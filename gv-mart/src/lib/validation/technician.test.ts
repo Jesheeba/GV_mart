@@ -3,7 +3,6 @@ import {
   discountNeedsApproval,
   enquiryLeadSchema,
   isDiscountBlocked,
-  ratingSchema,
   roChecklistSchema,
   servicePaymentSchema,
   spareHandoverDiscrepancySchema,
@@ -211,44 +210,6 @@ describe("enquiryLeadSchema", () => {
       enquiryType: "not_a_real_type",
     })
     expect(result.success).toBe(false)
-  })
-})
-
-describe("ratingSchema", () => {
-  it("accepts 5 stars with no lowRatingReason", () => {
-    const result = ratingSchema.safeParse({ stars: 5 })
-    expect(result.success).toBe(true)
-  })
-
-  it("accepts exactly 3 stars with no lowRatingReason (boundary: >=3 doesn't require a reason)", () => {
-    const result = ratingSchema.safeParse({ stars: 3 })
-    expect(result.success).toBe(true)
-  })
-
-  it("rejects 2 stars with no lowRatingReason", () => {
-    const result = ratingSchema.safeParse({ stars: 2 })
-    expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(
-        result.error.issues.some((i) => i.path.join(".") === "lowRatingReason" && i.message === "technician.errors.lowRatingReasonRequired")
-      ).toBe(true)
-    }
-  })
-
-  it("accepts 2 stars when lowRatingReason is provided", () => {
-    const result = ratingSchema.safeParse({ stars: 2, lowRatingReason: "Leaking pipe" })
-    expect(result.success).toBe(true)
-  })
-
-  it("coerces a numeric string for stars", () => {
-    const result = ratingSchema.safeParse({ stars: "4" })
-    expect(result.success).toBe(true)
-    if (result.success) expect(result.data.stars).toBe(4)
-  })
-
-  it("rejects stars below 1 or above 5", () => {
-    expect(ratingSchema.safeParse({ stars: 0 }).success).toBe(false)
-    expect(ratingSchema.safeParse({ stars: 6 }).success).toBe(false)
   })
 })
 

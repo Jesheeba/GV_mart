@@ -10,6 +10,7 @@
 - The old link pointed at `/customer/bookings/:id`, which needs a customer login. Most customers have no app account.
 - `settings.review_link_min_stars` (admin field in Masters & Settings) + `low_rating` notification to operation_admin already exist in `submit_customer_rating`. **"5 stars only" = set this threshold to 5**, no new setting.
 - `settings.google_review_url`: already the source of the review link.
+- `gvm_customer_feedback` confirmed **approved** (Wasi read 2026-12-19). Owner also asked for a dedicated `gvm_service_rating` (customer_name + feedback_link, Utility, en_US): submitted 2026-12-19, pending Meta, meta id 1173526842109709. Once approved, switching to it is a one-row mapping change.
 
 ## Architecture
 **DB (one migration, needs apply words):**

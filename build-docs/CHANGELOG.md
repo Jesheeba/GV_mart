@@ -1,6 +1,14 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(customer-wa-rating): customer rates the service from WhatsApp (2026-12-19)
+- Technician app: no rating screen after OTP; goes home with a "customer will get a WhatsApp to rate" toast. RatingPage, its route, hooks and queue functions removed; old queued rating items still drain (sync.ts unchanged).
+- New public page `/rate/:token` (no login, en/ta): 1-5 stars + optional comment; Google review button only at or above `review_link_min_stars` (owner: 5). Below it: low_rating notification to operation_admin + master.
+- Edge Function `rate-visit` + migration 20270219100000 (`rating_links`, three service_role-only functions). Customer rating credits the technician (`google_review_clicked = true`).
+- Fix: feedback WhatsApp now passes `feedback_link` (template param), so the send no longer fails with missing_param, and creates a one-time 14-day link per visit.
+- Customer app booking page: Google button follows the same threshold.
+- Template `gvm_service_rating` submitted to Meta (pending, not wired). The feedback event still uses the approved `gvm_customer_feedback`.
+
 ## fix(service-header-mobile): Service page header buttons wrap on phones (2026-12-19)
 - Admin → Service: Table/Kanban, Appointments and New Complaint now wrap onto new lines instead of running off the screen (`flex-wrap` on the actions row). Desktop layout unchanged.
 

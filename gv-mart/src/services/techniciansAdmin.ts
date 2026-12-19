@@ -707,7 +707,7 @@ export type TechnicianOpenVisit = {
   // admin-popup notify effect) agree. Note the review allowance can never
   // actually apply to a row from this query specifically — every row here
   // is, by definition, still OPEN (timer_end is null), and a rating can only
-  // exist once RatingPage runs after the visit closes — see job-allowance.ts's
+  // exist once the customer rates after the visit closes — see job-allowance.ts's
   // `reviewCollected` doc for why that's the literal, intended reading.
   allowedDurationMinutes: number | null
   customerName: string | null
