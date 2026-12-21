@@ -1,6 +1,7 @@
 # Feature: Customer working cards (Customer Management Phase 1)
 
 Source: owner spec "GV Mart Customer Management upgrade", Part A, approved 2026-12-21 with the Section 0 defaults. Branch `feat/customer-management`.
+Status: migration 20270223100000 APPLIED LIVE 2026-12-21; merged to main.
 
 ## Purpose
 Admin → Customers quick cards become the staff "working dashboard". Each card is an actionable customer list. Today the counts and lists disagree: test and archived customers are handled differently, and "Has AMC" counts expired contracts. The lists also collect IDs in the browser, which breaks once a set is about 15k customers (the URL gets too long for `.in("id", …)`).

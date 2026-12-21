@@ -2,9 +2,9 @@
 
 
 
-## feat(customer-cards): Customers working cards — Customer Management Phase 1 (2026-12-21, DB NOT applied)
+## feat(customer-cards): Customers working cards — Customer Management Phase 1 (2026-12-21, LIVE)
 - Admin → Customers has 10 cards: Total Customers, Active AMC, AMC Renewal Due, Inactive Customers, App Installed, Incomplete Profile, Location Pinned (Pinned / Not pinned toggle), AMC Expired, AMC Eligible, Google Reviews Received. Every card shows its count. Paid Service Due comes in Phase 4.
-- Migration 20270223100000:
+- Migration 20270223100000 (APPLIED LIVE 2026-12-21 on owner "go apply", guarded single transaction, version registered, post-check clean):
   - `settings.customer_inactive_months` (default 12, 1–60, on Masters → Settings).
   - `_customer_card_facts` is the one rule source.
   - `customer_card_counts` and `customer_card_list` (paged, filtered in SQL, exact total). Rollback file included.

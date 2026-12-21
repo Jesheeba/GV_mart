@@ -1564,3 +1564,9 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - `quickCreate.test.ts` (renamed): 20 tests, 5 new for spares (S-AC2 insert mapping, S-AC4 duplicate guard, edge cases). All pass.
 - Regression: full vitest **2317 passed / 17 skipped**; tsc -b clean; oxlint clean on changed files. The first full run had 28 timing failures in otaManager + wa-milestone-dispatch tests (files not touched). Those files pass alone (331/331), and the next two full runs were clean, so it was load-related, not a regression.
 - Not yet run: browser E2E. Creating a spare writes to the live DB, so the owner checks it in the UI.
+- Apply 2026-12-21 (owner "go apply"). Pins passed: version free, no newer migration, column and functions absent. Applied in one transaction with the version registered.
+- Read-only post-check:
+  - Column default 12 in both orgs.
+  - 4 functions present. anon has no EXECUTE; the helpers are closed to authenticated users; the RPCs are open to them. `customer_filter_counts` is kept.
+  - Live counts equal the rehearsal's.
+- Merged origin/main (docs-only conflicts, both sides kept). tsc clean; full suite 2346 pass / 17 skipped.
