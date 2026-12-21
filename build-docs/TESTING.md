@@ -10,6 +10,7 @@
 - Run 3: **23/23 PASS** (`supabase/tests/ticket_numbers.test.sql`, AC1–AC6 incl. backfill order on real data, no audit/WhatsApp rows from backfill, triggers restored, no gap on rollback, grants, customer list + filter). Read-only post-check: no table/column/functions/version left, live function md5 unchanged, 0 test orgs, 0 disabled triggers.
 - Applied live 2026-12-21 (owner "make ticket numbers live now"): APPLY_OK, version registered. Post-apply read-only: 6 tickets numbered 1–6 in order, counter 6, 0 nulls, 0 disabled triggers, 2 new triggers, anon/authenticated no rights on counter, customer list 1 overload + authenticated EXECUTE, 0 audit / 0 WhatsApp rows from the backfill.
 - Merge with main (customer-wa-rating changed the same `wa-scheduled-tasks` select): conflict resolved keeping both; merged suite 2298 pass / 17 skipped; `tsc -b` clean. wa-scheduled-tasks deployed v29 (verify_jwt false kept).
+- LIVE browser check on gv-mart.vercel.app (main 5157d276, master test account, all REST writes blocked — none attempted): Service list shows #5, #3 (no old hex codes), ticket detail heading #5, header search "#5" -> "#5 Spun Will Be Change"; 0 failed REST calls, 0 console errors. Script `_local_only/rehearsal-files/tn_browser_check.mjs`.
 ## complaint-default-date (2026-12-21)
 - `src/lib/validation/complaintDefaultDate.test.ts` 4 PASS: empty -> today, past draft date -> today, future date kept, today kept.
 - Regression: `src/lib/validation` + `src/app/admin/service` 200/200, `date-picker.test.ts` pass, tsc clean.
