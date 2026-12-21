@@ -366,3 +366,8 @@
 - Technician rating screen is removed; the customer rates from a no-login WhatsApp link. A customer rating credits the technician (`google_review_clicked = true`), whatever the stars.
 - Public page uses an edge function (service_role), not anon RPCs. Keeps anon EXECUTE at zero.
 - Found: `runFeedbackRequests` passes `rating_link`, but the template wants `feedback_link` → feedback sends are likely failing (`missing_param`). Unverified live.
+
+## Sales KPI cards + monthly target (2026-12-21)
+- Owner: monthly total-sales target (master sets); Outstanding = unpaid on the period's bills; With/Without GST toggle; new row on top of Sales Management, existing cards kept.
+- My calls (pending approval): target stores its own GST basis; running month compares MTD vs full target; Collected = paid so far on the period's bills.
+- New RPC `report_sales_kpi`, not a redefinition of `report_sales_management` (parallel clobber rule).
