@@ -1,6 +1,13 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## whatsapp-stage-messages-fix Phase 1 (2026-12-21)
+- `wa-event-context.test.ts` +12: every stage (booked, assigned, on the way, completed, installation, sale bill, payment, enquiry, quotation, AMC registered, AMC reminder) fills every `{{variable}}` of its approved template (lists copied from Wasi 2026-12-21). Found and fixed: the AMC renewal reminder never sent `amc_number`, so every reminder would fail with `missing_param`, and it sent the date unformatted.
+- `invoice-share-rules.test.ts`: the template name changed to `gvm_invoice_pdf` by design (D5); the test was pinning the old name. Added: the header-less `gvm_invoice_document` is never used.
+- `waOutboxSentGuard.test.ts`: the migration added to the frozen list with its reason (re-issue of a baselined writer; legacy path still needs `sent`, normaliser covers `invoice`). Same as two earlier entries.
+- Full suite 2402 pass / 17 skipped; `tsc` clean.
+- `supabase/tests/whatsapp_stage_messages_fix.test.sql` written (shape, D2 mapping, AC1–AC6 incl. a service bill linked after insert and a same-transaction installation ticket). **Not run**: the live rolled-back rehearsal waits for the owner's go.
+
 ## invoice-numbers (2026-12-21)
 - `docRefs.test.ts` +21 (AC5 invoiceRef + fallback, search by full no./tail/plain n/old code, non-matches, AC6 length); `invoice-share-rules.test.ts` +4 (GST number wins, `/` -> `-` in file names, template param); `invoiceShare.test.ts` +1 (file name).
 - Full suite: 2320 pass / 17 skipped (194 files); `tsc -b` clean.

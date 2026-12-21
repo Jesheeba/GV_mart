@@ -399,3 +399,11 @@
 ## Decisions (2026-12-21) — New Sale quick-create product
 - Quick-create asks for opening stock, because a product with 0 stock can't be sold (UI + create_sale block it).
 - Master only, so no DB change. Allowing sales_admin later needs a SECURITY DEFINER RPC (that would also make the product insert + stock atomic).
+
+## Decisions (2026-12-21) — WhatsApp stage messages fix (owner: "go with your recommendations for D1 to D5")
+- D1: no bill message for service, AMC or rental bills; sales (product/spare) keep gvm_purchase_confirmation. A service bill = invoice an earlier ticket points at; checked at commit (deferred trigger). AMC/rent added by me because the "purchasing" wording does not fit (AMC already gets gvm_amc_registration).
+- D2: rating message uses gvm_service_rating.
+- D3: AMC/warranty visit + service-due reminders: later, separate feature.
+- D4: customer-app login code needs a new Authentication template. Feature is OFF and unused, so not urgent; the owner creates it in the Wasi dashboard, then we map it.
+- D5: invoice PDF template `gvm_invoice_pdf` (Header = Document) is created by the owner in the Wasi dashboard; Wasi's API drops header fields. invoice-share already points at that name.
+- Only the two dispatcher functions are redeployed; the webhooks keep their 13 Oct build (it already includes delivery-status handling; redeploying would ship unrelated bot changes).

@@ -2,7 +2,9 @@
 // Owner decisions: a technician shares only the bill of his own job, right after creating it; office staff (master /
 // operation_admin) share from the Service page. Always to a number the customer confirmed, with their consent.
 
-export const INVOICE_TEMPLATE = "gvm_invoice_document"
+// D5 (whatsapp-stage-messages-fix): gvm_invoice_document was approved WITHOUT a document header (Wasi's API drops header
+// fields), so it cannot carry the PDF. The owner creates gvm_invoice_pdf in the Wasi dashboard with Header = Document.
+export const INVOICE_TEMPLATE = "gvm_invoice_pdf"
 /** A technician's share window after the bill is created (covers an offline phone syncing late). */
 export const TECH_SHARE_WINDOW_MS = 24 * 60 * 60 * 1000
 /** The synced template cache must be this fresh to trust an "approved" row (old WABA rows linger with old synced_at). */

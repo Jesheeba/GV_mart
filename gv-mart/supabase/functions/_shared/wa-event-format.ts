@@ -35,6 +35,19 @@ export function formatIstDate(iso: string | null | undefined): string | null {
 }
 
 /** "Rs 1,234" / "Rs 1,234.50" (Indian digit grouping), no currency symbol that a template body may mishandle. */
+/** gvm_amc_renewal_reminder variables (amc_number, expiry_date, customer_name), same formats as the amc_contract
+ * branch of wa-event-context.ts. amc_number was missing, so every reminder failed with missing_param. */
+export function amcReminderVars(c: { id: string; expiry_date: string; customerName: string; productName: string | null; days: number }) {
+  return {
+    name: c.customerName,
+    customer_name: c.customerName,
+    amc_number: shortRef(c.id),
+    expiry_date: formatIstDate(c.expiry_date),
+    product: c.productName,
+    days: String(c.days),
+  }
+}
+
 export function formatRupees(amount: number | string | null | undefined): string | null {
   if (amount == null || amount === "") return null
   const n = typeof amount === "number" ? amount : Number(amount)

@@ -1,6 +1,12 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(whatsapp-stage-messages-fix) Phase 1: code + tests, nothing live (2026-12-21)
+- Migration 20270225100000 + rollback (NOT applied): bill message for product/spare sales only (D1, deferred check at commit); rating → gvm_service_rating (D2).
+- wa-scheduled-tasks: AMC renewal reminder now sends amc_number and a formatted date (was failing every time).
+- invoice-share: template name → gvm_invoice_pdf (owner creates it in the Wasi dashboard with a Document header).
+- Live dispatcher bundles (12 Oct) saved in `_local_only/backups/2026-12-21_wa_functions_deployed` as the rollback copy.
+
 ## feat(invoice-numbers): GST invoice numbers 2026-27/1 … (2026-12-21, LIVE)
 - Migration 20270222100100: `invoices.invoice_fy/invoice_seq` set by trigger (financial year in IST, restarts 1 April; test customers in `TEST/n`), generated `invoice_no`, unique per org+year, unchangeable; existing bills numbered per year in creation order with their triggers off. Rollback included.
 - Screens show `2026-27/5` (bill page + print, WhatsApp text, Sales list + search, cancellations, credit note, ticket "created from invoice", customer booking detail); share dialog + PDF use it (file `GV-MART-Invoice-2026-27-5.pdf`); WhatsApp invoice vars use it once the held functions deploy.

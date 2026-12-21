@@ -1,6 +1,6 @@
 # Plan: whatsapp-stage-messages-fix (customer WhatsApp at every stage)
 
-Status 2026-12-21: **PLAN, awaiting owner approval.** Nothing changed live. All findings below are from read-only checks on the live DB, Wasi and the deployed functions.
+Status 2026-12-21: plan APPROVED (D1–D5 = recommendations). **Phase 1 built (code + tests), nothing live.** Next: rehearsal + Phase 2 need the owner's go. All findings below are from read-only checks on the live DB, Wasi and the deployed functions.
 
 ## 1. What is wrong today (evidence)
 - In the real org, **0 customer stage messages have ever been delivered.** Every `whatsapp_outbox` row since 13 Oct has no `wa_message_id` / `wasi_message_id`. The only delivered one is `test.hello` on 12 Oct.
@@ -85,3 +85,12 @@ Legend: ✅ wired (trigger + approved template + mapping), ⚠️ needs a decisi
 - **DB:** `settings` (2 flags), `whatsapp_event_templates` (mapping rows), possibly `_milestone_ticket_notify` / invoice trigger for D1; cron migration (Phase 4).
 - **Functions:** `wa-milestone-dispatch`, `wa-dispatch-now`, `wasi-webhook`, `whatsapp-webhook` (redeploy ships every change since Oct).
 - **Risk:** the first real send to every customer. Wrong wording or blank values reach real people. Mitigated by the test-phone-only Phase 3 and the 24 h age cutoff (no old backlog burst).
+
+## 6. Phase 1 results (2026-12-21)
+- **Redeploy scope:** only `wa-milestone-dispatch` and `wa-dispatch-now`, plus `wa-scheduled-tasks` for the AMC fix and `invoice-share` for D5.
+  - Live dispatcher bundle = 12 Oct. Main adds the OTP v2 wiring (Oct 29–30), gvm wiring (Nov 13), audit fixes (Dec 1) and ticket/invoice numbers (Dec 21). New file: `bearer.ts`.
+  - Webhooks are not redeployed (see MEMORY.md).
+- **New bug found:** the AMC renewal reminder lacked `amc_number`, so it would fail on every send. Fixed.
+- **D4/D5 templates:** must be made in the Wasi dashboard (the API drops headers, and Authentication bodies are Meta-generated).
+  - Specs: `gvm_invoice_pdf`, Utility, en_US, Header Document, body = the gvm_invoice_document text, vars customer_name, invoice_number, invoice_date, amount.
+  - Login code: Authentication, en, copy-code button, name e.g. `gvm_login_code`.
