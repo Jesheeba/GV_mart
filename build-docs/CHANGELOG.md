@@ -1,6 +1,11 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## fix(whatsapp-stage-messages-fix): merged to main e6046a22 + 4 functions DEPLOYED (2026-12-21)
+- Versions: wa-milestone-dispatch v18 and wa-scheduled-tasks v30 (no JWT, own secret); wa-dispatch-now v16 and invoice-share v3 (JWT). Same JWT settings as before; each answers 401 without a key.
+- v2 is still OFF (scope = test phone), so customers get nothing new yet. invoice-share's business send needs `gvm_invoice_pdf` to exist in Wasi.
+- Rollback: redeploy from `_local_only/backups/2026-12-21_wa_functions_deployed`.
+
 ## fix(whatsapp-stage-messages-fix): migration APPLIED LIVE as 20270226100000 (2026-12-21)
 - Renumbered from 20270225100000: a parallel session had taken that version (service_bill_replay_conflict; it does not touch the invoice trigger or the mappings). Contents unchanged from the rehearsal.
 - Post-apply: function md5 841de4b9…, deferrable initially-deferred constraint trigger, anon/auth cannot execute, 0 feedback mappings left on gvm_customer_feedback. Rollback: rollbacks/20270226100000_*.
