@@ -20,6 +20,7 @@ import { AppointmentSlotsCard } from "./AppointmentSlotsCard"
 import { AutoAssignLeadsCard } from "./AutoAssignLeadsCard"
 import { AccountsOutstandingSettingsCard } from "./AccountsOutstandingSettingsCard"
 import { FIELD_W } from "@/lib/fieldWidth"
+import { CUSTOMER_REQUIRED_FIELD_KEYS, DEFAULT_CUSTOMER_REQUIRED_FIELDS, type CustomerRequiredField } from "@/lib/validation/customerData"
 
 function hhmm(value: string) {
   return value.slice(0, 5)
@@ -56,6 +57,7 @@ function toFormValues(settings: NonNullable<ReturnType<typeof useSettings>["data
     max_exchange_percent: Number(settings.max_exchange_percent ?? 30),
     amc_book_window_days: settings.amc_book_window_days,
     customer_inactive_months: settings.customer_inactive_months ?? 12,
+    customer_required_fields: (settings.customer_required_fields ?? DEFAULT_CUSTOMER_REQUIRED_FIELDS) as CustomerRequiredField[],
     referral_point_value: Number(settings.referral_point_value),
     review_link_min_stars: Number(settings.review_link_min_stars),
     google_review_url: settings.google_review_url ?? "",
@@ -124,6 +126,7 @@ const FIELD_GROUPS = {
   ],
   booking: ["narrow_window_threshold_minutes"],
   rework: ["rework_window_days", "rework_penalty_free_count", "rework_penalty_amount"],
+  customerProfile: ["customer_required_fields"],
   amcReferral: [
     "amc_book_window_days",
     "customer_inactive_months",
@@ -434,6 +437,22 @@ export function SettingsTab() {
           {field("customer_referral_points", t("settings.customerReferralPoints"), "number", "1")}
         </div>
         <GroupSaveRow groupKey="amcReferral" />
+      </Card>
+
+      <Card className="gap-4">
+        <h3 className="px-1 text-sm font-semibold text-text">{t("settings.groups.customerProfile")}</h3>
+        <fieldset className="space-y-2 px-1">
+          <legend className="mb-1 text-xs text-text-muted">{t("settings.customerRequiredFieldsHint")}</legend>
+          <div className="grid gap-1.5 sm:grid-cols-2">
+            {CUSTOMER_REQUIRED_FIELD_KEYS.map((key) => (
+              <label key={key} className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm text-text">
+                <input type="checkbox" value={key} className="size-4 accent-accent" {...register("customer_required_fields", { onChange: () => setJustSavedGroup(null) })} />
+                {t(`settings.customerRequiredFields.${key}`)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <GroupSaveRow groupKey="customerProfile" />
       </Card>
 
       <Card className="gap-4">

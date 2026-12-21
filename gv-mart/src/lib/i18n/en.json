@@ -525,14 +525,15 @@
       "googleReview": "Google Reviews Received",
       "moreFilters": "Filters",
       "allTypes": "All types",
-      "residential": "Residential",
+      "residential": "Individual House",
       "commercial": "Commercial",
       "institutional": "Institutional",
       "industrial": "Industrial",
       "area": "Area",
       "pincodePlaceholder": "PIN code",
       "hasWarranty": "Has warranty",
-      "clearFilters": "Clear filters"
+      "clearFilters": "Clear filters",
+      "apartment": "Apartment"
     },
     "empty": {
       "title": "No customers found",
@@ -634,7 +635,8 @@
         "exemptions": "Exemptions",
         "rentals": "Rentals",
         "whatsapp": "WhatsApp",
-        "googleLink": "Google Account"
+        "googleLink": "Google Account",
+        "customerData": "Customer Data"
       },
       "googleLink": {
         "title": "Link Google account",
@@ -692,7 +694,9 @@
       "waterSourceOptions": {
         "corporation": "Corporation",
         "borewater": "Borewell",
-        "other": "Other"
+        "other": "Other",
+        "both_mixed": "Both (mixed)",
+        "both_separate": "Both (separate)"
       },
       "waterTds": "Water TDS (ppm)",
       "waterPh": "Water pH",
@@ -810,7 +814,7 @@
       "zone": "Zone",
       "addressType": "Address type",
       "ownership": "Ownership",
-      "residential": "Residential",
+      "residential": "Individual House",
       "commercial": "Commercial",
       "institutional": "Institutional",
       "industrial": "Industrial",
@@ -854,7 +858,8 @@
         "tooManyRequests": "Too many requests. Please wait a few minutes and try again, or type the address yourself.",
         "useMyCurrentLocation": "Use my current location",
         "locating": "Finding your location…"
-      }
+      },
+      "apartment": "Apartment"
     },
     "duplicateContactWarning": {
       "title_one": "Possible duplicate — 1 existing record found for this number/email",
@@ -887,6 +892,135 @@
       "followUpDateInvalid": "Pick a valid date",
       "followUpDatePast": "The follow-up date cannot be in the past",
       "waterSourceOtherRequiresOther": "Only set this when the source is \"Other\""
+    },
+    "data": {
+      "household": {
+        "title": "Household",
+        "familySize": "Family size (people)",
+        "familySizeRange": "Enter a number from 1 to 30.",
+        "propertyType": "Property type",
+        "ownership": "Own or rented",
+        "ownershipOptions": {
+          "own": "Own",
+          "rental": "Rented"
+        },
+        "noAddressHint": "Add an address on the customer first to set property type and ownership.",
+        "drinkingSource": "Drinking water source",
+        "externalSource": "External water source (washing, garden)"
+      },
+      "problems": {
+        "title": "Water problems",
+        "create": "Create problem",
+        "problemsLegend": "Problems faced",
+        "wantsLegend": "Customer wants",
+        "inactive": "inactive",
+        "solution": "Solution: {{names}}",
+        "earlierNotes": "Earlier notes",
+        "reviewedAt": "Last saved {{date}}",
+        "notReviewed": "Not asked yet",
+        "saveNone": "Save: no problems",
+        "createTitle": "New water problem",
+        "createHint": "Link it to the product categories that solve it.",
+        "name": "Problem name",
+        "kind": "Type",
+        "kindOptions": {
+          "problem": "Problem",
+          "want": "Customer wants"
+        },
+        "solutions": "Solved by"
+      },
+      "products": {
+        "title": "Products owned",
+        "createCategory": "Create product",
+        "noCategories": "No product categories yet.",
+        "uncategorised": "Other products",
+        "hasIt": "Has it?",
+        "hasItLabel": "Does the customer have {{name}}?",
+        "addUnit": "Add unit",
+        "unitUnnamed": "Unit (no brand entered)",
+        "from": {
+          "gv_mart": "GV Mart",
+          "other_shop": "Other shop",
+          "online": "Online"
+        },
+        "wantsService": "Wants service",
+        "noService": "No service",
+        "gvSale": "GV Mart sale {{no}}",
+        "needsIt": "Do they need it?",
+        "needsItLabel": "Does the customer need {{name}}?",
+        "budget": "Budget (₹)",
+        "expectedDate": "Expected purchase date",
+        "variant": "Variant",
+        "notes": "Notes",
+        "savedBudget": "Saved budget: {{amount}}",
+        "editUnitTitle": "Edit {{name}} unit",
+        "addUnitTitle": "Add {{name}} unit",
+        "lockedHint": "This unit comes from a GV Mart sale or installation {{no}}. Only \"Want service?\" can be changed here.",
+        "unitHint": "Fill in what the customer knows. Every field is optional.",
+        "brandModel": "Brand / model",
+        "purchaseDate": "Purchase date",
+        "purchasedFrom": "Purchased from",
+        "wantService": "Want service?",
+        "createCategoryTitle": "New product category",
+        "createCategoryHint": "Adds a category to Masters → Product categories.",
+        "categoryName": "Category name",
+        "categoryExists": "A category with this name already exists.",
+        "errors": {
+          "budget": "Enter a budget from 0 to 10,00,00,000.",
+          "datePast": "The expected date cannot be in the past.",
+          "purchaseDate": "Purchase date must be between 1990 and today."
+        }
+      },
+      "tests": {
+        "title": "Water tests",
+        "add": "Add result",
+        "tds": "TDS",
+        "ph": "pH",
+        "hardness": "Hardness",
+        "latestStaff": "Latest test · {{date}}",
+        "latestTechnician": "Latest technician reading · {{date}}",
+        "noResult": "No test result yet. Does the customer want a water test?",
+        "requested": "Test requested, task due {{date}}.",
+        "request": "Yes, request a test",
+        "history": "Test history",
+        "fields": {
+          "tdsPpm": "TDS (ppm)",
+          "ph": "pH",
+          "turbidityNtu": "Turbidity (NTU)",
+          "calciumPpm": "Calcium (ppm)",
+          "magnesiumPpm": "Magnesium (ppm)",
+          "totalHardnessPpm": "Total hardness (ppm)",
+          "odour": "Odour"
+        },
+        "odourOptions": {
+          "none": "None",
+          "mild": "Mild",
+          "strong": "Strong"
+        },
+        "enteredBy": "Entered by {{name}}",
+        "report": "Report",
+        "date": "Test date",
+        "reportUpload": "Lab report (optional)",
+        "reportHint": "PDF or photo, up to 10 MB.",
+        "errors": {
+          "range": "Value is outside the possible range.",
+          "dateRequired": "Choose the test date.",
+          "dateRange": "Test date must be between 2000 and today.",
+          "empty": "Enter at least one reading or attach the report.",
+          "reportType": "Only PDF, JPG, PNG or WEBP files.",
+          "reportSize": "The file is larger than 10 MB."
+        }
+      },
+      "followUp": {
+        "title": "Recommendation and follow-up"
+      },
+      "googleReview": {
+        "title": "Google review",
+        "requestedOn": "Requested {{date}} by {{name}}",
+        "notRequested": "Not requested yet",
+        "clear": "Clear",
+        "markRequested": "Mark as requested"
+      }
     }
   },
   "masters": {
@@ -1653,7 +1787,8 @@
       "sla": "Service SLA (hours by priority)",
       "jobDuration": "Default Job Duration (minutes by ticket type)",
       "booking": "Booking Model",
-      "productEnquiry": "Product Enquiry — EMI Display"
+      "productEnquiry": "Product Enquiry — EMI Display",
+      "customerProfile": "Customer profile"
     },
     "discountGift": {
       "title": "Discount & Gift Limits",
@@ -1779,6 +1914,20 @@
       "urlInvalid": "Must be a valid URL (e.g. https://...)",
       "inactiveMonthsRange": "Enter 1 to 60 months",
       "dayOfMonthRange": "Must be between 1 and 31"
+    },
+    "customerRequiredFieldsHint": "A customer missing any ticked field shows in the Incomplete Profile card.",
+    "customerRequiredFields": {
+      "mobile": "Mobile number",
+      "area": "Area",
+      "location": "Map location (pin)",
+      "family_size": "Family size",
+      "property_type": "Property type",
+      "ownership": "Own or rented",
+      "drinking_water_source": "Drinking water source",
+      "external_water_source": "External water source",
+      "water_problems": "Water problems asked",
+      "products": "Products owned asked",
+      "water_test": "Water test result"
     }
   },
   "paymentSettings": {
@@ -3014,7 +3163,7 @@
         "district": "District",
         "state": "State",
         "type": "Address type",
-        "residential": "Residential",
+        "residential": "Individual House",
         "commercial": "Commercial",
         "institutional": "Institutional",
         "industrial": "Industrial",
@@ -3031,7 +3180,8 @@
         "locationLookingUp": "Looking up the address for this location…",
         "locationFilledNotice": "Some fields were filled in from your location — please review them before saving.",
         "locationLookupFailed": "Couldn't look up the address for this location. Please fill in the details yourself.",
-        "tooManyRequests": "Too many requests. Please wait a few minutes and try again, or fill in the address yourself."
+        "tooManyRequests": "Too many requests. Please wait a few minutes and try again, or fill in the address yourself.",
+        "apartment": "Apartment"
       },
       "membersTitle": "Family members ({{count}}/{{max}})",
       "maxMembersReached": "Maximum of 5 family members reached",

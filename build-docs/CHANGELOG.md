@@ -9,6 +9,16 @@
 - Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
 - Migration 20270224100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Applied live 2026-12-21 (renumbered from 20270223100000 after a parallel-session version clash); merged to main.
 
+## feat(customer-data-form): Customer Data tab — Customer Management Phase 2 (2026-12-21, DB NOT APPLIED)
+- The customer page's "Water & household" tab becomes **Customer Data** for master/ops/sales_admin, with four sections that each save separately:
+  1. Household: family size, property type (Individual House / Apartment / …) and own or rented on the primary address, drinking and external water source.
+  2. Water problems: ticks from a master list, plus Create Problem.
+  3. Products owned: a Yes/No per category; units (brand, variant, date, where bought, want service) or needs (budget, date, variant, notes); Create Product. GV sales show up automatically.
+  4. Water tests: history, report upload, "want a test?" task.
+- Also on the tab: recommended solution + follow-up date, and Google review "requested" date.
+- Settings: "Customer profile" required fields drive the Incomplete Profile card.
+- Migration 20270227100000 (additive; 5 re-issued functions md5-pinned) + rollback. Rehearsal 97/97 on live (rolled back).
+
 ## feat(customer-cards): Customers working cards — Customer Management Phase 1 (2026-12-21, LIVE)
 - Admin → Customers has 10 cards: Total Customers, Active AMC, AMC Renewal Due, Inactive Customers, App Installed, Incomplete Profile, Location Pinned (Pinned / Not pinned toggle), AMC Expired, AMC Eligible, Google Reviews Received. Every card shows its count. Paid Service Due comes in Phase 4.
 - Migration 20270223100000 (APPLIED LIVE 2026-12-21 on owner "go apply", guarded single transaction, version registered, post-check clean):

@@ -1538,6 +1538,28 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Regression: full vitest **2132 passed / 17 skipped** (i18n parity + keysComplete included); `tsc -p tsconfig.app.json` clean; oxlint shows nothing on changed files; `vite build` OK.
 - Not yet run: browser E2E as the test technician (a live login writes a login-session row, so it needs owner OK under the no-DB-write rule). Real-iPhone check (AC1/3/4) needs a technician.
 
+## customer-data-form — Customer Management Phase 2 (2026-12-21)
+- **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-21_customer_data_form.rehearsal.sql`): live DB, one transaction ending in a RAISE, so it rolls back. **97/97 pass.** It covers:
+  - seeds per org; sale backfill
+  - each RPC's happy path and refusals: role, other org, ranges, past dates, variants, inactive problem, duplicate name
+  - the guard (ops may set family size; ops still can't rename; a technician can't set the external source)
+  - a real `create_sale` qty 2 giving 2 sale units with no part schedules; sale-unit edit and remove locks
+  - lifecycle functions see only lifecycle units; a rental line makes no unit; a cancelled sale removes its units
+  - a water test mirrored to the customer and closing the request task; report path checks
+  - Google review requested
+  - direct writes refused; anon closed
+  - Incomplete Profile under 5 required-field settings; card count == list
+  - real-org timings
+- Failures found and fixed:
+  - (1) The "unit removed + audited" check read `audit_log` as sales_admin, which RLS hides. That was a test bug (check moved to postgres); no logic change.
+  - (2) `definerOrgGuard.test` flagged `seed_water_problems(p_org_id)`. Renamed to `_seed_water_problems` (internal, closed to clients).
+  - (3) zod 4 `z.number()` rejects NaN, so an emptied reading box showed a raw error. The schema now treats NaN as blank.
+- **Rollback exercise:** migration + rollback + checks in one rolled-back request. All 5 function md5s are restored, the `customer_installed_products` shape is identical, and the new objects are gone. A residue check against the before-snapshot showed no differences.
+- **Vitest:**
+  - `src/services/customerData.test.ts` 47/47 (what each save sends, upload path/order/failure, form validation mirroring DB checks, labels in en+ta for every option).
+  - `addressTypes.test` updated for 'apartment' (owner-approved new value).
+  - Full suite: see the merged-tree run in the status below.
+
 ## customer-cards — Customer Management Phase 1 (2026-12-21)
 - SQL rehearsal `_local_only/rehearsal-files/2026-12-21_customer_cards.rehearsal.sql` (migration + tests in one transaction, rolled back by the final RAISE): **55/55 pass**, plus 6 info lines (timings and the query plan). The residue check is clean (0 orgs, customers, profiles, functions or columns left).
   - Settings: default 12; 0 and 61 rejected; setting it to 1 turns a 2-month-old service inactive.

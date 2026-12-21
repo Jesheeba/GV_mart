@@ -7,8 +7,9 @@ import ta from "@/lib/i18n/ta.json"
 const NEW = ["institutional", "industrial"] as const
 
 describe("address types: institutional + industrial", () => {
-  it("AC1: list has all four types, old ones kept", () => {
-    expect([...ADDRESS_TYPES]).toEqual(["residential", "commercial", "institutional", "industrial"])
+  // 'apartment' added by the Customer Data form (20270227100000, build-docs/features/customer-data-form.md).
+  it("AC1: list has all types, old ones kept", () => {
+    expect([...ADDRESS_TYPES]).toEqual(["residential", "apartment", "commercial", "institutional", "industrial"])
   })
 
   it.each(NEW)("AC2: admin address step accepts %s", (v) => {
