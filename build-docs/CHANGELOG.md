@@ -1,6 +1,11 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(service-completed-columns): Completed tab shows results, not booking details (2026-12-21)
+- Service > Completed (table view): Ticket · Customer · Type · Technician · Rating · Google review · Bill · Productivity. Complaint/Priority/Appointment/SLA stay on the ticket page; other tabs and Kanban unchanged.
+- One extra read (`listCompletedTicketExtras`, ids in batches of 100) only while Completed is shown. Pure helper `lib/completedTicketSummary.ts`. No DB change.
+- Status: branch `feat/service-completed-columns`, not merged.
+
 ## feat(ticket-numbers): tickets numbered #1, #2 … (2026-12-21, LIVE)
 - Migration 20270222100000: `doc_counters` + `_next_doc_no` (row-locked, gapless), `service_tickets.ticket_no` set by trigger, unchangeable, unique per org; existing tickets numbered in creation order with their triggers off; customer `list_my_tickets_filtered` returns `ticket_no` and its Booking number filter matches `12`/`#12`. Rollback file included.
 - Screens show `#n` (Service list/kanban/detail, header search, rework, lead, New Sale, New Complaint hint, system pages, customer bookings); admin + header search by number; old code still found.

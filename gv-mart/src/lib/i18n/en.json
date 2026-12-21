@@ -2341,7 +2341,21 @@
       "area": "Area",
       "unassigned": "Unassigned",
       "repeatComplaint": "Repeat complaint (within 90 days)",
-      "raised": "Raised {{date}}"
+      "raised": "Raised {{date}}",
+      "rating": "Rating",
+      "ratingStars": "{{stars}} star rating",
+      "notRated": "Not rated yet",
+      "googleReview": "Google review",
+      "sentToGoogle": "Sent to Google review",
+      "notSentToGoogle": "Not sent to Google review",
+      "bill": "Bill",
+      "noBill": "No bill",
+      "billPaid": "Paid",
+      "billPending": "{{amount}} pending",
+      "billCancelled": "Cancelled",
+      "productivity": "Productivity",
+      "productivityHint": "{{actual}} min taken / {{allowed}} min allowed",
+      "noEstimate": "No time estimate"
     },
     "filters": {
       "all": "All",

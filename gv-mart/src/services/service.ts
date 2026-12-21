@@ -5,6 +5,7 @@ import { getIstNow, istDateOf } from "@/lib/ist"
 import { parseTicketNo, ticketRef } from "@/lib/docRefs"
 import type { Enums, Tables } from "@/types/database"
 import type { TimeWindow } from "@/lib/booking-window"
+import type { CompletedInvoice, CompletedVisit } from "@/lib/completedTicketSummary"
 
 // `settings.sla_hours_very_urgent/urgent/normal` were added in migration
 // 20260702110000_service_amc_schema.sql, after src/types/database.ts was
@@ -154,6 +155,33 @@ export async function listTickets(orgId: string, filters: TicketFiltersInput): P
   }
 
   return rows
+}
+
+/** Service > Completed table: visits (rating, times, items) and bills of the listed tickets. Ids go in batches of 100 to keep URLs short. */
+export async function listCompletedTicketExtras(ticketIds: string[], invoiceIds: string[]) {
+  const batches = (ids: string[]) => Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) => ids.slice(i * 100, i * 100 + 100))
+  const [visitPages, invoicePages] = await Promise.all([
+    Promise.all(
+      batches(ticketIds).map(async (ids) => {
+        const { data, error } = await supabase
+          .from("service_visits")
+          .select(
+            "ticket_id, timer_start, timer_end, actual_duration_minutes, ratings(stars, google_review_clicked, created_at), service_spares_used(qty, spares(standard_time_minutes)), leads(id)"
+          )
+          .in("ticket_id", ids)
+        if (error) throw error
+        return data as unknown as CompletedVisit[]
+      })
+    ),
+    Promise.all(
+      batches(invoiceIds).map(async (ids) => {
+        const { data, error } = await supabase.from("invoices").select("id, total, amount_paid, cancelled_at").in("id", ids)
+        if (error) throw error
+        return data as CompletedInvoice[]
+      })
+    ),
+  ])
+  return { visits: visitPages.flat(), invoices: invoicePages.flat() }
 }
 
 /** Just the number of a ticket known only by id (rework parent, lead's source ticket). */

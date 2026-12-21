@@ -1,6 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## service-completed-columns (2026-12-21)
+- `src/lib/completedTicketSummary.test.ts` 21 PASS: AC2 rating (rated / not rated / latest of revisits), AC3 Google dot (≥ min stars, below min even with google_review_clicked=true, unrated), AC4 bill (paid, overpaid, part-paid, paise rounding, numeric strings, ₹0, cancelled, no invoice), AC5 productivity (allowed/actual, persisted minutes preferred, item times override estimate, allowances, multi-visit sum, no estimate, zero minutes).
+- Full suite 2319 pass / 17 skipped (197 files); `tsc -p tsconfig.app.json` clean.
+- Browser (local dev against live DB, master test account, writes blocked: none attempted; 0 failed REST): Completed shows the 8 new columns; Pending keeps the old 8 (AC1); row click unchanged. First render had GOOGLE REVIEW header touching BILL, so the column was widened and re-checked.
+- Live data check (read-only): #2 REVATHI shows 4%, which is correct for the shared formula. 55 min taken vs 2 min allowed, because only 1 of 9 items has a standard time and the ticket has no estimate. #1 and #4 show `—`: no items, no estimate.
+
 ## ticket-numbers (2026-12-21)
 - `src/lib/docRefs.test.ts` 18 PASS (AC6 `#n` display + fallback; search parsing `12`/`#12`/rejects hex, 0, 10 digits); `wa-event-format.test.ts` +1 (AC7 `#12` in messages).
 - `service.unassignAndConflictInfo.test.ts`: old test expected label `Ticket ticket-a`; label is now `Ticket #12` by design → test updated + a no-number fallback case added (test was pinning the old format, not a bug).

@@ -2,11 +2,11 @@ import { useMemo, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { ticketRef } from "@/lib/docRefs"
 import { useNavigate, useSearchParams } from "react-router-dom"
-import { CalendarClock, Inbox, LayoutGrid, Plus, Repeat, Table2, TriangleAlert } from "lucide-react"
+import { CalendarClock, Inbox, LayoutGrid, Plus, Repeat, Star, Table2, TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useProfile } from "@/hooks/useProfile"
-import { useRepeatComplaintCustomers, useTicketsList } from "@/hooks/useService"
+import { useCompletedTicketExtras, useRepeatComplaintCustomers, useTicketsList } from "@/hooks/useService"
 import type { TicketFiltersInput, TicketListItem } from "@/services/service"
 import {
   DEFAULT_AMC_ASSIGN_WINDOW_DAYS,
@@ -24,6 +24,8 @@ import { defaultPeriodValue, periodToRange, rangeLabel, type PeriodValue } from 
 import { PeriodFilter } from "@/app/admin/reports/PeriodFilter"
 import { useSettings } from "@/hooks/useMasters"
 import { cn } from "@/lib/utils"
+import { formatCurrency } from "@/lib/sale-calc"
+import { summarizeCompletedTicket, type CompletedSummary } from "@/lib/completedTicketSummary"
 import { formatShortDate, formatShortDateTime } from "@/lib/formatDate"
 import { SlaCountdown } from "./SlaCountdown"
 import { ChannelBadge, PriorityText, TicketTypeBadge } from "./TicketBadges"
@@ -33,6 +35,10 @@ import { TicketsKanban } from "./TicketsKanban"
 // Ticket / Customer / Complaint / Type / Prio / Technician / Appointment / SLA.
 const TABLE_GRID_COLS =
   "grid-cols-[minmax(90px,0.95fr)_minmax(150px,1.5fr)_minmax(140px,1.5fr)_minmax(70px,0.8fr)_minmax(70px,0.6fr)_minmax(110px,1.1fr)_minmax(120px,1.1fr)_minmax(100px,1fr)]"
+// Completed chip (build-docs/features/service-completed-columns.md):
+// Ticket / Customer / Type / Technician / Rating / Google review / Bill / Productivity.
+const COMPLETED_GRID_COLS =
+  "grid-cols-[minmax(90px,0.9fr)_minmax(150px,1.6fr)_minmax(70px,0.8fr)_minmax(110px,1.1fr)_minmax(70px,0.6fr)_minmax(120px,0.9fr)_minmax(130px,1.2fr)_minmax(100px,0.8fr)]"
 
 // Everything this page fetches gets partitioned client-side (see
 // src/lib/ticketFilters.ts), so the server-side status filter is never used
@@ -114,6 +120,35 @@ export function TicketsListPage() {
   const visibleRows = repeatFilteredRows
     .filter((r) => !repeatOnly || repeatCustomers?.has(r.customer_id))
     .filter((r) => !reworkOnly || r.type === "rework")
+  // Completed table only: rating, Google review, bill and productivity per ticket (one extra read).
+  const completedMode = view === "table" && primaryFilter === "completed"
+  const extras = useCompletedTicketExtras(
+    completedMode ? visibleRows.map((r) => r.id) : [],
+    completedMode ? [...new Set(visibleRows.flatMap((r) => (r.invoice_id ? [r.invoice_id] : [])))] : [],
+    completedMode
+  )
+  const completedSummaries = useMemo(() => {
+    if (!extras.data) return null
+    const s = (orgSettings ?? {}) as {
+      review_link_min_stars?: number
+      review_incentives_enabled?: boolean
+      review_time_allowance_minutes?: number
+      enquiry_time_allowance_minutes?: number
+    }
+    const settings = {
+      reviewLinkMinStars: Number(s.review_link_min_stars ?? 5),
+      reviewAllowanceMinutes: s.review_incentives_enabled ? (s.review_time_allowance_minutes ?? 0) : 0,
+      enquiryAllowanceMinutes: s.enquiry_time_allowance_minutes ?? 0,
+    }
+    const invoices = new Map(extras.data.invoices.map((i) => [i.id, i]))
+    const map = new Map<string, CompletedSummary>()
+    for (const r of rows ?? []) {
+      if (r.status !== "completed") continue
+      const visits = extras.data.visits.filter((v) => v.ticket_id === r.id)
+      map.set(r.id, summarizeCompletedTicket(r, visits, r.invoice_id ? invoices.get(r.invoice_id) : null, settings))
+    }
+    return map
+  }, [extras.data, rows, orgSettings])
   const reworkCount = allRows.filter((r) => r.type === "rework").length
   const repeatCount = allRows.filter((r) => repeatCustomers?.has(r.customer_id)).length
 
@@ -254,6 +289,7 @@ export function TicketsListPage() {
           onRetry={() => refetch()}
           onRowClick={(r) => navigate(`/admin/service/${r.id}`)}
           repeatCustomers={repeatCustomers}
+          completed={completedMode ? { summaries: completedSummaries, loading: extras.isLoading } : undefined}
         />
       ) : (
         <TicketsKanban
@@ -295,6 +331,7 @@ function TicketsTable({
   onRetry,
   onRowClick,
   repeatCustomers,
+  completed,
 }: {
   rows: TicketListItem[]
   loading: boolean
@@ -302,23 +339,37 @@ function TicketsTable({
   onRetry: () => void
   onRowClick: (row: TicketListItem) => void
   repeatCustomers?: Set<string>
+  /** Set only for the Completed chip: swaps booking columns for result columns. */
+  completed?: { summaries: Map<string, CompletedSummary> | null; loading: boolean }
 }) {
   const { t } = useTranslation()
+  const gridCols = completed ? COMPLETED_GRID_COLS : TABLE_GRID_COLS
 
-  const headers = [
-    t("service.table.ticket"),
-    t("service.table.customer"),
-    t("service.table.complaint"),
-    t("service.table.type"),
-    t("service.table.priority"),
-    t("service.table.technician"),
-    t("service.table.appointment"),
-    t("service.table.sla"),
-  ]
+  const headers = completed
+    ? [
+        t("service.table.ticket"),
+        t("service.table.customer"),
+        t("service.table.type"),
+        t("service.table.technician"),
+        t("service.table.rating"),
+        t("service.table.googleReview"),
+        t("service.table.bill"),
+        t("service.table.productivity"),
+      ]
+    : [
+        t("service.table.ticket"),
+        t("service.table.customer"),
+        t("service.table.complaint"),
+        t("service.table.type"),
+        t("service.table.priority"),
+        t("service.table.technician"),
+        t("service.table.appointment"),
+        t("service.table.sla"),
+      ]
 
   return (
     <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-[0_1px_2px_rgba(26,26,26,.04),0_14px_30px_-22px_rgba(26,26,26,.16)]">
-      <div className={cn("grid items-center border-b border-border bg-surface-alt px-[22px] py-[11px]", TABLE_GRID_COLS)}>
+      <div className={cn("grid items-center border-b border-border bg-surface-alt px-[22px] py-[11px]", gridCols)}>
         {headers.map((h) => (
           <span key={h} className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
             {h}
@@ -336,7 +387,7 @@ function TicketsTable({
         </div>
       ) : loading ? (
         Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className={cn("grid items-center border-b border-border px-[22px] py-[14px]", TABLE_GRID_COLS)}>
+          <div key={i} className={cn("grid items-center border-b border-border px-[22px] py-[14px]", gridCols)}>
             {headers.map((h) => (
               <Skeleton key={h} className="h-4 w-3/4 max-w-32" />
             ))}
@@ -360,7 +411,7 @@ function TicketsTable({
             className={cn(
               "grid cursor-pointer items-center border-b border-border px-[22px] py-[14px] last:border-b-0",
               r.status === "completed" ? "bg-success/10 hover:bg-success/20" : "hover:bg-surface-alt",
-              TABLE_GRID_COLS
+              gridCols
             )}
           >
             <div className="leading-tight">
@@ -380,15 +431,19 @@ function TicketsTable({
                 {[r.addresses?.area, r.products?.name ?? r.unlisted_product_name].filter(Boolean).join(" · ") || "—"}
               </div>
             </div>
-            <span className="truncate text-[13px] font-medium text-text">{r.name_of_complaint || "—"}</span>
+            {completed ? null : <span className="truncate text-[13px] font-medium text-text">{r.name_of_complaint || "—"}</span>}
             <span className="flex flex-wrap items-center gap-1">
               <TicketTypeBadge type={r.type} />
               <ChannelBadge channel={r.channel} />
             </span>
-            <PriorityText priority={r.priority} />
+            {completed ? null : <PriorityText priority={r.priority} />}
             <span className="text-[13px] font-medium text-text">
               {r.appointments[0]?.technicians?.profiles?.full_name ?? t("service.table.unassigned")}
             </span>
+            {completed ? (
+              <CompletedCells summary={completed.summaries?.get(r.id)} loading={completed.loading} />
+            ) : (
+              <>
             <span className="whitespace-nowrap text-xs font-medium text-text">
               {r.appointments[0]?.mode === "always"
                 ? t("service.appointment.always")
@@ -397,9 +452,66 @@ function TicketsTable({
                   : "—"}
             </span>
             <SlaCountdown slaDueAt={r.sla_due_at} status={r.status} />
+              </>
+            )}
           </div>
         ))
       )}
     </div>
+  )
+}
+
+function CompletedCells({ summary, loading }: { summary: CompletedSummary | undefined; loading: boolean }) {
+  const { t } = useTranslation()
+  if (loading) return Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-4 w-3/4 max-w-24" />)
+  const s = summary
+  const bill = s?.bill
+  return (
+    <>
+      <span className="text-[13px] font-semibold text-text">
+        {s?.stars != null ? (
+          <span className="inline-flex items-center gap-1" aria-label={t("service.table.ratingStars", { stars: s.stars })}>
+            <Star className="size-3.5 fill-warning text-warning" aria-hidden="true" />
+            {s.stars}
+          </span>
+        ) : (
+          <span title={t("service.table.notRated")}>—</span>
+        )}
+      </span>
+      <span
+        role="img"
+        aria-label={s?.sentToGoogle ? t("service.table.sentToGoogle") : t("service.table.notSentToGoogle")}
+        title={s?.sentToGoogle ? t("service.table.sentToGoogle") : t("service.table.notSentToGoogle")}
+        className={cn("size-3 rounded-full", s?.sentToGoogle ? "bg-success" : "bg-danger")}
+      />
+      <span className="whitespace-nowrap text-xs font-semibold leading-tight">
+        {!bill || bill.kind === "none" ? (
+          <span className="text-text-muted">{t("service.table.noBill")}</span>
+        ) : (
+          <>
+            <div className="text-[13px] text-text">{formatCurrency(bill.total)}</div>
+            {bill.kind === "paid" ? (
+              <div className="text-success">{t("service.table.billPaid")}</div>
+            ) : bill.kind === "pending" ? (
+              <div className="text-danger">{t("service.table.billPending", { amount: formatCurrency(bill.pending) })}</div>
+            ) : (
+              <div className="text-text-muted">{t("service.table.billCancelled")}</div>
+            )}
+          </>
+        )}
+      </span>
+      {s?.productivity ? (
+        <span
+          title={t("service.table.productivityHint", { actual: s.productivity.actualMinutes, allowed: s.productivity.allowedMinutes })}
+          className={cn("text-[13px] font-bold", s.productivity.pct >= 100 ? "text-success" : "text-danger")}
+        >
+          {s.productivity.pct}%
+        </span>
+      ) : (
+        <span className="text-[13px] text-text-muted" title={t("service.table.noEstimate")}>
+          —
+        </span>
+      )}
+    </>
   )
 }
