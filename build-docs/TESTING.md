@@ -1574,3 +1574,9 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
   - 4 functions present. anon has no EXECUTE; the helpers are closed to authenticated users; the RPCs are open to them. `customer_filter_counts` is kept.
   - Live counts equal the rehearsal's.
 - Merged origin/main (docs-only conflicts, both sides kept). tsc clean; full suite 2346 pass / 17 skipped.
+- Production browser check 2026-12-21 (read-only, writes blocked; master test login; script `_local_only/rehearsal-files/cc_browser_check.mjs`):
+  - All 10 new labels shown; old labels gone.
+  - Every card's count equals its list count (Total 15850, Active AMC 2, Renewal Due 0, Inactive 15843, App 2, Incomplete 0, Pinned 12, Not pinned 15838, Expired 0, Eligible 1, Reviews 1).
+  - Inactive page 2 of 793 works; Inactive + search "kumar" = 980 (same as the rehearsal); the Settings field is shown.
+  - No console errors, failed requests or blocked writes.
+  - Script fixes, not app bugs: the first run filled the header's global search box, and looked for Settings as a tab (it is a Masters tile).
