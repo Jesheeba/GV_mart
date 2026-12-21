@@ -1,6 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## service-override-bill-check (2026-12-21)
+- `supabase/tests/service_override_bill_check.test.sql` AC1-AC4: rehearsal run 1 (live, one request, ends in RAISE) **8/8 PASS**; row counts and function md5 identical before/after.
+- AC5 (office message): no component test; covered by `tsc -b` clean and the i18n key added to en + ta. Full suite 2402 pass / 17 skipped.
+- Applied live after owner "yes block the office override OTP too"; post-check: md5 6a74fba1, check present, 1 overload, authenticated + service_role execute, anon not, version registered, row counts unchanged.
+
 ## sales-kpi-on-sales-page (2026-12-21)
 - `salesKpi.test.ts` +3 (AC4 `todayRangeIn`: current month → today, past month → null, 1st of month). 18 PASS.
 - Full suite 2392 pass / 17 skipped (199 files); tsc clean; oxlint only the pre-existing PeriodFilter warning.

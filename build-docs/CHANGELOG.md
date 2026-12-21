@@ -1,6 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## fix(service-override-bill-check): office "Override OTP" can no longer close a visit with no bill (2026-12-21, LIVE)
+- `admin_override_visit_completion` refuses with `bill_missing` while the ticket has no invoice (same rule as `verify_visit_otp`). Ticket detail shows "The technician's bill hasn't reached the office yet…" (en + ta) instead of "Action failed".
+- Migration 20270228100000 + rollback (supabase/rollbacks), applied live 2026-12-21 (md5 8c35c9c6 -> 6a74fba1, grants unchanged). Doc: features/service-override-bill-check.md.
+
 ## feat(sales-kpi-on-sales-page): sales KPI cards moved to Sales & Invoices (2026-12-21)
 - Sales & Invoices: the 6 cards (target, GST switch, Collected, Outstanding) replace Today's Sales + Product/Spares/AMC Today cards; each card has a "Today: ₹x" line in the current month; follows the page's Month picker; Quotation → Sale kept as a toolbar line.
 - Reports → Sales: Sales KPIs row removed (tab as before). No DB change.
