@@ -41,6 +41,9 @@ export const settingsSchema = z
     customer_inactive_months: z.coerce.number().int("settings.errors.wholeNumber").min(1, "settings.errors.inactiveMonthsRange").max(60, "settings.errors.inactiveMonthsRange"),
     // Incomplete Profile card: fields a customer must have (Customer Data form, 20270227100000).
     customer_required_fields: customerRequiredFieldsSchema,
+    // Customer interest suggestions (20270301100000): hardness from this -> Scale Remover instead of Softener; TDS from this -> RO
+    suggest_scale_remover_hardness_ppm: z.coerce.number().int("settings.errors.wholeNumber").min(1, "settings.errors.hardnessRange").max(10000, "settings.errors.hardnessRange"),
+    suggest_ro_tds_ppm: z.coerce.number().int("settings.errors.wholeNumber").min(1, "settings.errors.tdsRange").max(50000, "settings.errors.tdsRange"),
     referral_point_value: z.coerce.number().min(50, "settings.errors.referralMin"),
     review_link_min_stars: z.coerce.number().min(1).max(5, "settings.errors.starsRange"),
     google_review_url: z.string().trim().url("settings.errors.urlInvalid").optional().or(z.literal("")),

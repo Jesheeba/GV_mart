@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import * as api from "@/services/customerData"
+import * as interestApi from "@/services/customerInterest"
 
 const dataKey = (customerId: string | undefined) => ["customers", "data", customerId] as const
 
@@ -63,4 +64,23 @@ export function useRequestWaterTest(customerId: string) {
 
 export function useSetGoogleReviewRequested(customerId: string) {
   return useDataMutation(customerId, (requested: boolean) => api.setGoogleReviewRequested(customerId, requested))
+}
+
+// Section 5 + opportunities. The key sits under the tab's key, so every section save above also refreshes the suggestions.
+export function useCustomerInterest(customerId: string | undefined) {
+  return useQuery({
+    queryKey: [...dataKey(customerId), "interest"],
+    queryFn: () => interestApi.getCustomerInterest(customerId!),
+    enabled: !!customerId,
+  })
+}
+
+export function useSaveInterest(customerId: string) {
+  return useDataMutation(customerId, (args: Omit<Parameters<typeof interestApi.saveInterest>[0], "customerId">) =>
+    interestApi.saveInterest({ ...args, customerId })
+  )
+}
+
+export function useMoveToLead(customerId: string) {
+  return useDataMutation(customerId, interestApi.moveToLead, [["leads"]])
 }

@@ -34,6 +34,6 @@ Branch `feat/sales-kpi-cards` (from origin/main 5157d276), worktree `_local_only
 
 # Customer Management upgrade (2026-12-21, owner spec, Section 0 approved with defaults)
 - Goal: staff working cards, Customer Data form, suggestion engine → opportunities → Move to Lead, paid 3-month service schedule, management Customer Dashboard, approved reports (1, 2, 3C, 4A–D, 6B, 6D). Out of scope: Reports 3A/3B/5/6A/6C, new message sending, a rewards rules engine, branches.
-- Phases (stop for review after each): 1 cards (`features/customer-cards.md`, LIVE) → 2 data form (`features/customer-data-form.md`, LIVE) → 3 suggestions/opportunities/lead → 4 paid service → 5 shared metrics + dashboard → 6 reports.
+- Phases (stop for review after each): 1 cards (`features/customer-cards.md`, LIVE) → 2 data form (`features/customer-data-form.md`, LIVE) → 3 suggestions/opportunities/lead (`features/customer-opportunities.md`, built, DB not applied) → 4 paid service → 5 shared metrics + dashboard → 6 reports.
 - Supersedes the 2026-12-09 customer-dashboard plan (worktree `customer-dashboard`, never built).
 - Data reality: 15,706 of 15,850 customers are 16 Oct legacy imports with no history, so most metrics start near zero until data is captured or imported.

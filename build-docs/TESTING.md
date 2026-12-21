@@ -1549,6 +1549,20 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Regression: full vitest **2132 passed / 17 skipped** (i18n parity + keysComplete included); `tsc -p tsconfig.app.json` clean; oxlint shows nothing on changed files; `vite build` OK.
 - Not yet run: browser E2E as the test technician (a live login writes a login-session row, so it needs owner OK under the no-DB-write rule). Real-iPhone check (AC1/3/4) needs a technician.
 
+## customer-opportunities — Customer Management Phase 3 (2026-12-21)
+- **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-21_customer_opportunities.rehearsal.sql`): live DB, one transaction ending in a RAISE. **81/81 pass.** Covers:
+  - AC3 (sediment → Jumbo + MGF; owned Jumbo dropped; "has it" counts as owned), AC4 (unknown → both, 800 → Softener, 1500 → Scale Remover, 1499, configurable threshold, explicit need kept)
+  - TDS → Domestic RO (UV / Non-RO is not RO; owning Commercial RO stops it; stored customer TDS when no reading; a reading beats it); rules 5/6/7
+  - AC5 refusals (no reason Yes/No, < 3 chars, Yes without date, No with date, past date, budget, wrong-category / inactive product, technician, other org)
+  - Yes → opportunity (price, budget, owner, source); Yes again updates; price 0 → empty; Yes → No → lost; Yes after lost → new; manual source
+  - AC6 Move to Lead (fields, product type, first follow-up, lead source re-created, twice → one lead; existing lead linked for product and for category; test customer → test lead)
+  - lead lost / reopen / won / reopen-with-newer-open / delete_lead / move_lead_to_customer flow back; plain leads unchanged (status, convert, delete)
+  - direct writes refused, unique open index, audit rows, customer delete, purge_test_organisation; real-org timings
+- Failures found and fixed: (1) the org-cascade check used a plain `delete from organizations`, which audit_log's append-only guard refuses for any org with audit rows. That was a test bug; the check now uses `purge_test_organisation` (the real path). No logic change.
+- **Rollback exercise:** migration + rollback in one transaction. move_lead_to_customer md5 restored (9fb6d30f…), tables, functions, triggers and settings columns gone; the lead source row stays only where a lead uses it. **Residue check:** none.
+- **App:** `customerInterest.test.ts` 42/42 (AC5 validation, what save/move send, GV price, pending suggestions, filter, settings ranges, en+ta labels). tsc clean; oxlint clean; full suite 2491 pass / 0 fail / 17 skipped.
+- Real org: get_customer_interest 3 ms; engine over all 15,850 customers 3.3 s (per-customer use only).
+
 ## customer-data-form — Customer Management Phase 2 (2026-12-21)
 - **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-21_customer_data_form.rehearsal.sql`): live DB, one transaction ending in a RAISE, so it rolls back. **97/97 pass.** It covers:
   - seeds per org; sale backfill
