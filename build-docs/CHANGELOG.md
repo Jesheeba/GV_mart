@@ -11,6 +11,10 @@
 - The list no longer builds ID sets in the browser (that broke above ~15k IDs). The CSV export pages 200 at a time.
 - Card counts and lists both leave out test and archived customers.
 
+## fix(service-bill-stock-shortfall): finished jobs no longer come back (2026-12-19)
+- Bill no longer refused for a spare with no van/warehouse stock: billed, stock untouched, staff alert `spare_billed_no_stock` (migration 20270220100000, applied live 2026-12-21).
+- OTP needs the bill: `verify_visit_otp` raises `bill_missing`; the app sends the visit's queued bill first (`flushVisitBill`) and shows the server's reason if it is refused.
+- Removes Copilot's live wrapper (create_service_invoice -> create_service_invoice_v20261114); one function again. Rollback restores the 19 Dec live state.
 ## feat(service-cancelled-columns): Cancelled tab shows what/why/who/when (2026-12-21)
 - Service > Cancelled (table view): Ticket · Customer · Type · Product · Cancellation reason · Cancelled by · Cancelled on.
 - Technician is dropped there (it is cleared on cancel; owner's choice). Other tabs and Kanban are unchanged. `TICKET_SELECT` gets the canceller's name (hinted FK). No DB change.

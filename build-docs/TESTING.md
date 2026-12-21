@@ -1,6 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## service-bill-stock-shortfall (2026-12-19)
+- `src/lib/offline/flushVisitBill.test.ts` 6 PASS (AC4: no bill, bill lands, refused bill keeps job + returns reason, stuck/backoff bill retried now, other visit's bill ignored). It failed once on the first cold run (IndexedDB missing, mock not applied), then passed on 3 runs in a row.
+- Full suite: 2219 pass / 17 skipped (186 files); `tsc -b` clean; oxlint clean on the changed files.
+- `supabase/tests/service_bill_stock_shortfall.test.sql` (AC1/2/3/5, replay, partial van, unknown spare). Rehearsal run 1 (live, one request, RAISE): 16/17 PASS. The FAIL was a test bug: the unknown-spare check reused an already-completed job, which returns `already_completed` before any check. Test fixed to use a fresh job; run 2 (2026-12-21, owner OK): 17/17 PASS, row counts identical before/after. After run 1, the function md5s and the test-row counts were identical to before the run (nothing persisted).
 ## service-cancelled-columns (2026-12-21)
 - `src/lib/cancelledTicketCells.test.ts` 4 PASS (AC2 all four cells, AC3 unlisted product fallback, AC4 blanks → `—`, AC5 hinted FK in the ticket query).
 - Live REST check (read-only): hinted embed `profiles!service_tickets_cancelled_by_fkey` returns 200.
