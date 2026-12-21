@@ -1,4 +1,4 @@
-# New Sale — quick-create product (2026-12-21)
+# New Sale — quick-create product and spare (2026-12-21)
 
 ## Purpose
 - A product not yet in Masters could not be sold without leaving New Sale, adding it in Masters → Products, then adding stock in Inventory.
@@ -30,3 +30,10 @@
 - AC2: Save creates the product with the same field mapping as Masters → Products.
 - AC3: it lands in the cart with qty ≤ opening stock; the stock shows in Inventory with a movement row.
 - AC4: duplicates (active or switched off) are blocked.
+
+## Spares (added 2026-12-21, same owner decisions)
+- Spares tab picker (`SparePicker`, new optional `onCreate`/`createLabel`) offers "+ Create spare" when the typed text matches no active spare's exact name (`quickAddText`).
+- `QuickCreateSpareDialog`: Name, Price (≥ ₹1), HSN, Opening stock. Same name (active or switched off) is blocked; spares have no brand/model.
+- Shared flow moved into `QuickCreateItemDialog` (validate → duplicate check → create → opening stock → cart). The product dialog is now a wrapper; its behaviour is unchanged.
+- Impact: SparePicker is also used by PO items and quotation lines. Those don't pass `onCreate`, so nothing changes there. Spare stock limits use table defaults (min 10 / max 20); set them in Masters → Spares if needed.
+- S-AC1: master sees "+ Create spare" for an unknown name, others never do. S-AC2: insert maps like Masters → Spares. S-AC3: spare lands in the cart with qty ≤ opening stock. S-AC4: duplicates are blocked.

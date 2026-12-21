@@ -1527,3 +1527,9 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Failure found: the effect that resets the dialog depended on `fields` (oxlint exhaustive-deps). Fix: the reset seeds only name + opening stock, and the insert mapping treats untouched optional fields as blank. A test was added for that.
 - Regression: full vitest **2312 passed / 17 skipped** after the fix; `tsc -b` clean; oxlint clean on changed files.
 - Not yet run: browser E2E. Creating a product writes to the live DB, so the owner checks it in the UI.
+
+
+## sale-spare-quick-create (2026-12-21)
+- `quickCreate.test.ts` (renamed): 20 tests, 5 new for spares (S-AC2 insert mapping, S-AC4 duplicate guard, edge cases). All pass.
+- Regression: full vitest **2317 passed / 17 skipped**; tsc -b clean; oxlint clean on changed files. The first full run had 28 timing failures in otaManager + wa-milestone-dispatch tests (files not touched). Those files pass alone (331/331), and the next two full runs were clean, so it was load-related, not a regression.
+- Not yet run: browser E2E. Creating a spare writes to the live DB, so the owner checks it in the UI.

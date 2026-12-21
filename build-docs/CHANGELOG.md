@@ -6,6 +6,10 @@
 - One extra read (`listCompletedTicketExtras`, ids in batches of 100) only while Completed is shown. Pure helper `lib/completedTicketSummary.ts`. No DB change.
 - Status 2026-12-21: MERGED to main (owner "merge it into main"). No DB change.
 
+## feat(sale-spare-quick-create): create a spare from New Sale (2026-12-21)
+- Items → Spares picker: "+ Create spare" (master only). Dialog saves the spare plus its opening stock, then adds it to the cart. Duplicate names are blocked.
+- Shared `QuickCreateItemDialog` now backs both the product and spare dialogs; `quickCreateProduct.ts` renamed to `quickCreate.ts`. No DB change.
+
 ## feat(sale-product-quick-create): create a product from New Sale (2026-12-21)
 - Items → Product picker: "+ Create product" (master only) when the typed name isn't an active product. Dialog saves the product plus its opening stock, then adds it to the cart. Duplicates are blocked.
 - New: `QuickCreateProductDialog.tsx`, `quickCreateProduct.ts` (+ test), `addOpeningStock` in services/inventory.ts; `CreatableSelectField` exported. No DB change.

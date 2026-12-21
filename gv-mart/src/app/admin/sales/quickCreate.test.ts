@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { canOfferCreate, findProductClash, quickCreateLineQty, quickProductInsert } from "./quickCreateProduct"
+import { canOfferCreate, findProductClash, findSpareClash, quickCreateLineQty, quickProductInsert, quickSpareInsert } from "./quickCreate"
 
 const p = (id: string, name: string, is_active = true, brand_id = "b1", model_id = "m1") => ({ id, name, brand_id, model_id, is_active })
 
@@ -74,5 +74,30 @@ describe("quick-create product: cart qty", () => {
     expect(quickCreateLineQty("", 3)).toBe(1)
     expect(quickCreateLineQty("0", 3)).toBe(1)
     expect(quickCreateLineQty("abc", 3)).toBe(1)
+  })
+})
+
+describe("quick-create spare: duplicate guard + insert", () => {
+  const spares = [{ id: "s1", name: "Membrane 80 GPD", is_active: true }, { id: "s2", name: "Old Filter", is_active: false }]
+  it("S-AC4 finds an active spare with the same name (case/space-insensitive)", () => {
+    expect(findSpareClash(spares, "  membrane  80 gpd ")?.id).toBe("s1")
+  })
+  it("S-AC4 finds a switched-off duplicate too", () => {
+    expect(findSpareClash(spares, "old filter")?.is_active).toBe(false)
+  })
+  it("edge: a different name is not a clash", () => {
+    expect(findSpareClash(spares, "Membrane 100 GPD")).toBeUndefined()
+  })
+  it("S-AC2 maps the form like Masters → Spares: trimmed name, number price, blank HSN to null", () => {
+    expect(quickSpareInsert("org", { name: " Carbon   Filter ", price: "250.5", hsn_code: " " })).toEqual({
+      org_id: "org",
+      name: "Carbon Filter",
+      price: 250.5,
+      hsn_code: null,
+    })
+  })
+  it("edge: HSN never touched (undefined) maps to null; a typed HSN is kept", () => {
+    expect(quickSpareInsert("org", { name: "X", price: "1" }).hsn_code).toBeNull()
+    expect(quickSpareInsert("org", { name: "X", price: "1", hsn_code: "8421" }).hsn_code).toBe("8421")
   })
 })
