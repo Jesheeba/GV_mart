@@ -877,6 +877,11 @@ export type Database = {
           water_hardness_ppm: number | null
           household_problems: string[]
           water_recommended_solution: string | null
+          // Customer Data form (20270227100000).
+          external_water_source: Database["public"]["Enums"]["water_source_type"] | null
+          water_problems_reviewed_at: string | null
+          google_review_requested_at: string | null
+          google_review_requested_by: string | null
           created_at: string
           updated_at: string
         }
@@ -911,6 +916,10 @@ export type Database = {
           water_hardness_ppm?: number | null
           household_problems?: string[]
           water_recommended_solution?: string | null
+          external_water_source?: Database["public"]["Enums"]["water_source_type"] | null
+          water_problems_reviewed_at?: string | null
+          google_review_requested_at?: string | null
+          google_review_requested_by?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -945,6 +954,10 @@ export type Database = {
           water_hardness_ppm?: number | null
           household_problems?: string[]
           water_recommended_solution?: string | null
+          external_water_source?: Database["public"]["Enums"]["water_source_type"] | null
+          water_problems_reviewed_at?: string | null
+          google_review_requested_at?: string | null
+          google_review_requested_by?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -7356,6 +7369,7 @@ export type Database = {
           customer_referral_points: number
           customer_referral_points_enabled: boolean
           customer_inactive_months: number
+          customer_required_fields: string[]
           rework_window_days: number
           rework_penalty_free_count: number | null
           rework_penalty_amount: number | null
@@ -7458,6 +7472,7 @@ export type Database = {
           discount_admin_max?: number
           amc_book_window_days?: number
           customer_inactive_months?: number
+          customer_required_fields?: string[]
           amc_assign_window_days?: number
           amc_backdate_max_days?: number
           referral_point_value?: number
@@ -7551,6 +7566,7 @@ export type Database = {
           discount_admin_max?: number
           amc_book_window_days?: number
           customer_inactive_months?: number
+          customer_required_fields?: string[]
           amc_assign_window_days?: number
           amc_backdate_max_days?: number
           referral_point_value?: number
@@ -9428,6 +9444,66 @@ export type Database = {
         Args: { p_card: string; p_filters?: Json; p_limit?: number; p_offset?: number }
         Returns: Json
       }
+      // Customer Data form (20270227100000)
+      get_customer_data: { Args: { p_customer_id: string }; Returns: Json }
+      save_customer_household: {
+        Args: {
+          p_customer_id: string
+          p_family_size: number | null
+          p_water_source: Database["public"]["Enums"]["water_source_type"] | null
+          p_water_source_other: string | null
+          p_external_water_source: Database["public"]["Enums"]["water_source_type"] | null
+          p_address_type: Database["public"]["Enums"]["address_type"] | null
+          p_ownership: Database["public"]["Enums"]["ownership_type"] | null
+        }
+        Returns: undefined
+      }
+      set_customer_water_problems: { Args: { p_customer_id: string; p_problem_ids: string[] }; Returns: undefined }
+      create_water_problem: { Args: { p_name: string; p_kind: string; p_category_ids: string[] }; Returns: string }
+      save_customer_product_answer: {
+        Args: {
+          p_customer_id: string
+          p_category_id: string
+          p_has_it: boolean
+          p_needs_it: boolean | null
+          p_budget: number | null
+          p_expected_date: string | null
+          p_variant: string | null
+          p_notes: string | null
+        }
+        Returns: undefined
+      }
+      save_customer_unit: {
+        Args: {
+          p_customer_id: string
+          p_unit_id: string | null
+          p_category_id: string
+          p_brand_model: string | null
+          p_variant: string | null
+          p_purchase_date: string | null
+          p_purchased_from: string | null
+          p_want_service: boolean | null
+        }
+        Returns: string
+      }
+      remove_customer_unit: { Args: { p_unit_id: string }; Returns: undefined }
+      add_customer_water_test: {
+        Args: {
+          p_customer_id: string
+          p_tested_on: string
+          p_tds_ppm: number | null
+          p_ph: number | null
+          p_odour: string | null
+          p_turbidity_ntu: number | null
+          p_calcium_ppm: number | null
+          p_magnesium_ppm: number | null
+          p_total_hardness_ppm: number | null
+          p_report_path: string | null
+        }
+        Returns: string
+      }
+      request_customer_water_test: { Args: { p_customer_id: string }; Returns: string }
+      set_google_review_requested: { Args: { p_customer_id: string; p_requested: boolean }; Returns: undefined }
       list_leads_without_followup: {
         Args: {
           p_stage?: Database["public"]["Enums"]["lead_status"] | null
@@ -9775,12 +9851,12 @@ export type Database = {
       brand_category: "ro" | "ac" | "inverter" | "battery"
       item_type: "product" | "spare" | "gift"
       location_type: "warehouse" | "van"
-      address_type: "residential" | "commercial" | "institutional" | "industrial"
+      address_type: "residential" | "commercial" | "institutional" | "industrial" | "apartment"
       ownership_type: "own" | "rental"
       po_status: "draft" | "sent" | "received" | "paid" | "cancelled"
       quotation_status: "open" | "converted" | "lost"
       invoice_type: "product" | "spare" | "amc" | "rent"
-      water_source_type: "corporation" | "borewater" | "other"
+      water_source_type: "corporation" | "borewater" | "other" | "both_mixed" | "both_separate"
       payment_method: "cash" | "transfer" | "upi" | "card" | "cheque"
       payment_status: "paid" | "partial" | "due"
       ticket_type: "paid" | "warranty" | "amc" | "installation" | "rental" | "rework" | "delivery"

@@ -1,7 +1,8 @@
 import { z } from "zod"
 
 /** Address type values — must match the Postgres enum `address_type` (20270206100000 adds institutional/industrial). */
-export const ADDRESS_TYPES = ["residential", "commercial", "institutional", "industrial"] as const
+// "residential" is shown as "Individual House"; "apartment" added 20270227100000 (Customer Data form).
+export const ADDRESS_TYPES = ["residential", "apartment", "commercial", "institutional", "industrial"] as const
 
 // Indian mobile: 10 digits, starts 6-9.
 const MOBILE_REGEX = /^[6-9]\d{9}$/
@@ -94,7 +95,8 @@ export function canEditCustomerRecord(role: string | null | undefined): boolean 
 
 // Mirrors the public.water_source_type Postgres enum (reused from ro_checklists —
 // 20260915180000_ro_water_quality_readings.sql, not redefined for this feature).
-export const WATER_SOURCES = ["corporation", "borewater", "other"] as const
+// both_* added 20270227100000; "other" is drinking-only (the external source refuses it).
+export const WATER_SOURCES = ["corporation", "borewater", "both_mixed", "both_separate", "other"] as const
 export type WaterSource = (typeof WATER_SOURCES)[number]
 
 /** Cap on the "problems faced" list (DB check: customers_household_problems_check). */

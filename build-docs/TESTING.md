@@ -6,6 +6,12 @@
 - AC5 (office message): no component test; covered by `tsc -b` clean and the i18n key added to en + ta. Full suite 2402 pass / 17 skipped.
 - Applied live after owner "yes block the office override OTP too"; post-check: md5 6a74fba1, check present, 1 overload, authenticated + service_role execute, anon not, version registered, row counts unchanged.
 
+## sales-kpi-on-sales-page (2026-12-21)
+- `salesKpi.test.ts` +3 (AC4 `todayRangeIn`: current month → today, past month → null, 1st of month). 18 PASS.
+- Full suite 2392 pass / 17 skipped (199 files); tsc clean; oxlint only the pre-existing PeriodFilter warning.
+- Real app, local vite + real master login, live data, writes blocked (none attempted): Sales & Invoices Dec 2026 = 68,684 / 58,090 / 2,312 / 2,832 / 61,604 / 7,080 + target ₹10,00,000 7% + Today ₹0 lines (AC2); Without GST switches all cards (AC3); November → no Today lines, "No target set" (AC4); Quotation → Sale shown (AC5); Set monthly target visible to master (AC6); Reports → Sales has 0 "Sales KPIs" sections and looks as before (AC1). Phone: 1 per row; Month label wrapped away from its box → wrapped together, re-shot OK.
+- Not checked visually: non-master view (no sales-staff test login); the rule itself is unchanged and covered by the SQL rehearsal.
+
 ## whatsapp-stage-messages-fix Phase 1 (2026-12-21)
 - `wa-event-context.test.ts` +12: every stage (booked, assigned, on the way, completed, installation, sale bill, payment, enquiry, quotation, AMC registered, AMC reminder) fills every `{{variable}}` of its approved template (lists copied from Wasi 2026-12-21). Found and fixed: the AMC renewal reminder never sent `amc_number`, so every reminder would fail with `missing_param`, and it sent the date unformatted.
 - `invoice-share-rules.test.ts`: the template name changed to `gvm_invoice_pdf` by design (D5); the test was pinning the old name. Added: the header-less `gvm_invoice_document` is never used.
@@ -1553,6 +1559,28 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Failure found: type-check broke `reportsNotes.test.ts`, because the i18n files are string-only trees and the steps were arrays. Fix: steps became `step1..stepN` keys. The test was right, so it was not changed.
 - Regression: full vitest **2132 passed / 17 skipped** (i18n parity + keysComplete included); `tsc -p tsconfig.app.json` clean; oxlint shows nothing on changed files; `vite build` OK.
 - Not yet run: browser E2E as the test technician (a live login writes a login-session row, so it needs owner OK under the no-DB-write rule). Real-iPhone check (AC1/3/4) needs a technician.
+
+## customer-data-form — Customer Management Phase 2 (2026-12-21)
+- **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-21_customer_data_form.rehearsal.sql`): live DB, one transaction ending in a RAISE, so it rolls back. **97/97 pass.** It covers:
+  - seeds per org; sale backfill
+  - each RPC's happy path and refusals: role, other org, ranges, past dates, variants, inactive problem, duplicate name
+  - the guard (ops may set family size; ops still can't rename; a technician can't set the external source)
+  - a real `create_sale` qty 2 giving 2 sale units with no part schedules; sale-unit edit and remove locks
+  - lifecycle functions see only lifecycle units; a rental line makes no unit; a cancelled sale removes its units
+  - a water test mirrored to the customer and closing the request task; report path checks
+  - Google review requested
+  - direct writes refused; anon closed
+  - Incomplete Profile under 5 required-field settings; card count == list
+  - real-org timings
+- Failures found and fixed:
+  - (1) The "unit removed + audited" check read `audit_log` as sales_admin, which RLS hides. That was a test bug (check moved to postgres); no logic change.
+  - (2) `definerOrgGuard.test` flagged `seed_water_problems(p_org_id)`. Renamed to `_seed_water_problems` (internal, closed to clients).
+  - (3) zod 4 `z.number()` rejects NaN, so an emptied reading box showed a raw error. The schema now treats NaN as blank.
+- **Rollback exercise:** migration + rollback + checks in one rolled-back request. All 5 function md5s are restored, the `customer_installed_products` shape is identical, and the new objects are gone. A residue check against the before-snapshot showed no differences.
+- **Vitest:**
+  - `src/services/customerData.test.ts` 47/47 (what each save sends, upload path/order/failure, form validation mirroring DB checks, labels in en+ta for every option).
+  - `addressTypes.test` updated for 'apartment' (owner-approved new value).
+  - Full suite on the tree merged with main 159ec854: tsc clean, **2449 pass / 0 fail** (17 skipped).
 
 ## customer-cards — Customer Management Phase 1 (2026-12-21)
 - SQL rehearsal `_local_only/rehearsal-files/2026-12-21_customer_cards.rehearsal.sql` (migration + tests in one transaction, rolled back by the final RAISE): **55/55 pass**, plus 6 info lines (timings and the query plan). The residue check is clean (0 orgs, customers, profiles, functions or columns left).

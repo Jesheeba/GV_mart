@@ -5,6 +5,10 @@
 - `admin_override_visit_completion` refuses with `bill_missing` while the ticket has no invoice (same rule as `verify_visit_otp`). Ticket detail shows "The technician's bill hasn't reached the office yet…" (en + ta) instead of "Action failed".
 - Migration 20270228100000 + rollback (supabase/rollbacks), applied live 2026-12-21 (md5 8c35c9c6 -> 6a74fba1, grants unchanged). Doc: features/service-override-bill-check.md.
 
+## feat(sales-kpi-on-sales-page): sales KPI cards moved to Sales & Invoices (2026-12-21)
+- Sales & Invoices: the 6 cards (target, GST switch, Collected, Outstanding) replace Today's Sales + Product/Spares/AMC Today cards; each card has a "Today: ₹x" line in the current month; follows the page's Month picker; Quotation → Sale kept as a toolbar line.
+- Reports → Sales: Sales KPIs row removed (tab as before). No DB change.
+
 ## fix(whatsapp-stage-messages-fix): merged to main e6046a22 + 4 functions DEPLOYED (2026-12-21)
 - Versions: wa-milestone-dispatch v18 and wa-scheduled-tasks v30 (no JWT, own secret); wa-dispatch-now v16 and invoice-share v3 (JWT). Same JWT settings as before; each answers 401 without a key.
 - v2 is still OFF (scope = test phone), so customers get nothing new yet. invoice-share's business send needs `gvm_invoice_pdf` to exist in Wasi.
@@ -30,6 +34,16 @@
 - 6 cards on top: Total sales (target bar + % achieved), Product (units), Spare (invoices), AMC (AMC sold), Collected (green), Outstanding (red); With/Without GST toggle; change lines vs Compare With.
 - Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
 - Migration 20270224100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Applied live 2026-12-21 (renumbered from 20270223100000 after a parallel-session version clash); merged to main.
+
+## feat(customer-data-form): Customer Data tab — Customer Management Phase 2 (2026-12-21, migration 20270227100000 APPLIED LIVE, merged to main)
+- The customer page's "Water & household" tab becomes **Customer Data** for master/ops/sales_admin, with four sections that each save separately:
+  1. Household: family size, property type (Individual House / Apartment / …) and own or rented on the primary address, drinking and external water source.
+  2. Water problems: ticks from a master list, plus Create Problem.
+  3. Products owned: a Yes/No per category; units (brand, variant, date, where bought, want service) or needs (budget, date, variant, notes); Create Product. GV sales show up automatically.
+  4. Water tests: history, report upload, "want a test?" task.
+- Also on the tab: recommended solution + follow-up date, and Google review "requested" date.
+- Settings: "Customer profile" required fields drive the Incomplete Profile card.
+- Migration 20270227100000 (additive; 5 re-issued functions md5-pinned) + rollback. Rehearsal 97/97 on live (rolled back).
 
 ## feat(customer-cards): Customers working cards — Customer Management Phase 1 (2026-12-21, LIVE)
 - Admin → Customers has 10 cards: Total Customers, Active AMC, AMC Renewal Due, Inactive Customers, App Installed, Incomplete Profile, Location Pinned (Pinned / Not pinned toggle), AMC Expired, AMC Eligible, Google Reviews Received. Every card shows its count. Paid Service Due comes in Phase 4.

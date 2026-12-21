@@ -403,10 +403,27 @@
 - No branch filter (the app has no branches). Export = CSV + browser print to PDF, with no new dependency. Dissatisfaction reason goes on low ratings (≤3★). Customer Dashboard is master-only.
 - Card lists and counts leave out test and archived customers, which changes the 2026-10-26 "test customers visible" rule. No test customers exist live.
 
+### Phase 2 decisions (Customer Data form, 2026-12-21)
+- **Units:** stored in the existing `customer_installed_products` with `source` lifecycle/sale/staff (owner's reuse-tables rule).
+  - The three lifecycle functions (apply-schedule preview/apply, `get_customer_installed_products`) are limited to `source='lifecycle'`. Reason: sale/staff units must never get part schedules or reminder messages (no new sending).
+  - `product_id` and `installation_date` became nullable only for non-lifecycle rows (a check keeps lifecycle rows' old shape).
+- **GV sale -> units:** an `invoice_items` trigger adds one unit per qty for product lines (not rent); a cancelled invoice marks them removed. The 9 existing lines are backfilled. Sale units only allow "want service" to be edited.
+- **Water problems:** a per-org master, seeded with 6 problems linked by category name; an org without Jumbo Filter / Alkaline RO gets fewer links. Create Problem: master + sales_admin. Create Product: master only, through the existing category RLS. Old free text stays read-only as "Earlier notes".
+- **Required fields:** `settings.customer_required_fields`, default mobile, area, family_size, property_type, ownership, drinking source, water_problems, products. This makes all 15,850 real customers Incomplete until data is captured (flagged to the owner).
+- **Water tests:** history table plus a private bucket `water-test-reports/<org>/<customer>/`. The newest test is copied to the customer's TDS/pH/hardness. A test request is one master task (`customer_water_test_request`) that closes when a result is added.
+- **Customers and addresses have no audit trigger:** the RPCs write explicit `audit_log` rows.
+- Internal helpers are `_`-prefixed (`definerOrgGuard.test` exempts only those). `storage.protect_delete` blocks SQL bucket deletes, so the rollback drops only the policies.
+- **Version clash:** parallel sessions applied 20270225100000/20270226100000 while this was being built, so the migration was renumbered to 20270227100000. Recheck the live max before applying.
+- Left unchanged (follow-up): the New/Edit Customer form's water step and the technician screens.
+
 
 ## Decisions (2026-12-21) — New Sale quick-create product
 - Quick-create asks for opening stock, because a product with 0 stock can't be sold (UI + create_sale block it).
 - Master only, so no DB change. Allowing sales_admin later needs a SECURITY DEFINER RPC (that would also make the product insert + stock atomic).
+
+## Sales KPI cards → Sales & Invoices (2026-12-21)
+- Owner: cards belong on Sales & Invoices, not Reports; Reports back to before. 6 month cards replace the 4 sales cards, Today line per card, Quotation → Sale kept, Collected/Outstanding master only.
+- Build calls: Quotation → Sale shown as a toolbar line (keeps 3×2 grid); "vs yesterday" chip and service-invoices note dropped; old i18n keys left.
 
 ## Decisions (2026-12-21) — WhatsApp stage messages fix (owner: "go with your recommendations for D1 to D5")
 - D1: no bill message for service, AMC or rental bills; sales (product/spare) keep gvm_purchase_confirmation. A service bill = invoice an earlier ticket points at; checked at commit (deferred trigger). AMC/rent added by me because the "purchasing" wording does not fit (AMC already gets gvm_amc_registration).
