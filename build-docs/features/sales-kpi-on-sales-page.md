@@ -15,7 +15,7 @@ The owner wants the 6 cards (target, GST switch, Collected, Outstanding) on the 
 - Toolbar on the card row: With GST / Without GST switch + "Set monthly target" (master only); same dialog as before.
 - "Today: ₹x" = the same figure for today (IST), on the same GST basis; one extra `report_sales_kpi` call for today. Collected/Outstanding today lines follow the master-only rule.
 - No change lines (this page has no Compare With).
-- Layout: 1 card per row on phone, 2 on tablet, 3 on desktop for the 6 cards; Quotation → Sale moves to the toolbar row as a compact card so the grid stays 3×2. (Exact placement checked in screenshots.)
+- Layout: 1 card per row on phone, 2 on tablet, 3 on desktop (3×2). Quotation → Sale became one line in the toolbar ("Quotation → Sale: 0% (0 of 1 decided)") so the grid stays 3×2. Toolbar: GST switch · Quotation → Sale · Month picker · Set monthly target.
 - Removed from the page: the "▲ x% vs yesterday" chip and the "Technician service invoices (not in Spares)" note (service bills stay inside Total sales).
 
 ## Architecture / impact map
@@ -23,7 +23,7 @@ The owner wants the 6 cards (target, GST switch, Collected, Outstanding) on the 
 - `SalesListPage.tsx`: drops `KindKpiCard`, today/yesterday/month `useSalesServiceReport` calls; keeps `thisMonthQ` for the page subtitle and table count. Quotation→Sale card kept.
 - `SalesManagementReportTab.tsx`: remove the `<SalesKpiCards>` line + import (back to pre-42c31e8e).
 - DB: none. `report_sales_kpi`, `set_sales_target`, `sales_targets` reused as they are.
-- i18n: reuse `reports.salesMgmt.kpi.*`; add `today` ("Today: {{amount}}"). Unused `sales.list.kpi.*` keys for removed cards deleted only if nothing else uses them.
+- i18n: reuse `reports.salesMgmt.kpi.*`; add `today` ("Today: {{amount}}"). Old `sales.list.kpi.*` keys left in place (several were already unused before this change; removing them is cosmetic and some names overlap other screens).
 - OwnerDashboard / Reports others: not touched.
 
 ## Edge cases
@@ -39,3 +39,6 @@ The owner wants the 6 cards (target, GST switch, Collected, Outstanding) on the 
 5. Quotation → Sale card still shows conversion %.
 6. Master sees "Set monthly target"; others don't, and see "Master only" on Collected/Outstanding.
 7. tsc clean, vitest green, desktop + phone screenshots on the real app.
+
+## Status (2026-12-21)
+- Built on `feat/sales-kpi-on-sales-page`, not merged. No DB change. Reports → Sales tab is byte-identical to before the cards (diff vs 5157d276 empty).

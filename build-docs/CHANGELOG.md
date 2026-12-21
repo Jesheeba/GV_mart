@@ -1,6 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(sales-kpi-on-sales-page): sales KPI cards moved to Sales & Invoices (2026-12-21)
+- Sales & Invoices: the 6 cards (target, GST switch, Collected, Outstanding) replace Today's Sales + Product/Spares/AMC Today cards; each card has a "Today: ₹x" line in the current month; follows the page's Month picker; Quotation → Sale kept as a toolbar line.
+- Reports → Sales: Sales KPIs row removed (tab as before). No DB change.
+
 ## feat(invoice-numbers): GST invoice numbers 2026-27/1 … (2026-12-21, LIVE)
 - Migration 20270222100100: `invoices.invoice_fy/invoice_seq` set by trigger (financial year in IST, restarts 1 April; test customers in `TEST/n`), generated `invoice_no`, unique per org+year, unchangeable; existing bills numbered per year in creation order with their triggers off. Rollback included.
 - Screens show `2026-27/5` (bill page + print, WhatsApp text, Sales list + search, cancellations, credit note, ticket "created from invoice", customer booking detail); share dialog + PDF use it (file `GV-MART-Invoice-2026-27-5.pdf`); WhatsApp invoice vars use it once the held functions deploy.

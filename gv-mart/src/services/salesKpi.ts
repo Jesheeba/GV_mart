@@ -90,6 +90,11 @@ export function sharePct(part: number | null, total: number): number | null {
   return part == null || !(total > 0) ? null : Math.round((part / total) * 100)
 }
 
+/** Today as a one-day range when it falls in the picked month ("2026-12"), else null (a past month has no "today"). */
+export function todayRangeIn(month: string, todayIso: string): DateRange | null {
+  return todayIso.slice(0, 7) === month ? { from: todayIso, to: todayIso } : null
+}
+
 /** "2026-12" (month picker) ↔ "2026-12-01" (DB month). */
 export const monthStart = (ym: string) => `${ym.slice(0, 7)}-01`
 

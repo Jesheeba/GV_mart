@@ -1,6 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## sales-kpi-on-sales-page (2026-12-21)
+- `salesKpi.test.ts` +3 (AC4 `todayRangeIn`: current month → today, past month → null, 1st of month). 18 PASS.
+- Full suite 2392 pass / 17 skipped (199 files); tsc clean; oxlint only the pre-existing PeriodFilter warning.
+- Real app, local vite + real master login, live data, writes blocked (none attempted): Sales & Invoices Dec 2026 = 68,684 / 58,090 / 2,312 / 2,832 / 61,604 / 7,080 + target ₹10,00,000 7% + Today ₹0 lines (AC2); Without GST switches all cards (AC3); November → no Today lines, "No target set" (AC4); Quotation → Sale shown (AC5); Set monthly target visible to master (AC6); Reports → Sales has 0 "Sales KPIs" sections and looks as before (AC1). Phone: 1 per row; Month label wrapped away from its box → wrapped together, re-shot OK.
+- Not checked visually: non-master view (no sales-staff test login); the rule itself is unchanged and covered by the SQL rehearsal.
+
 ## invoice-numbers (2026-12-21)
 - `docRefs.test.ts` +21 (AC5 invoiceRef + fallback, search by full no./tail/plain n/old code, non-matches, AC6 length); `invoice-share-rules.test.ts` +4 (GST number wins, `/` -> `-` in file names, template param); `invoiceShare.test.ts` +1 (file name).
 - Full suite: 2320 pass / 17 skipped (194 files); `tsc -b` clean.

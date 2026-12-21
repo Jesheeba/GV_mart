@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { useSalesKpi } from "@/hooks/useReports"
@@ -17,13 +17,19 @@ const readBasis = (): GstBasis => {
   try { return sessionStorage.getItem(GST_KEY) === "excl" ? "excl" : "incl" } catch { return "incl" }
 }
 
-/** Reports → Sales Management top row (owner 2026-12-21, build-docs/features/sales-kpi-cards.md). */
-export function SalesKpiCards({ orgId, period, range, compared, isMaster }: {
+/**
+ * The 6 sales KPI cards (owner 2026-12-21, build-docs/features/sales-kpi-cards.md); shown on Sales & Invoices
+ * (build-docs/features/sales-kpi-on-sales-page.md). `today` adds a "Today: ₹x" line to each card; `toolbar` sits
+ * beside the GST switch (the page's month picker, Quotation → Sale).
+ */
+export function SalesKpiCards({ orgId, period, range, compared, isMaster, today, toolbar }: {
   orgId: string | undefined
   period: PeriodValue
   range: DateRange
   compared: DateRange | null
   isMaster: boolean
+  today?: DateRange | null
+  toolbar?: ReactNode
 }) {
   const { t } = useTranslation()
   const k = (key: string, opts?: Record<string, unknown>) => t(`reports.salesMgmt.kpi.${key}`, opts)
@@ -36,6 +42,7 @@ export function SalesKpiCards({ orgId, period, range, compared, isMaster }: {
 
   const q = useSalesKpi(orgId, range)
   const pq = useSalesKpi(compared ? orgId : undefined, compared ?? range)
+  const tq = useSalesKpi(today ? orgId : undefined, today ?? range)
   const data = q.data
   const prev = compared && pq.data && pq.data.bills > 0 ? pq.data : undefined
   const prevEmpty = !!compared && !!pq.data && pq.data.bills === 0
@@ -84,10 +91,15 @@ export function SalesKpiCards({ orgId, period, range, compared, isMaster }: {
     }
   }
   const sub = (text: string | false | undefined) => (text ? <p className="text-text-muted">{text}</p> : null)
+  /** "Today: ₹x" under a card when `today` is given; hidden while loading/failed and for hidden (null) figures. */
+  const tm: KpiMoney | undefined = today ? tq.data?.[basis] : undefined
+  const todayLine = (v: number | null | undefined) => (tm && v != null ? <p className="font-semibold text-text">{k("today", { amount: formatRupees(v) })}</p> : null)
+  const withToday = (main: ReactNode, v: number | null | undefined) => (main || todayLine(v) ? <>{main}{todayLine(v)}</> : null)
   const masterOnly = data && !data.canSeeMoney ? t("reports.salesMgmt.masterOnly") : undefined
   const loading = q.isLoading
 
   return (
+    <div className="@container">
     <Block title={k("title")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label={k("gstLabel")} className="inline-flex rounded-lg border border-border bg-surface-alt p-0.5">
@@ -100,7 +112,10 @@ export function SalesKpiCards({ orgId, period, range, compared, isMaster }: {
             </button>
           ))}
         </div>
-        {isMaster ? <Button type="button" variant="outline" size="sm" onClick={() => setTargetOpen(true)}>{k("setTarget")}</Button> : null}
+        <div className="flex flex-wrap items-center gap-3">
+          {toolbar}
+          {isMaster ? <Button type="button" variant="outline" size="sm" onClick={() => setTargetOpen(true)}>{k("setTarget")}</Button> : null}
+        </div>
       </div>
 
       {q.isError ? (
@@ -110,18 +125,18 @@ export function SalesKpiCards({ orgId, period, range, compared, isMaster }: {
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-4 @md:grid-cols-2 @4xl:grid-cols-3">
-          <StatCard label={k("total")} value={money(m?.total)} footer={targetFooter} change={change(pickM((x) => x.total))} loading={loading} />
-          <StatCard label={k("product")} value={money(m?.product)} footer={sub(data && k("units", { n: data.units }))} change={change(pickM((x) => x.product))} loading={loading} />
-          <StatCard label={k("spare")} value={money(m?.spare)} footer={sub(data && k("invoices", { n: data.spareBills }))} change={change(pickM((x) => x.spare))} loading={loading} />
-          <StatCard label={k("amc")} value={money(m?.amc)} footer={sub(data && k("amcSold", { n: data.amcBills }))} change={change(pickM((x) => x.amc))} loading={loading} />
+          <StatCard label={k("total")} value={money(m?.total)} footer={withToday(targetFooter, tm?.total)} change={change(pickM((x) => x.total))} loading={loading} />
+          <StatCard label={k("product")} value={money(m?.product)} footer={withToday(sub(data && k("units", { n: data.units })), tm?.product)} change={change(pickM((x) => x.product))} loading={loading} />
+          <StatCard label={k("spare")} value={money(m?.spare)} footer={withToday(sub(data && k("invoices", { n: data.spareBills })), tm?.spare)} change={change(pickM((x) => x.spare))} loading={loading} />
+          <StatCard label={k("amc")} value={money(m?.amc)} footer={withToday(sub(data && k("amcSold", { n: data.amcBills })), tm?.amc)} change={change(pickM((x) => x.amc))} loading={loading} />
           <StatCard
             label={k("collected")} value={money(m?.collected)} tone={m?.collected != null ? "success" : undefined} loading={loading}
-            footer={sub(masterOnly ?? (m && k("ofSales", { pct: sharePct(m.collected, m.total) ?? "—" })))}
+            footer={withToday(sub(masterOnly ?? (m && k("ofSales", { pct: sharePct(m.collected, m.total) ?? "—" }))), tm?.collected)}
             change={data?.canSeeMoney ? change(pickM((x) => x.collected)) : undefined}
           />
           <StatCard
             label={k("outstanding")} value={money(m?.outstanding)} tone={m?.outstanding ? "danger" : undefined} loading={loading}
-            footer={sub(masterOnly ?? (data && k("bills", { n: data.outstandingBills ?? 0 })))}
+            footer={withToday(sub(masterOnly ?? (data && k("bills", { n: data.outstandingBills ?? 0 }))), tm?.outstanding)}
             change={data?.canSeeMoney ? change(pickM((x) => x.outstanding), true) : undefined}
           />
         </div>
@@ -129,5 +144,6 @@ export function SalesKpiCards({ orgId, period, range, compared, isMaster }: {
 
       {isMaster ? <SalesTargetDialog open={targetOpen} onClose={() => setTargetOpen(false)} orgId={orgId} initialMonth={dialogMonth} /> : null}
     </Block>
+    </div>
   )
 }

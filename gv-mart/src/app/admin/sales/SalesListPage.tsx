@@ -9,9 +9,10 @@ import { useProfile } from "@/hooks/useProfile"
 import { useInvoicesList } from "@/hooks/useSales"
 import { useQuotationsList } from "@/hooks/useQuotations"
 import { useSalesServiceReport } from "@/hooks/useReports"
+import { SalesKpiCards } from "@/app/admin/reports/SalesKpiCards"
+import { todayRangeIn } from "@/services/salesKpi"
 import { getIstNow } from "@/lib/ist"
-import { currentIstMonth, monthRange, previousDay } from "@/lib/salesKpi"
-import type { SalesKindStats } from "@/services/reports"
+import { currentIstMonth, monthRange } from "@/lib/salesKpi"
 import { formatCurrency } from "@/lib/sale-calc"
 import { mobileSearchDigits } from "@/lib/mobile"
 import { cn } from "@/lib/utils"
@@ -34,7 +35,7 @@ const PAYMENT_METHOD_KEY: Record<Enums<"payment_method">, string> = {
 type TypeFilter = "all" | Enums<"invoice_type">
 
 export function SalesListPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { data: profile } = useProfile()
   const orgId = profile?.org_id
@@ -47,25 +48,17 @@ export function SalesListPage() {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all")
   const [search, setSearch] = useState("")
 
-  // Tiles come from report_sales_service (the same numbers as Reports): IST day and month windows, the report's invoice set
-  // (flagged test customers excluded) and no 1,000-row cap. The type chips and the search below narrow the TABLE only.
+  // Page subtitle + table count stay on report_sales_service for the current month (same invoice set as Reports).
+  // The KPI cards (owner 2026-12-21, build-docs/features/sales-kpi-on-sales-page.md) follow the month picker.
   const todayIst = getIstNow().date
   const thisMonth = currentIstMonth()
   const [month, setMonth] = useState(thisMonth)
-  const todayRange = useMemo(() => ({ from: todayIst, to: todayIst }), [todayIst])
-  const yesterdayRange = useMemo(() => ({ from: previousDay(todayIst), to: previousDay(todayIst) }), [todayIst])
   const monthRng = useMemo(() => monthRange(month), [month])
   const thisMonthRng = useMemo(() => monthRange(thisMonth), [thisMonth])
-  const todayQ = useSalesServiceReport(orgId, todayRange)
-  const yesterdayQ = useSalesServiceReport(orgId, yesterdayRange)
-  const monthQ = useSalesServiceReport(orgId, monthRng)
+  const todayRng = useMemo(() => todayRangeIn(month, todayIst), [month, todayIst])
   const thisMonthQ = useSalesServiceReport(orgId, thisMonthRng)
 
   const stats = useMemo(() => {
-    const todayTotal = todayQ.data?.totalRevenue ?? 0
-    const todayCollected = todayQ.data?.totalCollected ?? 0
-    const yesterdayTotal = yesterdayQ.data?.totalRevenue ?? 0
-    const vsYesterdayPct = yesterdayTotal > 0 ? Math.round(((todayTotal - yesterdayTotal) / yesterdayTotal) * 1000) / 10 : null
     const monthCount = (thisMonthQ.data?.revenueByType ?? []).reduce((n, r) => n + r.count, 0)
     const monthTotal = thisMonthQ.data?.totalRevenue ?? 0
 
@@ -75,16 +68,8 @@ export function SalesListPage() {
     const decidedQuotations = convertedQuotations + lostQuotations
     const conversionRate = decidedQuotations > 0 ? Math.round((convertedQuotations / decidedQuotations) * 100) : 0
 
-    return { todayTotal, todayCollected, vsYesterdayPct, monthTotal, monthCount, openQuotations, convertedQuotations, decidedQuotations, conversionRate }
-  }, [todayQ.data, yesterdayQ.data, thisMonthQ.data, quotations])
-  const monthLabel = new Date(`${month}-01T00:00:00Z`).toLocaleDateString(i18n.language.startsWith("ta") ? "ta-IN" : "en-IN", {
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  })
-  const kpiLoading = todayQ.isLoading || monthQ.isLoading
-  const kpiError = todayQ.isError || monthQ.isError
-  const kindUnavailable = !kpiLoading && !kpiError && !!todayQ.data && !todayQ.data.byKind
+    return { monthTotal, monthCount, openQuotations, convertedQuotations, decidedQuotations, conversionRate }
+  }, [thisMonthQ.data, quotations])
 
   const searchTerm = search.trim().toLowerCase()
   // "+91 98765 43210", "98765 43" etc. match the stored 10-digit mobile.
@@ -127,102 +112,35 @@ export function SalesListPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <label htmlFor="sales-kpi-month" className="text-xs font-semibold text-text-muted">
-          {t("sales.list.kpi.monthPicker")}
-        </label>
-        <input
-          id="sales-kpi-month"
-          type="month"
-          value={month}
-          max={thisMonth}
-          onChange={(e) => e.target.value && setMonth(e.target.value)}
-          className="h-9 rounded-lg border border-border bg-surface px-2.5 text-sm font-medium text-text outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4.5 sm:grid-cols-2 xl:grid-cols-5">
-        <div className="relative flex flex-col gap-4 overflow-hidden rounded-card bg-gradient-to-br from-accent to-[#FF7E47] p-5.5 text-white shadow-[0_14px_32px_-16px_rgba(245,97,44,0.65)]">
-          <div className="absolute -right-7.5 -top-7.5 size-30 rounded-full bg-white/10" />
-          <span className="relative flex flex-wrap items-baseline gap-x-2 text-[13px] font-semibold text-white/90">
-            {t("sales.list.kpi.todaySales")}
-            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold">{t("sales.list.kpi.allTypes")}</span>
-          </span>
-          {kpiLoading ? (
-            <Skeleton className="relative h-8 w-28 bg-white/25" />
-          ) : (
-            <div className="relative text-[30px] font-extrabold tabular-nums leading-none tracking-tight">
-              {kpiError ? "—" : formatCurrency(stats.todayTotal)}
-            </div>
-          )}
-          {kpiLoading ? (
-            <Skeleton className="relative h-5 w-32 bg-white/25" />
-          ) : (
-            <div className="relative flex flex-wrap items-center gap-2">
-              <span className="inline-flex w-fit items-center gap-1 rounded-full bg-white/25 px-2.5 py-1 text-xs font-bold">
-                {kpiError
-                  ? t("sales.list.error.loadFailed")
-                  : stats.vsYesterdayPct === null
-                  ? stats.todayTotal > 0
-                    ? t("sales.list.kpi.firstSaleToday")
-                    : t("sales.list.kpi.noSalesToday")
-                  : `${stats.vsYesterdayPct >= 0 ? "▲" : "▼"} ${Math.abs(stats.vsYesterdayPct)}% ${t("sales.list.kpi.vsYesterday")}`}
-              </span>
-              {!kpiError ? (
-                <span className="text-xs font-semibold text-white/90">
-                  {t("reports.collectedLabel")}: {formatCurrency(stats.todayCollected)}
-                </span>
-              ) : null}
-            </div>
-          )}
-        </div>
-
-        <KindKpiCard
-          label={t("sales.list.kpi.kind.product")}
-          loading={kpiLoading}
-          error={kpiError}
-          today={todayQ.data?.byKind?.product}
-          month={monthQ.data?.byKind?.product}
-          unavailable={kindUnavailable}
-          monthLabel={monthLabel}
-        />
-
-        <KindKpiCard
-          label={t("sales.list.kpi.kind.spare")}
-          loading={kpiLoading}
-          error={kpiError}
-          today={todayQ.data?.byKind?.spareCounter}
-          month={monthQ.data?.byKind?.spareCounter}
-          unavailable={kindUnavailable}
-          monthLabel={monthLabel}
-          serviceNote={monthQ.data?.byKind?.service}
-        />
-
-        <KindKpiCard
-          label={t("sales.list.kpi.kind.amc")}
-          loading={kpiLoading}
-          error={kpiError}
-          today={todayQ.data?.byKind?.amc}
-          month={monthQ.data?.byKind?.amc}
-          unavailable={kindUnavailable}
-          monthLabel={monthLabel}
-        />
-
-        <SalesKpiCard
-          label={t("sales.list.kpi.quotationToSale")}
-          loading={kpiLoading}
-          value={kpiError ? "—" : `${stats.conversionRate}%`}
-          note={
-            kpiError ? (
-              <span className="text-xs font-semibold text-danger">{t("sales.list.error.loadFailed")}</span>
-            ) : (
-              <span className="text-xs font-semibold text-text-muted">
-                {t("sales.list.kpi.convertedOf", { converted: stats.convertedQuotations, decided: stats.decidedQuotations })}
-              </span>
-            )
-          }
-        />
-      </div>
+      <SalesKpiCards
+        orgId={orgId}
+        period={{ mode: "month", month }}
+        range={monthRng}
+        compared={null}
+        isMaster={profile?.role === "master"}
+        today={todayRng}
+        toolbar={
+          <>
+            <span className="text-xs font-semibold text-text-muted" title={t("sales.list.kpi.convertedOf", { converted: stats.convertedQuotations, decided: stats.decidedQuotations })}>
+              {t("sales.list.kpi.quotationToSale")}: <span className="text-text">{stats.conversionRate}%</span>{" "}
+              ({t("sales.list.kpi.convertedOf", { converted: stats.convertedQuotations, decided: stats.decidedQuotations })})
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <label htmlFor="sales-kpi-month" className="text-xs font-semibold text-text-muted">
+                {t("sales.list.kpi.monthPicker")}
+              </label>
+              <input
+                id="sales-kpi-month"
+                type="month"
+                value={month}
+                max={thisMonth}
+                onChange={(e) => e.target.value && setMonth(e.target.value)}
+                className="h-9 rounded-lg border border-border bg-surface px-2.5 text-sm font-medium text-text outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              />
+            </span>
+          </>
+        }
+      />
 
       <div className="overflow-hidden rounded-card border border-border bg-surface shadow-[0_1px_2px_rgba(26,26,26,.04),0_14px_30px_-22px_rgba(26,26,26,.16)]">
         <div className="flex items-center justify-between px-5.5 pb-3.5 pt-5">
@@ -340,80 +258,6 @@ export function SalesListPage() {
         )}
         </div>
       </div>
-    </div>
-  )
-}
-
-/** Product / Spares / AMC tile: today's invoiced value with invoice count and average ticket, then the selected month the same way. */
-function KindKpiCard({
-  label,
-  today,
-  month,
-  monthLabel,
-  loading,
-  error,
-  unavailable,
-  serviceNote,
-}: {
-  label: string
-  today: SalesKindStats | undefined
-  month: SalesKindStats | undefined
-  monthLabel: string
-  loading: boolean
-  error: boolean
-  /** report_sales_service has no by_kind yet (migration not applied): show dashes, never wrong numbers. */
-  unavailable: boolean
-  /** Spares only: technician service invoices, shown beside (never inside) the spares figures. */
-  serviceNote?: SalesKindStats
-}) {
-  const { t } = useTranslation()
-  const dash = "—"
-  const avg = (k: SalesKindStats | undefined) => (k && k.avgTicket != null ? formatCurrency(k.avgTicket) : dash)
-  const note = error ? (
-    <span className="text-xs font-semibold text-danger">{t("sales.list.error.loadFailed")}</span>
-  ) : unavailable ? (
-    <span className="text-xs font-semibold text-text-muted">{t("sales.list.kpi.unavailable")}</span>
-  ) : (
-    <div className="flex flex-col gap-2 text-xs font-semibold text-text-muted">
-      <div>
-        {t("sales.list.kpi.invoiceCount", { count: today?.count ?? 0 })} · {t("sales.list.kpi.avgTicketShort", { amount: avg(today) })}
-        {today && today.count > 0 ? ` · ${t("reports.collectedLabel")}: ${formatCurrency(today.collected)}` : ""}
-      </div>
-      <div className="border-t border-border pt-2">
-        <span className="text-text">{monthLabel}</span>: {formatCurrency(month?.total ?? 0)} · {t("sales.list.kpi.invoiceCount", { count: month?.count ?? 0 })} ·{" "}
-        {t("sales.list.kpi.avgTicketShort", { amount: avg(month) })}
-      </div>
-      {serviceNote ? (
-        <div className="font-medium">{t("sales.list.kpi.serviceNote", { count: serviceNote.count, amount: formatCurrency(serviceNote.total) })}</div>
-      ) : null}
-    </div>
-  )
-  return (
-    <SalesKpiCard
-      label={`${label} · ${t("sales.list.kpi.today")}`}
-      loading={loading}
-      value={error || unavailable ? dash : formatCurrency(today?.total ?? 0)}
-      note={note}
-    />
-  )
-}
-
-function SalesKpiCard({ label, value, note, loading = false }: { label: string; value: ReactNode; note: ReactNode; loading?: boolean }) {
-  if (loading) {
-    return (
-      <div className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5.5 shadow-[0_1px_2px_rgba(26,26,26,.04),0_14px_30px_-22px_rgba(26,26,26,.16)]">
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-8 w-28" />
-        <Skeleton className="h-4 w-20" />
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5.5 shadow-[0_1px_2px_rgba(26,26,26,.04),0_14px_30px_-22px_rgba(26,26,26,.16)]">
-      <span className="text-[13px] font-semibold text-text-muted">{label}</span>
-      <div className="text-[29px] font-extrabold tabular-nums leading-none tracking-tight text-text">{value}</div>
-      {note}
     </div>
   )
 }

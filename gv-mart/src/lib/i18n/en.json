@@ -6000,6 +6000,7 @@
         "achievedLabel": "Target achieved",
         "monthsSet": "Target set for {{n}} of {{total}} months",
         "noTarget": "No target set",
+        "today": "Today: {{amount}}",
         "dialog": {
           "title": "Monthly sales target",
           "desc": "One total-sales target per month. Shown on the Total sales card in Month and Year view.",

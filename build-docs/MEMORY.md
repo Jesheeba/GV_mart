@@ -399,3 +399,7 @@
 ## Decisions (2026-12-21) — New Sale quick-create product
 - Quick-create asks for opening stock, because a product with 0 stock can't be sold (UI + create_sale block it).
 - Master only, so no DB change. Allowing sales_admin later needs a SECURITY DEFINER RPC (that would also make the product insert + stock atomic).
+
+## Sales KPI cards → Sales & Invoices (2026-12-21)
+- Owner: cards belong on Sales & Invoices, not Reports; Reports back to before. 6 month cards replace the 4 sales cards, Today line per card, Quotation → Sale kept, Collected/Outstanding master only.
+- Build calls: Quotation → Sale shown as a toolbar line (keeps 3×2 grid); "vs yesterday" chip and service-invoices note dropped; old i18n keys left.
