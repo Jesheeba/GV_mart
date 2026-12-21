@@ -1,6 +1,9 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## fix(service-bill-replay-conflict): a technician's bill can no longer vanish behind another bill (2026-12-21, NOT applied)
+- `create_service_invoice` replay branch: a replay that differs from the bill on record (charge or spare lines) no longer passes silently; staff (operation_admin + master) get a `service_bill_replay_conflict` alert with the technician's figures. Same bill replayed = unchanged. Migration 20270225100000 + rollback; no app change.
+
 ## feat(invoice-numbers): GST invoice numbers 2026-27/1 … (2026-12-21, LIVE)
 - Migration 20270222100100: `invoices.invoice_fy/invoice_seq` set by trigger (financial year in IST, restarts 1 April; test customers in `TEST/n`), generated `invoice_no`, unique per org+year, unchangeable; existing bills numbered per year in creation order with their triggers off. Rollback included.
 - Screens show `2026-27/5` (bill page + print, WhatsApp text, Sales list + search, cancellations, credit note, ticket "created from invoice", customer booking detail); share dialog + PDF use it (file `GV-MART-Invoice-2026-27-5.pdf`); WhatsApp invoice vars use it once the held functions deploy.

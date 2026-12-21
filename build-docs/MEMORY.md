@@ -1,5 +1,9 @@
 # MEMORY — build-docs project memory
 
+## Decisions 2026-12-21 (service-bill-replay-conflict)
+- Owner: "make sure this won't happen again" (Neduncheliyan Rs 0 bill). A replay that differs from the bill on record alerts operation_admin + master with the figures instead of an error: an error keeps the figures on one phone only. Doc: features/service-bill-replay-conflict.md.
+- Alert also goes to role master because the master's Notifications page only lists role = master rows.
+
 ## Decisions 2026-12-19 (doc-numbering)
 - Tickets: plain `#1, #2 …` per org (owner). Before this they showed the uuid prefix; no number column existed.
 - Invoices: GST serial, restarts every 1 April (IST), shown `2026-27/1` (owner). All existing bills numbered in date order; old 8-char code stays searchable (owner).
