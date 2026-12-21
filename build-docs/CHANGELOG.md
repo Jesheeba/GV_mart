@@ -5,6 +5,21 @@
 - Migration 20270222100000: `doc_counters` + `_next_doc_no` (row-locked, gapless), `service_tickets.ticket_no` set by trigger, unchangeable, unique per org; existing tickets numbered in creation order with their triggers off; customer `list_my_tickets_filtered` returns `ticket_no` and its Booking number filter matches `12`/`#12`. Rollback file included.
 - Screens show `#n` (Service list/kanban/detail, header search, rework, lead, New Sale, New Complaint hint, system pages, customer bookings); admin + header search by number; old code still found.
 - WhatsApp `ticket_ref` = `#12`, `complaint_number` = `12` (wa-event-context, wa-scheduled-tasks); edge functions need a deploy after apply.
+## feat(complaint-default-date): New Complaint date defaults to today (2026-12-21)
+- Admin → Service → New Complaint: the appointment date now starts on the day the ticket is created (IST); staff can still pick another day.
+- Saved drafts keep their date unless it is empty or already past (then today). Helper `complaintDateOrToday` in `src/lib/validation/service.ts`.
+- Status 2026-12-21: SHIPPED. Main b9bbd09 (fast-forward), full suite 2279 pass / 17 skipped, tsc clean, Vercel deploy completed.
+- No DB change.
+
+## feat(customer-wa-rating): customer rates the service from WhatsApp (2026-12-19)
+- Technician app: no rating screen after OTP; goes home with a "customer will get a WhatsApp to rate" toast. RatingPage, its route, hooks and queue functions removed; old queued rating items still drain (sync.ts unchanged).
+- New public page `/rate/:token` (no login, en/ta): 1-5 stars + optional comment; Google review button only at or above `review_link_min_stars` (owner: 5). Below it: low_rating notification to operation_admin + master.
+- Edge Function `rate-visit` + migration 20270221100000 (`rating_links`, three service_role-only functions). Customer rating credits the technician (`google_review_clicked = true`).
+- Fix: feedback WhatsApp now passes `feedback_link` (template param), so the send no longer fails with missing_param, and creates a one-time 14-day link per visit.
+- Customer app booking page: Google button follows the same threshold.
+- Feedback runs on every 5-minute tick (soon after completion), honours the scheduled_tasks switch, holds 9 pm-8 am IST.
+- Status 2026-12-21: SHIPPED. Main 47f1086, Vercel live, migration + `rate-visit` + `wa-scheduled-tasks` deployed.
+- Template `gvm_service_rating` submitted to Meta (pending, not wired). The feedback event still uses the approved `gvm_customer_feedback`.
 
 ## fix(service-header-mobile): Service page header buttons wrap on phones (2026-12-19)
 - Admin → Service: Table/Kanban, Appointments and New Complaint now wrap onto new lines instead of running off the screen (`flex-wrap` on the actions row). Desktop layout unchanged.

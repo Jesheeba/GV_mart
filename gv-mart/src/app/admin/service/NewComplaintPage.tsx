@@ -35,6 +35,7 @@ import {
 } from "@/hooks/useService"
 import {
   complaintAppointmentStepSchema,
+  complaintDateOrToday,
   complaintDetailsStepSchema,
   EMPTY_COMPLAINT_DETAILS,
   type ComplaintAppointmentStepInput,
@@ -237,7 +238,7 @@ export function NewComplaintPage() {
   const appointmentForm = useForm<ComplaintAppointmentStepInput>({
     resolver: zodResolver(complaintAppointmentStepSchema),
     mode: "onChange",
-    defaultValues: { scheduledDate: "", unavailableWindows: [], autoAssign: true, technicianId: "" },
+    defaultValues: { scheduledDate: todayInput(), unavailableWindows: [], autoAssign: true, technicianId: "" },
   })
   const { data: settings } = useSettings(orgId)
   // Rework suggestion: same customer + product finished inside the rework window -> offer the rework path.
@@ -291,7 +292,12 @@ export function NewComplaintPage() {
     if (restoredDraft.newProductId) setNewProductId(restoredDraft.newProductId)
     if (restoredDraft.unlistedProductName) setUnlistedProductName(restoredDraft.unlistedProductName)
     if (restoredDraft.details) detailsForm.reset(restoredDraft.details)
-    if (restoredDraft.appointment) appointmentForm.reset(restoredDraft.appointment)
+    if (restoredDraft.appointment) {
+      appointmentForm.reset({
+        ...restoredDraft.appointment,
+        scheduledDate: complaintDateOrToday(restoredDraft.appointment.scheduledDate, todayInput()),
+      })
+    }
     if (restoredDraft.complaintTypeId) setComplaintTypeId(restoredDraft.complaintTypeId)
     if (restoredDraft.referrer) setReferrer(restoredDraft.referrer)
     else if (restoredDraft.referredByTechnicianId) setReferrer({ ...EMPTY_REFERRER, kind: "technician", userId: restoredDraft.referredByTechnicianId })
@@ -312,7 +318,7 @@ export function NewComplaintPage() {
     setNewProductSearch("")
     setUnlistedProductName("")
     detailsForm.reset(EMPTY_COMPLAINT_DETAILS)
-    appointmentForm.reset({ scheduledDate: "", unavailableWindows: [], autoAssign: true, technicianId: "" })
+    appointmentForm.reset({ scheduledDate: todayInput(), unavailableWindows: [], autoAssign: true, technicianId: "" })
   }
 
   const steps = [

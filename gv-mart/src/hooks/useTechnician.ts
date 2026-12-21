@@ -678,17 +678,6 @@ export function useSellAmcOnsite() {
   })
 }
 
-// ── TECH-08 Rating ─────────────────────────────────────────────────────────
-
-export function useSubmitRating() {
-  return useMutation({ mutationFn: tech.queueSubmitRating })
-}
-
-/** GV.md 1.2 — see tech.queueMarkGoogleReviewClicked doc. */
-export function useMarkGoogleReviewClicked() {
-  return useMutation({ mutationFn: tech.queueMarkGoogleReviewClicked })
-}
-
 // ── TECH-09 History ────────────────────────────────────────────────────────
 
 export function useMyHistory(technicianId: string | undefined, filters: { from?: string; to?: string; type?: Enums<"ticket_type"> }) {

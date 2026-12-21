@@ -422,6 +422,12 @@ verify_jwt = false
 enabled = true
 verify_jwt = false
 
+# Public endpoint behind the customer WhatsApp rating link (/rate/:token). No Supabase session by design: the
+# random one-time token is the credential; all DB access is service_role-only SQL functions (see rate-visit.handler.ts).
+[functions.rate-visit]
+enabled = true
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.

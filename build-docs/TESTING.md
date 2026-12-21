@@ -9,6 +9,24 @@
 - Run 2: test bug — plain `delete from organizations` refused by append-only audit_log → test uses `purge_test_organisation` (the real path).
 - Run 3: **23/23 PASS** (`supabase/tests/ticket_numbers.test.sql`, AC1–AC6 incl. backfill order on real data, no audit/WhatsApp rows from backfill, triggers restored, no gap on rollback, grants, customer list + filter). Read-only post-check: no table/column/functions/version left, live function md5 unchanged, 0 test orgs, 0 disabled triggers.
 - Not applied live (needs owner's words). Not run: browser check (needs the column live).
+## complaint-default-date (2026-12-21)
+- `src/lib/validation/complaintDefaultDate.test.ts` 4 PASS: empty -> today, past draft date -> today, future date kept, today kept.
+- Regression: `src/lib/validation` + `src/app/admin/service` 200/200, `date-picker.test.ts` pass, tsc clean.
+
+## customer-wa-rating (2026-12-19)
+- **LIVE 2026-12-19 (owner: "apply and deploy"):** migration 20270221100000 applied in one transaction + registered (sha256 8cb69c34...). Read-only post-check: table + RLS on, 0 rows, anon/authenticated have no table or EXECUTE rights, service_role has both, all 3 functions SECURITY DEFINER, bad token -> invalid. `rate-visit` deployed (verify_jwt off). Live probes: malformed/unknown token -> invalid, stars 9 -> 400, OPTIONS 200; no rating created.
+- After merging origin/main (7eb3028): full suite 2275 pass / 17 skipped (192 files), tsc clean. `rating-link.test.ts` +2 (quiet hours 21:00-08:00 IST).
+- **2026-12-21 SHIPPED:** fast-forwarded main to 47f1086 (owner: "merge it into main"); suite 2275/0 + tsc clean right before. Vercel live check (headless, 390px): `https://gv-mart.vercel.app/rate/<made-up token>` -> "This link isn't valid", one GET to live rate-visit, 0 page errors. Then deployed `wa-scheduled-tasks` from main; no-secret call -> 401 (cron guard intact).
+- Not yet seen end to end: a real feedback send with a rating link (no ticket completed since the deploy, and real-org test mode is ON).
+- Finding: GitHub Actions `*/5` schedules run hours apart (heartbeats 2026-12-21 10:02 IST: wa_scheduled_tasks 1h52m old, wa_milestone_dispatch 3h10m old; pg_cron jobs on time). So "soon after completion" really means "at the next GitHub run".
+- `_shared/rate-visit.handler.test.ts` 11 PASS: token format/hash (raw token never reaches the DB), AC3 view/submit/google_opened, AC5 bad token/stars (0, 6, 4.5, "5", null) and review (>1000, non-string) refused with no DB call, bad JSON/method/CORS, DB error -> 500 without leaking the message.
+- `_shared/rating-link.test.ts` 5 PASS: AC2 latest finished visit, rated detection, hash + 14-day expiry stored, URL shape, failed store propagates.
+- `src/services/publicRating.test.ts` 7 PASS (page states), `src/lib/reviewLink.test.ts` 5 PASS (AC3/AC4/AC8 threshold, https-only Google URL), `src/router.test.ts` +2 (AC3 /rate/:token before RequireAuth, AC1 technician rating route gone).
+- Removed with the code: `ratingSchema` tests (technician RatingPage deleted).
+- `supabase/tests/customer_whatsapp_rating.test.sql` **31/31 PASS**, rehearsed on live 2026-12-19 (owner OK): one transaction (migration + tests) ending in RAISE. Independent read-only leak check afterwards found nothing persisted (no table, functions, test org/users/customers/tickets/notifications/ratings, no migration row).
+- Migration renumbered 20270219100000 -> **20270221100000**: live already has 20270219100000 = invoice_share (applied by another session today), and 20270220100000 is used by bill-stock-shortfall.
+- Full suite: 2237 pass / 17 skipped (189 files), run twice. `tsc -p tsconfig.app.json` clean; oxlint clean on changed files. One earlier run showed 28 failures in WhatsApp dispatch tests (`abortSignal is not a function`). They did not recur, and the same files pass on clean main. Likely another session using the shared node_modules at the same time.
+- Visual check (headless Chromium 390px, rate-visit responses mocked, no DB): form, 5 stars -> Google button + google_opened call, 4 stars -> call-back text and no Google button, Tamil, already rated, expired, invalid, `javascript:` Google URL dropped. Typing keeps focus. 0 page errors. Not checked on the deployed site.
 
 ## service-header-mobile (2026-12-19)
 - Throwaway seeded local preview (no DB): page scrollWidth = viewport at 320/360 (en + ta), 768, 1280; no header button past the screen edge (only the period pills, inside their own scroll strip, by design). Screenshots: 320 three rows, ta 360 two rows, 1280 one row as before.

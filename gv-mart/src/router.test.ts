@@ -83,3 +83,19 @@ describe("technician route table (static contract check)", () => {
     expect(outsideBlock).not.toContain("<PendingReviewsPage")
   })
 })
+
+// build-docs/features/customer-whatsapp-rating.md
+describe("customer WhatsApp rating routes (static contract check)", () => {
+  it("AC3 /rate/:token is mounted BEFORE the RequireAuth block, so it needs no login", () => {
+    const rate = routerSource.indexOf('path: "/rate/:token"')
+    const auth = routerSource.indexOf("element: <RequireAuth />")
+    expect(rate).toBeGreaterThan(-1)
+    expect(auth).toBeGreaterThan(-1)
+    expect(rate).toBeLessThan(auth)
+    expect(routerSource).toContain("<RateVisitPage />")
+  })
+  it("AC1 the technician rating screen is gone", () => {
+    expect(routerSource).not.toContain("jobs/:ticketId/rating")
+    expect(routerSource).not.toContain("<RatingPage")
+  })
+})

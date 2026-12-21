@@ -4171,6 +4171,7 @@
         "codeLabel": "Enter code",
         "resendButton": "Resend code",
         "resent": "New code sent to the customer.",
+        "jobDoneRatingSent": "Job completed. The customer will get a WhatsApp message to rate the service.",
         "errors": {
           "incorrect": "Incorrect code — {{remaining}} attempt(s) left.",
           "expired": "This code has expired. Tap Resend to get a new one.",
@@ -7890,5 +7891,38 @@
       "aboveCap": "Exchange value is above the {{percent}}% limit (max {{cap}}). Ask a master to make this sale.",
       "keptReasonRequired": "Give the reason."
     }
+  },
+  "publicRating": {
+    "title": "Rate your service",
+    "subtitle": "How was {{technician}}'s service for “{{complaint}}”?",
+    "subtitleNoName": "How was your recent GV Mart service?",
+    "greeting": "Hi {{name}},",
+    "starAria_one": "{{count}} star",
+    "starAria_other": "{{count}} stars",
+    "starLabel": {
+      "1": "Very poor",
+      "2": "Poor",
+      "3": "Okay",
+      "4": "Good",
+      "5": "Excellent"
+    },
+    "tapToRate": "Tap a star to rate",
+    "commentLabel": "Anything you'd like to tell us? (optional)",
+    "commentPlaceholder": "Your comments",
+    "submit": "Submit rating",
+    "thanksTitle": "Thank you for your rating!",
+    "googleAsk": "Glad you liked it! Would you share this on Google? It helps other families find us.",
+    "googleButton": "Leave a Google review",
+    "lowThanks": "Sorry we didn't get it fully right. Our team will call you soon.",
+    "alreadyTitle": "You've already rated this service",
+    "alreadyBody": "You gave {{count}} stars. Thank you!",
+    "invalidTitle": "This link isn't valid",
+    "invalidBody": "Please use the link from your latest GV Mart WhatsApp message.",
+    "expiredTitle": "This link has expired",
+    "expiredBody": "Rating links work for 14 days. Thank you for choosing GV Mart.",
+    "loadFailed": "Couldn't load this page. Check your internet and try again.",
+    "submitFailed": "Couldn't send your rating. Please try again.",
+    "retry": "Try again",
+    "loading": "Loading…"
   }
 }

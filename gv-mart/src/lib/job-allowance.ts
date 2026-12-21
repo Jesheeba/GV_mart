@@ -40,7 +40,7 @@ export interface AllowedDurationInput {
   /**
    * True only when THIS visit's rating row has google_review_clicked = true.
    * Note: a rating can only exist once the visit's timer has already been
-   * closed (RatingPage runs after handlePaymentSubmit ends the visit), so
+   * closed (the customer rates from the WhatsApp link after the visit ends), so
    * for a still-OPEN visit this is always false — the review allowance only
    * ever shows up once a visit is no longer live/overrunnable. That's the
    * literal reading of GV.md 1.2 ("actually collected a review"), not a
