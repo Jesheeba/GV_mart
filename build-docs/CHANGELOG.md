@@ -1,8 +1,12 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## fix(whatsapp-stage-messages-fix): migration APPLIED LIVE as 20270226100000 (2026-12-21)
+- Renumbered from 20270225100000: a parallel session had taken that version (service_bill_replay_conflict; it does not touch the invoice trigger or the mappings). Contents unchanged from the rehearsal.
+- Post-apply: function md5 841de4b9…, deferrable initially-deferred constraint trigger, anon/auth cannot execute, 0 feedback mappings left on gvm_customer_feedback. Rollback: rollbacks/20270226100000_*.
+
 ## feat(whatsapp-stage-messages-fix) Phase 1: code + tests, nothing live (2026-12-21)
-- Migration 20270225100000 + rollback (NOT applied): bill message for product/spare sales only (D1, deferred check at commit); rating → gvm_service_rating (D2).
+- Migration 20270226100000 + rollback (NOT applied): bill message for product/spare sales only (D1, deferred check at commit); rating → gvm_service_rating (D2).
 - wa-scheduled-tasks: AMC renewal reminder now sends amc_number and a formatted date (was failing every time).
 - invoice-share: template name → gvm_invoice_pdf (owner creates it in the Wasi dashboard with a Document header).
 - Live dispatcher bundles (12 Oct) saved in `_local_only/backups/2026-12-21_wa_functions_deployed` as the rollback copy.

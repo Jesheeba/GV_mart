@@ -1,4 +1,4 @@
--- Rollback for 20270225100000_whatsapp_stage_messages_fix.sql: the live body and plain AFTER INSERT trigger as read
+-- Rollback for 20270226100000_whatsapp_stage_messages_fix.sql: the live body and plain AFTER INSERT trigger as read
 -- 2026-12-21 (md5 25af918056a1f6972693798ab431d172), and the generic feedback template.
 
 create or replace function public._milestone_invoice_notify()

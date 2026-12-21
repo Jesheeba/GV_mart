@@ -1,4 +1,4 @@
--- DB tests for 20270225100000_whatsapp_stage_messages_fix. Run ONLY after the migration, in the same rolled-back request.
+-- DB tests for 20270226100000_whatsapp_stage_messages_fix. Run ONLY after the migration, in the same rolled-back request.
 -- Ends in an unconditional RAISE, so everything rolls back. Throwaway __TEST_ organisation only (wa_dispatch_v2 off there,
 -- so outbox rows stay 'sent' as written and nothing is dispatched).
 create temp table res (n serial, line text);

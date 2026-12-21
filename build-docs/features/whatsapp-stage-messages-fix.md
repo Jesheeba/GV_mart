@@ -1,6 +1,6 @@
 # Plan: whatsapp-stage-messages-fix (customer WhatsApp at every stage)
 
-Status 2026-12-21: plan APPROVED (D1–D5 = recommendations). **Phase 1 built (code + tests), nothing live.** Next: rehearsal + Phase 2 need the owner's go. All findings below are from read-only checks on the live DB, Wasi and the deployed functions.
+Status 2026-12-21: plan APPROVED (D1–D5 = recommendations). **Phase 1 built; rehearsal 13/13; migration 20270226100000 APPLIED LIVE.** Next: merge + deploy functions (owner's go). All findings below are from read-only checks on the live DB, Wasi and the deployed functions.
 
 ## 1. What is wrong today (evidence)
 - In the real org, **0 customer stage messages have ever been delivered.** Every `whatsapp_outbox` row since 13 Oct has no `wa_message_id` / `wasi_message_id`. The only delivered one is `test.hello` on 12 Oct.

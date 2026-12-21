@@ -38,7 +38,7 @@ const BASELINE_MIGRATIONS_WRITING_SENT = new Set([
   // Re-issue of the baselined _milestone_invoice_notify (20260702170100) with only a "sales only" early return added
   // (whatsapp-stage-messages-fix D1). Same insert as the live body; 'invoice' rows are normalised to 'pending' by
   // _trg_wa_outbox_pending_normalise for v2 recipients, and must stay 'sent' for the legacy path until v2 covers everyone.
-  "20270225100000_whatsapp_stage_messages_fix.sql",
+  "20270226100000_whatsapp_stage_messages_fix.sql",
 ])
 
 /** Edge Function sources allowed to write status "sent" next to whatsapp_outbox: the legacy (flag OFF) send path and the
