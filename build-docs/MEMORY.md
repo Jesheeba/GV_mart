@@ -1,5 +1,13 @@
 # MEMORY — build-docs project memory
 
+## Decisions 2026-12-21 (wa-wire-remaining-stages, plan awaiting approval)
+- Owner: wire every remaining customer template except the job-completion OTP. Doc: features/wa-wire-remaining-stages.md.
+- AMC and warranty visit confirmation: 2 days before each visit. Visit no. = "k of n" within the contract or warranty (owner).
+- Paid service due = a completed paid service on an RO product + 3 months, sent 3 days before (owner: "3 months after").
+- Warranty service reminder only for a missed or cancelled visit (owner).
+- Found: scheduled AMC/warranty visit tickets each fire `booked` ("complaint registered") at sale. Fix A in the plan.
+- gvm_invoice_pdf / gvm_login_code still don't exist in Wasi; the owner creates them in the dashboard.
+
 ## Decisions 2026-12-21 (service-override-bill-check)
 - Owner: "yes block the office override OTP too". The override now needs the bill on the ticket, like the technician's OTP step. A visit whose bill is truly lost stays open (visible) until a bill is made; it can no longer be closed with no bill. 20270228100000 LIVE (md5 6a74fba1). Closes the open item below.
 
