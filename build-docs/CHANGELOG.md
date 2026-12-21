@@ -1,6 +1,12 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## fix(technician-sync-reliability): technician work no longer stays stuck on the phone (2026-12-21)
+- Weak signal / no server answer / expired login never makes a queued job `stuck` any more (retries about once a minute); only real server refusals count (8 → stuck).
+- Stuck jobs are sent again every time the app opens (and on reconnect / back to foreground, max every 5 min), so bills refused before a server fix recover without the Retry button.
+- Jobs cut off mid-send (`syncing`) are picked up after 2 min and counted as pending; the OTP step sends the whole visit (start, photos, SOP, checklist, bill) and names the job that blocked it; stuck panel shows the server's reason instead of "[object Object]".
+- App only (sync.ts, outbox.ts); no DB change. Doc: features/technician-sync-reliability.md.
+
 ## fix(service-override-bill-check): office "Override OTP" can no longer close a visit with no bill (2026-12-21, LIVE)
 - `admin_override_visit_completion` refuses with `bill_missing` while the ticket has no invoice (same rule as `verify_visit_otp`). Ticket detail shows "The technician's bill hasn't reached the office yet…" (en + ta) instead of "Action failed".
 - Migration 20270228100000 + rollback (supabase/rollbacks), applied live 2026-12-21 (md5 8c35c9c6 -> 6a74fba1, grants unchanged). Doc: features/service-override-bill-check.md.

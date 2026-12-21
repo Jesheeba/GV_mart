@@ -27,9 +27,9 @@ export async function enqueue(kind: OutboxKind, payload: unknown, clientRefId?: 
   return db.outbox.add(job)
 }
 
-/** Jobs still in the normal retry rotation (never failed, or failed but still under the backoff/attempt threshold in sync.ts). */
+/** Jobs not yet on the server and not stuck: never tried, failed (in backoff) or being sent (incl. a send iOS cut off). */
 export function pendingCount() {
-  return db.outbox.where("status").anyOf(["pending", "failed"]).count()
+  return db.outbox.where("status").anyOf(["pending", "failed", "syncing"]).count()
 }
 
 /** Jobs that gave up auto-retrying after too many failures — see sync.ts's MAX_ATTEMPTS_BEFORE_STUCK. Not dropped, just no longer retried unattended. */

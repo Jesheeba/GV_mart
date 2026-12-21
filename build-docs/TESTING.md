@@ -1,6 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## technician-sync-reliability (2026-12-21)
+- `src/lib/offline/sync.test.ts` (was flushVisitBill.test.ts, mock extended to real supabase-js plain-object errors): 19 PASS: AC1 (error classes; 20 no-signal failures never stuck, retry ≤60 s; 8 refusals still stuck), AC2 (requeue + app open sends stuck jobs), AC3 (cut-off `syncing` job resent after 2 min, fresh one left; second caller waits), AC4 (server message), AC5 (stuck start + SOP + bill sent in order; start's reason reported; other visit untouched), bill-stock-shortfall AC4 x6 unchanged.
+- Failures found: (1) app-open test failed because a 5-min throttle also applied to app open → fixed in code (app open always requeues, the doc's contract). (2) SOP test sample used a wrong field (`completed_at`) → test data fixed to the real queued shape.
+- Full suite 2465 pass / 17 skipped; `tsc -b` clean.
+
 ## service-override-bill-check (2026-12-21)
 - `supabase/tests/service_override_bill_check.test.sql` AC1-AC4: rehearsal run 1 (live, one request, ends in RAISE) **8/8 PASS**; row counts and function md5 identical before/after.
 - AC5 (office message): no component test; covered by `tsc -b` clean and the i18n key added to en + ta. Full suite 2402 pass / 17 skipped.
