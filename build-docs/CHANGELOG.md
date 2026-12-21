@@ -6,6 +6,15 @@
 - Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
 - Migration 20270224100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Applied live 2026-12-21 (renumbered from 20270223100000 after a parallel-session version clash); merged to main.
 
+## feat(customer-cards): Customers working cards — Customer Management Phase 1 (2026-12-21, LIVE)
+- Admin → Customers has 10 cards: Total Customers, Active AMC, AMC Renewal Due, Inactive Customers, App Installed, Incomplete Profile, Location Pinned (Pinned / Not pinned toggle), AMC Expired, AMC Eligible, Google Reviews Received. Every card shows its count. Paid Service Due comes in Phase 4.
+- Migration 20270223100000 (APPLIED LIVE 2026-12-21 on owner "go apply", guarded single transaction, version registered, post-check clean):
+  - `settings.customer_inactive_months` (default 12, 1–60, on Masters → Settings).
+  - `_customer_card_facts` is the one rule source.
+  - `customer_card_counts` and `customer_card_list` (paged, filtered in SQL, exact total). Rollback file included.
+- The list no longer builds ID sets in the browser (that broke above ~15k IDs). The CSV export pages 200 at a time.
+- Card counts and lists both leave out test and archived customers.
+
 ## fix(service-bill-stock-shortfall): finished jobs no longer come back (2026-12-19)
 - Bill no longer refused for a spare with no van/warehouse stock: billed, stock untouched, staff alert `spare_billed_no_stock` (migration 20270220100000, applied live 2026-12-21).
 - OTP needs the bill: `verify_visit_otp` raises `bill_missing`; the app sends the visit's queued bill first (`flushVisitBill`) and shows the server's reason if it is refused.

@@ -10,24 +10,31 @@ import { DataTable, type DataTableColumn } from "@/components/shared/DataTable"
 import { StatusDot } from "@/components/shared/StatusDot"
 import { Autocomplete } from "@/components/shared/Autocomplete"
 import { useProfile } from "@/hooks/useProfile"
-import {
-  useCustomerAutocomplete,
-  useCustomerFilterCounts,
-  useCustomerListEnrichment,
-  useCustomersList,
-  useIsTestCustomerCount,
-} from "@/hooks/useCustomers"
+import { useCustomerAutocomplete, useCustomerCardCounts, useCustomerListEnrichment, useCustomersList } from "@/hooks/useCustomers"
 import { useReferrersForCustomers } from "@/hooks/useReferrals"
 import { useDebouncedValue } from "@/hooks/useDebouncedValue"
 import { avatarPalette, initials } from "@/lib/avatar"
 import { AMC_STATUS_TONE } from "@/lib/amc-status"
-import { computeCustomersListCount } from "@/lib/customers-list-count"
 import { cn } from "@/lib/utils"
 import { getCustomerListEnrichment, listCustomers } from "@/services/customers"
-import type { CustomerListItem, CustomerRowEnrichment } from "@/services/customers"
+import type { CustomerCard, CustomerListItem, CustomerRowEnrichment } from "@/services/customers"
 import type { Enums } from "@/types/database"
 
-type QuickFilter = "all" | "hasAmc" | "amcDueSoon" | "dormant" | "app" | "needsReview"
+// Working cards, in display order (build-docs/features/customer-cards.md). The Location card covers pinned + notPinned.
+const CARD_CHIPS = [
+  "total",
+  "activeAmc",
+  "amcRenewalDue",
+  "inactive",
+  "appInstalled",
+  "incompleteProfile",
+  "pinned",
+  "amcExpired",
+  "amcEligible",
+  "googleReview",
+] as const satisfies readonly CustomerCard[]
+
+const EXPORT_PAGE_SIZE = 200
 
 function toCsv(
   rows: CustomerListItem[],
@@ -78,7 +85,7 @@ export function CustomersListPage() {
 
   const [searchInput, setSearchInput] = useState("")
   const search = useDebouncedValue(searchInput, 300)
-  const [quickFilter, setQuickFilter] = useState<QuickFilter>("all")
+  const [card, setCard] = useState<CustomerCard>("total")
   const [showFilters, setShowFilters] = useState(false)
   const [addressType, setAddressType] = useState<Enums<"address_type"> | "">("")
   const [area, setArea] = useState("")
@@ -94,24 +101,15 @@ export function CustomersListPage() {
       area: area || undefined,
       pincode: pincode || undefined,
       hasWarranty: hasWarranty || undefined,
-      hasAmc: quickFilter === "hasAmc" ? true : undefined,
-      amcDueSoon: quickFilter === "amcDueSoon" ? true : undefined,
-      dormant: quickFilter === "dormant" ? true : undefined,
-      appSourced: quickFilter === "app" ? true : undefined,
-      needsReview: quickFilter === "needsReview" ? true : undefined,
+      card,
     }),
-    [search, addressType, area, pincode, hasWarranty, quickFilter]
+    [search, addressType, area, pincode, hasWarranty, card]
   )
-  const hasActiveFilters = !!(search || addressType || area || pincode || hasWarranty || quickFilter !== "all")
+  const hasActiveFilters = !!(search || addressType || area || pincode || hasWarranty || card !== "total")
 
   const { data, isLoading, isFetching, isError, refetch } = useCustomersList(orgId, filters, page)
   const autocomplete = useCustomerAutocomplete(orgId, searchInput)
-  const counts = useCustomerFilterCounts(orgId)
-  // The Customers list itself never excludes is_test customers (they stay
-  // visible, tagged with the TEST badge) but counts.data.total does
-  // (is_test = false) — see computeCustomersListCount's own doc comment for
-  // why the unfiltered pagination total needs this added back in.
-  const testCount = useIsTestCustomerCount(orgId)
+  const counts = useCustomerCardCounts(orgId)
   const enrichment = useCustomerListEnrichment(
     orgId,
     (data?.rows ?? []).map((r) => r.id)
@@ -121,17 +119,13 @@ export function CustomersListPage() {
   const referrers = useReferrersForCustomers((data?.rows ?? []).map((r) => r.id))
   const referrerByCustomerId = new Map((referrers.data ?? []).map((r) => [r.customer_id, r]))
 
-  const effectiveCount = computeCustomersListCount({
-    hasActiveFilters,
-    queryCount: data?.count,
-    exactNonTestTotal: counts.data?.total,
-    testCustomerCount: testCount.data,
-  })
+  // Exact: customer_card_list counts in SQL with the same rule as the card count.
+  const effectiveCount = data?.count ?? 0
   const totalPages = data ? Math.max(1, Math.ceil(effectiveCount / (data.pageSize ?? 20))) : 1
 
   function clearFilters() {
     setSearchInput("")
-    setQuickFilter("all")
+    setCard("total")
     setAddressType("")
     setArea("")
     setPincode("")
@@ -143,16 +137,17 @@ export function CustomersListPage() {
     if (!orgId || !effectiveCount) return
     setIsExporting(true)
     try {
-      const pageSize = data?.pageSize ?? 20
-      const pageCount = Math.max(1, Math.ceil(effectiveCount / pageSize))
-      const pages = await Promise.all(
-        Array.from({ length: pageCount }, (_, i) => listCustomers(orgId, filters, i + 1))
-      )
-      const rows = pages.flatMap((p) => p.rows)
-      const enrichmentMap = await getCustomerListEnrichment(
-        orgId,
-        rows.map((r) => r.id)
-      )
+      // Page by page (one RPC + one row read + one enrichment read per 200 rows), so no request ever carries the
+      // whole id list -- the old all-pages-at-once export broke on large lists.
+      const rows: CustomerListItem[] = []
+      const enrichmentMap = new Map<string, CustomerRowEnrichment>()
+      for (let page = 1; ; page++) {
+        const res = await listCustomers(orgId, filters, page, EXPORT_PAGE_SIZE)
+        rows.push(...res.rows)
+        const pageEnrichment = await getCustomerListEnrichment(orgId, res.rows.map((r) => r.id))
+        pageEnrichment.forEach((v, k) => enrichmentMap.set(k, v))
+        if (page * EXPORT_PAGE_SIZE >= res.count || res.rows.length === 0) break
+      }
       const header = [
         t("customers.export.name"),
         t("customers.export.mobile"),
@@ -295,7 +290,7 @@ export function CustomersListPage() {
           <h1 className="text-[28px] leading-[1.05] font-extrabold tracking-tight text-text">{t("customers.title")}</h1>
           <p className="mt-1.5 text-sm font-medium text-text-muted">
             {counts.data
-              ? t("customers.statsLine", { total: counts.data.total, hasAmc: counts.data.hasAmc, dormant: counts.data.dormant })
+              ? t("customers.statsLine", { total: counts.data.total, activeAmc: counts.data.activeAmc, inactive: counts.data.inactive })
               : t("customers.subtitle")}
           </p>
         </div>
@@ -312,55 +307,44 @@ export function CustomersListPage() {
       </div>
 
       <div className="flex flex-wrap gap-2.5">
-        <QuickFilterChip
-          active={quickFilter === "all"}
-          label={`${t("customers.filters.quickAll")} · ${counts.data?.total ?? "—"}`}
-          onClick={() => {
-            setQuickFilter("all")
-            setPage(1)
-          }}
-        />
-        <QuickFilterChip
-          active={quickFilter === "hasAmc"}
-          label={`${t("customers.filters.hasAmc")} · ${counts.data?.hasAmc ?? "—"}`}
-          onClick={() => {
-            setQuickFilter("hasAmc")
-            setPage(1)
-          }}
-        />
-        <QuickFilterChip
-          active={quickFilter === "amcDueSoon"}
-          label={`${t("customers.filters.amcDueSoon")} · ${counts.data?.amcDueSoon ?? "—"}`}
-          onClick={() => {
-            setQuickFilter("amcDueSoon")
-            setPage(1)
-          }}
-        />
-        <QuickFilterChip
-          active={quickFilter === "dormant"}
-          label={`${t("customers.filters.dormant")} · ${counts.data?.dormant ?? "—"}`}
-          onClick={() => {
-            setQuickFilter("dormant")
-            setPage(1)
-          }}
-        />
-        <QuickFilterChip
-          active={quickFilter === "app"}
-          label={t("customers.filters.app")}
-          onClick={() => {
-            setQuickFilter("app")
-            setPage(1)
-          }}
-        />
-        <QuickFilterChip
-          active={quickFilter === "needsReview"}
-          label={t("customers.filters.needsReview")}
-          onClick={() => {
-            setQuickFilter("needsReview")
-            setPage(1)
-          }}
-        />
+        {CARD_CHIPS.map((key) => {
+          const isLocation = key === "pinned"
+          const active = isLocation ? card === "pinned" || card === "notPinned" : card === key
+          return (
+            <QuickFilterChip
+              key={key}
+              active={active}
+              label={`${t(`customers.filters.${key}`)} · ${counts.data?.[key] ?? "—"}`}
+              onClick={() => {
+                setCard(key)
+                setPage(1)
+              }}
+            />
+          )
+        })}
       </div>
+      {card === "pinned" || card === "notPinned" ? (
+        <div role="radiogroup" aria-label={t("customers.filters.pinned")} className="flex gap-2">
+          {(["pinned", "notPinned"] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="radio"
+              aria-checked={card === key}
+              onClick={() => {
+                setCard(key)
+                setPage(1)
+              }}
+              className={cn(
+                "h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors",
+                card === key ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface text-text-muted"
+              )}
+            >
+              {`${t(key === "pinned" ? "customers.filters.pinnedOnly" : "customers.filters.notPinned")} · ${counts.data?.[key] ?? "—"}`}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <Card className="gap-3">
         <div className="flex flex-wrap items-center gap-2.5 px-1">

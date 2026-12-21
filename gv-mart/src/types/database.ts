@@ -7351,6 +7351,7 @@ export type Database = {
           prices_include_gst: boolean
           customer_referral_points: number
           customer_referral_points_enabled: boolean
+          customer_inactive_months: number
           rework_window_days: number
           rework_penalty_free_count: number | null
           rework_penalty_amount: number | null
@@ -7452,6 +7453,7 @@ export type Database = {
           discount_tech_max?: number
           discount_admin_max?: number
           amc_book_window_days?: number
+          customer_inactive_months?: number
           amc_assign_window_days?: number
           amc_backdate_max_days?: number
           referral_point_value?: number
@@ -7544,6 +7546,7 @@ export type Database = {
           discount_tech_max?: number
           discount_admin_max?: number
           amc_book_window_days?: number
+          customer_inactive_months?: number
           amc_assign_window_days?: number
           amc_backdate_max_days?: number
           referral_point_value?: number
@@ -9411,6 +9414,14 @@ export type Database = {
       }
       customer_filter_counts: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      customer_card_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      customer_card_list: {
+        Args: { p_card: string; p_filters?: Json; p_limit?: number; p_offset?: number }
         Returns: Json
       }
       list_leads_without_followup: {

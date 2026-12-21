@@ -46,6 +46,7 @@
     "report_sales_monthly_revenue": "reads only through _report_invoice_base, which excludes flagged customers",
     "report_sales_kpi": "reads only through _report_invoice_base and _sales_mgmt_lines (built on it), which exclude flagged customers; sales_targets has no customer",
     "report_service_monthly_revenue": "reads only through _report_invoice_base, which excludes flagged customers",
+    "customer_card_counts": "reads only through _customer_card_facts, whose base set excludes flagged (is_test) and archived customers (20270223100000; rehearsal check 'base set excludes test, archived, other org')",
     "compute_salary": "sums incentives_earned and salary rows only; no customer-linked data",
     "report_expenses_salary_by_staff": "expenses/salary ledger; no customer-linked data",
     "report_expenses_year_over_year": "expenses ledger; no customer-linked data",
