@@ -1,6 +1,16 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## whatsapp-stage-messages-fix Phase 1 (2026-12-21)
+- `wa-event-context.test.ts` +12: every stage (booked, assigned, on the way, completed, installation, sale bill, payment, enquiry, quotation, AMC registered, AMC reminder) fills every `{{variable}}` of its approved template (lists copied from Wasi 2026-12-21). Found and fixed: the AMC renewal reminder never sent `amc_number`, so every reminder would fail with `missing_param`, and it sent the date unformatted.
+- `invoice-share-rules.test.ts`: the template name changed to `gvm_invoice_pdf` by design (D5); the test was pinning the old name. Added: the header-less `gvm_invoice_document` is never used.
+- `waOutboxSentGuard.test.ts`: the migration added to the frozen list with its reason (re-issue of a baselined writer; legacy path still needs `sent`, normaliser covers `invoice`). Same as two earlier entries.
+- Full suite 2402 pass / 17 skipped; `tsc` clean.
+- `supabase/tests/whatsapp_stage_messages_fix.test.sql` written (shape, D2 mapping, AC1–AC6 incl. a service bill linked after insert and a same-transaction installation ticket). Live rolled-back rehearsal (migration + test in one request, owner go 2026-12-21): **13/13 PASS**. Afterwards function md5 is still 25af9180…, the trigger is still plain, the mapping is still gvm_customer_feedback, and no test customer, outbox or invoice rows are left.
+
+## service-bill-replay-conflict (2026-12-21)
+- `supabase/tests/service_bill_replay_conflict.test.sql` AC1-AC7: rehearsal run 1 (2026-12-21, owner OK) 13/13 PASS, row counts identical before/after. Applied live after owner "run the test and apply the safeguard".
+
 ## invoice-numbers (2026-12-21)
 - `docRefs.test.ts` +21 (AC5 invoiceRef + fallback, search by full no./tail/plain n/old code, non-matches, AC6 length); `invoice-share-rules.test.ts` +4 (GST number wins, `/` -> `-` in file names, template param); `invoiceShare.test.ts` +1 (file name).
 - Full suite: 2320 pass / 17 skipped (194 files); `tsc -b` clean.
@@ -8,6 +18,7 @@
 - Run 2: **26/26 PASS** (`supabase/tests/invoice_numbers.test.sql`: backfill on the 18 real bills in year/creation order with no gaps, no audit/WhatsApp rows, totals unchanged, triggers restored; IST 31 Mar/1 Apr boundary; TEST series; last-year-dated bill; real `create_sale`; no gap on rollback; number locked; invoice_no not writable; sales staff still can't insert; grants; purge). Read-only post-check: no columns/functions/counters/version left, 0 test orgs, 0 disabled triggers.
 - Applied live 2026-12-21 (owner "make invoice numbers live now"): APPLY_OK, version registered. Post-apply read-only: the 18 bills = 2026-27/1..18 in creation order, counter 18, 0 wrong years, 0 nulls, 0 disabled triggers, 2 new triggers, no anon/authenticated EXECUTE, 0 audit rows; the 1 WhatsApp row in that window was a real ticket booking (milestone.booked, 06:56), not the backfill.
 - Merged main again (doc conflicts only): 2389 pass / 17 skipped, `tsc -b` clean. `invoice-share` bundle vs its 2026-12-19 deploy: only my 2 files + i18n (additions + my 4 strings) -> deployed v2, verify_jwt true kept.
+- Live browser (production, master test login, all REST writes blocked; 0 blocked, 0 failed, 0 console errors): Sales list shows 2026-27/1..18, 0 old codes; search "2026-27/5" -> only that bill, "5" -> /5 plus other bills matching 5 elsewhere; bill page header "Invoice 2026-27/5". Note: /9 and /10 share one created_at (same sale), so the list (created_at desc, id) shows /9 above /10 — display only.
 ## service-bill-stock-shortfall (2026-12-19)
 - `src/lib/offline/flushVisitBill.test.ts` 6 PASS (AC4: no bill, bill lands, refused bill keeps job + returns reason, stuck/backoff bill retried now, other visit's bill ignored). It failed once on the first cold run (IndexedDB missing, mock not applied), then passed on 3 runs in a row.
 - Full suite: 2219 pass / 17 skipped (186 files); `tsc -b` clean; oxlint clean on the changed files.

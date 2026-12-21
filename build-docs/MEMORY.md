@@ -1,5 +1,10 @@
 # MEMORY — build-docs project memory
 
+## Decisions 2026-12-21 (service-bill-replay-conflict)
+- Owner: "make sure this won't happen again" (Neduncheliyan Rs 0 bill). A replay that differs from the bill on record alerts operation_admin + master with the figures instead of an error: an error keeps the figures on one phone only. Doc: features/service-bill-replay-conflict.md.
+- Alert also goes to role master because the master's Notifications page only lists role = master rows.
+- 2026-12-21: 20270225100000 APPLIED live + registered (create_service_invoice md5 d6917f7b). Backup `_local_only/backups/2026-12-21_bill_replay_conflict/`. Open: office "override OTP" (admin_override_visit_completion) still closes a visit with no bill; never used (0); owner not yet asked to decide.
+
 ## Decisions 2026-12-19 (doc-numbering)
 - Tickets: plain `#1, #2 …` per org (owner). Before this they showed the uuid prefix; no number column existed.
 - Invoices: GST serial, restarts every 1 April (IST), shown `2026-27/1` (owner). All existing bills numbered in date order; old 8-char code stays searchable (owner).
@@ -412,3 +417,11 @@
 ## Decisions (2026-12-21) — New Sale quick-create product
 - Quick-create asks for opening stock, because a product with 0 stock can't be sold (UI + create_sale block it).
 - Master only, so no DB change. Allowing sales_admin later needs a SECURITY DEFINER RPC (that would also make the product insert + stock atomic).
+
+## Decisions (2026-12-21) — WhatsApp stage messages fix (owner: "go with your recommendations for D1 to D5")
+- D1: no bill message for service, AMC or rental bills; sales (product/spare) keep gvm_purchase_confirmation. A service bill = invoice an earlier ticket points at; checked at commit (deferred trigger). AMC/rent added by me because the "purchasing" wording does not fit (AMC already gets gvm_amc_registration).
+- D2: rating message uses gvm_service_rating.
+- D3: AMC/warranty visit + service-due reminders: later, separate feature.
+- D4: customer-app login code needs a new Authentication template. Feature is OFF and unused, so not urgent; the owner creates it in the Wasi dashboard, then we map it.
+- D5: invoice PDF template `gvm_invoice_pdf` (Header = Document) is created by the owner in the Wasi dashboard; Wasi's API drops header fields. invoice-share already points at that name.
+- Only the two dispatcher functions are redeployed; the webhooks keep their 13 Oct build (it already includes delivery-status handling; redeploying would ship unrelated bot changes).

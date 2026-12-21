@@ -25,7 +25,7 @@ import { v2Active, v2AppliesTo, type DispatchV2Scope } from "../_shared/wa-dispa
 import { isJobEnabled, markJobRan, shouldRunJob } from "../_shared/wa-job-pacing.ts"
 import { MAX_SEND_ATTEMPTS, MILESTONE_REF_TYPES, notifyGaveUpOnSend } from "../_shared/wa-milestone-dispatch-core.ts"
 import { customerLanguageAndName } from "../_shared/wa-event-context.ts"
-import { ticketMsgRef } from "../_shared/wa-event-format.ts"
+import { amcReminderVars, ticketMsgRef } from "../_shared/wa-event-format.ts"
 import { mapWasiTemplateList } from "../_shared/wasi-templates.ts"
 import { ALERT_TYPES, istDayStartIso, skippedAlertDue, stuckAlertDue, stuckBeforeIso } from "../_shared/wa-alerts.ts"
 import { checkAndAlertStaleJobs, recordHeartbeat } from "../_shared/cron-heartbeat.ts"
@@ -94,7 +94,7 @@ async function runAmcReminders(admin: SupabaseClient, orgId: string, errors: str
         // Dispatcher v2: a system notification — approved template, or free text only inside the 24 h window.
         purpose: "notification",
         language,
-        vars: { name: customer.name, customer_name: customer.name, product: product?.name ?? null, expiry_date: String(contract.expiry_date), days: String(days) },
+        vars: amcReminderVars({ id: contract.id, expiry_date: String(contract.expiry_date), customerName: customer.name, productName: product?.name ?? null, days }),
       })
       sent++
     }
