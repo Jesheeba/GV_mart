@@ -1,6 +1,19 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## service-cancelled-columns (2026-12-21)
+- `src/lib/cancelledTicketCells.test.ts` 4 PASS (AC2 all four cells, AC3 unlisted product fallback, AC4 blanks → `—`, AC5 hinted FK in the ticket query).
+- Live REST check (read-only): hinted embed `profiles!service_tickets_cancelled_by_fkey` returns 200.
+- Full suite run 1 had 28 failures in `wa-milestone-dispatch-core.customer-link-otp.test.ts` while a dev server was starting. That file passes alone 15/15, and run 2 was **2342 pass / 17 skipped / 0 fail**. `tsc` clean.
+- Browser (local dev against live data, writes blocked): live has 0 cancelled tickets, so one fake cancelled row was added to the list response in the browser only. Cancelled showed the 7 columns with product, reason, "Ramesh Kumar" and 21 Dec 2:41 pm IST. Completed and All are unchanged.
+
+## service-completed-columns (2026-12-21)
+- `src/lib/completedTicketSummary.test.ts` 21 PASS: AC2 rating (rated / not rated / latest of revisits), AC3 Google dot (≥ min stars, below min even with google_review_clicked=true, unrated), AC4 bill (paid, overpaid, part-paid, paise rounding, numeric strings, ₹0, cancelled, no invoice), AC5 productivity (allowed/actual, persisted minutes preferred, item times override estimate, allowances, multi-visit sum, no estimate, zero minutes).
+- Full suite 2319 pass / 17 skipped (197 files); `tsc -p tsconfig.app.json` clean.
+- Browser (local dev against live DB, master test account, writes blocked: none attempted; 0 failed REST): Completed shows the 8 new columns; Pending keeps the old 8 (AC1); row click unchanged. First render had GOOGLE REVIEW header touching BILL, so the column was widened and re-checked.
+- Live data check (read-only): #2 REVATHI shows 4%, which is correct for the shared formula. 55 min taken vs 2 min allowed, because only 1 of 9 items has a standard time and the ticket has no estimate. #1 and #4 show `—`: no items, no estimate.
+- After merging main (b403c02b sale-product-quick-create): `tsc` clean; full suite run 1 had 1 failure (`saleCancellation.test.ts` i18n label test). It passes alone 14/14, and run 2 was 2333 pass / 17 skipped / 0 fail. A load-related flake, not from this change.
+
 ## ticket-numbers (2026-12-21)
 - `src/lib/docRefs.test.ts` 18 PASS (AC6 `#n` display + fallback; search parsing `12`/`#12`/rejects hex, 0, 10 digits); `wa-event-format.test.ts` +1 (AC7 `#12` in messages).
 - `service.unassignAndConflictInfo.test.ts`: old test expected label `Ticket ticket-a`; label is now `Ticket #12` by design → test updated + a no-number fallback case added (test was pinning the old format, not a bug).
@@ -1538,3 +1551,16 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
   - Errors are thrown.
 - Removed `src/lib/customers-list-count.ts` and its test. The code is gone: the list total is now exact from SQL.
 - Full vitest suite: first run had 1 failure, 2301 pass, 17 skipped. `testCustomerGuard` flagged that the new `customer_card_counts` had no test-customer decision. This was correct. Fix: a manifest exempt entry in the existing style ("reads only through `_customer_card_facts`, which excludes flagged customers"). The exclusion itself is proven by the rehearsal. Re-run: guard, card and migrations-folder tests 16/16 pass. tsc -b and oxlint are clean.
+
+
+## sale-product-quick-create (2026-12-21)
+- `src/app/admin/sales/quickCreateProduct.test.ts`: 14 tests (AC1 offer rule, AC2 insert mapping, AC3 cart qty, AC4 duplicate guard, and edge cases). All pass.
+- Failure found: the effect that resets the dialog depended on `fields` (oxlint exhaustive-deps). Fix: the reset seeds only name + opening stock, and the insert mapping treats untouched optional fields as blank. A test was added for that.
+- Regression: full vitest **2312 passed / 17 skipped** after the fix; `tsc -b` clean; oxlint clean on changed files.
+- Not yet run: browser E2E. Creating a product writes to the live DB, so the owner checks it in the UI.
+
+
+## sale-spare-quick-create (2026-12-21)
+- `quickCreate.test.ts` (renamed): 20 tests, 5 new for spares (S-AC2 insert mapping, S-AC4 duplicate guard, edge cases). All pass.
+- Regression: full vitest **2317 passed / 17 skipped**; tsc -b clean; oxlint clean on changed files. The first full run had 28 timing failures in otaManager + wa-milestone-dispatch tests (files not touched). Those files pass alone (331/331), and the next two full runs were clean, so it was load-related, not a regression.
+- Not yet run: browser E2E. Creating a spare writes to the live DB, so the owner checks it in the UI.

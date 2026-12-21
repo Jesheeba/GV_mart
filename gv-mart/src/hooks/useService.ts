@@ -47,6 +47,15 @@ export function useTicketsList(orgId: string | undefined, filters: TicketFilters
   })
 }
 
+/** Service > Completed table extras; runs only while that chip is shown. */
+export function useCompletedTicketExtras(ticketIds: string[], invoiceIds: string[], enabled: boolean) {
+  return useQuery({
+    queryKey: ["service_tickets", "completedExtras", ticketIds, invoiceIds],
+    queryFn: () => service.listCompletedTicketExtras(ticketIds, invoiceIds),
+    enabled: enabled && ticketIds.length > 0,
+  })
+}
+
 /** Header search dropdown's ticket half — see service.ts#searchTicketsQuick. */
 export function useTicketSearch(orgId: string | undefined, term: string) {
   return useQuery({

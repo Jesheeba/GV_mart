@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Search } from "lucide-react"
 import { Autocomplete } from "@/components/shared/Autocomplete"
 import { matchesAllWords } from "@/lib/productSearch"
+import { quickAddText } from "@/lib/quickAdd"
 
 type SpareOption = { id: string; name: string }
 
@@ -20,6 +21,8 @@ export function SparePicker<T extends SpareOption>({
   renderMeta,
   className,
   inputClassName,
+  onCreate,
+  createLabel,
 }: {
   spares: T[]
   /** Selected spare id, "" when none. */
@@ -30,11 +33,15 @@ export function SparePicker<T extends SpareOption>({
   renderMeta?: (spare: T) => ReactNode
   className?: string
   inputClassName?: string
+  /** Quick-add: a last "+ Create" option for typed text that matches no listed spare's exact name. Gets the typed text. */
+  onCreate?: (typed: string) => void
+  createLabel?: (typed: string) => ReactNode
 }) {
   const { t } = useTranslation()
   const [query, setQuery] = useState("")
   const selected = value ? spares.find((s) => s.id === value) : undefined
   const suggestions = useMemo(() => spares.filter((s) => matchesAllWords(s.name, query)), [spares, query])
+  const createText = onCreate && !selected ? quickAddText(query, spares.map((s) => s.name)) : null
 
   return (
     <Autocomplete
@@ -52,6 +59,8 @@ export function SparePicker<T extends SpareOption>({
       icon={<Search className="size-4" />}
       placeholder={placeholder}
       emptyMessage={t("common.noData")}
+      onCreate={createText ? () => onCreate?.(createText) : undefined}
+      createLabel={createText ? createLabel?.(createText) : undefined}
       getKey={(s) => s.id}
       getLabel={(s) => (
         <span>

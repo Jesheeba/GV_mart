@@ -382,3 +382,8 @@
 - Rewards box = customer referral-points ledger. Escalations = open tickets past SLA plus rework escalations.
 - No branch filter (the app has no branches). Export = CSV + browser print to PDF, with no new dependency. Dissatisfaction reason goes on low ratings (≤3★). Customer Dashboard is master-only.
 - Card lists and counts leave out test and archived customers, which changes the 2026-10-26 "test customers visible" rule. No test customers exist live.
+
+
+## Decisions (2026-12-21) — New Sale quick-create product
+- Quick-create asks for opening stock, because a product with 0 stock can't be sold (UI + create_sale block it).
+- Master only, so no DB change. Allowing sales_admin later needs a SECURITY DEFINER RPC (that would also make the product insert + stock atomic).
