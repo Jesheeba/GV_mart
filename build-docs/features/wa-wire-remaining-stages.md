@@ -97,3 +97,25 @@ Send these approved `gvm_*` templates, which nothing calls today, and stop a bur
 2. B, D, E in `wa-scheduled-tasks` + unit tests → deploy (v2 still OFF, so no customer effect).
 3. C button handling + tests → webhook diff for the owner → deploy on the owner's go.
 4. F once the owner creates `gvm_login_code`. G needs no code.
+
+## 9. wasi-webhook redeploy: what ships (checked 2026-12-21)
+- Live wasi-webhook = v50, deployed 13 Oct 11:08 IST. Its source = commit fa967188:
+  - 17 downloaded files match byte-for-byte.
+  - The 4 files the download skipped are pinned by the deploy time.
+- fa967188 → this branch, webhook import graph: 11 files, +668/-37.
+- Customer-visible bot changes, only these two:
+  1. 7c0f70ad (13 Oct): START from a number that never opted out gets one "already receiving" reply (English).
+  2. This feature: Confirm Date / Change Date replies.
+- Bot strings: only `whatsapp.visitReply.*` added (en + ta). No journey, menu or keyword file changed.
+- Everything else is the shared send path, the same code already live in wa-milestone-dispatch v18 / wa-dispatch-now v16 (deployed 2026-12-21):
+  - ticket/invoice numbers
+  - gvm_* wiring
+  - lifecycle ref types
+  - customer OTP link
+- whatsapp-webhook (Meta direct) is not needed for this feature; leave it.
+
+## 10. Go-live order (each step needs the owner's words)
+1. Apply 20270301100000 (rehearsed 18/18). It must come before the deploy, or the new jobs' rows have no mapping.
+2. Deploy wa-scheduled-tasks + wasi-webhook. With v2 OFF and test mode ON, nothing new reaches customers.
+3. Phase 3 of whatsapp-stage-messages-fix: v2 on for 9092766740 only, then run B/C/D/E with a test customer.
+

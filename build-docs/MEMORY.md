@@ -1,11 +1,15 @@
 # MEMORY — build-docs project memory
 
-## Decisions 2026-12-21 (wa-wire-remaining-stages, plan awaiting approval)
+## Decisions 2026-12-21 (wa-wire-remaining-stages, approved; steps 1-3 built, nothing applied/deployed)
 - Owner: wire every remaining customer template except the job-completion OTP. Doc: features/wa-wire-remaining-stages.md.
 - AMC and warranty visit confirmation: 2 days before each visit. Visit no. = "k of n" within the contract or warranty (owner).
 - Paid service due = a completed paid service on an RO product + 3 months, sent 3 days before (owner: "3 months after").
 - Warranty service reminder only for a missed or cancelled visit (owner).
-- Found: scheduled AMC/warranty visit tickets each fire `booked` ("complaint registered") at sale. Fix A in the plan.
+- Found: scheduled warranty/rental visit tickets each fire `booked` ("complaint registered") at sale. AMC visits were already excluded by `WHEN (contract_id IS NULL)`.
+- Fix A changes only that WHEN clause, so `_milestone_ticket_notify` is untouched and `waOutboxSentGuard` needs no exception.
+- B/D/E run every tick outside quiet hours (not the daily slot), because the GitHub cron can fire at night.
+- The button handler runs before the supplier branch and the kill switch (same as STOP); the test phone is also a supplier.
+- Live wasi-webhook source = fa967188. A redeploy ships only 2 customer-visible bot changes (feature doc §9).
 - gvm_invoice_pdf / gvm_login_code still don't exist in Wasi; the owner creates them in the dashboard.
 
 ## Decisions 2026-12-21 (service-override-bill-check)
