@@ -1,0 +1,76 @@
+# Technician stock — hand-over, use, return (2026-12-21, owner)
+
+Builds on the live spare hand-over (`create_spare_handover`, `confirm_spare_handover`, `report_spare_handover_discrepancy`, `create_spare_return`, `technician_stock_levels`, `technician_spare_ledger`). Live usage 2026-12-21: 0 hand-overs, 0 returns, 9 spare uses fell back to the warehouse.
+
+## Purpose
+- Master / operation admin hand stock to a technician so he carries it to sites instead of going to the warehouse first.
+- Everyone sees how much each technician holds; the technician sees his own.
+- Using a part on a job takes it off his stock; the master's inventory goes down too.
+- Unused or damaged stock goes back, signed for.
+
+## Owner's flow vs today's code
+| Owner's step | Today | Change |
+|---|---|---|
+| Master/ops admin enters what the technician takes | Spares only | Any inventory item (D4) |
+| Technician signs that he takes it | Yes, but stock moves before he signs; Confirm fails if admin hasn't signed yet | Admin signs on the create form; stock moves when the technician accepts (D6) |
+| Technician picks the spares he holds on the job | Picker searches the whole catalogue, his stock not shown | "My stock" list first, with quantities |
+| Used part comes off his stock and the master inventory | Comes off his stock (warehouse already went down at hand-over) | Master screen shows Warehouse / With technicians / Total (D1) |
+| Return unused or damaged | Staff-only entry, no reason | Technician requests (Unused / Damaged + note + photo), staff receive and sign (D3) |
+| Wrong quantity received | Flag only, can't be resolved | Technician enters received qty at accept; staff close the difference |
+
+## Architecture
+### DB (zero live rows in these tables, so reshaping is data-safe)
+- `spare_handover_items`: add `item_type item_type not null default 'spare'`, `item_id uuid`; `spare_id` kept nullable for old readers until they move. Same for `spare_return_items`.
+- `spare_handovers`: add `accepted_at`, `cancelled_at`, `cancelled_by`; status `pending → confirmed | cancelled`.
+- `spare_returns`: add `status` (`requested → received | rejected`), `requested_by_technician`, `received_by`, `received_at`, `tech_sign_url`, `staff_sign_url`; `spare_return_items` add `reason` (`unused | damaged`), `note`, `photo_url`.
+- RPCs (all SECURITY DEFINER, explicit role + org checks, EXECUTE revoked from anon):
+  - `create_spare_handover` (re-issued): items `[{item_type, item_id, qty}]`, admin signature required, `given_by = auth.uid()`. No stock movement.
+  - `accept_spare_handover(handover_id, tech_sign, lines[{item_id, received_qty}])`: own technician only; admin signature read from the row (never from the caller); moves `received_qty` warehouse → technician; difference → `received_qty` + notification to ops/master. Warehouse short → D2.
+  - `cancel_spare_handover`: ops staff, pending only.
+  - `request_spare_return(items[{item_type, item_id, qty, reason, note, photo_url}], tech_sign)`: own technician; qty ≤ his balance minus his other open requests.
+  - `receive_spare_return(return_id, staff_sign, lines[{item_id, qty_received}])`: ops staff; technician stock −qty; unused → warehouse +qty; damaged → D3. `reject_spare_return(return_id, note)`.
+  - `create_spare_return` (staff direct entry) kept, gains `reason`.
+  - `resolve_handover_dispute(item_id, note)`: ops staff closes a flagged line.
+  - `my_stock_ledger(from, to)`: technician's own movements (he can't read `inventory_movements`).
+  - `suggest_handover_qty(technician_id)`: per spare, his last-30-days use minus current balance (≥0).
+- `technician_spare_ledger` view: add `damaged` column.
+- `create_service_invoice`: unchanged order (technician stock → warehouse → bill with no stock + alert).
+
+### App
+- Admin Technicians → Spares → **Stock** (renamed "Technician stock"): create form (any item, search picker, "Suggest" button, admin signature), list with Pending / Confirmed / Cancelled, Returns tab with incoming requests (receive / reject), Stock tab ledger + Damaged.
+- Inventory page: per item Warehouse / With technicians / Total (replaces the inert "Van" row).
+- Technician: "My stock" page = balance + pending hand-overs to accept (any date) + "Return" button + own ledger. Job spare picker: "My stock" section first with quantities; warns when picking more than he holds.
+
+## Impact map
+- `create_service_invoice` (not re-issued; reads `technician_stock_levels`, unchanged columns).
+- `technician_spare_ledger`, `TechniciansStockLevelsTab`, `buildStockLog` (techniciansAdmin.ts), `HandoverPrintSheet`, `useTodayHandover`/`getTodayHandover` (replaced), `MySparesPage`, `SpareHandoverPage`, `SpareHandoverHistoryPage`, `ReportDiscrepancyDialog`, `SpareSelectStep`, `InventoryTable`, `services/inventory.ts` (van totals), offline outbox (`outboxContract.ts`, `sync.ts`: discrepancy op replaced by accept op; queued old ops must still replay or fail clearly), `database.ts` types, i18n en/ta.
+- Notifications: new types `handover_qty_difference`, `return_requested`, `warehouse_short_at_handover`; role `operation_admin` (master sees via `notifications_select_own_role`).
+- Reports reading `inventory_movements` reasons: new reasons `handover_accept`, `return_unused`, `return_damaged`; check Service dashboard spare-cost and Used-stock readers filter by reason.
+- Low-stock trigger `_notify_technician_low_stock` on `technician_stock_levels`: still fires.
+- Parallel-session rule: `create_spare_handover` / `create_spare_return` re-issued from their live definitions (md5 pinned at apply).
+
+## Edge cases
+- Technician accepts twice (offline replay) → second call no-op, same result.
+- Two hand-overs same day → both listed (today's screen crashed on two).
+- Pending hand-over never accepted → stays on his "To accept" list + shown as pending to staff; staff can cancel.
+- received_qty > given → refused. received_qty 0 → line not moved, flagged.
+- Return more than held / item he doesn't hold → refused. Two open requests for the same item → second limited to remaining.
+- Technician deactivated with stock → stock tab shows him with balance until returned.
+- Damaged photo upload fails offline → request queued with the photo in the outbox, as job photos are.
+- Item deactivated after hand-over → still returnable, not offered for new hand-overs.
+- Sales admin / customer / anon → refused by RPC role checks and RLS.
+
+## Acceptance criteria
+1. Ops staff hand any active item to one technician with their signature; sales admin can't.
+2. Nothing moves until the technician accepts; on accept, warehouse −received, technician +received, difference alerted.
+3. Confirm can't be pressed before admin has signed; a technician can't supply the admin signature.
+4. Pending hand-overs from any date are visible and acceptable; two on one day both work.
+5. Job picker shows his stock first; billing a held spare lowers his stock, not the warehouse.
+6. Inventory shows Warehouse / With technicians / Total, and Total drops by exactly the qty used.
+7. Technician requests a return (Unused/Damaged); stock moves only when staff receive it; damaged handled per D3.
+8. Ledger per technician: handed over, used, returned, damaged, balance — matches `technician_stock_levels`.
+9. Suggest fills last-30-days use minus balance.
+10. No balance ever goes negative.
+
+## Status
+- Plan written 2026-12-21, awaiting owner approval + decisions D1–D6.
