@@ -1,6 +1,20 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## wa-wire-remaining-stages step 3: button replies (2026-12-21)
+- `wa-visit-reply.test.ts` 11/11. Covers:
+  - Exact labels only.
+  - Confirm → appointment confirmed + dated reply.
+  - Change → one task + reply; a repeat tap → no second task.
+  - Confirm on a visit no longer scheduled → task, never a false "confirmed".
+  - Paid-service either button → booking task.
+  - No recent prompt → falls through to the bot; 7-day window; Tamil reply.
+- `wasi-webhook.handler.test.ts` +1: the tap label arrives as text whether Wasi sends `button` + body, `button.text` or interactive `button_reply`. Menu buttons unchanged.
+- Full suite 2484 pass / 17 skipped; oxlint clean.
+- `deno check` is clean for wa-scheduled-tasks, wa-dispatch-now and wa-milestone-dispatch.
+- wasi-webhook / whatsapp-webhook show 2 PRE-EXISTING type errors in `whatsapp-answer-layer.ts:344,384` (readonly tool array). That file is unchanged since 02e133e6 (8 Sep), and the AI answer layer is off. Not fixed here.
+- Real tap shape unknown until the test phone taps a real template (Phase 3).
+
 ## wa-wire-remaining-stages steps 1-2 (2026-12-21)
 - `supabase/tests/wa_wire_remaining_stages.test.sql`: rehearsal (live, one request ending in RAISE) **18/18 PASS**.
   - Order inside the request: guard on the live trigger def + function md5 → migration → rollback (round-trip check: exact live trigger def back, 0 mappings) → migration again → tests.

@@ -1,6 +1,6 @@
 # Plan: wa-wire-remaining-stages (the last unwired customer WhatsApps)
 
-Status 2026-12-21: APPROVED. Steps 1-2 built: migration 20270301100000 (rehearsal 18/18, NOT applied) + 3 jobs in wa-scheduled-tasks (NOT deployed). Follows [whatsapp-stage-messages-fix.md](whatsapp-stage-messages-fix.md) (rows 12, 15, 17). Owner: "wire them all except job-completion OTP".
+Status 2026-12-21: APPROVED. Steps 1-3 built: migration 20270301100000 (rehearsal 18/18, NOT applied), 3 jobs in wa-scheduled-tasks, button replies (`_shared/wa-visit-reply.ts`). Nothing deployed. Follows [whatsapp-stage-messages-fix.md](whatsapp-stage-messages-fix.md) (rows 12, 15, 17). Owner: "wire them all except job-completion OTP".
 Every send here stays behind the template sender flag (`wa_dispatch_v2_enabled`, still OFF) and test mode (test phone 9092766740 only). No customer gets anything new until that plan's go-live phase.
 
 ## 1. Purpose
@@ -48,6 +48,8 @@ Send these approved `gvm_*` templates, which nothing calls today, and stop a bur
   - Visit + Change: task for operation_admin, "Customer asked to change visit date". Reply "Our team will call you to fix a new date."
   - Paid-service + either button: task for operation_admin to book or call. Reply "Our team will call you to book the service."
   - No match: the normal bot menu. Replies sit inside the 24 h window, so they are free text, with no template needed.
+  - Built: tasks go to the oldest active operation_admin (else the master), `assigned_by` = master, `ref_type wa_visit_reply`, one open task per ticket.
+  - Runs before the kill switch, like STOP. Any error is logged and the message falls through to the bot.
 - **B, D, E run on every tick (like the rating request), not in the daily slot.**
   - The daily slot fires whenever the lagging GitHub cron does, which can be 3 am.
   - They obey the scheduled_tasks on/off switch and quiet hours (9 pm–8 am), so customers get them from 8 am.

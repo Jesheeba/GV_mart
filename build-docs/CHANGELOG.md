@@ -10,6 +10,10 @@
   - Missed warranty visit.
   - Paid service due (RO, +3 months, 3 days before).
 - New `_shared/wa-visit-reminders.ts` (pure rules).
+- Confirm Date / Change Date taps:
+  - Confirm marks the visit confirmed (drops off the office call list) and replies with the date.
+  - Change, or a paid-service tap, raises one call-back task and replies.
+  - The webhook accepts all 3 likely tap shapes. Strings in en + ta.
 
 ## fix(service-override-bill-check): office "Override OTP" can no longer close a visit with no bill (2026-12-21, LIVE)
 - `admin_override_visit_completion` refuses with `bill_missing` while the ticket has no invoice (same rule as `verify_visit_otp`). Ticket detail shows "The technician's bill hasn't reached the office yet…" (en + ta) instead of "Action failed".

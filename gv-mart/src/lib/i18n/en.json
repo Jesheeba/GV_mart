@@ -7441,6 +7441,11 @@
     "backToLogin": "Back to login"
   },
   "whatsapp": {
+    "visitReply": {
+      "confirmed": "Thank you! Your service visit on {{date}} is confirmed. Our technician will see you then.",
+      "change": "Thank you. Our team will call you shortly to fix a new date for your visit.",
+      "paidService": "Thank you! Our team will call you shortly to book your service."
+    },
     "greeting": {
       "known": "Hi {{name}}, welcome back to GV Mart! How can we help you today?",
       "unknown": "Hi! Welcome to GV Mart. How can we help you today?"

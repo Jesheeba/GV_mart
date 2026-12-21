@@ -11,6 +11,7 @@ import { extractQuoteDeterministic } from "./whatsapp-extract-quote-deterministi
 import { answerCustomerQuestion } from "./whatsapp-answer-layer.ts"
 import { answerStatusTrigger, matchStatusTrigger } from "./whatsapp-status-answers.ts"
 import { handleOptOutKeyword } from "./wa-opt-out.ts"
+import { handleVisitButtonReply, supabaseVisitReplyStore } from "./wa-visit-reply.ts"
 import {
   buildMenuReply,
   containsPaymentRedFlag,
@@ -623,6 +624,20 @@ export async function handleMessage(admin: SupabaseClient, orgId: string, msg: N
   // message goes no further.
   if (msg.intent.kind === "text" && (await handleOptOutKeyword(admin, orgId, msg.phone, msg.intent.text, (m) => sendMessage(admin, m)))) {
     return
+  }
+
+  // Confirm Date / Change Date on a visit confirmation or paid-service reminder (wa-wire-remaining-stages). Before the
+  // supplier branch for the same reason as STOP above. A failure here is logged and the message falls through to the
+  // normal bot, so the customer still gets an answer.
+  if (msg.intent.kind === "text") {
+    try {
+      const outcome = await handleVisitButtonReply(supabaseVisitReplyStore(admin, orgId), msg.phone, msg.intent.text, async (body, customerId) => {
+        await sendMessage(admin, { orgId, to: msg.phone, customerId, template: "wa.visit_reply", body })
+      })
+      if (outcome) return
+    } catch (e) {
+      console.error("whatsapp-handle-message: visit button reply failed", e instanceof Error ? e.message : "unknown error")
+    }
   }
 
   // Gap A — check supplier before the kill switch and before falling
