@@ -27,7 +27,7 @@
 - Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
 - Migration 20270224100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Applied live 2026-12-21 (renumbered from 20270223100000 after a parallel-session version clash); merged to main.
 
-## feat(customer-data-form): Customer Data tab — Customer Management Phase 2 (2026-12-21, DB NOT APPLIED)
+## feat(customer-data-form): Customer Data tab — Customer Management Phase 2 (2026-12-21, migration 20270227100000 APPLIED LIVE, merged to main)
 - The customer page's "Water & household" tab becomes **Customer Data** for master/ops/sales_admin, with four sections that each save separately:
   1. Household: family size, property type (Individual House / Apartment / …) and own or rented on the primary address, drinking and external water source.
   2. Water problems: ticks from a master list, plus Create Problem.

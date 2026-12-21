@@ -75,7 +75,7 @@ Staff capture a customer's household, water problems, products owned and water t
 8. Sales, service bills, sale cancellation, the technician water screens and the customer app keep working (existing tests plus the rehearsal's create_sale check).
 
 ## Status (2026-12-21)
-- Built on branch `feat/customer-management`. DB **not applied**; waits for the owner's "go apply".
+- SHIPPED 2026-12-21: migration 20270227100000 APPLIED LIVE on owner "go apply" (guarded single transaction, version registered). Postcheck: 5 tables with RLS, 10 RPCs, no anon execute, bucket private 10 MB, 6 problems per org (8 orgs), real org 10 links, 9 sale units backfilled, 1 problem backfilled, Incomplete Profile 15,850. Merged to main.
 - Rehearsal (one transaction, rolled back) on the live DB: 97/97 checks pass. The rollback was exercised and restores all 5 function md5s and the table shape. The residue check is clean.
 - Real org timings: facts 537 ms, counts RPC 327 ms, get_customer_data 11 ms.
 - App: tsc clean; vitest `customerData.test.ts` 47/47; full suite green.
