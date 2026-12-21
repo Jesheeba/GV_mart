@@ -1,5 +1,12 @@
 # MEMORY — build-docs project memory
 
+## Decisions 2026-12-21 (technician-sync-reliability)
+- Owner: last 3-4 services' spares + charges never reached the bill. Server shows the phone sent nothing (no failed requests); root cause is the outbox giving up (stuck) on weak signal and never retrying. Fix is app-only. A failure with no server answer never counts toward stuck; stuck jobs retry on every app open.
+- Open: the office cannot see what is still on a phone. Proposed (needs DB, owner not yet asked): phone reports its unsent jobs to the server so the office gets an alert with the figures.
+
+## Decisions 2026-12-21 (service-override-bill-check)
+- Owner: "yes block the office override OTP too". The override now needs the bill on the ticket, like the technician's OTP step. A visit whose bill is truly lost stays open (visible) until a bill is made; it can no longer be closed with no bill. 20270228100000 LIVE (md5 6a74fba1). Closes the open item below.
+
 ## Decisions 2026-12-21 (service-bill-replay-conflict)
 - Owner: "make sure this won't happen again" (Neduncheliyan Rs 0 bill). A replay that differs from the bill on record alerts operation_admin + master with the figures instead of an error: an error keeps the figures on one phone only. Doc: features/service-bill-replay-conflict.md.
 - Alert also goes to role master because the master's Notifications page only lists role = master rows.
@@ -428,6 +435,10 @@
 ## Decisions (2026-12-21) — New Sale quick-create product
 - Quick-create asks for opening stock, because a product with 0 stock can't be sold (UI + create_sale block it).
 - Master only, so no DB change. Allowing sales_admin later needs a SECURITY DEFINER RPC (that would also make the product insert + stock atomic).
+
+## Sales KPI cards → Sales & Invoices (2026-12-21)
+- Owner: cards belong on Sales & Invoices, not Reports; Reports back to before. 6 month cards replace the 4 sales cards, Today line per card, Quotation → Sale kept, Collected/Outstanding master only.
+- Build calls: Quotation → Sale shown as a toolbar line (keeps 3×2 grid); "vs yesterday" chip and service-invoices note dropped; old i18n keys left.
 
 ## Decisions (2026-12-21) — WhatsApp stage messages fix (owner: "go with your recommendations for D1 to D5")
 - D1: no bill message for service, AMC or rental bills; sales (product/spare) keep gvm_purchase_confirmation. A service bill = invoice an earlier ticket points at; checked at commit (deferred trigger). AMC/rent added by me because the "purchasing" wording does not fit (AMC already gets gvm_amc_registration).

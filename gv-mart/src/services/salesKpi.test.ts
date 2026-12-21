@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { mapSalesKpi, monthStart, parseTarget, sharePct, targetSummary, type SalesTarget } from "./salesKpi"
+import { mapSalesKpi, monthStart, parseTarget, sharePct, targetSummary, todayRangeIn, type SalesTarget } from "./salesKpi"
 
 const t = (month: string, amount: number, achieved: number, basis: "incl" | "excl" = "incl"): SalesTarget => ({
   month, amount, achieved, basis, setByName: "M", updatedAt: "2026-12-21T05:00:00Z",
@@ -78,4 +78,10 @@ describe("parseTarget (bad input)", () => {
 
 it("monthStart turns the month picker value into the DB month", () => {
   expect(monthStart("2026-12")).toBe("2026-12-01")
+})
+
+describe("todayRangeIn (sales page AC4: Today lines only in the current month)", () => {
+  it("current month → today as a one-day range", () => expect(todayRangeIn("2026-12", "2026-12-21")).toEqual({ from: "2026-12-21", to: "2026-12-21" }))
+  it("past month → null", () => expect(todayRangeIn("2026-11", "2026-12-21")).toBeNull())
+  it("first day of a month still counts", () => expect(todayRangeIn("2027-01", "2027-01-01")).toEqual({ from: "2027-01-01", to: "2027-01-01" }))
 })

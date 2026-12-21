@@ -1,6 +1,22 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## technician-sync-reliability (2026-12-21)
+- `src/lib/offline/sync.test.ts` (was flushVisitBill.test.ts, mock extended to real supabase-js plain-object errors): 19 PASS: AC1 (error classes; 20 no-signal failures never stuck, retry ≤60 s; 8 refusals still stuck), AC2 (requeue + app open sends stuck jobs), AC3 (cut-off `syncing` job resent after 2 min, fresh one left; second caller waits), AC4 (server message), AC5 (stuck start + SOP + bill sent in order; start's reason reported; other visit untouched), bill-stock-shortfall AC4 x6 unchanged.
+- Failures found: (1) app-open test failed because a 5-min throttle also applied to app open → fixed in code (app open always requeues, the doc's contract). (2) SOP test sample used a wrong field (`completed_at`) → test data fixed to the real queued shape.
+- Full suite 2465 pass / 17 skipped; `tsc -b` clean.
+
+## service-override-bill-check (2026-12-21)
+- `supabase/tests/service_override_bill_check.test.sql` AC1-AC4: rehearsal run 1 (live, one request, ends in RAISE) **8/8 PASS**; row counts and function md5 identical before/after.
+- AC5 (office message): no component test; covered by `tsc -b` clean and the i18n key added to en + ta. Full suite 2402 pass / 17 skipped.
+- Applied live after owner "yes block the office override OTP too"; post-check: md5 6a74fba1, check present, 1 overload, authenticated + service_role execute, anon not, version registered, row counts unchanged.
+
+## sales-kpi-on-sales-page (2026-12-21)
+- `salesKpi.test.ts` +3 (AC4 `todayRangeIn`: current month → today, past month → null, 1st of month). 18 PASS.
+- Full suite 2392 pass / 17 skipped (199 files); tsc clean; oxlint only the pre-existing PeriodFilter warning.
+- Real app, local vite + real master login, live data, writes blocked (none attempted): Sales & Invoices Dec 2026 = 68,684 / 58,090 / 2,312 / 2,832 / 61,604 / 7,080 + target ₹10,00,000 7% + Today ₹0 lines (AC2); Without GST switches all cards (AC3); November → no Today lines, "No target set" (AC4); Quotation → Sale shown (AC5); Set monthly target visible to master (AC6); Reports → Sales has 0 "Sales KPIs" sections and looks as before (AC1). Phone: 1 per row; Month label wrapped away from its box → wrapped together, re-shot OK.
+- Not checked visually: non-master view (no sales-staff test login); the rule itself is unchanged and covered by the SQL rehearsal.
+
 ## whatsapp-stage-messages-fix Phase 1 (2026-12-21)
 - `wa-event-context.test.ts` +12: every stage (booked, assigned, on the way, completed, installation, sale bill, payment, enquiry, quotation, AMC registered, AMC reminder) fills every `{{variable}}` of its approved template (lists copied from Wasi 2026-12-21). Found and fixed: the AMC renewal reminder never sent `amc_number`, so every reminder would fail with `missing_param`, and it sent the date unformatted.
 - `invoice-share-rules.test.ts`: the template name changed to `gvm_invoice_pdf` by design (D5); the test was pinning the old name. Added: the header-less `gvm_invoice_document` is never used.

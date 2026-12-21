@@ -36,8 +36,9 @@ function emitAttendanceSync(row: AttendanceRow | null) {
  * message and retried (network blips, RLS races) rather than being dropped —
  * offline-first means "eventually consistent", not "best effort". A failed
  * job backs off exponentially (`backoffDelayMs`) instead of being retried on
- * every 20s tick, and after `MAX_ATTEMPTS_BEFORE_STUCK` consecutive failures
- * it's marked `stuck` and stops being auto-retried — but it is NOT dropped:
+ * every 20s tick, and after `MAX_ATTEMPTS_BEFORE_STUCK` consecutive refusals by the server
+ * (a failure with no server answer never counts, see isTransientSyncError)
+ * it's marked `stuck` and stops being auto-retried until the app is next opened (requeueStuckJobs) — but it is NOT dropped:
  * `stuck` means "needs a human to look at it" (surfaced via the sync-status
  * chip's stuck-jobs panel), never "given up on for good". A technician can
  * manually retry a stuck job (`retryStuckJob` in outbox.ts), which puts it
@@ -63,6 +64,33 @@ const MAX_ATTEMPTS_BEFORE_STUCK = 8
 
 function backoffDelayMs(attempts: number): number {
   return Math.min(BASE_BACKOFF_MS * 2 ** (attempts - 1), MAX_BACKOFF_MS)
+}
+
+/** A send with no answer from the database is retried about once a minute for as long as it takes (see below). */
+const MAX_TRANSIENT_BACKOFF_MS = 60_000
+/** A job left `syncing` this long was cut off mid-send (iOS pauses a backgrounded app) and goes back into the rotation. */
+const ORPHANED_SYNCING_MS = 2 * 60_000
+
+/**
+ * True when the database never judged the job: no signal or "online" with no data (supabase-js returns code "" for
+ * a fetch that failed, timed out or was aborted), a gateway page, or an expired/missing login token (PGRST301-303),
+ * or the database was briefly unavailable (08, 53, 57P). These say nothing about the job, so they never count toward
+ * `stuck`: on 21 Dec a phone in a weak-signal area burnt its 8 tries in ~40 min and the visit + bill were never sent.
+ * A real refusal always carries a Postgres/PostgREST code; an Error we threw ourselves (bad payload) has none and is
+ * a real failure too.
+ */
+export function isTransientSyncError(err: unknown): boolean {
+  if (err instanceof TypeError) return true
+  if (err instanceof Error && !("code" in err)) return false
+  const code = (err as { code?: unknown } | null)?.code
+  return typeof code !== "string" || code === "" || /^(PGRST30[123]|08|53|57P)/.test(code)
+}
+
+/** supabase-js errors are plain objects, not Errors: `String(err)` gave "[object Object]" in the stuck panel. */
+export function syncErrorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message
+  const message = (err as { message?: unknown } | null)?.message
+  return typeof message === "string" && message ? message : String(err)
 }
 
 type Listener = (state: SyncState) => void
@@ -366,22 +394,30 @@ async function runJob(job: OutboxJob): Promise<void> {
   }
 }
 
-let flushing = false
+let inflight: Promise<void> | null = null
 
-export async function flushOutbox() {
-  if (flushing) return
-  if (!navigator.onLine) return
-  flushing = true
+/** One flush at a time; a caller that arrives mid-flush gets the running one (so it can wait for it to finish). */
+export function flushOutbox(): Promise<void> {
+  if (!navigator.onLine) return Promise.resolve()
+  inflight ??= runFlush().finally(() => {
+    inflight = null
+  })
+  return inflight
+}
+
+async function runFlush() {
   setState({ syncing: true })
   try {
     const now = Date.now()
-    // "stuck" jobs are deliberately excluded — they only leave that state via
-    // an explicit technician retry (outbox.ts's retryStuckJob), not this loop.
-    const jobs = await db.outbox.where("status").anyOf(["pending", "failed"]).sortBy("createdAt")
+    // "stuck" jobs are excluded here; they come back via requeueStuckJobs (app open / back online) or a technician retry.
+    // A job still `syncing` after ORPHANED_SYNCING_MS was cut off mid-send and is due again (sends are idempotent).
+    const jobs = await db.outbox.where("status").anyOf(["pending", "failed", "syncing"]).sortBy("createdAt")
     // A job that has never failed has no nextRetryAt and is always due —
     // this is what keeps the happy path (succeeds on 1st/2nd try) exactly as
     // fast as before; only jobs that have already failed at least once wait.
-    const due = jobs.filter((job) => !job.nextRetryAt || job.nextRetryAt <= now)
+    const due = jobs.filter((job) =>
+      job.status === "syncing" ? job.updatedAt <= now - ORPHANED_SYNCING_MS : !job.nextRetryAt || job.nextRetryAt <= now
+    )
     for (const job of due) {
       if (!navigator.onLine) break
       try {
@@ -390,14 +426,16 @@ export async function flushOutbox() {
         await db.outbox.delete(job.id!)
       } catch (err) {
         const attempts = job.attempts + 1
-        const lastError = err instanceof Error ? err.message : String(err)
-        const stuck = attempts >= MAX_ATTEMPTS_BEFORE_STUCK
+        const lastError = syncErrorMessage(err)
+        const transient = isTransientSyncError(err)
+        const stuck = !transient && attempts >= MAX_ATTEMPTS_BEFORE_STUCK
+        const delay = transient ? Math.min(backoffDelayMs(attempts), MAX_TRANSIENT_BACKOFF_MS) : backoffDelayMs(attempts)
         await db.outbox.update(job.id!, {
           status: stuck ? "stuck" : "failed",
           attempts,
           lastError,
           firstFailedAt: job.firstFailedAt ?? Date.now(),
-          nextRetryAt: stuck ? undefined : Date.now() + backoffDelayMs(attempts),
+          nextRetryAt: stuck ? undefined : Date.now() + delay,
           updatedAt: Date.now(),
         })
         setState({ lastError })
@@ -405,9 +443,33 @@ export async function flushOutbox() {
     }
     setState({ lastSyncedAt: Date.now() })
   } finally {
-    flushing = false
     setState({ syncing: false })
   }
+}
+
+/** Every outbox job that belongs to this visit: its start, arrival patches, photos, SOP steps, checklist, bill, rating. */
+function isVisitJob(job: OutboxJob, visitId: string) {
+  const p = (job.payload ?? {}) as { id?: unknown; visitId?: unknown; visit_id?: unknown }
+  return (job.kind === "service_visit.start" && p.id === visitId) || p.visitId === visitId || p.visit_id === visitId
+}
+
+/**
+ * Gives every stuck job one more try. Called every time the app opens, and when it comes back online or returns to
+ * the foreground (those two at most every REQUEUE_STUCK_EVERY_MS): a server fix (e.g. the 2026-12-21 no-stock bill fix) then recovers
+ * bills the server refused earlier without anyone finding the Retry button. A job refused again goes straight back
+ * to `stuck` (its attempts are kept), so this costs one request per stuck job per app open.
+ */
+export async function requeueStuckJobs() {
+  lastRequeueAt = Date.now()
+  await db.outbox.where("status").equals("stuck").modify({ status: "pending", nextRetryAt: undefined, updatedAt: Date.now() })
+}
+const REQUEUE_STUCK_EVERY_MS = 5 * 60_000
+let lastRequeueAt = 0
+
+async function requeueAndFlush(always = false) {
+  if (!navigator.onLine) return
+  if (always || Date.now() - lastRequeueAt >= REQUEUE_STUCK_EVERY_MS) await requeueStuckJobs()
+  await flushOutbox()
 }
 
 /**
@@ -416,32 +478,49 @@ export async function flushOutbox() {
  * bill (`bill_missing`), so closing the visit is never left to race the background queue.
  */
 export async function flushVisitBill(visitId: string): Promise<{ sent: true } | { sent: false; error?: string }> {
-  const find = () =>
-    db.outbox
-      .filter((j) => j.kind === "service_invoice.create" && (j.payload as { visitId?: unknown } | null)?.visitId === visitId)
-      .first()
-  const job = await find()
-  if (!job) return { sent: true }
-  await db.outbox.update(job.id!, { status: job.status === "stuck" ? "pending" : job.status, nextRetryAt: undefined, updatedAt: Date.now() })
+  const findBill = () => db.outbox.filter((j) => j.kind === "service_invoice.create" && isVisitJob(j, visitId)).first()
+  if (!(await findBill())) return { sent: true }
+  // Send the whole visit, not just the bill: a bill can never land while the visit's own start is still unsent.
+  // Once the running flush is done, a job of this visit still `syncing` was cut off, so it goes back in too.
+  await inflight
+  const now = Date.now()
+  await db.outbox
+    .filter((j) => isVisitJob(j, visitId))
+    .modify((j) => {
+      if (j.status === "stuck" || j.status === "syncing") j.status = "pending"
+      j.nextRetryAt = undefined
+      j.updatedAt = now
+    })
   await flushOutbox()
-  const left = await find()
-  return left ? { sent: false, error: left.lastError } : { sent: true }
+  const left = await findBill()
+  if (!left) return { sent: true }
+  // An earlier job of the visit still unsent (usually its start) is the real reason; report that one first.
+  const blocker = await db.outbox.filter((j) => isVisitJob(j, visitId) && j.createdAt < left.createdAt && !!j.lastError).first()
+  return { sent: false, error: blocker?.lastError ?? left.lastError }
 }
 
 let started = false
 let intervalHandle: ReturnType<typeof setInterval> | null = null
+const onOnline = () => void requeueAndFlush()
+// iOS pauses timers in the background and often fires no `online` event: send as soon as the app is looked at again.
+const onVisible = () => {
+  if (document.visibilityState === "visible") void requeueAndFlush()
+}
 
-/** Wires the `online` event + a periodic retry timer. Call once, near app root (technician shell). Idempotent. */
+/** Wires `online`, foreground and a periodic retry timer. Call once, near app root (technician shell). Idempotent. */
 export function startSyncEngine() {
   if (started) return
   started = true
-  window.addEventListener("online", () => void flushOutbox())
+  window.addEventListener("online", onOnline)
+  document.addEventListener("visibilitychange", onVisible)
   intervalHandle = setInterval(() => void flushOutbox(), 20_000)
-  if (navigator.onLine) void flushOutbox()
+  void requeueAndFlush(true)
 }
 
 export function stopSyncEngine() {
   if (intervalHandle) clearInterval(intervalHandle)
   intervalHandle = null
+  window.removeEventListener("online", onOnline)
+  document.removeEventListener("visibilitychange", onVisible)
   started = false
 }

@@ -1,6 +1,21 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## fix(technician-sync-reliability): technician work no longer stays stuck on the phone (2026-12-21)
+- Weak signal / no server answer / expired login never makes a queued job `stuck` any more (retries about once a minute); only real server refusals count (8 → stuck).
+- Stuck jobs are sent again every time the app opens (and on reconnect / back to foreground, max every 5 min), so bills refused before a server fix recover without the Retry button.
+- Jobs cut off mid-send (`syncing`) are picked up after 2 min and counted as pending; the OTP step sends the whole visit (start, photos, SOP, checklist, bill) and names the job that blocked it; stuck panel shows the server's reason instead of "[object Object]".
+- App only (sync.ts, outbox.ts); no DB change. Doc: features/technician-sync-reliability.md.
+
+## fix(service-override-bill-check): office "Override OTP" can no longer close a visit with no bill (2026-12-21, LIVE)
+- `admin_override_visit_completion` refuses with `bill_missing` while the ticket has no invoice (same rule as `verify_visit_otp`). Ticket detail shows "The technician's bill hasn't reached the office yet…" (en + ta) instead of "Action failed".
+- Migration 20270228100000 + rollback (supabase/rollbacks), applied live 2026-12-21 (md5 8c35c9c6 -> 6a74fba1, grants unchanged). Doc: features/service-override-bill-check.md.
+
+## feat(sales-kpi-on-sales-page): sales KPI cards moved to Sales & Invoices (2026-12-21)
+- Sales & Invoices: the 6 cards (target, GST switch, Collected, Outstanding) replace Today's Sales + Product/Spares/AMC Today cards; each card has a "Today: ₹x" line in the current month; follows the page's Month picker; Quotation → Sale kept as a toolbar line.
+- Reports → Sales: Sales KPIs row removed (tab as before). No DB change.
+- MERGED main 957b5206; live on production (checked with master test login, writes blocked).
+
 ## fix(whatsapp-stage-messages-fix): merged to main e6046a22 + 4 functions DEPLOYED (2026-12-21)
 - Versions: wa-milestone-dispatch v18 and wa-scheduled-tasks v30 (no JWT, own secret); wa-dispatch-now v16 and invoice-share v3 (JWT). Same JWT settings as before; each answers 401 without a key.
 - v2 is still OFF (scope = test phone), so customers get nothing new yet. invoice-share's business send needs `gvm_invoice_pdf` to exist in Wasi.
