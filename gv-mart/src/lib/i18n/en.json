@@ -486,7 +486,7 @@
     "title": "Customers",
     "subtitle": "Every registered customer, their address and family members.",
     "eyebrow": "GV Mart · Customers",
-    "statsLine": "{{total}} total · {{hasAmc}} with AMC · {{dormant}} dormant",
+    "statsLine": "{{total}} total · {{activeAmc}} active AMC · {{inactive}} inactive",
     "addButton": "Add Customer",
     "exportButton": "Export",
     "searchPlaceholder": "Search by name or mobile…",
@@ -511,11 +511,18 @@
       "members": "Members"
     },
     "filters": {
-      "quickAll": "All",
-      "amcDueSoon": "AMC due soon",
-      "dormant": "Dormant",
-      "app": "App",
-      "needsReview": "Needs review",
+      "total": "Total Customers",
+      "activeAmc": "Active AMC",
+      "amcRenewalDue": "AMC Renewal Due",
+      "inactive": "Inactive Customers",
+      "appInstalled": "App Installed",
+      "incompleteProfile": "Incomplete Profile",
+      "pinned": "Location Pinned",
+      "pinnedOnly": "Pinned",
+      "notPinned": "Not pinned",
+      "amcExpired": "AMC Expired",
+      "amcEligible": "AMC Eligible",
+      "googleReview": "Google Reviews Received",
       "moreFilters": "Filters",
       "allTypes": "All types",
       "residential": "Residential",
@@ -524,7 +531,6 @@
       "industrial": "Industrial",
       "area": "Area",
       "pincodePlaceholder": "PIN code",
-      "hasAmc": "Has AMC",
       "hasWarranty": "Has warranty",
       "clearFilters": "Clear filters"
     },
@@ -1686,6 +1692,7 @@
     "pricesIncludeGstHint": "New bills start with GST Included: the price is the final amount and GST is taken out of it. Staff can still switch a single bill to GST Extra.",
     "discountAbsoluteNote": "Anything above the admin cap is never allowed, for any role.",
     "amcBookWindow": "AMC self-booking window (days before renewal)",
+    "customerInactiveMonths": "Customer inactive after (months without a bill or completed service)",
     "referralPointValue": "Referral point value (₹, minimum 50)",
     "reviewLinkMinStars": "Low-rating alert below (stars)",
     "reviewIncentivesEnabled": "Review incentives (OFF by default)",
@@ -1770,6 +1777,7 @@
       "latRange": "Must be between -90 and 90",
       "lngRange": "Must be between -180 and 180",
       "urlInvalid": "Must be a valid URL (e.g. https://...)",
+      "inactiveMonthsRange": "Enter 1 to 60 months",
       "dayOfMonthRange": "Must be between 1 and 31"
     }
   },
@@ -1971,6 +1979,23 @@
       "stockHint": "{{count}} in stock (warehouse)",
       "stockShort": "{{count}} in stock",
       "pickProductHint": "Pick a brand, model and product to add it",
+      "pickOrCreateProductHint": "Pick a product, or type a new name and choose \"+ Create product\"",
+      "quickCreate": {
+        "spareOption": "+ Create spare \"{{value}}\"",
+        "spareTitle": "Create spare",
+        "spareExists": "\"{{name}}\" already exists — pick it from the list.",
+        "spareSwitchedOff": "\"{{name}}\" already exists but is switched off — switch it on in Masters → Spares.",
+        "option": "+ Create product \"{{value}}\"",
+        "title": "Create product",
+        "hint": "Saves it to Masters with its opening stock, then adds it to this sale.",
+        "openingStock": "Opening stock",
+        "wholeNumber": "Enter a whole number",
+        "save": "Create and add",
+        "exists": "\"{{name}}\" already exists for this brand and model — pick it from the list.",
+        "switchedOff": "\"{{name}}\" already exists but is switched off — switch it on in Masters → Products.",
+        "notAllowed": "Only the owner can create products or spares.",
+        "stockFailed": "\"{{name}}\" was saved, but its opening stock wasn't added. Add stock on the Inventory page, then pick it here."
+      },
       "emptyCart": "No items added yet.",
       "warranty": "Warranty",
       "warrantyMonths": "months",
@@ -2341,7 +2366,24 @@
       "area": "Area",
       "unassigned": "Unassigned",
       "repeatComplaint": "Repeat complaint (within 90 days)",
-      "raised": "Raised {{date}}"
+      "raised": "Raised {{date}}",
+      "rating": "Rating",
+      "ratingStars": "{{stars}} star rating",
+      "notRated": "Not rated yet",
+      "googleReview": "Google review",
+      "sentToGoogle": "Sent to Google review",
+      "notSentToGoogle": "Not sent to Google review",
+      "bill": "Bill",
+      "noBill": "No bill",
+      "billPaid": "Paid",
+      "billPending": "{{amount}} pending",
+      "billCancelled": "Cancelled",
+      "productivity": "Productivity",
+      "productivityHint": "{{actual}} min taken / {{allowed}} min allowed",
+      "noEstimate": "No time estimate",
+      "cancellationReason": "Cancellation reason",
+      "cancelledBy": "Cancelled by",
+      "cancelledOn": "Cancelled on"
     },
     "filters": {
       "all": "All",
@@ -4178,7 +4220,8 @@
           "locked": "Too many incorrect attempts. Tap Resend to get a new one.",
           "missing": "No code has been generated yet. Tap Resend.",
           "offline": "You're offline — connect to the internet to verify and complete this job.",
-          "generateFailed": "Couldn't send the code. Check your connection and tap Resend."
+          "generateFailed": "Couldn't send the code. Check your connection and tap Resend.",
+          "billNotSent": "The bill hasn't reached the office yet, so the job can't be closed. Stay online and tap Verify & complete visit again. If it keeps failing, call the office."
         }
       },
       "sellAmc": {
@@ -5928,6 +5971,49 @@
       }
     },
     "salesMgmt": {
+      "kpi": {
+        "title": "Sales KPIs",
+        "gstLabel": "GST",
+        "basis": {
+          "incl": "With GST",
+          "excl": "Without GST"
+        },
+        "setTarget": "Set monthly target",
+        "total": "Total sales",
+        "product": "Product sales",
+        "spare": "Spare sales",
+        "amc": "AMC sales",
+        "collected": "Sales amount collected",
+        "outstanding": "Outstanding amount",
+        "units": "Units sold: {{n}}",
+        "invoices": "Invoices: {{n}}",
+        "amcSold": "AMC sold: {{n}}",
+        "ofSales": "{{pct}}% of sales",
+        "bills": "{{n}} bill(s) unpaid",
+        "target": "Target: {{amount}}",
+        "targetBasis": {
+          "incl": "target includes GST",
+          "excl": "target excludes GST"
+        },
+        "targetMixed": "targets set with and without GST",
+        "achieved": "{{pct}}% achieved",
+        "achievedLabel": "Target achieved",
+        "monthsSet": "Target set for {{n}} of {{total}} months",
+        "noTarget": "No target set",
+        "dialog": {
+          "title": "Monthly sales target",
+          "desc": "One total-sales target per month. Shown on the Total sales card in Month and Year view.",
+          "month": "Month",
+          "amount": "Target amount (₹)",
+          "basis": "Target is",
+          "amountError": "Enter an amount more than 0 and at most ₹100 crore.",
+          "basisError": "Choose With GST or Without GST.",
+          "lastSet": "Last set by {{name}} on {{at}}",
+          "remove": "Remove target",
+          "saved": "Target saved",
+          "removed": "Target removed"
+        }
+      },
       "masterOnly": "Master only",
       "noDataIn": "No sales recorded in {{range}}",
       "noData": "No data",

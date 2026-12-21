@@ -55,6 +55,7 @@ function toFormValues(settings: NonNullable<ReturnType<typeof useSettings>["data
     discount_admin_max: Number(settings.discount_admin_max),
     max_exchange_percent: Number(settings.max_exchange_percent ?? 30),
     amc_book_window_days: settings.amc_book_window_days,
+    customer_inactive_months: settings.customer_inactive_months ?? 12,
     referral_point_value: Number(settings.referral_point_value),
     review_link_min_stars: Number(settings.review_link_min_stars),
     google_review_url: settings.google_review_url ?? "",
@@ -125,6 +126,7 @@ const FIELD_GROUPS = {
   rework: ["rework_window_days", "rework_penalty_free_count", "rework_penalty_amount"],
   amcReferral: [
     "amc_book_window_days",
+    "customer_inactive_months",
     "referral_point_value",
     "review_link_min_stars",
     "google_review_url",
@@ -401,6 +403,7 @@ export function SettingsTab() {
         <h3 className="px-1 text-sm font-semibold text-text">{t("settings.groups.amcReferral")}</h3>
         <div className="grid grid-cols-2 gap-3 px-1 sm:grid-cols-3">
           {field("amc_book_window_days", t("settings.amcBookWindow"), "number", "1")}
+          {field("customer_inactive_months", t("settings.customerInactiveMonths"), "number", "1")}
           {field("referral_point_value", t("settings.referralPointValue"), "number", "1")}
           {field("review_link_min_stars", t("settings.reviewLinkMinStars"), "number", "0.5")}
         </div>

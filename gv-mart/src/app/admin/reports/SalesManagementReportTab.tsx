@@ -17,6 +17,7 @@ import { CompareWithFilter } from "./CompareWithFilter"
 import { ChangeLine } from "./ChangeLine"
 import { SalesYoyChart } from "./SalesYoyChart"
 import { SalesCategoryDrillDialog } from "./SalesCategoryDrillDialog"
+import { SalesKpiCards } from "./SalesKpiCards"
 import { Block, GrowthText, StatCard } from "./ReportTiles"
 
 const PERIOD_MODES: PeriodMode[] = ["day", "week", "month", "year", "range"]
@@ -174,6 +175,8 @@ export function SalesManagementReportTab() {
           <p className="rounded-lg bg-surface-alt px-3 py-2 text-xs text-text-muted">{k("noCompareData", { range: rangeLabel(compared, locale) })}</p>
         ) : null}
       </div>
+
+      <SalesKpiCards orgId={orgId} period={period} range={range} compared={compared} isMaster={profile?.role === "master"} />
 
       {q.isError ? (
         <p className="text-sm text-danger">

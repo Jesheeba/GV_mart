@@ -361,8 +361,41 @@
 - Filter by raised date (created_at, IST), not appointment date (owner). Opens on All time so old open/overdue stay visible (owner).
 - After a designer/usability/QA review: added an All status chip, URL-kept period + status chip, period in the subtitle. Step arrows / "Today" tag left out (would change the shared picker on every screen).
 
+## Decisions (2026-12-19) — service bill refused for zero stock
+- Owner: a spare with no recorded stock is billed anyway + staff alert (not blocked). Why: 163/171 spares show 0 stock, so blocking would stop almost every job.
+- Owner: remove the Copilot wrapper (applied live 19 Dec, never registered, untracked file 20261219160500 in the shared checkout).
+- OTP close requires the bill on the server (bill_missing). Doc: features/service-bill-stock-shortfall.md.
+- 2026-12-21: owner "run the rehearsal and apply the fix". Run 2 17/17; 20270220100000 APPLIED live + registered (create_service_invoice md5 d3a01fb1, verify_visit_otp md5 c757f681, grants unchanged). Backup `_local_only/backups/2026-12-21_bill_stock_shortfall/`. Rollback file restores the 19 Dec state.
 ## Customer WhatsApp rating (2026-12-19)
 - Owner decision: Google review link only for 5-star ratings (via `settings.review_link_min_stars = 5`). Replaces the 12 Oct "every customer, no condition" answer. Warned it is review gating under Google policy; owner chose it.
 - Technician rating screen is removed; the customer rates from a no-login WhatsApp link. A customer rating credits the technician (`google_review_clicked = true`), whatever the stars.
 - Public page uses an edge function (service_role), not anon RPCs. Keeps anon EXECUTE at zero.
 - Found: `runFeedbackRequests` passes `rating_link`, but the template wants `feedback_link` → feedback sends are likely failing (`missing_param`). Unverified live.
+
+## Sales KPI cards + monthly target (2026-12-21)
+- Owner: monthly total-sales target (master sets); Outstanding = unpaid on the period's bills; With/Without GST toggle; new row on top of Sales Management, existing cards kept.
+- Owner approved the plan 2026-12-21 ("start building"), so these are agreed: target stores its own GST basis; running month compares MTD vs full target; Collected = paid so far on the period's bills.
+- Build calls: phone shows 1 card per row (₹ amounts never wrap); toggle defaults to With GST; `sales_targets` has no client access at all (definer RPCs only).
+- New RPC `report_sales_kpi`, not a redefinition of `report_sales_management` (parallel clobber rule).
+- Migration renumbered 20270223100000 → 20270224100000: a parallel session applied `customer_cards` under the same number minutes before. Re-check the version is free right before applying, not only at pre-check.
+
+## Customer Management upgrade (2026-12-21, owner approved Section 0 defaults)
+- Legacy Optech imports (16 Oct 2026, notes "Legacy Optech customer…") count as EXISTING customers: their first purchase = Reactivated/Existing revenue, not New (Phase 5). Owner may supply the old product/purchase history; pending.
+- Active = non-cancelled invoice or completed service in the last `settings.customer_inactive_months` (default 12). An active AMC or rental alone does not count. This replaces the 2026-12-09 rule, so the spec wins.
+- Dormant (180 days, registration-gated) → Inactive (12-month rule): live 0 → ~15,843; owner approved the switch.
+- App Installed = signed up via the app OR has an app login (`primary_profile_id`). "Installed" itself is not trackable.
+- Incomplete Profile = `needs_review` in Phase 1; from Phase 2, `needs_review` OR a required field missing (keeps the auto-onboarding safety queue).
+- Google review stays per family member; a customer counts if any current member has a review logged. Phase 2 adds only a "review requested" date.
+- Product checklist rows = `product_categories` (all 11 spec types exist). GV price = the price of the chosen product in that category; "No data" when the category has no product.
+- An AMC covers every unit of its product for that customer (no unit link added).
+- Property type: residential shown as "Individual House", plus a new 'apartment' value; read from the primary address. Existing `water_source` = drinking source; external source is a new column.
+- "Latest water test" includes technician visit readings (`ro_checklists`).
+- A lead removed by move_lead_to_customer → its opportunity is marked Won.
+- Rewards box = customer referral-points ledger. Escalations = open tickets past SLA plus rework escalations.
+- No branch filter (the app has no branches). Export = CSV + browser print to PDF, with no new dependency. Dissatisfaction reason goes on low ratings (≤3★). Customer Dashboard is master-only.
+- Card lists and counts leave out test and archived customers, which changes the 2026-10-26 "test customers visible" rule. No test customers exist live.
+
+
+## Decisions (2026-12-21) — New Sale quick-create product
+- Quick-create asks for opening stock, because a product with 0 stock can't be sold (UI + create_sale block it).
+- Master only, so no DB change. Allowing sales_admin later needs a SECURITY DEFINER RPC (that would also make the product insert + stock atomic).

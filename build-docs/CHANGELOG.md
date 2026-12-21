@@ -4,6 +4,41 @@
 ## feat(invoice-numbers): GST invoice numbers 2026-27/1 … (2026-12-21, NOT applied live)
 - Migration 20270222100100: `invoices.invoice_fy/invoice_seq` set by trigger (financial year in IST, restarts 1 April; test customers in `TEST/n`), generated `invoice_no`, unique per org+year, unchangeable; existing bills numbered per year in creation order with their triggers off. Rollback included.
 - Screens show `2026-27/5` (bill page + print, WhatsApp text, Sales list + search, cancellations, credit note, ticket "created from invoice", customer booking detail); share dialog + PDF use it (file `GV-MART-Invoice-2026-27-5.pdf`); WhatsApp invoice vars use it once the held functions deploy.
+## feat(sales-kpi-cards): sales KPI cards + monthly target on Reports → Sales Management (2026-12-21, LIVE)
+- 6 cards on top: Total sales (target bar + % achieved), Product (units), Spare (invoices), AMC (AMC sold), Collected (green), Outstanding (red); With/Without GST toggle; change lines vs Compare With.
+- Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
+- Migration 20270224100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Applied live 2026-12-21 (renumbered from 20270223100000 after a parallel-session version clash); merged to main.
+
+## feat(customer-cards): Customers working cards — Customer Management Phase 1 (2026-12-21, LIVE)
+- Admin → Customers has 10 cards: Total Customers, Active AMC, AMC Renewal Due, Inactive Customers, App Installed, Incomplete Profile, Location Pinned (Pinned / Not pinned toggle), AMC Expired, AMC Eligible, Google Reviews Received. Every card shows its count. Paid Service Due comes in Phase 4.
+- Migration 20270223100000 (APPLIED LIVE 2026-12-21 on owner "go apply", guarded single transaction, version registered, post-check clean):
+  - `settings.customer_inactive_months` (default 12, 1–60, on Masters → Settings).
+  - `_customer_card_facts` is the one rule source.
+  - `customer_card_counts` and `customer_card_list` (paged, filtered in SQL, exact total). Rollback file included.
+- The list no longer builds ID sets in the browser (that broke above ~15k IDs). The CSV export pages 200 at a time.
+- Card counts and lists both leave out test and archived customers.
+
+## fix(service-bill-stock-shortfall): finished jobs no longer come back (2026-12-19)
+- Bill no longer refused for a spare with no van/warehouse stock: billed, stock untouched, staff alert `spare_billed_no_stock` (migration 20270220100000, applied live 2026-12-21).
+- OTP needs the bill: `verify_visit_otp` raises `bill_missing`; the app sends the visit's queued bill first (`flushVisitBill`) and shows the server's reason if it is refused.
+- Removes Copilot's live wrapper (create_service_invoice -> create_service_invoice_v20261114); one function again. Rollback restores the 19 Dec live state.
+## feat(service-cancelled-columns): Cancelled tab shows what/why/who/when (2026-12-21)
+- Service > Cancelled (table view): Ticket · Customer · Type · Product · Cancellation reason · Cancelled by · Cancelled on.
+- Technician is dropped there (it is cleared on cancel; owner's choice). Other tabs and Kanban are unchanged. `TICKET_SELECT` gets the canceller's name (hinted FK). No DB change.
+- Status 2026-12-21: MERGED to main (owner "merge it into main"), fast-forward.
+
+## feat(service-completed-columns): Completed tab shows results, not booking details (2026-12-21)
+- Service > Completed (table view): Ticket · Customer · Type · Technician · Rating · Google review · Bill · Productivity. Complaint/Priority/Appointment/SLA stay on the ticket page; other tabs and Kanban unchanged.
+- One extra read (`listCompletedTicketExtras`, ids in batches of 100) only while Completed is shown. Pure helper `lib/completedTicketSummary.ts`. No DB change.
+- Status 2026-12-21: MERGED to main (owner "merge it into main"). No DB change.
+
+## feat(sale-spare-quick-create): create a spare from New Sale (2026-12-21)
+- Items → Spares picker: "+ Create spare" (master only). Dialog saves the spare plus its opening stock, then adds it to the cart. Duplicate names are blocked.
+- Shared `QuickCreateItemDialog` now backs both the product and spare dialogs; `quickCreateProduct.ts` renamed to `quickCreate.ts`. No DB change.
+
+## feat(sale-product-quick-create): create a product from New Sale (2026-12-21)
+- Items → Product picker: "+ Create product" (master only) when the typed name isn't an active product. Dialog saves the product plus its opening stock, then adds it to the cart. Duplicates are blocked.
+- New: `QuickCreateProductDialog.tsx`, `quickCreateProduct.ts` (+ test), `addOpeningStock` in services/inventory.ts; `CreatableSelectField` exported. No DB change.
 
 ## feat(ticket-numbers): tickets numbered #1, #2 … (2026-12-21, LIVE)
 - Migration 20270222100000: `doc_counters` + `_next_doc_no` (row-locked, gapless), `service_tickets.ticket_no` set by trigger, unchangeable, unique per org; existing tickets numbered in creation order with their triggers off; customer `list_my_tickets_filtered` returns `ticket_no` and its Booking number filter matches `12`/`#12`. Rollback file included.
