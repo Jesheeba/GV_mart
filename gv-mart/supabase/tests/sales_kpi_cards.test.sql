@@ -1,4 +1,4 @@
--- DB tests for 20270223100000_sales_kpi_cards (build-docs/features/sales-kpi-cards.md; AC numbers match it).
+-- DB tests for 20270224100000_sales_kpi_cards (build-docs/features/sales-kpi-cards.md; AC numbers match it).
 -- Order in ONE request: rehearsal helpers (res/chk/mkuser/as_user/as_pg) -> migration (without begin/commit) -> this.
 -- Ends in RAISE, so everything rolls back. Rehearsal 2026-12-21: 35/35 PASS.
 do $t$

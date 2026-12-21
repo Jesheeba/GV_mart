@@ -7,6 +7,8 @@
 - `src/services/salesKpi.test.ts` 15 PASS (map, non-master nulls, AC5 targetSummary month/year/over-100/none/day-week-custom, sharePct divide-by-zero, parseTarget bad input + ₹100 crore edge).
 - Guard test `testCustomerGuard` failed first (new report function not in manifest) → added `report_sales_kpi` to exempt with reason (reads only via `_report_invoice_base`). Real decision, not a weakened test.
 - Full suite: 2313 pass / 17 skipped (195 files); `tsc` clean; oxlint: 1 pre-existing warning (PeriodFilter.tsx, untouched).
+- Apply 2026-12-21 (owner "apply and merge it to main"): first attempt failed on duplicate version 20270223100000 — a parallel session applied `customer_cards` under that number between my pre-check and apply; the transaction aborted, nothing created (read-only check). Renumbered to **20270224100000** (no object overlap with customer_cards), pre-check again (version free, helper md5s identical to rehearsal), applied: APPLY_OK + version row.
+- Post-check (read-only, as the real master, Dec 2026): excl total 64,519.50 = report_sales_management revenue; product 54,400 / spare 2,071.50 / AMC 2,598 = its pillars; units 7 = product qty; collected + outstanding = total in both bases; anon no EXECUTE, authenticated EXECUTE, no table rights; 0 targets.
 - Visual check (local vite, real master login, read-only; RPC answered by fixture as it isn't live; writes blocked): desktop 3×2 and phone 1-column screenshots, GST toggle, target bar 85%, Outstanding fall shown green, target dialog prefilled, blocked save → error toast and dialog stays open.
 
 ## service-cancelled-columns (2026-12-21)

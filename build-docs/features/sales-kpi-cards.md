@@ -73,4 +73,4 @@ The owner wants one glance at this period's sales: total against target, the spl
 8. tsc clean, vitest green, SQL rehearsal in a rolled-back transaction passes, phone + desktop screenshots checked in the real app shell.
 
 ## Status (2026-12-21)
-- Built on `feat/sales-kpi-cards`. Migration + rollback + `supabase/tests/sales_kpi_cards.test.sql` committed. **Not applied live**: needs the owner's words. Until it is applied, the card row shows "Couldn't load · Retry" (the rest of the tab is unaffected).
+- Built on `feat/sales-kpi-cards`. Migration 20270224100000 APPLIED LIVE 2026-12-21 (owner "apply and merge it to main"), post-check passed; merged to main.

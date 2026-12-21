@@ -1,5 +1,5 @@
 // Sales KPI cards + monthly target (owner 2026-12-21, build-docs/features/sales-kpi-cards.md).
-// SQL (migration 20270223100000) does the sums; this maps them and holds the small rules the cards need.
+// SQL (migration 20270224100000) does the sums; this maps them and holds the small rules the cards need.
 import { supabase } from "@/lib/supabase"
 import type { DateRange, PeriodMode } from "@/services/reports"
 

@@ -1,10 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
-## feat(sales-kpi-cards): sales KPI cards + monthly target on Reports → Sales Management (2026-12-21, NOT LIVE)
+## feat(sales-kpi-cards): sales KPI cards + monthly target on Reports → Sales Management (2026-12-21, LIVE)
 - 6 cards on top: Total sales (target bar + % achieved), Product (units), Spare (invoices), AMC (AMC sold), Collected (green), Outstanding (red); With/Without GST toggle; change lines vs Compare With.
 - Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
-- Migration 20270223100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Not applied.
+- Migration 20270224100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Applied live 2026-12-21 (renumbered from 20270223100000 after a parallel-session version clash); merged to main.
 
 ## feat(service-cancelled-columns): Cancelled tab shows what/why/who/when (2026-12-21)
 - Service > Cancelled (table view): Ticket · Customer · Type · Product · Cancellation reason · Cancelled by · Cancelled on.

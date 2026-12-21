@@ -372,6 +372,7 @@
 - Owner approved the plan 2026-12-21 ("start building"), so these are agreed: target stores its own GST basis; running month compares MTD vs full target; Collected = paid so far on the period's bills.
 - Build calls: phone shows 1 card per row (₹ amounts never wrap); toggle defaults to With GST; `sales_targets` has no client access at all (definer RPCs only).
 - New RPC `report_sales_kpi`, not a redefinition of `report_sales_management` (parallel clobber rule).
+- Migration renumbered 20270223100000 → 20270224100000: a parallel session applied `customer_cards` under the same number minutes before. Re-check the version is free right before applying, not only at pre-check.
 
 ## Decisions (2026-12-21) — New Sale quick-create product
 - Quick-create asks for opening stock, because a product with 0 stock can't be sold (UI + create_sale block it).
