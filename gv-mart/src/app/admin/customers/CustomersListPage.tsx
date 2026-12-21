@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils"
 import { getCustomerListEnrichment, listCustomers } from "@/services/customers"
 import type { CustomerCard, CustomerListItem, CustomerRowEnrichment } from "@/services/customers"
 import type { Enums } from "@/types/database"
+import { ADDRESS_TYPES } from "@/lib/validation/customer"
 
 // Working cards, in display order (build-docs/features/customer-cards.md). The Location card covers pinned + notPinned.
 const CARD_CHIPS = [
@@ -394,10 +395,11 @@ export function CustomersListPage() {
               className="h-10 rounded-full border border-border bg-surface px-3.5 text-sm text-text outline-none"
             >
               <option value="">{t("customers.filters.allTypes")}</option>
-              <option value="residential">{t("customers.filters.residential")}</option>
-              <option value="commercial">{t("customers.filters.commercial")}</option>
-              <option value="institutional">{t("customers.filters.institutional")}</option>
-              <option value="industrial">{t("customers.filters.industrial")}</option>
+              {ADDRESS_TYPES.map((v) => (
+                <option key={v} value={v}>
+                  {t(`customers.filters.${v}`)}
+                </option>
+              ))}
             </select>
 
             <input

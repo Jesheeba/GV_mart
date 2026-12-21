@@ -43,6 +43,7 @@ import { FamilyMembersPanel } from "./FamilyMembersPanel"
 import { GoogleAccountLinkPanel } from "./GoogleAccountLinkPanel"
 import { MergeAutoCustomerPanel } from "./MergeAutoCustomerPanel"
 import { WaterHouseholdPanel, waterValuesFromCustomer } from "./WaterHouseholdPanel"
+import { CustomerDataPanel } from "./data/CustomerDataPanel"
 import { TdsSuggestionDialog } from "./TdsSuggestionDialog"
 import { DeleteCustomerDialog } from "./DeleteCustomerDialog"
 import { productExtraParts } from "@/lib/productSearch"
@@ -599,7 +600,7 @@ export function CustomerDetailPage() {
           <TabsTrigger value="spares">{t("customers.detail.tabs.spares")}</TabsTrigger>
           <TabsTrigger value="service">{t("customers.detail.tabs.service")}</TabsTrigger>
           <TabsTrigger value="amc">{t("customers.detail.tabs.amc")}</TabsTrigger>
-          <TabsTrigger value="water">{t("customers.detail.tabs.water")}</TabsTrigger>
+          <TabsTrigger value="water">{t("customers.detail.tabs.customerData")}</TabsTrigger>
           {/* Members on record / family total and Google reviews logged / family total; no total -> "Not set". */}
           <TabsTrigger value="family" title={customer.customer_members.map((m) => m.name).join(", ") || undefined}>
             {customer.family_size == null
@@ -636,14 +637,13 @@ export function CustomerDetailPage() {
         </TabsContent>
 
         <TabsContent value="water" className="mt-3.5">
-          <Card size="default">
-            <WaterHouseholdPanel
-              customerId={customer.id}
-              values={waterValuesFromCustomer(customer)}
-              measuredReading={measured}
-              canEdit={canEditWaterHousehold(profile?.role)}
-            />
-          </Card>
+          {canEditWaterHousehold(profile?.role) ? (
+            <CustomerDataPanel customerId={customer.id} orgId={customer.org_id} recommendedSolution={waterValuesFromCustomer(customer).waterRecommendedSolution} />
+          ) : (
+            <Card size="default">
+              <WaterHouseholdPanel customerId={customer.id} values={waterValuesFromCustomer(customer)} measuredReading={measured} canEdit={false} />
+            </Card>
+          )}
         </TabsContent>
 
         <TabsContent value="family" className="mt-3.5">
