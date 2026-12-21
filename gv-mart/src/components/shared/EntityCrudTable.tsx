@@ -74,7 +74,7 @@ export type CrudFieldDef = {
  * leaving the Product form. Stores the selected option's `value` (an id)
  * in the parent form's values, same as a plain "select" field.
  */
-function CreatableSelectField({
+export function CreatableSelectField({
   field,
   value,
   values,

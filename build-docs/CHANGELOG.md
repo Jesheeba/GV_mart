@@ -6,6 +6,24 @@
 - Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
 - Migration 20270223100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Not applied.
 
+## feat(service-cancelled-columns): Cancelled tab shows what/why/who/when (2026-12-21)
+- Service > Cancelled (table view): Ticket · Customer · Type · Product · Cancellation reason · Cancelled by · Cancelled on.
+- Technician is dropped there (it is cleared on cancel; owner's choice). Other tabs and Kanban are unchanged. `TICKET_SELECT` gets the canceller's name (hinted FK). No DB change.
+- Status 2026-12-21: MERGED to main (owner "merge it into main"), fast-forward.
+
+## feat(service-completed-columns): Completed tab shows results, not booking details (2026-12-21)
+- Service > Completed (table view): Ticket · Customer · Type · Technician · Rating · Google review · Bill · Productivity. Complaint/Priority/Appointment/SLA stay on the ticket page; other tabs and Kanban unchanged.
+- One extra read (`listCompletedTicketExtras`, ids in batches of 100) only while Completed is shown. Pure helper `lib/completedTicketSummary.ts`. No DB change.
+- Status 2026-12-21: MERGED to main (owner "merge it into main"). No DB change.
+
+## feat(sale-spare-quick-create): create a spare from New Sale (2026-12-21)
+- Items → Spares picker: "+ Create spare" (master only). Dialog saves the spare plus its opening stock, then adds it to the cart. Duplicate names are blocked.
+- Shared `QuickCreateItemDialog` now backs both the product and spare dialogs; `quickCreateProduct.ts` renamed to `quickCreate.ts`. No DB change.
+
+## feat(sale-product-quick-create): create a product from New Sale (2026-12-21)
+- Items → Product picker: "+ Create product" (master only) when the typed name isn't an active product. Dialog saves the product plus its opening stock, then adds it to the cart. Duplicates are blocked.
+- New: `QuickCreateProductDialog.tsx`, `quickCreateProduct.ts` (+ test), `addOpeningStock` in services/inventory.ts; `CreatableSelectField` exported. No DB change.
+
 ## feat(ticket-numbers): tickets numbered #1, #2 … (2026-12-21, LIVE)
 - Migration 20270222100000: `doc_counters` + `_next_doc_no` (row-locked, gapless), `service_tickets.ticket_no` set by trigger, unchangeable, unique per org; existing tickets numbered in creation order with their triggers off; customer `list_my_tickets_filtered` returns `ticket_no` and its Booking number filter matches `12`/`#12`. Rollback file included.
 - Screens show `#n` (Service list/kanban/detail, header search, rework, lead, New Sale, New Complaint hint, system pages, customer bookings); admin + header search by number; old code still found.
