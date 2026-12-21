@@ -1,7 +1,7 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
-## feat(invoice-numbers): GST invoice numbers 2026-27/1 … (2026-12-21, NOT applied live)
+## feat(invoice-numbers): GST invoice numbers 2026-27/1 … (2026-12-21, LIVE)
 - Migration 20270222100100: `invoices.invoice_fy/invoice_seq` set by trigger (financial year in IST, restarts 1 April; test customers in `TEST/n`), generated `invoice_no`, unique per org+year, unchangeable; existing bills numbered per year in creation order with their triggers off. Rollback included.
 - Screens show `2026-27/5` (bill page + print, WhatsApp text, Sales list + search, cancellations, credit note, ticket "created from invoice", customer booking detail); share dialog + PDF use it (file `GV-MART-Invoice-2026-27-5.pdf`); WhatsApp invoice vars use it once the held functions deploy.
 ## feat(sales-kpi-cards): sales KPI cards + monthly target on Reports → Sales Management (2026-12-21, LIVE)

@@ -1,4 +1,4 @@
-# Invoice numbers (2026-12-19, approved; built 2026-12-21, not applied)
+# Invoice numbers (2026-12-19, approved; LIVE 2026-12-21)
 
 ## Purpose
 Bills show `#3F9A1C7E` (uuid prefix). GST (CGST Rule 46(b)) needs a consecutive serial number, ≤16 characters, unique for the financial year. Today's codes are random, so they don't meet it.
@@ -8,7 +8,7 @@ Bills show `#3F9A1C7E` (uuid prefix). GST (CGST Rule 46(b)) needs a consecutive 
 - Number all existing invoices in date order; the old code stays searchable.
 
 ## Architecture
-### DB: `20270222100100_invoice_numbers.sql` (not applied; needs the owner's words)
+### DB: `20270222100100_invoice_numbers.sql` (applied live 2026-12-21)
 - Reuses `doc_counters` / `_next_doc_no` from [ticket-numbers](ticket-numbers.md), `kind = 'invoice'`, `period` = financial year.
 - `_fy_label(ts) returns text`: date in Asia/Kolkata; April–March → `2026-27`. Stable (time-zone conversion), internal only.
 - `invoices.invoice_fy text`, `invoices.invoice_seq int`, `invoices.invoice_no text generated always as (invoice_fy || '/' || invoice_seq) stored`. `unique (org_id, invoice_fy, invoice_seq)`.
