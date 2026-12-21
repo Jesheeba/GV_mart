@@ -27,7 +27,7 @@ async function invokeInvoiceShare<T>(body: Record<string, unknown>): Promise<T> 
 }
 
 export function getInvoiceShareStatus(invoiceId: string) {
-  return invokeInvoiceShare<{ businessReady: boolean; customerMobile: string | null }>({ invoiceId, action: "status" })
+  return invokeInvoiceShare<{ businessReady: boolean; customerMobile: string | null; invoiceNo?: string }>({ invoiceId, action: "status" })
 }
 
 /** phone → the PDF as a Blob for the share sheet; business → sent from GV Mart's WhatsApp number. */

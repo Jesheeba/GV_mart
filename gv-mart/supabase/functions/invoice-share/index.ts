@@ -12,6 +12,7 @@ import {
   businessTemplateReady,
   canShareInvoice,
   INVOICE_TEMPLATE,
+  invoiceFileRef,
   invoiceNumber,
   invoiceTemplateParams,
   MAX_SHARES_PER_WINDOW,
@@ -93,7 +94,7 @@ Deno.serve(async (req) => {
   const businessReady = businessTemplateReady(templateRows ?? [], Date.now())
   const customer = invoice.customers as { name: string; mobile: string | null; addresses: { full_address: string | null; is_primary: boolean }[] } | null
 
-  if (action === "status") return json({ businessReady, customerMobile: normalizeMobile(customer?.mobile) })
+  if (action === "status") return json({ businessReady, customerMobile: normalizeMobile(customer?.mobile), invoiceNo: invoiceNumber(invoice) })
 
   // ── share ──
   const channel = body.channel
@@ -132,7 +133,7 @@ Deno.serve(async (req) => {
       orgAddress: org.address,
       orgPhone: org.phone,
       orgGstNo: org.gst_no,
-      invoiceNo: invoiceNumber(invoice.id),
+      invoiceNo: invoiceNumber(invoice),
       invoiceDate: invoice.created_at,
       customerName: customer?.name ?? "Customer",
       customerMobile: customer?.mobile ?? null,
@@ -173,13 +174,13 @@ Deno.serve(async (req) => {
     // octet-stream so supabase-js hands the client a Blob (it reads other types as text).
     return new Response(new Blob([pdf as BlobPart], { type: "application/octet-stream" }), {
       status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/octet-stream", "Content-Disposition": `attachment; filename="GV-MART-Invoice-${invoiceNumber(invoice.id)}.pdf"` },
+      headers: { ...corsHeaders, "Content-Type": "application/octet-stream", "Content-Disposition": `attachment; filename="GV-MART-Invoice-${invoiceFileRef(invoiceNumber(invoice))}.pdf"` },
     })
   }
 
   const { data: signed, error: signErr } = await admin.storage.from(BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS)
   if (signErr || !signed?.signedUrl) return fail("Could not prepare the PDF for sending", 500)
-  const params = invoiceTemplateParams({ id: invoice.id, createdAt: invoice.created_at, total: Number(invoice.total), customerName: customer?.name ?? "" })
+  const params = invoiceTemplateParams({ id: invoice.id, invoiceNo: invoice.invoice_no, createdAt: invoice.created_at, total: Number(invoice.total), customerName: customer?.name ?? "" })
   let result
   try {
     result = await sendMessage(admin, {

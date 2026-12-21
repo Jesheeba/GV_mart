@@ -10,13 +10,13 @@ import type { Enums, Json, Tables } from "@/types/database"
  * migration 20270128100000; clients only read sale_cancellations / returns.
  */
 export type SaleCancellationRow = Tables<"sale_cancellations">
-export type SaleBill = Pick<Tables<"invoices">, "id" | "type" | "total" | "gst" | "amount_paid" | "payment_status" | "cancelled_at" | "gift_id">
+export type SaleBill = Pick<Tables<"invoices">, "id" | "invoice_no" | "type" | "total" | "gst" | "amount_paid" | "payment_status" | "cancelled_at" | "gift_id">
 
 /** The bills of one sale: create_sale writes them in one transaction, so they share customer + created_at exactly. */
 export async function listSaleBills(orgId: string, customerId: string, createdAt: string): Promise<SaleBill[]> {
   const { data, error } = await supabase
     .from("invoices")
-    .select("id, type, total, gst, amount_paid, payment_status, cancelled_at, gift_id")
+    .select("id, invoice_no, type, total, gst, amount_paid, payment_status, cancelled_at, gift_id")
     .eq("org_id", orgId)
     .eq("customer_id", customerId)
     .eq("created_at", createdAt)

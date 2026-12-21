@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { invoiceRef } from "@/lib/docRefs"
 import { Loader2, Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
@@ -135,7 +136,7 @@ export function CancellationForm({
           {bills.map((b) => (
             <p key={b.id} className="flex justify-between gap-2 text-text">
               <span>
-                #{b.id.slice(0, 8).toUpperCase()} · {t(`sales.invoice.type.${b.type}`)}
+                {invoiceRef(b)} · {t(`sales.invoice.type.${b.type}`)}
               </span>
               <span className="tabular-nums">
                 {formatCurrency(b.total)} · {t("saleCancel.paidShort", { amount: formatCurrency(b.amount_paid) })}

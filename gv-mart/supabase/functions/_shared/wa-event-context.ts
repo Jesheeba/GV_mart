@@ -155,11 +155,12 @@ export async function resolveEventContext(admin: SupabaseClient, row: PendingRow
       const visit = v as { ticket_id: string; technician_id: string | null } | null
       if (visit?.ticket_id) Object.assign(vars, await ticketVars(admin, visit.ticket_id, visit.technician_id))
     } else if (row.ref_type === "invoice" && row.ref_id) {
-      const { data: i } = await admin.from("invoices").select("id, total, created_at").eq("id", row.ref_id).abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS)).maybeSingle()
-      const inv = i as { id: string; total: number | string; created_at: string } | null
+      const { data: i } = await admin.from("invoices").select("id, invoice_no, total, created_at").eq("id", row.ref_id).abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS)).maybeSingle()
+      const inv = i as { id: string; invoice_no: string | null; total: number | string; created_at: string } | null
       if (inv) {
-        vars.invoice_no = shortRef(inv.id)
-        vars.invoice_number = shortRef(inv.id)
+        // GST number 2026-27/5 (invoice-numbers); the old short code only if it is missing
+        vars.invoice_no = inv.invoice_no ?? shortRef(inv.id)
+        vars.invoice_number = inv.invoice_no ?? shortRef(inv.id)
         vars.amount = formatRupees(inv.total)
         vars.invoice_date = formatIstDate(inv.created_at)
         vars.product_name = await invoiceFirstItemName(admin, inv.id)

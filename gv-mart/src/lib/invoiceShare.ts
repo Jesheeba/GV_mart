@@ -29,8 +29,9 @@ export function shareErrorKey(code: string | null | undefined): string {
   return (code && SERVER_CODES[code]) || "invoiceShare.errors.failed"
 }
 
+/** "/" (in 2026-27/5) is not allowed in a file name -> GV-MART-Invoice-2026-27-5.pdf */
 export function invoicePdfFileName(invoiceNo: string): string {
-  return `GV-MART-Invoice-${invoiceNo}.pdf`
+  return `GV-MART-Invoice-${invoiceNo.replace(/[^A-Za-z0-9-]/g, "-")}.pdf`
 }
 
 /** Hands the PDF to the phone's share sheet (WhatsApp etc.); where files can't be shared, downloads it instead. */

@@ -3853,6 +3853,10 @@ export type Database = {
           delivery_charge: number
           customer_gst_no: string | null
           id: string
+          /** invoice-numbers 20270222100100: set by trigger, never sent (not in Insert/Update). invoice_no = fy/seq */
+          invoice_fy: string
+          invoice_seq: number
+          invoice_no: string
           org_id: string
           customer_id: string
           type: Database["public"]["Enums"]["invoice_type"]

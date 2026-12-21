@@ -51,18 +51,23 @@ export function businessTemplateReady(rows: TemplateCacheRow[], now: number): bo
   )
 }
 
-/** The short number the app shows for a bill (InvoicePage: id.slice(0,8).toUpperCase()). */
-export function invoiceNumber(id: string): string {
-  return id.slice(0, 8).toUpperCase()
+/** The bill's GST number (`2026-27/5`, invoice-numbers); the old uuid code only if the number is missing. */
+export function invoiceNumber(i: { id: string; invoice_no?: string | null }): string {
+  return i.invoice_no ?? i.id.slice(0, 8).toUpperCase()
+}
+
+/** File-name safe form of a bill number: `2026-27/5` -> `2026-27-5` ("/" is not allowed in file names). */
+export function invoiceFileRef(number: string): string {
+  return number.replace(/[^A-Za-z0-9-]/g, "-")
 }
 
 /** Body params of gvm_invoice_document, names as submitted to Wasi. invoices.total is already after any old-unit
  * exchange (the PDF's "After exchange" row), so it is the amount the customer pays. No "Rs." — the template has it. */
-export function invoiceTemplateParams(i: { id: string; createdAt: string; total: number; customerName: string }) {
+export function invoiceTemplateParams(i: { id: string; invoiceNo?: string | null; createdAt: string; total: number; customerName: string }) {
   const payable = Math.round(i.total * 100) / 100
   return {
     customer_name: i.customerName.trim() || "Customer",
-    invoice_number: invoiceNumber(i.id),
+    invoice_number: invoiceNumber({ id: i.id, invoice_no: i.invoiceNo }),
     invoice_date: new Date(i.createdAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" }),
     amount: payable.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
   }

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { invoiceRef } from "@/lib/docRefs"
 import { Link } from "react-router-dom"
 import { Ban, Loader2, Printer, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -260,7 +261,7 @@ export function CreditNotePrint({
   const c = cancellation
   const deductions = fromDeductions(c.deductions)
   const cell = "border border-[#444] p-2 align-top"
-  const billNos = (bills.data ?? []).filter((b) => c.invoice_ids.includes(b.id)).map((b) => `#${b.id.slice(0, 8).toUpperCase()}`).join(", ")
+  const billNos = (bills.data ?? []).filter((b) => c.invoice_ids.includes(b.id)).map((b) => invoiceRef(b)).join(", ")
   return (
     <div className="hidden bg-white text-black print:block">
       <div className="text-center">
@@ -280,7 +281,7 @@ export function CreditNotePrint({
               <strong>{t("saleCancel.print.date")}:</strong> {formatDate(c.decided_at ?? "")}
             </td>
             <td className={cell}>
-              <strong>{t("saleCancel.print.againstBills")}:</strong> {billNos || `#${invoice.id.slice(0, 8).toUpperCase()}`}
+              <strong>{t("saleCancel.print.againstBills")}:</strong> {billNos || invoiceRef(invoice)}
               <br />
               <strong>{t("saleCancel.print.billDate")}:</strong> {formatDate(invoice.created_at)}
             </td>

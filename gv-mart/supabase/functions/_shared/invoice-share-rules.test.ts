@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   businessTemplateReady,
   canShareInvoice,
+  invoiceFileRef,
   invoiceNumber,
   invoiceTemplateParams,
   normalizeMobile,
@@ -60,7 +61,12 @@ describe("invoice share: business WhatsApp needs an approved PDF template", () =
 
 describe("invoice share: template values", () => {
   it("uses the app's short bill number, IST date and the payable total (Revathi: 4,400.00)", () => {
-    expect(invoiceNumber("92933253-6c22-4222-aadf-1cbc5e89dfaa")).toBe("92933253")
+    expect(invoiceNumber({ id: "92933253-6c22-4222-aadf-1cbc5e89dfaa" })).toBe("92933253")
+    // invoice-numbers AC5: the GST number wins; "/" never reaches a file name
+    expect(invoiceNumber({ id: "92933253-6c22-4222-aadf-1cbc5e89dfaa", invoice_no: "2026-27/5" })).toBe("2026-27/5")
+    expect(invoiceFileRef("2026-27/5")).toBe("2026-27-5")
+    expect(invoiceFileRef("TEST/3")).toBe("TEST-3")
+    expect(invoiceTemplateParams({ id: "x", invoiceNo: "2026-27/5", createdAt: "2026-12-19T00:00:00Z", total: 10, customerName: "A" }).invoice_number).toBe("2026-27/5")
     expect(invoiceTemplateParams({ id: "92933253-6c22-4222-aadf-1cbc5e89dfaa", createdAt: "2026-12-19T20:30:00Z", total: 4400, customerName: " REVATHI " })).toEqual({
       customer_name: "REVATHI",
       invoice_number: "92933253",

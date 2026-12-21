@@ -38,7 +38,8 @@ function ShareInvoiceDialog({ invoiceId, customerMobile, onClose }: { invoiceId:
   const [error, setError] = useState<string | null>(null)
   const status = useQuery({ queryKey: ["invoice-share-status", invoiceId], queryFn: () => getInvoiceShareStatus(invoiceId), staleTime: 60_000 })
   const formError = shareFormError({ mobile, consent })
-  const invoiceNo = invoiceId.slice(0, 8).toUpperCase()
+  // GST number from the share function (technicians cannot read invoices directly); old code until it loads
+  const invoiceNo = status.data?.invoiceNo ?? invoiceId.slice(0, 8).toUpperCase()
 
   async function send(channel: ShareChannel) {
     if (formError) return setError(t(formError))

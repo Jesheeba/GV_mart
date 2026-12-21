@@ -198,6 +198,14 @@ export type InvoiceDetail = InvoiceRow & {
   invoice_items: (InvoiceItemRow & { itemName: string; itemCode: string | null })[]
 }
 
+/** GST numbers of bills known only by id (cancellation cards, "created from invoice"). Unreadable ids are left out. */
+export async function getInvoiceNos(ids: string[]): Promise<Record<string, string>> {
+  if (ids.length === 0) return {}
+  const { data, error } = await supabase.from("invoices").select("id, invoice_no").in("id", ids)
+  if (error) throw error
+  return Object.fromEntries((data ?? []).map((r) => [r.id, r.invoice_no]))
+}
+
 export async function getInvoice(orgId: string, id: string): Promise<InvoiceDetail> {
   const { data, error } = await supabase
     .from("invoices")

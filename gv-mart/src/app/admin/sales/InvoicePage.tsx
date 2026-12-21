@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { OldUnitCard } from "@/components/shared/OldUnitCard"
+import { invoiceRef } from "@/lib/docRefs"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
 import { MessageCircle, Printer } from "lucide-react"
@@ -89,7 +90,7 @@ export function InvoicePage() {
   const addressLine = primaryAddress
     ? [addressLocalityText(primaryAddress), primaryAddress.area, primaryAddress.pincode].filter(Boolean).join(", ")
     : ""
-  const invoiceNo = invoice.id.slice(0, 8).toUpperCase()
+  const invoiceNo = invoiceRef(invoice)
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 pt-2">
@@ -110,7 +111,7 @@ export function InvoicePage() {
               <a
                 href={toWhatsappLink(
                   invoice.customers?.mobile ?? "",
-                  t("sales.invoice.whatsappMessage", { id: invoice.id.slice(0, 8), total: formatCurrency(invoice.total) })
+                  t("sales.invoice.whatsappMessage", { id: invoiceNo, total: formatCurrency(invoice.total) })
                 )}
                 target="_blank"
                 rel="noreferrer"
@@ -288,7 +289,7 @@ export function InvoicePage() {
             {org?.gst_no ? <p className="text-xs text-text-muted">{t("sales.invoice.gstNo", { gst: org.gst_no })}</p> : null}
           </div>
           <div className="text-right">
-            <p className="text-sm font-semibold text-text">{t("sales.invoice.invoiceNo", { id: invoice.id.slice(0, 8).toUpperCase() })}</p>
+            <p className="text-sm font-semibold text-text">{t("sales.invoice.invoiceNo", { id: invoiceNo })}</p>
             <p className="text-xs text-text-muted">{formatDate(invoice.created_at)}</p>
             <p className="text-xs text-text-muted">{t(`sales.invoice.type.${invoice.type}`)}</p>
           </div>

@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { invoiceMatchesSearch, invoiceRef } from "@/lib/docRefs"
 import { useNavigate } from "react-router-dom"
 import { Inbox, Plus, Search, TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -98,7 +99,8 @@ export function SalesListPage() {
             (inv.customers?.name ?? "").toLowerCase().includes(searchTerm) ||
             (inv.customers?.mobile ?? "").includes(searchTerm) ||
             (!!mobileTerm && (inv.customers?.mobile ?? "").replace(/\D/g, "").includes(mobileTerm)) ||
-            inv.itemsSummary.toLowerCase().includes(searchTerm)
+            inv.itemsSummary.toLowerCase().includes(searchTerm) ||
+            invoiceMatchesSearch(inv, searchTerm)
         ),
     [rows, typeFilter, searchTerm, mobileTerm]
   )
@@ -317,7 +319,7 @@ export function SalesListPage() {
                 TABLE_GRID_COLS
               )}
             >
-              <span className="text-xs font-bold tabular-nums text-text">#{inv.id.slice(0, 8)}</span>
+              <span className="text-xs font-bold tabular-nums text-text">{invoiceRef(inv)}</span>
               <span className="text-[13px] font-semibold text-text">{inv.customers?.name ?? "—"}</span>
               <span className="truncate pr-2 text-[13px] font-medium text-text-muted">{inv.itemsSummary}</span>
               <span>

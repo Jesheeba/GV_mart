@@ -379,7 +379,10 @@ export function CustomerBookingDetailPage() {
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2">
               <FileText className="size-4 text-text-muted" />
-              <h2 className="text-sm font-semibold text-text">{t("customerApp.bookingDetail.invoice")}</h2>
+              <h2 className="text-sm font-semibold text-text">
+                {t("customerApp.bookingDetail.invoice")}
+                {invoice.invoice_no ? <span className="ml-1.5 font-normal text-text-muted">{invoice.invoice_no}</span> : null}
+              </h2>
             </div>
             <Button type="button" variant="outline" size="sm" className="print:hidden" onClick={() => window.print()}>
               <Printer className="size-3.5" />

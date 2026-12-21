@@ -44,6 +44,11 @@ describe("invoice share from phone: PDF file, never a link", () => {
   afterEach(() => vi.unstubAllGlobals())
   const pdf = new Blob(["%PDF-1.7"], { type: "application/octet-stream" })
 
+  it("invoice-numbers: the GST number's / never reaches the file name", () => {
+    expect(invoicePdfFileName("2026-27/5")).toBe("GV-MART-Invoice-2026-27-5.pdf")
+    expect(invoicePdfFileName("TEST/3")).toBe("GV-MART-Invoice-TEST-3.pdf")
+  })
+
   it("hands a .pdf file to the phone's share sheet when files can be shared", async () => {
     const share = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal("navigator", { canShare: () => true, share })

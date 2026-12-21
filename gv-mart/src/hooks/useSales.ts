@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { ReferrerValue } from "@/lib/referrer"
+import { invoiceRef } from "@/lib/docRefs"
 import * as sales from "@/services/sales"
 import type { Enums } from "@/types/database"
 import { triggerWaDispatchNow } from "@/services/whatsapp"
@@ -50,6 +51,18 @@ export function useInvoicesList(orgId: string | undefined) {
     queryFn: () => sales.listInvoices(orgId!),
     enabled: !!orgId,
   })
+}
+
+/** `2026-27/5` per bill id; while loading or if unreadable, invoiceRef falls back to the old code. */
+export function useInvoiceRefs(ids: (string | null | undefined)[]): (id: string) => string {
+  const list = [...new Set(ids.filter((x): x is string => !!x))].sort()
+  const q = useQuery({
+    queryKey: ["invoices", "invoice_no", list],
+    queryFn: () => sales.getInvoiceNos(list),
+    enabled: list.length > 0,
+    staleTime: Infinity, // an invoice number never changes
+  })
+  return (id) => invoiceRef({ id, invoice_no: q.data?.[id] })
 }
 
 export function useInvoice(orgId: string | undefined, id: string | undefined) {

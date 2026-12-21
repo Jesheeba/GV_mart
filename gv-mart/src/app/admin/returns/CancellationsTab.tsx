@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useInvoiceRefs } from "@/hooks/useSales"
 import { Link } from "react-router-dom"
 import { Loader2, PackageCheck, Undo2, Wrench } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -92,6 +93,7 @@ export function CancellationsTab() {
 
 function CancellationCard({ c }: { c: CancellationListItem }) {
   const { t } = useTranslation()
+  const billRef = useInvoiceRefs(c.invoice_ids)
   const { data: profile } = useProfile()
   const orgId = profile?.org_id
   const role = profile?.role
@@ -133,7 +135,7 @@ function CancellationCard({ c }: { c: CancellationListItem }) {
       <p className="flex flex-wrap gap-x-3 text-xs">
         {c.invoice_ids.map((id) => (
           <Link key={id} to={`/admin/sales/invoices/${id}`} className="font-medium text-accent underline">
-            #{id.slice(0, 8).toUpperCase()}
+            {billRef(id)}
           </Link>
         ))}
       </p>

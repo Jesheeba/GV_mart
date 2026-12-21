@@ -1,6 +1,13 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## invoice-numbers (2026-12-21)
+- `docRefs.test.ts` +21 (AC5 invoiceRef + fallback, search by full no./tail/plain n/old code, non-matches, AC6 length); `invoice-share-rules.test.ts` +4 (GST number wins, `/` -> `-` in file names, template param); `invoiceShare.test.ts` +1 (file name).
+- Full suite: 2320 pass / 17 skipped (194 files); `tsc -b` clean.
+- Rehearsal run 1 (live, one request, RAISE): test bug — test product lacked brand/model (now required) → added, as the serial test does.
+- Run 2: **26/26 PASS** (`supabase/tests/invoice_numbers.test.sql`: backfill on the 18 real bills in year/creation order with no gaps, no audit/WhatsApp rows, totals unchanged, triggers restored; IST 31 Mar/1 Apr boundary; TEST series; last-year-dated bill; real `create_sale`; no gap on rollback; number locked; invoice_no not writable; sales staff still can't insert; grants; purge). Read-only post-check: no columns/functions/counters/version left, 0 test orgs, 0 disabled triggers.
+- Not applied live (needs owner's words). After apply: redeploy `invoice-share`.
+
 ## ticket-numbers (2026-12-21)
 - `src/lib/docRefs.test.ts` 18 PASS (AC6 `#n` display + fallback; search parsing `12`/`#12`/rejects hex, 0, 10 digits); `wa-event-format.test.ts` +1 (AC7 `#12` in messages).
 - `service.unassignAndConflictInfo.test.ts`: old test expected label `Ticket ticket-a`; label is now `Ticket #12` by design → test updated + a no-number fallback case added (test was pinning the old format, not a bug).

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { isClosedTicketStatus } from "@/lib/ticketStatus"
+import { useInvoiceRefs } from "@/hooks/useSales"
 import { ticketRef } from "@/lib/docRefs"
 import { PostServiceCallsCard } from "./PostServiceCallsCard"
 import { useTranslation } from "react-i18next"
@@ -129,6 +130,7 @@ export function TicketDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { data: profile } = useProfile()
   const { data: ticket, isLoading, isError, refetch } = useTicket(id)
+  const sourceBillRef = useInvoiceRefs([ticket?.invoice_id])
   const { data: passes } = useTicketPasses(id)
   const { data: issues } = useTicketIssues(id)
   const { data: evidence, isLoading: evidenceLoading, isError: evidenceError, refetch: refetchEvidence } = useTicketEvidence(id)
@@ -557,7 +559,7 @@ export function TicketDetailPage() {
             </span>
           ) : null}
           {ticket.invoice_id ? (
-            <span className="text-xs text-text-muted">{t("service.detail.createdFromInvoice", { id: ticket.invoice_id.slice(0, 8) })}</span>
+            <span className="text-xs text-text-muted">{t("service.detail.createdFromInvoice", { id: sourceBillRef(ticket.invoice_id) })}</span>
           ) : null}
         </div>
         <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
