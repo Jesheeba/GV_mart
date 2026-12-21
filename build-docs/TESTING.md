@@ -8,6 +8,9 @@
 - Full suite 2402 pass / 17 skipped; `tsc` clean.
 - `supabase/tests/whatsapp_stage_messages_fix.test.sql` written (shape, D2 mapping, AC1–AC6 incl. a service bill linked after insert and a same-transaction installation ticket). Live rolled-back rehearsal (migration + test in one request, owner go 2026-12-21): **13/13 PASS**. Afterwards function md5 is still 25af9180…, the trigger is still plain, the mapping is still gvm_customer_feedback, and no test customer, outbox or invoice rows are left.
 
+## service-bill-replay-conflict (2026-12-21)
+- `supabase/tests/service_bill_replay_conflict.test.sql` AC1-AC7: rehearsal run 1 (2026-12-21, owner OK) 13/13 PASS, row counts identical before/after. Applied live after owner "run the test and apply the safeguard".
+
 ## invoice-numbers (2026-12-21)
 - `docRefs.test.ts` +21 (AC5 invoiceRef + fallback, search by full no./tail/plain n/old code, non-matches, AC6 length); `invoice-share-rules.test.ts` +4 (GST number wins, `/` -> `-` in file names, template param); `invoiceShare.test.ts` +1 (file name).
 - Full suite: 2320 pass / 17 skipped (194 files); `tsc -b` clean.
