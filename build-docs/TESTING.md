@@ -1,6 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## service-cancelled-columns (2026-12-21)
+- `src/lib/cancelledTicketCells.test.ts` 4 PASS (AC2 all four cells, AC3 unlisted product fallback, AC4 blanks → `—`, AC5 hinted FK in the ticket query).
+- Live REST check (read-only): hinted embed `profiles!service_tickets_cancelled_by_fkey` returns 200.
+- Full suite run 1 had 28 failures in `wa-milestone-dispatch-core.customer-link-otp.test.ts` while a dev server was starting. That file passes alone 15/15, and run 2 was **2342 pass / 17 skipped / 0 fail**. `tsc` clean.
+- Browser (local dev against live data, writes blocked): live has 0 cancelled tickets, so one fake cancelled row was added to the list response in the browser only. Cancelled showed the 7 columns with product, reason, "Ramesh Kumar" and 21 Dec 2:41 pm IST. Completed and All are unchanged.
+
 ## service-completed-columns (2026-12-21)
 - `src/lib/completedTicketSummary.test.ts` 21 PASS: AC2 rating (rated / not rated / latest of revisits), AC3 Google dot (≥ min stars, below min even with google_review_clicked=true, unrated), AC4 bill (paid, overpaid, part-paid, paise rounding, numeric strings, ₹0, cancelled, no invoice), AC5 productivity (allowed/actual, persisted minutes preferred, item times override estimate, allowances, multi-visit sum, no estimate, zero minutes).
 - Full suite 2319 pass / 17 skipped (197 files); `tsc -p tsconfig.app.json` clean.

@@ -47,6 +47,7 @@ export type TicketListItem = ServiceTicketRow & {
   brands: { name: string } | null
   models: { name: string } | null
   addresses: { area: string | null } | null
+  cancelled_by_profile: { full_name: string } | null
   appointments: {
     id: string
     scheduled_at: string | null
@@ -91,6 +92,7 @@ const TICKET_SELECT = `
   brands(name),
   models(name),
   addresses(area, lat, lng),
+  cancelled_by_profile:profiles!service_tickets_cancelled_by_fkey(full_name),
   appointments(
     id, scheduled_at, mode, status, technician_id, available_from, available_to,
     is_narrow_window, next_day_priority, rescheduled_from_date,
@@ -99,6 +101,9 @@ const TICKET_SELECT = `
     appointment_availability_calls(id, reason, confirmed_date, confirmed_from, confirmed_to, note, created_at, profiles(full_name))
   )
 `
+
+/** Exported for the embed-hint test only. */
+export const TICKET_SELECT_FOR_TEST = TICKET_SELECT
 
 export async function listTickets(orgId: string, filters: TicketFiltersInput): Promise<TicketListItem[]> {
   // excludeTest: inner-join the customer so the `is_test` predicate drops flagged customers' tickets (every ticket has a customer).

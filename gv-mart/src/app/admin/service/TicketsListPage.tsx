@@ -26,6 +26,7 @@ import { useSettings } from "@/hooks/useMasters"
 import { cn } from "@/lib/utils"
 import { formatCurrency } from "@/lib/sale-calc"
 import { summarizeCompletedTicket, type CompletedSummary } from "@/lib/completedTicketSummary"
+import { cancelledTicketCells } from "@/lib/cancelledTicketCells"
 import { formatShortDate, formatShortDateTime } from "@/lib/formatDate"
 import { SlaCountdown } from "./SlaCountdown"
 import { ChannelBadge, PriorityText, TicketTypeBadge } from "./TicketBadges"
@@ -37,6 +38,10 @@ const TABLE_GRID_COLS =
   "grid-cols-[minmax(90px,0.95fr)_minmax(150px,1.5fr)_minmax(140px,1.5fr)_minmax(70px,0.8fr)_minmax(70px,0.6fr)_minmax(110px,1.1fr)_minmax(120px,1.1fr)_minmax(100px,1fr)]"
 // Completed chip (build-docs/features/service-completed-columns.md):
 // Ticket / Customer / Type / Technician / Rating / Google review / Bill / Productivity.
+// Cancelled chip: Ticket / Customer / Type / Product / Reason / Cancelled by / Cancelled on
+// (no Technician: cancelling clears the appointment's technician).
+const CANCELLED_GRID_COLS =
+  "grid-cols-[minmax(90px,0.9fr)_minmax(150px,1.5fr)_minmax(70px,0.8fr)_minmax(120px,1.2fr)_minmax(160px,2fr)_minmax(110px,1.1fr)_minmax(120px,1fr)]"
 const COMPLETED_GRID_COLS =
   "grid-cols-[minmax(90px,0.9fr)_minmax(150px,1.6fr)_minmax(70px,0.8fr)_minmax(110px,1.1fr)_minmax(70px,0.6fr)_minmax(120px,0.9fr)_minmax(130px,1.2fr)_minmax(100px,0.8fr)]"
 
@@ -290,6 +295,7 @@ export function TicketsListPage() {
           onRowClick={(r) => navigate(`/admin/service/${r.id}`)}
           repeatCustomers={repeatCustomers}
           completed={completedMode ? { summaries: completedSummaries, loading: extras.isLoading } : undefined}
+          cancelledMode={primaryFilter === "cancelled"}
         />
       ) : (
         <TicketsKanban
@@ -332,6 +338,7 @@ function TicketsTable({
   onRowClick,
   repeatCustomers,
   completed,
+  cancelledMode = false,
 }: {
   rows: TicketListItem[]
   loading: boolean
@@ -341,11 +348,23 @@ function TicketsTable({
   repeatCustomers?: Set<string>
   /** Set only for the Completed chip: swaps booking columns for result columns. */
   completed?: { summaries: Map<string, CompletedSummary> | null; loading: boolean }
+  /** Cancelled chip: swaps booking columns for who/why/when it was cancelled. */
+  cancelledMode?: boolean
 }) {
   const { t } = useTranslation()
-  const gridCols = completed ? COMPLETED_GRID_COLS : TABLE_GRID_COLS
+  const gridCols = cancelledMode ? CANCELLED_GRID_COLS : completed ? COMPLETED_GRID_COLS : TABLE_GRID_COLS
 
-  const headers = completed
+  const headers = cancelledMode
+    ? [
+        t("service.table.ticket"),
+        t("service.table.customer"),
+        t("service.table.type"),
+        t("service.table.product"),
+        t("service.table.cancellationReason"),
+        t("service.table.cancelledBy"),
+        t("service.table.cancelledOn"),
+      ]
+    : completed
     ? [
         t("service.table.ticket"),
         t("service.table.customer"),
@@ -428,14 +447,18 @@ function TicketsTable({
             <div className="leading-tight">
               <div className="text-[13px] font-semibold text-text">{r.customers?.name ?? "—"}</div>
               <div className="text-[11px] font-medium text-text-muted">
-                {[r.addresses?.area, r.products?.name ?? r.unlisted_product_name].filter(Boolean).join(" · ") || "—"}
+                {[r.addresses?.area, cancelledMode ? null : (r.products?.name ?? r.unlisted_product_name)].filter(Boolean).join(" · ") || "—"}
               </div>
             </div>
-            {completed ? null : <span className="truncate text-[13px] font-medium text-text">{r.name_of_complaint || "—"}</span>}
+            {completed || cancelledMode ? null : <span className="truncate text-[13px] font-medium text-text">{r.name_of_complaint || "—"}</span>}
             <span className="flex flex-wrap items-center gap-1">
               <TicketTypeBadge type={r.type} />
               <ChannelBadge channel={r.channel} />
             </span>
+            {cancelledMode ? (
+              <CancelledCells row={r} />
+            ) : (
+              <>
             {completed ? null : <PriorityText priority={r.priority} />}
             <span className="text-[13px] font-medium text-text">
               {r.appointments[0]?.technicians?.profiles?.full_name ?? t("service.table.unassigned")}
@@ -452,6 +475,8 @@ function TicketsTable({
                   : "—"}
             </span>
             <SlaCountdown slaDueAt={r.sla_due_at} status={r.status} />
+              </>
+            )}
               </>
             )}
           </div>
@@ -512,6 +537,20 @@ function CompletedCells({ summary, loading }: { summary: CompletedSummary | unde
           —
         </span>
       )}
+    </>
+  )
+}
+
+function CancelledCells({ row }: { row: TicketListItem }) {
+  const c = cancelledTicketCells(row)
+  return (
+    <>
+      <span className="truncate text-[13px] font-medium text-text">{c.product ?? "—"}</span>
+      <span className="line-clamp-2 text-[13px] font-medium text-text" title={c.reason ?? undefined}>
+        {c.reason ?? "—"}
+      </span>
+      <span className="text-[13px] font-medium text-text">{c.cancelledBy ?? "—"}</span>
+      <span className="whitespace-nowrap text-xs font-medium text-text">{c.cancelledAt ? formatShortDateTime(c.cancelledAt) : "—"}</span>
     </>
   )
 }

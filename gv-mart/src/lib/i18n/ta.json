@@ -2372,7 +2372,10 @@
       "billCancelled": "ரத்து செய்யப்பட்டது",
       "productivity": "உற்பத்தித்திறன்",
       "productivityHint": "{{actual}} நிமிடம் எடுத்தது / {{allowed}} நிமிடம் அனுமதி",
-      "noEstimate": "நேர மதிப்பீடு இல்லை"
+      "noEstimate": "நேர மதிப்பீடு இல்லை",
+      "cancellationReason": "ரத்து காரணம்",
+      "cancelledBy": "ரத்து செய்தவர்",
+      "cancelledOn": "ரத்து செய்த நேரம்"
     },
     "filters": {
       "all": "அனைத்தும்",

@@ -1,6 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(service-cancelled-columns): Cancelled tab shows what/why/who/when (2026-12-21)
+- Service > Cancelled (table view): Ticket · Customer · Type · Product · Cancellation reason · Cancelled by · Cancelled on.
+- Technician is dropped there (it is cleared on cancel; owner's choice). Other tabs and Kanban are unchanged. `TICKET_SELECT` gets the canceller's name (hinted FK). No DB change.
+
 ## feat(service-completed-columns): Completed tab shows results, not booking details (2026-12-21)
 - Service > Completed (table view): Ticket · Customer · Type · Technician · Rating · Google review · Bill · Productivity. Complaint/Priority/Appointment/SLA stay on the ticket page; other tabs and Kanban unchanged.
 - One extra read (`listCompletedTicketExtras`, ids in batches of 100) only while Completed is shown. Pure helper `lib/completedTicketSummary.ts`. No DB change.

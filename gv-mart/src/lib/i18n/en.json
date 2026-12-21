@@ -2372,7 +2372,10 @@
       "billCancelled": "Cancelled",
       "productivity": "Productivity",
       "productivityHint": "{{actual}} min taken / {{allowed}} min allowed",
-      "noEstimate": "No time estimate"
+      "noEstimate": "No time estimate",
+      "cancellationReason": "Cancellation reason",
+      "cancelledBy": "Cancelled by",
+      "cancelledOn": "Cancelled on"
     },
     "filters": {
       "all": "All",
