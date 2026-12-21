@@ -6,6 +6,7 @@
 - Full suite 2319 pass / 17 skipped (197 files); `tsc -p tsconfig.app.json` clean.
 - Browser (local dev against live DB, master test account, writes blocked: none attempted; 0 failed REST): Completed shows the 8 new columns; Pending keeps the old 8 (AC1); row click unchanged. First render had GOOGLE REVIEW header touching BILL, so the column was widened and re-checked.
 - Live data check (read-only): #2 REVATHI shows 4%, which is correct for the shared formula. 55 min taken vs 2 min allowed, because only 1 of 9 items has a standard time and the ticket has no estimate. #1 and #4 show `—`: no items, no estimate.
+- After merging main (b403c02b sale-product-quick-create): `tsc` clean; full suite run 1 had 1 failure (`saleCancellation.test.ts` i18n label test). It passes alone 14/14, and run 2 was 2333 pass / 17 skipped / 0 fail. A load-related flake, not from this change.
 
 ## ticket-numbers (2026-12-21)
 - `src/lib/docRefs.test.ts` 18 PASS (AC6 `#n` display + fallback; search parsing `12`/`#12`/rejects hex, 0, 10 digits); `wa-event-format.test.ts` +1 (AC7 `#12` in messages).
@@ -1519,3 +1520,10 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Failure found: type-check broke `reportsNotes.test.ts`, because the i18n files are string-only trees and the steps were arrays. Fix: steps became `step1..stepN` keys. The test was right, so it was not changed.
 - Regression: full vitest **2132 passed / 17 skipped** (i18n parity + keysComplete included); `tsc -p tsconfig.app.json` clean; oxlint shows nothing on changed files; `vite build` OK.
 - Not yet run: browser E2E as the test technician (a live login writes a login-session row, so it needs owner OK under the no-DB-write rule). Real-iPhone check (AC1/3/4) needs a technician.
+
+
+## sale-product-quick-create (2026-12-21)
+- `src/app/admin/sales/quickCreateProduct.test.ts`: 14 tests (AC1 offer rule, AC2 insert mapping, AC3 cart qty, AC4 duplicate guard, and edge cases). All pass.
+- Failure found: the effect that resets the dialog depended on `fields` (oxlint exhaustive-deps). Fix: the reset seeds only name + opening stock, and the insert mapping treats untouched optional fields as blank. A test was added for that.
+- Regression: full vitest **2312 passed / 17 skipped** after the fix; `tsc -b` clean; oxlint clean on changed files.
+- Not yet run: browser E2E. Creating a product writes to the live DB, so the owner checks it in the UI.
