@@ -8,7 +8,8 @@
 - Rehearsal run 1 (live, one request, RAISE): stopped at the PIN — live `list_my_tickets_filtered` had the IST date filter from 20261006170000 that the 20260804210000 copy lacked. Migration + rollback rebuilt from the live body (diff = only the 2 intended changes); pin md5 b40ffa10…
 - Run 2: test bug — plain `delete from organizations` refused by append-only audit_log → test uses `purge_test_organisation` (the real path).
 - Run 3: **23/23 PASS** (`supabase/tests/ticket_numbers.test.sql`, AC1–AC6 incl. backfill order on real data, no audit/WhatsApp rows from backfill, triggers restored, no gap on rollback, grants, customer list + filter). Read-only post-check: no table/column/functions/version left, live function md5 unchanged, 0 test orgs, 0 disabled triggers.
-- Not applied live (needs owner's words). Not run: browser check (needs the column live).
+- Applied live 2026-12-21 (owner "make ticket numbers live now"): APPLY_OK, version registered. Post-apply read-only: 6 tickets numbered 1–6 in order, counter 6, 0 nulls, 0 disabled triggers, 2 new triggers, anon/authenticated no rights on counter, customer list 1 overload + authenticated EXECUTE, 0 audit / 0 WhatsApp rows from the backfill.
+- Merge with main (customer-wa-rating changed the same `wa-scheduled-tasks` select): conflict resolved keeping both; merged suite 2298 pass / 17 skipped; `tsc -b` clean. wa-scheduled-tasks deployed v29 (verify_jwt false kept).
 ## complaint-default-date (2026-12-21)
 - `src/lib/validation/complaintDefaultDate.test.ts` 4 PASS: empty -> today, past draft date -> today, future date kept, today kept.
 - Regression: `src/lib/validation` + `src/app/admin/service` 200/200, `date-picker.test.ts` pass, tsc clean.

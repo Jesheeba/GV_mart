@@ -1,10 +1,10 @@
-# Ticket numbers (2026-12-19, approved; built 2026-12-21)
+# Ticket numbers (2026-12-19, approved; LIVE 2026-12-21)
 
 ## Purpose
 Tickets are shown as `#3f9a1c7e` (first 8 chars of the uuid). Staff and customers can't say or remember it. Owner wants `#1, #2 …`.
 
 ## Architecture
-### DB: `20270222100000_ticket_numbers.sql` (not applied; needs the owner's words)
+### DB: `20270222100000_ticket_numbers.sql` (applied live 2026-12-21)
 - `doc_counters(org_id, kind, period, last_no, primary key (org_id, kind, period))`: RLS on, no policies, no grants to app roles. `kind` in ('ticket','invoice'); tickets use `period = ''`.
 - `_next_doc_no(org, kind, period) returns int`: `insert … on conflict do update set last_no = last_no + 1 returning last_no`. The row lock makes parallel inserts wait in turn, and a rolled-back insert rolls the counter back too, so no duplicates and no gaps. Internal only: EXECUTE revoked from public/anon/authenticated.
 - `service_tickets.ticket_no int`: a BEFORE INSERT trigger always sets it, ignoring any value sent in. A BEFORE UPDATE trigger refuses changes. `unique (org_id, ticket_no)`.

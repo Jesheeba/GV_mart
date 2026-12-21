@@ -1,10 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
-## feat(ticket-numbers): tickets numbered #1, #2 … (2026-12-21, NOT applied live)
+## feat(ticket-numbers): tickets numbered #1, #2 … (2026-12-21, LIVE)
 - Migration 20270222100000: `doc_counters` + `_next_doc_no` (row-locked, gapless), `service_tickets.ticket_no` set by trigger, unchangeable, unique per org; existing tickets numbered in creation order with their triggers off; customer `list_my_tickets_filtered` returns `ticket_no` and its Booking number filter matches `12`/`#12`. Rollback file included.
 - Screens show `#n` (Service list/kanban/detail, header search, rework, lead, New Sale, New Complaint hint, system pages, customer bookings); admin + header search by number; old code still found.
-- WhatsApp `ticket_ref` = `#12`, `complaint_number` = `12` (wa-event-context, wa-scheduled-tasks); edge functions need a deploy after apply.
+- WhatsApp `ticket_ref` = `#12`, `complaint_number` = `12` (wa-event-context, wa-scheduled-tasks). Deployed: wa-scheduled-tasks v29. Held: wa-milestone-dispatch, wa-dispatch-now, wa-otp-dispatch, wasi-webhook, whatsapp-webhook (last deployed Oct/Nov; a deploy would also ship ~2 months of unrelated shared WhatsApp changes) — until deployed, their messages keep the old short code.
 ## feat(complaint-default-date): New Complaint date defaults to today (2026-12-21)
 - Admin → Service → New Complaint: the appointment date now starts on the day the ticket is created (IST); staff can still pick another day.
 - Saved drafts keep their date unless it is empty or already past (then today). Helper `complaintDateOrToday` in `src/lib/validation/service.ts`.
