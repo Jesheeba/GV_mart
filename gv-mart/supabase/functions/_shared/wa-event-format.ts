@@ -5,6 +5,11 @@ export function shortRef(id: string | null | undefined): string {
   return (id ?? "").replace(/-/g, "").slice(0, 8).toUpperCase()
 }
 
+/** How a ticket is named in messages: `#12` (ticket-numbers); the old short code only if the number is missing. */
+export function ticketMsgRef(ticketNo: number | null | undefined, id: string | null | undefined): string {
+  return ticketNo != null ? `#${ticketNo}` : shortRef(id)
+}
+
 const IST_OFFSET_MS = 5.5 * 3_600_000
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 

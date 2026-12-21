@@ -458,7 +458,7 @@ export function NewComplaintPage() {
           <p className="text-sm font-semibold text-danger">{t("service.rework.suggestTitle")}</p>
           <p className="text-sm text-text">
             {t("service.rework.suggestBody", {
-              id: reworkCandidate.data.id.slice(0, 8),
+              id: reworkCandidate.data.ticketNo ?? reworkCandidate.data.id.slice(0, 8),
               date: formatDateTime(reworkCandidate.data.completedAt),
               technician: reworkCandidate.data.technicianName ?? "—",
             })}

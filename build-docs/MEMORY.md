@@ -1,5 +1,12 @@
 # MEMORY — build-docs project memory
 
+## Decisions 2026-12-19 (doc-numbering)
+- Tickets: plain `#1, #2 …` per org (owner). Before this they showed the uuid prefix; no number column existed.
+- Invoices: GST serial, restarts every 1 April (IST), shown `2026-27/1` (owner). All existing bills numbered in date order; old 8-char code stays searchable (owner).
+- Numbers come from a DB trigger + `doc_counters` row lock (no gaps, no duplicates), so the invoice/ticket-creating RPCs are not re-issued.
+- Re-issued functions are copied from the LIVE body (pg_get_functiondef), not the newest repo file: `list_my_tickets_filtered`'s IST date filter (20261006170000) was missing from its 20260804210000 copy; the rehearsal md5 pin caught it.
+- Approved by owner 2026-12-19 with the plan: test-customer bills in a `TEST/n` series; real invoices are cancelled, never deleted (a delete leaves a GST gap).
+
 ## Decisions 2026-12-19 (tech-adhoc-spares)
 - Technician can bill a spare not in inventory: name on Spares step, price typed at Invoice, normal invoice flow (owner).
 - Scope = ALL jobs, not only "Not in inventory" product tickets (owner chose it knowing a technician could skip catalog/stock; control = master notification per bill).

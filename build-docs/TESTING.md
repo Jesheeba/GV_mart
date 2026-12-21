@@ -1,6 +1,15 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## ticket-numbers (2026-12-21)
+- `src/lib/docRefs.test.ts` 18 PASS (AC6 `#n` display + fallback; search parsing `12`/`#12`/rejects hex, 0, 10 digits); `wa-event-format.test.ts` +1 (AC7 `#12` in messages).
+- `service.unassignAndConflictInfo.test.ts`: old test expected label `Ticket ticket-a`; label is now `Ticket #12` by design → test updated + a no-number fallback case added (test was pinning the old format, not a bug).
+- Full suite: 2268 pass / 17 skipped (191 files); `tsc -b` clean; oxlint: only pre-existing warnings in untouched lines.
+- Rehearsal run 1 (live, one request, RAISE): stopped at the PIN — live `list_my_tickets_filtered` had the IST date filter from 20261006170000 that the 20260804210000 copy lacked. Migration + rollback rebuilt from the live body (diff = only the 2 intended changes); pin md5 b40ffa10…
+- Run 2: test bug — plain `delete from organizations` refused by append-only audit_log → test uses `purge_test_organisation` (the real path).
+- Run 3: **23/23 PASS** (`supabase/tests/ticket_numbers.test.sql`, AC1–AC6 incl. backfill order on real data, no audit/WhatsApp rows from backfill, triggers restored, no gap on rollback, grants, customer list + filter). Read-only post-check: no table/column/functions/version left, live function md5 unchanged, 0 test orgs, 0 disabled triggers.
+- Not applied live (needs owner's words). Not run: browser check (needs the column live).
+
 ## service-header-mobile (2026-12-19)
 - Throwaway seeded local preview (no DB): page scrollWidth = viewport at 320/360 (en + ta), 768, 1280; no header button past the screen edge (only the period pills, inside their own scroll strip, by design). Screenshots: 320 three rows, ta 360 two rows, 1280 one row as before.
 - CSS-only change: no unit test possible without a DOM test library; full suite + `tsc -b` run for regressions.

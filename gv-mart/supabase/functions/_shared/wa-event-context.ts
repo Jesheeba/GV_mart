@@ -2,7 +2,7 @@
 // Thin Supabase adapter around the pure formatters in wa-event-format.ts. Variables that cannot be resolved are left
 // null so the template request fails with missing_param:<name> (visible in Failed Sends) instead of sending a blank.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2"
-import { formatIstDate, formatIstSlot, formatRupees, shortRef } from "./wa-event-format.ts"
+import { formatIstDate, formatIstSlot, formatRupees, shortRef, ticketMsgRef } from "./wa-event-format.ts"
 import type { DispatchContext, PendingRow } from "./wa-dispatch-v2.ts"
 
 const DB_TIMEOUT_MS = 5_000
@@ -49,7 +49,7 @@ async function ticketProductName(admin: SupabaseClient, productId: string | null
 async function ticketVars(admin: SupabaseClient, ticketId: string, technicianIdHint: string | null): Promise<Vars> {
   const { data: t } = await admin
     .from("service_tickets")
-    .select("id, name_of_complaint, product_id, unlisted_product_name")
+    .select("id, ticket_no, name_of_complaint, product_id, unlisted_product_name")
     .eq("id", ticketId)
     .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS))
     .maybeSingle()
@@ -61,14 +61,15 @@ async function ticketVars(admin: SupabaseClient, ticketId: string, technicianIdH
     .limit(1)
     .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS))
     .maybeSingle()
-  const ticket = t as { id: string; name_of_complaint: string | null; product_id: string | null; unlisted_product_name: string | null } | null
+  const ticket = t as { id: string; ticket_no: number | null; name_of_complaint: string | null; product_id: string | null; unlisted_product_name: string | null } | null
   const appt = a as { scheduled_at: string | null; technician_id: string | null } | null
   const slot = formatIstSlot(appt?.scheduled_at ?? null)
   const tech = await technicianNameAndPhone(admin, technicianIdHint ?? appt?.technician_id ?? null)
   return {
-    ticket_ref: shortRef(ticket?.id ?? ticketId),
+    ticket_ref: ticketMsgRef(ticket?.ticket_no, ticket?.id ?? ticketId),
     complaint: ticket?.name_of_complaint ?? null,
-    complaint_number: shortRef(ticket?.id ?? ticketId),
+    // "Complaint No. {{complaint_number}}": the plain number, no #
+    complaint_number: ticket?.ticket_no != null ? String(ticket.ticket_no) : shortRef(ticket?.id ?? ticketId),
     product_name: ticket ? await ticketProductName(admin, ticket.product_id, ticket.unlisted_product_name) : null,
     technician: tech.name,
     technician_name: tech.name,
@@ -213,7 +214,11 @@ export async function resolveEventContext(admin: SupabaseClient, row: PendingRow
       if (payment) {
         vars.amount = formatRupees(payment.amount)
         const ticketId = (row.payload as { ticket_id?: string } | null)?.ticket_id ?? null
-        vars.complaint_number = shortRef(ticketId)
+        const { data: tk } = ticketId
+          ? await admin.from("service_tickets").select("ticket_no").eq("id", ticketId).abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS)).maybeSingle()
+          : { data: null }
+        const ticketNo = (tk as { ticket_no?: number } | null)?.ticket_no
+        vars.complaint_number = ticketNo != null ? String(ticketNo) : shortRef(ticketId)
       }
     } else if (row.ref_type === "audience_segment_match" && row.customer_id) {
       // row.ref_id is the segment id (constant across its runs); the triggering purchase, when

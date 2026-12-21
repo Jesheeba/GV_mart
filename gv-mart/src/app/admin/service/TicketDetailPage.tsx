@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { isClosedTicketStatus } from "@/lib/ticketStatus"
+import { ticketRef } from "@/lib/docRefs"
 import { PostServiceCallsCard } from "./PostServiceCallsCard"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams, useSearchParams } from "react-router-dom"
@@ -395,7 +396,7 @@ export function TicketDetailPage() {
     <div className="mx-auto max-w-3xl space-y-4 pt-2">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-text">#{ticket.id.slice(0, 8)}</h1>
+          <h1 className="text-2xl font-bold text-text">{ticketRef(ticket)}</h1>
           <p className="text-sm text-text-muted">{ticket.customers?.name} · {ticket.customers?.mobile}</p>
           <p className="text-xs text-text-muted">{t("service.table.raised", { date: formatDate(ticket.created_at) })}</p>
         </div>

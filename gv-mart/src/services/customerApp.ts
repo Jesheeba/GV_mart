@@ -366,6 +366,8 @@ export type TicketFilters = {
 
 export type FilteredTicketItem = {
   id: string
+  /** ticket-numbers 20270222100000 */
+  ticket_no?: number | null
   status: Enums<"ticket_status">
   type: Enums<"ticket_type"> | null
   name_of_complaint: string | null

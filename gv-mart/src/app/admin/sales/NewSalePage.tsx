@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { OFFICE_PAYMENT_MODES, paymentDetailPayload } from "@/lib/paymentModes"
+import { ticketRef } from "@/lib/docRefs"
 import { PaymentModeFields } from "@/components/shared/PaymentModeFields"
 import { ReferrerField } from "@/components/shared/ReferrerField"
 import { EMPTY_REFERRER, type ReferrerValue } from "@/lib/referrer"
@@ -558,7 +559,7 @@ export function NewSalePage() {
           {!leadOpen
             ? t("serviceToSale.leadClosed", { status: t(`leads.status.${fromLead.data.status}`) })
             : fromLead.data.source_ticket_id
-              ? t("serviceToSale.saleForTicket", { ticket: fromLead.data.source_ticket_id.slice(0, 8).toUpperCase() })
+              ? t("serviceToSale.saleForTicket", { ticket: ticketRef(leadTicket.data ?? { id: fromLead.data.source_ticket_id }) })
               : t("serviceToSale.saleForLead", { name: fromLead.data.name })}
           {leadOpen && leadTicketCovered ? <span className="mt-1 block font-medium text-warning">{t("serviceToSale.coveredWarning")}</span> : null}
         </div>

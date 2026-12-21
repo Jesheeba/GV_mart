@@ -31,7 +31,7 @@ export async function markTicketRework(input: MarkReworkInput): Promise<MarkRewo
   return data as unknown as MarkReworkResult
 }
 
-export type ReworkCandidate = { id: string; nameOfComplaint: string | null; completedAt: string; technicianName: string | null }
+export type ReworkCandidate = { id: string; ticketNo: number | null; nameOfComplaint: string | null; completedAt: string; technicianName: string | null }
 
 /**
  * New-complaint suggestion: the latest completed ticket for this customer + product that is still inside
@@ -46,7 +46,7 @@ export async function findReworkCandidate(
   const since = new Date(Date.now() - windowDays * 86_400_000).toISOString()
   const { data, error } = await supabase
     .from("service_tickets")
-    .select("id, name_of_complaint, updated_at, invoices:invoice_id(created_at), service_visits(timer_end, technicians(profiles(full_name)))")
+    .select("id, ticket_no, name_of_complaint, updated_at, invoices:invoice_id(created_at), service_visits(timer_end, technicians(profiles(full_name)))")
     .eq("org_id", orgId)
     .eq("customer_id", customerId)
     .eq("product_id", productId)
@@ -57,6 +57,7 @@ export async function findReworkCandidate(
   if (error) throw error
   type Row = {
     id: string
+    ticket_no: number | null
     name_of_complaint: string | null
     updated_at: string
     invoices: { created_at: string } | null
@@ -78,6 +79,7 @@ export async function findReworkCandidate(
   const lastVisit = [...hit.service_visits].sort((a, b) => (b.timer_end ?? "").localeCompare(a.timer_end ?? ""))[0]
   return {
     id: hit.id,
+    ticketNo: hit.ticket_no,
     nameOfComplaint: hit.name_of_complaint,
     completedAt: hit.invoices?.created_at ?? hit.updated_at,
     technicianName: lastVisit?.technicians?.profiles?.full_name ?? null,
@@ -85,10 +87,10 @@ export async function findReworkCandidate(
 }
 
 /** The live (not cancelled) rework raised from a ticket, if any. */
-export async function getReworkChild(ticketId: string): Promise<{ id: string; status: Enums<"ticket_status"> } | null> {
+export async function getReworkChild(ticketId: string): Promise<{ id: string; ticket_no: number; status: Enums<"ticket_status"> } | null> {
   const { data, error } = await supabase
     .from("service_tickets")
-    .select("id, status")
+    .select("id, ticket_no, status")
     .eq("rework_of_ticket_id", ticketId)
     .neq("status", "cancelled")
     .maybeSingle()

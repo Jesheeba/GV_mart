@@ -25,6 +25,7 @@ import { v2Active, v2AppliesTo, type DispatchV2Scope } from "../_shared/wa-dispa
 import { markJobRan, shouldRunJob } from "../_shared/wa-job-pacing.ts"
 import { MAX_SEND_ATTEMPTS, MILESTONE_REF_TYPES, notifyGaveUpOnSend } from "../_shared/wa-milestone-dispatch-core.ts"
 import { customerLanguageAndName } from "../_shared/wa-event-context.ts"
+import { ticketMsgRef } from "../_shared/wa-event-format.ts"
 import { mapWasiTemplateList } from "../_shared/wasi-templates.ts"
 import { ALERT_TYPES, istDayStartIso, skippedAlertDue, stuckAlertDue, stuckBeforeIso } from "../_shared/wa-alerts.ts"
 import { checkAndAlertStaleJobs, recordHeartbeat } from "../_shared/cron-heartbeat.ts"
@@ -106,7 +107,7 @@ async function runFeedbackRequests(admin: SupabaseClient, orgId: string, errors:
   const since = new Date(Date.now() - DEDUPE_LOOKBACK_HOURS * 3_600_000).toISOString()
   const { data: tickets, error } = await admin
     .from("service_tickets")
-    .select("id, customer_id, name_of_complaint, updated_at, customers(name, mobile)")
+    .select("id, ticket_no, customer_id, name_of_complaint, updated_at, customers(name, mobile)")
     .eq("org_id", orgId)
     .eq("status", "completed")
     .gte("updated_at", since)
@@ -138,7 +139,7 @@ async function runFeedbackRequests(admin: SupabaseClient, orgId: string, errors:
       vars: {
         name: customer.name,
         customer_name: customer.name,
-        ticket_ref: ticket.id.replace(/-/g, "").slice(0, 8).toUpperCase(),
+        ticket_ref: ticketMsgRef(ticket.ticket_no, ticket.id),
         complaint: ticket.name_of_complaint,
         rating_link: appUrl ? `${appUrl}/customer/bookings/${ticket.id}` : null,
       },

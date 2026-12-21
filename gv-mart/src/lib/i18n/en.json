@@ -3065,7 +3065,7 @@
         "serviceType": "Service type",
         "assignedTechnician": "Assigned technician",
         "bookingNumber": "Booking number",
-        "bookingNumberPlaceholder": "e.g. 88bfe052",
+        "bookingNumberPlaceholder": "e.g. 12",
         "search": "Search",
         "searchPlaceholder": "Search by issue description",
         "more": "More filters",

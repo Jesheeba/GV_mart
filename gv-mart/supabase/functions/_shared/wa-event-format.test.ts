@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { formatIstDate, formatIstSlot, formatRupees, shortRef } from "./wa-event-format"
+import { formatIstDate, formatIstSlot, formatRupees, shortRef, ticketMsgRef } from "./wa-event-format"
 import { duplicateTemplateNames, mapWasiTemplateList } from "./wasi-templates"
 
 describe("wa-event-format", () => {
+  it("AC7 ticketMsgRef: #n in messages, old code only without a number", () => {
+    expect(ticketMsgRef(12, "675663a5-4200-4056-940f-ebc52e2b6fde")).toBe("#12")
+    expect(ticketMsgRef(null, "675663a5-4200-4056-940f-ebc52e2b6fde")).toBe("675663A5")
+    expect(ticketMsgRef(undefined, null)).toBe("")
+  })
   it("shortRef is the first 8 hex chars, upper case", () => {
     expect(shortRef("675663a5-4200-4056-940f-ebc52e2b6fde")).toBe("675663A5")
     expect(shortRef(null)).toBe("")

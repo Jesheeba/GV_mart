@@ -1,6 +1,11 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(ticket-numbers): tickets numbered #1, #2 … (2026-12-21, NOT applied live)
+- Migration 20270222100000: `doc_counters` + `_next_doc_no` (row-locked, gapless), `service_tickets.ticket_no` set by trigger, unchangeable, unique per org; existing tickets numbered in creation order with their triggers off; customer `list_my_tickets_filtered` returns `ticket_no` and its Booking number filter matches `12`/`#12`. Rollback file included.
+- Screens show `#n` (Service list/kanban/detail, header search, rework, lead, New Sale, New Complaint hint, system pages, customer bookings); admin + header search by number; old code still found.
+- WhatsApp `ticket_ref` = `#12`, `complaint_number` = `12` (wa-event-context, wa-scheduled-tasks); edge functions need a deploy after apply.
+
 ## fix(service-header-mobile): Service page header buttons wrap on phones (2026-12-19)
 - Admin → Service: Table/Kanban, Appointments and New Complaint now wrap onto new lines instead of running off the screen (`flex-wrap` on the actions row). Desktop layout unchanged.
 

@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { ticketRef } from "@/lib/docRefs"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { CalendarClock, Inbox, LayoutGrid, Plus, Repeat, Table2, TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -364,7 +365,7 @@ function TicketsTable({
           >
             <div className="leading-tight">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-ink">#{r.id.slice(0, 8)}</span>
+                <span className="text-xs font-bold text-ink">{ticketRef(r)}</span>
                 {repeatCustomers?.has(r.customer_id) ? (
                   <Repeat className="size-3.5 text-warning" aria-label={t("service.table.repeatComplaint")} />
                 ) : null}

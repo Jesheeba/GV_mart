@@ -13,6 +13,8 @@ import { AvailabilityTimeline } from "@/app/customer/components/AvailabilityTime
 import type { TimeWindow } from "@/lib/booking-window"
 import { getIstNow } from "@/lib/ist"
 import { useMarkTicketRework, useReworkChild } from "@/hooks/useRework"
+import { useTicketRef } from "@/hooks/useService"
+import { ticketRef } from "@/lib/docRefs"
 import { getConflictAppointmentInfo } from "@/services/service"
 import { formatDateTime } from "@/lib/formatDate"
 
@@ -36,6 +38,7 @@ type TechOption = { id: string; full_name: string; is_on_duty?: boolean }
 export function ReworkBanners({ ticket, technicians }: { ticket: TicketLike; technicians: TechOption[] | undefined }) {
   const { t } = useTranslation()
   const child = useReworkChild(ticket.rework_of_ticket_id ? undefined : ticket.id)
+  const parentRef = useTicketRef(ticket.rework_of_ticket_id)
   const responsible = technicians?.find((x) => x.id === ticket.rework_responsible_technician_id)?.full_name
 
   if (ticket.rework_of_ticket_id) {
@@ -45,7 +48,7 @@ export function ReworkBanners({ ticket, technicians }: { ticket: TicketLike; tec
           <RotateCcw className="size-4" />
           {t("service.rework.reworkOf")}{" "}
           <Link to={`/admin/service/${ticket.rework_of_ticket_id}`} className="underline">
-            #{ticket.rework_of_ticket_id.slice(0, 8)}
+            {parentRef}
           </Link>
         </p>
         {ticket.rework_reason ? <p className="text-sm text-text">{ticket.rework_reason}</p> : null}
@@ -69,7 +72,7 @@ export function ReworkBanners({ ticket, technicians }: { ticket: TicketLike; tec
           <RotateCcw className="size-4" />
           {t("service.rework.raised")}{" "}
           <Link to={`/admin/service/${child.data.id}`} className="underline">
-            #{child.data.id.slice(0, 8)}
+            {ticketRef(child.data)}
           </Link>
         </p>
       </Card>
