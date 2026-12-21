@@ -4,6 +4,7 @@
 ## feat(complaint-default-date): New Complaint date defaults to today (2026-12-21)
 - Admin → Service → New Complaint: the appointment date now starts on the day the ticket is created (IST); staff can still pick another day.
 - Saved drafts keep their date unless it is empty or already past (then today). Helper `complaintDateOrToday` in `src/lib/validation/service.ts`.
+- Status 2026-12-21: SHIPPED. Main b9bbd09 (fast-forward), full suite 2279 pass / 17 skipped, tsc clean, Vercel deploy completed.
 - No DB change.
 
 ## feat(customer-wa-rating): customer rates the service from WhatsApp (2026-12-19)
