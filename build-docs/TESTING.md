@@ -1569,7 +1569,7 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - **Vitest:**
   - `src/services/customerData.test.ts` 47/47 (what each save sends, upload path/order/failure, form validation mirroring DB checks, labels in en+ta for every option).
   - `addressTypes.test` updated for 'apartment' (owner-approved new value).
-  - Full suite: see the merged-tree run in the status below.
+  - Full suite on the tree merged with main 159ec854: tsc clean, **2449 pass / 0 fail** (17 skipped).
 
 ## customer-cards — Customer Management Phase 1 (2026-12-21)
 - SQL rehearsal `_local_only/rehearsal-files/2026-12-21_customer_cards.rehearsal.sql` (migration + tests in one transaction, rolled back by the final RAISE): **55/55 pass**, plus 6 info lines (timings and the query plan). The residue check is clean (0 orgs, customers, profiles, functions or columns left).
