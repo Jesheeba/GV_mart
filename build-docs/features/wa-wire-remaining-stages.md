@@ -1,13 +1,15 @@
 # Plan: wa-wire-remaining-stages (the last unwired customer WhatsApps)
 
-Status 2026-12-21: PLAN, awaiting owner approval. Follows [whatsapp-stage-messages-fix.md](whatsapp-stage-messages-fix.md) (rows 12, 15, 17). Owner: "wire them all except job-completion OTP".
+Status 2026-12-21: APPROVED. Step 1 built: migration 20270301100000, rehearsal 17/17, NOT applied. Follows [whatsapp-stage-messages-fix.md](whatsapp-stage-messages-fix.md) (rows 12, 15, 17). Owner: "wire them all except job-completion OTP".
 Every send here stays behind the template sender flag (`wa_dispatch_v2_enabled`, still OFF) and test mode (test phone 9092766740 only). No customer gets anything new until that plan's go-live phase.
 
 ## 1. Purpose
 Send these approved `gvm_*` templates, which nothing calls today, and stop a burst of wrong "complaint registered" messages.
 
 ## 2. Findings (read-only checks 2026-12-21)
-- **F1 bug:** an AMC or warranty sale inserts every future visit ticket at once (`_schedule_amc_visits`, `create_sale`, `register_product_via_qr`). `_milestone_ticket_notify` (live md5 b4cd676c) fires `booked` on every insert. Once v2 is on, a 2-year AMC sends up to 8 "your complaint is registered" messages, and each warranty unit sends 4.
+- **F1 bug (corrected after the rehearsal):** a warranty or rental sale inserts every future visit ticket at once (`create_sale`, `register_product_via_qr`, `create_rental`, `create_service_invoice`).
+  - The insert trigger has `WHEN (contract_id IS NULL)` and `_milestone_ticket_notify` (live md5 b4cd676c) fires `booked` for every such ticket. Once v2 is on, each warranty unit sends 4 "your complaint is registered" messages.
+  - AMC visits were already excluded by that WHEN clause. Side effect, pre-existing and not changed here: a complaint that carries an AMC `contract_id` also gets no `booked`.
 - **F2:** the templates exist and are approved (en_US, Utility):
   - `gvm_amc_visit_confirmation`, `gvm_warranty_visit_confirmation`: customer_name, visit_number, scheduled_date, plus Confirm Date / Change Date buttons.
   - `gvm_paid_service_due_reminder`: customer_name, scheduled_date, same buttons. Its text says "RO water purifier".
