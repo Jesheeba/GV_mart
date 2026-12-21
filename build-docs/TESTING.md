@@ -1,6 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## complaint-default-date (2026-12-21)
+- `src/lib/validation/complaintDefaultDate.test.ts` 4 PASS: empty -> today, past draft date -> today, future date kept, today kept.
+- Regression: `src/lib/validation` + `src/app/admin/service` 200/200, `date-picker.test.ts` pass, tsc clean.
+
 ## customer-wa-rating (2026-12-19)
 - **LIVE 2026-12-19 (owner: "apply and deploy"):** migration 20270221100000 applied in one transaction + registered (sha256 8cb69c34...). Read-only post-check: table + RLS on, 0 rows, anon/authenticated have no table or EXECUTE rights, service_role has both, all 3 functions SECURITY DEFINER, bad token -> invalid. `rate-visit` deployed (verify_jwt off). Live probes: malformed/unknown token -> invalid, stars 9 -> 400, OPTIONS 200; no rating created.
 - After merging origin/main (7eb3028): full suite 2275 pass / 17 skipped (192 files), tsc clean. `rating-link.test.ts` +2 (quiet hours 21:00-08:00 IST).

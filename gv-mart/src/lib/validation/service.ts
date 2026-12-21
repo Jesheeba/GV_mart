@@ -55,6 +55,12 @@ export const complaintAppointmentStepSchema = z.object({
 })
 export type ComplaintAppointmentStepInput = z.infer<typeof complaintAppointmentStepSchema>
 
+/** New complaints default to the day they're created (IST "YYYY-MM-DD").
+ * A saved draft keeps its date unless it's empty or already in the past. */
+export function complaintDateOrToday(saved: string | null | undefined, today: string): string {
+  return saved && saved >= today ? saved : today
+}
+
 export const ticketFiltersSchema = z.object({
   status: z.string().optional(),
   priority: z.string().optional(),

@@ -1,6 +1,11 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(complaint-default-date): New Complaint date defaults to today (2026-12-21)
+- Admin → Service → New Complaint: the appointment date now starts on the day the ticket is created (IST); staff can still pick another day.
+- Saved drafts keep their date unless it is empty or already past (then today). Helper `complaintDateOrToday` in `src/lib/validation/service.ts`.
+- No DB change.
+
 ## feat(customer-wa-rating): customer rates the service from WhatsApp (2026-12-19)
 - Technician app: no rating screen after OTP; goes home with a "customer will get a WhatsApp to rate" toast. RatingPage, its route, hooks and queue functions removed; old queued rating items still drain (sync.ts unchanged).
 - New public page `/rate/:token` (no login, en/ta): 1-5 stars + optional comment; Google review button only at or above `review_link_min_stars` (owner: 5). Below it: low_rating notification to operation_admin + master.
