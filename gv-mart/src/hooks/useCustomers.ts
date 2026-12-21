@@ -109,18 +109,10 @@ export function useCloseWaterFollowupAsLead() {
   })
 }
 
-export function useCustomerFilterCounts(orgId: string | undefined) {
+export function useCustomerCardCounts(orgId: string | undefined) {
   return useQuery({
-    queryKey: ["customers", "filterCounts", orgId],
-    queryFn: () => customers.getCustomerFilterCounts(orgId!),
-    enabled: !!orgId,
-  })
-}
-
-export function useIsTestCustomerCount(orgId: string | undefined) {
-  return useQuery({
-    queryKey: ["customers", "isTestCount", orgId],
-    queryFn: () => customers.getIsTestCustomerCount(orgId!),
+    queryKey: ["customers", "cardCounts", orgId],
+    queryFn: () => customers.getCustomerCardCounts(),
     enabled: !!orgId,
   })
 }

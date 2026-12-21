@@ -366,3 +366,19 @@
 - Technician rating screen is removed; the customer rates from a no-login WhatsApp link. A customer rating credits the technician (`google_review_clicked = true`), whatever the stars.
 - Public page uses an edge function (service_role), not anon RPCs. Keeps anon EXECUTE at zero.
 - Found: `runFeedbackRequests` passes `rating_link`, but the template wants `feedback_link` → feedback sends are likely failing (`missing_param`). Unverified live.
+
+## Customer Management upgrade (2026-12-21, owner approved Section 0 defaults)
+- Legacy Optech imports (16 Oct 2026, notes "Legacy Optech customer…") count as EXISTING customers: their first purchase = Reactivated/Existing revenue, not New (Phase 5). Owner may supply the old product/purchase history; pending.
+- Active = non-cancelled invoice or completed service in the last `settings.customer_inactive_months` (default 12). An active AMC or rental alone does not count. This replaces the 2026-12-09 rule, so the spec wins.
+- Dormant (180 days, registration-gated) → Inactive (12-month rule): live 0 → ~15,843; owner approved the switch.
+- App Installed = signed up via the app OR has an app login (`primary_profile_id`). "Installed" itself is not trackable.
+- Incomplete Profile = `needs_review` in Phase 1; from Phase 2, `needs_review` OR a required field missing (keeps the auto-onboarding safety queue).
+- Google review stays per family member; a customer counts if any current member has a review logged. Phase 2 adds only a "review requested" date.
+- Product checklist rows = `product_categories` (all 11 spec types exist). GV price = the price of the chosen product in that category; "No data" when the category has no product.
+- An AMC covers every unit of its product for that customer (no unit link added).
+- Property type: residential shown as "Individual House", plus a new 'apartment' value; read from the primary address. Existing `water_source` = drinking source; external source is a new column.
+- "Latest water test" includes technician visit readings (`ro_checklists`).
+- A lead removed by move_lead_to_customer → its opportunity is marked Won.
+- Rewards box = customer referral-points ledger. Escalations = open tickets past SLA plus rework escalations.
+- No branch filter (the app has no branches). Export = CSV + browser print to PDF, with no new dependency. Dissatisfaction reason goes on low ratings (≤3★). Customer Dashboard is master-only.
+- Card lists and counts leave out test and archived customers, which changes the 2026-10-26 "test customers visible" rule. No test customers exist live.

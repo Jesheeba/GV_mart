@@ -28,3 +28,11 @@ Branch `feat/doc-numbering` (from origin/main 0319c5d), worktree `_local_only/wo
 ## 5. Proposed (my call, owner can change)
 - Bills for **test customers** (`customers.is_test`) use their own series `TEST/1 …`, so test bills never take or leave gaps in the real GST series.
 - Real invoices are **never deleted** from now on, only cancelled (the cancelled bill keeps its number). A delete leaves a gap in the GST series.
+
+---
+
+# Customer Management upgrade (2026-12-21, owner spec, Section 0 approved with defaults)
+- Goal: staff working cards, Customer Data form, suggestion engine → opportunities → Move to Lead, paid 3-month service schedule, management Customer Dashboard, approved reports (1, 2, 3C, 4A–D, 6B, 6D). Out of scope: Reports 3A/3B/5/6A/6C, new message sending, a rewards rules engine, branches.
+- Phases (stop for review after each): 1 cards (`features/customer-cards.md`) → 2 data form → 3 suggestions/opportunities/lead → 4 paid service → 5 shared metrics + dashboard → 6 reports.
+- Supersedes the 2026-12-09 customer-dashboard plan (worktree `customer-dashboard`, never built).
+- Data reality: 15,706 of 15,850 customers are 16 Oct legacy imports with no history, so most metrics start near zero until data is captured or imported.

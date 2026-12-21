@@ -1,5 +1,4 @@
 import { supabase } from "@/lib/supabase"
-import { fetchAllPages } from "@/lib/fetchAllPages"
 import { normaliseGstin } from "@/lib/gstin"
 import { itemNameLookup } from "@/services/sales"
 import { pickHistoryVisit } from "@/services/techniciansAdmin"
@@ -40,164 +39,61 @@ export type CustomerListItem = CustomerRow & {
   member_count: { count: number }[]
 }
 
+/** Customers working cards (build-docs/features/customer-cards.md). The allow-list and every rule live in SQL
+ * (_customer_card_keys / _customer_card_facts, 20270223100000); customerCards.test.ts keeps this list in step. */
+export const CUSTOMER_CARDS = [
+  "total",
+  "activeAmc",
+  "amcRenewalDue",
+  "inactive",
+  "appInstalled",
+  "incompleteProfile",
+  "pinned",
+  "notPinned",
+  "amcExpired",
+  "amcEligible",
+  "googleReview",
+] as const
+export type CustomerCard = (typeof CUSTOMER_CARDS)[number]
+
 export type CustomerListFilters = {
+  /** Working card the list shows; total when unset. */
+  card?: CustomerCard
   search?: string
   addressType?: Enums<"address_type">
   area?: string
   pincode?: string
-  hasAmc?: boolean
   hasWarranty?: boolean
-  /** AMC contract within the org's renewal window (amc_contracts.status = 'due_soon'). */
-  amcDueSoon?: boolean
-  /** Registered 180+ days ago with no invoice or service ticket in the last 180 days. */
-  dormant?: boolean
-  /** source = 'customer_app' — auto-onboarded via Google sign-in, not entered by staff. */
-  appSourced?: boolean
-  /** needs_review = true — auto-onboarding couldn't link a confident match; flagged for a human. */
-  needsReview?: boolean
 }
 
-const PAGE_SIZE = 20
-const DORMANT_WINDOW_DAYS = 180
-
-async function idsMatchingAddressFilter(
-  orgId: string,
-  { addressType, area, pincode }: CustomerListFilters
-): Promise<string[] | null> {
-  if (!addressType && !area && !pincode) return null
-  const build = () => {
-    let q = supabase.from("addresses").select("customer_id").eq("org_id", orgId).order("id")
-    if (addressType) q = q.eq("address_type", addressType)
-    if (area) q = q.eq("area", area)
-    if (pincode) q = q.eq("pincode", pincode)
-    return q
-  }
-  // Paged: max_rows = 1000 would otherwise silently drop matching customers.
-  const data = await fetchAllPages((from, to) => build().range(from, to))
-  return [...new Set(data.map((r) => r.customer_id))]
-}
+export const CUSTOMERS_PAGE_SIZE = 20
 
 /**
- * The quick search box's free text — matches name/mobile on the customer
- * itself OR area/pincode on any of their addresses (unlike the dedicated
- * Area/Pincode filter inputs above, which are exact matches on a single
- * chosen value).
+ * One page of a card's customers. customer_card_list applies the card rule and every filter in SQL and returns the
+ * exact total plus that page's ids (newest first), so no id list ever goes into a URL. The rows are then read with the
+ * usual select (RLS applies) and put back in the RPC's order.
  */
-async function idsMatchingSearchTerm(orgId: string, term: string): Promise<string[]> {
-  const q = term.trim().replace(/[%,]/g, "")
-  if (!q) return []
-  // paged (audit 2026-12-01): a broad term like an area name can match more than 1000 rows
-  const [byNameOrMobile, byAddress] = await Promise.all([
-    fetchAllPages((from, to) =>
-      supabase.from("customers").select("id").eq("org_id", orgId).or(`name.ilike.%${q}%,mobile.ilike.%${q}%,email.ilike.%${q}%`).order("id").range(from, to)
-    ),
-    fetchAllPages((from, to) =>
-      supabase.from("addresses").select("customer_id").eq("org_id", orgId).or(`area.ilike.%${q}%,pincode.ilike.%${q}%`).order("id").range(from, to)
-    ),
-  ])
-  return [...new Set([...byNameOrMobile.map((r) => r.id), ...byAddress.map((r) => r.customer_id)])]
-}
-
-async function idsWithAmc(orgId: string): Promise<string[]> {
-  const data = await fetchAllPages((from, to) => supabase.from("amc_contracts").select("customer_id").eq("org_id", orgId).order("id").range(from, to))
-  return [...new Set(data.map((r) => r.customer_id))]
-}
-
-async function idsWithWarranty(orgId: string): Promise<string[]> {
-  const data = await fetchAllPages((from, to) => supabase.from("warranties").select("customer_id").eq("org_id", orgId).order("id").range(from, to))
-  return [...new Set(data.map((r) => r.customer_id))]
-}
-
-async function idsByAmcStatus(orgId: string, status: Enums<"amc_status">): Promise<string[]> {
-  const data = await fetchAllPages((from, to) =>
-    supabase.from("amc_contracts").select("customer_id").eq("org_id", orgId).eq("status", status).order("id").range(from, to)
-  )
-  return [...new Set(data.map((r) => r.customer_id))]
-}
-
-/**
- * Registered before the dormancy window with no invoice or service ticket
- * inside it — the only "inactivity" signal the schema actually supports
- * (there's no CRM engagement/last-contacted field to lean on instead).
- */
-async function idsDormant(orgId: string, days = DORMANT_WINDOW_DAYS): Promise<string[]> {
-  const cutoff = new Date(Date.now() - days * 86_400_000).toISOString()
-  // All three paged: a truncated recent-activity list would wrongly mark active customers dormant.
-  const [oldCustomers, recentInvoices, recentTickets] = await Promise.all([
-    fetchAllPages((from, to) => supabase.from("customers").select("id").eq("org_id", orgId).lt("created_at", cutoff).order("id").range(from, to)),
-    fetchAllPages((from, to) => supabase.from("invoices").select("customer_id").eq("org_id", orgId).gte("created_at", cutoff).order("id").range(from, to)),
-    fetchAllPages((from, to) => supabase.from("service_tickets").select("customer_id").eq("org_id", orgId).gte("created_at", cutoff).order("id").range(from, to)),
-  ])
-  const recentIds = new Set([...recentInvoices.map((r) => r.customer_id), ...recentTickets.map((r) => r.customer_id)])
-  return oldCustomers.map((r) => r.id).filter((id) => !recentIds.has(id))
-}
-
-export async function listCustomers(orgId: string, filters: CustomerListFilters, page: number) {
-  // None of these id-gathering queries depend on each other's result -- they
-  // used to run one `await` after another, serializing up to 6 independent
-  // round trips whenever several filters were active at once.
-  const [addrIds, searchIds, amcIds, warrantyIds, dueSoonIds, dormantIds] = await Promise.all([
-    idsMatchingAddressFilter(orgId, filters),
-    filters.search?.trim() ? idsMatchingSearchTerm(orgId, filters.search) : null,
-    filters.hasAmc ? idsWithAmc(orgId) : null,
-    filters.hasWarranty ? idsWithWarranty(orgId) : null,
-    filters.amcDueSoon ? idsByAmcStatus(orgId, "due_soon") : null,
-    filters.dormant ? idsDormant(orgId) : null,
-  ])
-  const idSets = [addrIds, searchIds, amcIds, warrantyIds, dueSoonIds, dormantIds].filter((s): s is string[] => s !== null)
-
-  if (idSets.length > 0) {
-    // Set-based intersection (was Array.includes, O(n*m) across every set) —
-    // sort smallest-first so each pass filters against the smallest lookup set.
-    const sorted = [...idSets].sort((a, b) => a.length - b.length)
-    const intersected = sorted.slice(1).reduce((acc, set) => {
-      const lookup = new Set(set)
-      return acc.filter((id) => lookup.has(id))
-    }, sorted[0])
-    if (intersected.length === 0) return { rows: [] as CustomerListItem[], count: 0, pageSize: PAGE_SIZE }
-    return queryCustomers(orgId, page, intersected, filters)
-  }
-  return queryCustomers(orgId, page, null, filters)
-}
-
-export type CustomerFilterCounts = { total: number; hasAmc: number; amcDueSoon: number; dormant: number }
-
-/**
- * Real counts for the quick-filter chip row — no fabricated numbers.
- *
- * SQL-aggregated server-side (20261024170000_customer_filter_counts_sql.sql):
- * this used to run on every Customers-list page load and download entire raw
- * row sets (every amc_contracts.customer_id, every customers.id older than
- * the dormancy window, every invoices/service_tickets.customer_id in that
- * window) just to count them in JS — the single slowest page in the app.
- * `orgId` is unused now (the RPC derives it from the caller's own session)
- * but kept in the signature so every call site stays unchanged.
- */
-export async function getCustomerFilterCounts(_orgId: string): Promise<CustomerFilterCounts> {
-  const { data, error } = await supabase.rpc("customer_filter_counts")
+export async function listCustomers(_orgId: string, filters: CustomerListFilters, page: number, pageSize = CUSTOMERS_PAGE_SIZE) {
+  const { card = "total", ...rest } = filters
+  const p_filters = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined && v !== "" && v !== false))
+  const { data, error } = await supabase.rpc("customer_card_list", {
+    p_card: card,
+    p_filters,
+    p_limit: pageSize,
+    p_offset: (page - 1) * pageSize,
+  })
   if (error) throw error
-  return data as CustomerFilterCounts
+  const { total, ids } = data as { total: number; ids: string[] }
+  return { rows: ids.length ? await customersByIds(ids) : [], count: total, pageSize }
 }
 
-/**
- * Exact count of the org's is_test customers — the Customers list itself
- * never excludes them (they stay visible with the TEST badge; decision
- * 2026-10-26), but customer_filter_counts().total does exclude them, so the
- * unfiltered pagination total needs this added back on top. Filtered on the
- * partial index customers_is_test_idx (org_id) where is_test
- * (20261016110000_test_customer_flag.sql), so this stays a cheap head count
- * even though it's a real COUNT(*) — unlike the unfiltered total count this
- * page used to run (20261024171000_customers_org_created_index.sql), there
- * is no sort/range alongside it to make a real scan expensive.
- */
-export async function getIsTestCustomerCount(orgId: string): Promise<number> {
-  const { count, error } = await supabase
-    .from("customers")
-    .select("id", { count: "exact", head: true })
-    .eq("org_id", orgId)
-    .eq("is_test", true)
+export type CustomerCardCounts = Record<CustomerCard, number>
+
+/** Every card's count from customer_card_counts: the same SQL rule as the list, so a count always equals its list. */
+export async function getCustomerCardCounts(): Promise<CustomerCardCounts> {
+  const { data, error } = await supabase.rpc("customer_card_counts")
   if (error) throw error
-  return count ?? 0
+  return data as CustomerCardCounts
 }
 
 export type CustomerRowEnrichment = {
@@ -284,38 +180,16 @@ export async function getCustomerListEnrichment(
   return map
 }
 
-async function queryCustomers(orgId: string, page: number, ids: string[] | null, filters: Pick<CustomerListFilters, "appSourced" | "needsReview"> = {}) {
-  // `count: "exact"` runs a real COUNT(*) over every matching row on every
-  // single page load — for a growing customers table that alone took 5+
-  // seconds, dwarfing everything else the Customers list fetches (see
-  // 20261024170000_customer_filter_counts_sql.sql's header for the sibling
-  // fix to this same page's filter-chip counts). Two ways out of that scan:
-  //   - filtered (`ids` already the full, exhaustive matching id list from
-  //     listCustomers above): ids.length IS the exact count, for free —
-  //     no need to ask Postgres to count it again.
-  //   - unfiltered: "planned" asks PostgREST to use the query planner's row
-  //     estimate (from table statistics) instead of actually scanning —
-  //     near-instant, and "~N customers" / "page X of Y" doesn't need to be
-  //     exact to the row for a count this large.
-  let query = supabase
+async function customersByIds(ids: string[]) {
+  const { data, error } = await supabase
     .from("customers")
-    .select("*, addresses(area,pincode,address_type,is_primary,lat,lng), member_count:customer_members(count)", {
-      count: ids ? undefined : "planned",
-    })
-    .eq("org_id", orgId)
-    .is("archived_at", null)
+    .select("*, addresses(area,pincode,address_type,is_primary,lat,lng), member_count:customer_members(count)")
+    .in("id", ids)
     // Moved-out members are not family any more (same rule as getCustomer).
     .is("member_count.moved_out_at", null)
-    .order("created_at", { ascending: false })
-
-  if (filters.appSourced) query = query.eq("source", "customer_app")
-  if (filters.needsReview) query = query.eq("needs_review", true)
-  if (ids) query = query.in("id", ids)
-
-  const from = (page - 1) * PAGE_SIZE
-  const { data, error, count } = await query.range(from, from + PAGE_SIZE - 1)
   if (error) throw error
-  return { rows: (data ?? []) as CustomerListItem[], count: ids ? ids.length : (count ?? 0), pageSize: PAGE_SIZE }
+  const byId = new Map(((data ?? []) as CustomerListItem[]).map((r) => [r.id, r]))
+  return ids.flatMap((id) => byId.get(id) ?? [])
 }
 
 // "*" keeps deploy-order safety for the water columns: a column that doesn't exist yet simply

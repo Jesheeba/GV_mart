@@ -36,6 +36,8 @@ export const settingsSchema = z
     // old-unit exchange (2026-12-04): sales staff can give at most this % of the product bill; a master can go above
     max_exchange_percent: z.coerce.number().min(0).max(100, "settings.errors.percentRange"),
     amc_book_window_days: z.coerce.number().int().positive("settings.errors.positive"),
+    // Customers "Inactive" card / customer reports (20270223100000): no invoice or completed service for this many months
+    customer_inactive_months: z.coerce.number().int("settings.errors.wholeNumber").min(1, "settings.errors.inactiveMonthsRange").max(60, "settings.errors.inactiveMonthsRange"),
     referral_point_value: z.coerce.number().min(50, "settings.errors.referralMin"),
     review_link_min_stars: z.coerce.number().min(1).max(5, "settings.errors.starsRange"),
     google_review_url: z.string().trim().url("settings.errors.urlInvalid").optional().or(z.literal("")),

@@ -1,6 +1,16 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+
+## feat(customer-cards): Customers working cards — Customer Management Phase 1 (2026-12-21, DB NOT applied)
+- Admin → Customers has 10 cards: Total Customers, Active AMC, AMC Renewal Due, Inactive Customers, App Installed, Incomplete Profile, Location Pinned (Pinned / Not pinned toggle), AMC Expired, AMC Eligible, Google Reviews Received. Every card shows its count. Paid Service Due comes in Phase 4.
+- Migration 20270223100000:
+  - `settings.customer_inactive_months` (default 12, 1–60, on Masters → Settings).
+  - `_customer_card_facts` is the one rule source.
+  - `customer_card_counts` and `customer_card_list` (paged, filtered in SQL, exact total). Rollback file included.
+- The list no longer builds ID sets in the browser (that broke above ~15k IDs). The CSV export pages 200 at a time.
+- Card counts and lists both leave out test and archived customers.
+
 ## feat(ticket-numbers): tickets numbered #1, #2 … (2026-12-21, LIVE)
 - Migration 20270222100000: `doc_counters` + `_next_doc_no` (row-locked, gapless), `service_tickets.ticket_no` set by trigger, unchangeable, unique per org; existing tickets numbered in creation order with their triggers off; customer `list_my_tickets_filtered` returns `ticket_no` and its Booking number filter matches `12`/`#12`. Rollback file included.
 - Screens show `#n` (Service list/kanban/detail, header search, rework, lead, New Sale, New Complaint hint, system pages, customer bookings); admin + header search by number; old code still found.

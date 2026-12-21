@@ -1513,3 +1513,28 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Failure found: type-check broke `reportsNotes.test.ts`, because the i18n files are string-only trees and the steps were arrays. Fix: steps became `step1..stepN` keys. The test was right, so it was not changed.
 - Regression: full vitest **2132 passed / 17 skipped** (i18n parity + keysComplete included); `tsc -p tsconfig.app.json` clean; oxlint shows nothing on changed files; `vite build` OK.
 - Not yet run: browser E2E as the test technician (a live login writes a login-session row, so it needs owner OK under the no-DB-write rule). Real-iPhone check (AC1/3/4) needs a technician.
+
+## customer-cards — Customer Management Phase 1 (2026-12-21)
+- SQL rehearsal `_local_only/rehearsal-files/2026-12-21_customer_cards.rehearsal.sql` (migration + tests in one transaction, rolled back by the final RAISE): **55/55 pass**, plus 6 info lines (timings and the query plan). The residue check is clean (0 orgs, customers, profiles, functions or columns left).
+  - Settings: default 12; 0 and 61 rejected; setting it to 1 turns a 2-month-old service inactive.
+  - Every flag rule on fixtures:
+    - Activity: purchase today → active; activity 13 months ago → inactive; 1 h inside / outside the 12-month boundary; a completed service dated by its visit end; a cancelled invoice doesn't count; an open ticket doesn't count.
+    - AMC: active; renewal due within the 15-day window; renewed → not due; expired and not renewed; expired then renewed; cancelled.
+    - AMC Eligible: eligible via sale; not with an AMC; not with an expired AMC (no overlap); eligible with a cancelled AMC; not via a rental line; not via a voided warranty.
+    - Pinned needs lat and lng. A moved-out member's review doesn't count. App = customer_app source. needs_review → incomplete profile.
+    - Base set: test, archived and other-org customers excluded.
+  - As-of: customers created later are excluded; activity and AMC as of a past date.
+  - Every one of the 11 cards: count == list total == rows returned == facts set (as sales_admin).
+  - List behaviour: paging (newest first, pages don't overlap); search escapes `%`/`_` and matches mobile or address area; card + area / type + pincode on the same address; hasWarranty ignores voided warranties; blank search is ignored.
+  - Bad input raises: unknown card, unknown filter, limit 0 or 1001, offset −1, non-object filters, null card.
+  - Access: a technician is refused; master sees only their own org; anon has no EXECUTE; the helpers are closed to clients.
+  - Real org (read-only inside the rollback): total 15,850, inactive 15,843, pinned 12, active AMC 2, eligible 1, app 2, review 1. Warm timings: counts RPC 98 ms, facts query 52 ms, filtered list 391 ms.
+  - Failure found while writing: a test fixture customer was created after the as-of date it was being checked on. Test bug, fixture backdated. No logic change.
+- Vitest `src/services/customerCards.test.ts`, 10 tests:
+  - Card list == the SQL allow-list.
+  - Labels present and the old six labels gone.
+  - RPC args: default card, only set filters, offset math, export page size.
+  - Rows kept in RPC order, read only for the page's ids; an RLS-hidden row is skipped; no read for an empty page.
+  - Errors are thrown.
+- Removed `src/lib/customers-list-count.ts` and its test. The code is gone: the list total is now exact from SQL.
+- Full vitest suite: first run had 1 failure, 2301 pass, 17 skipped. `testCustomerGuard` flagged that the new `customer_card_counts` had no test-customer decision. This was correct. Fix: a manifest exempt entry in the existing style ("reads only through `_customer_card_facts`, which excludes flagged customers"). The exclusion itself is proven by the rehearsal. Re-run: guard, card and migrations-folder tests 16/16 pass. tsc -b and oxlint are clean.
