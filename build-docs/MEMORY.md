@@ -372,6 +372,13 @@
 - Public page uses an edge function (service_role), not anon RPCs. Keeps anon EXECUTE at zero.
 - Found: `runFeedbackRequests` passes `rating_link`, but the template wants `feedback_link` → feedback sends are likely failing (`missing_param`). Unverified live.
 
+## Sales KPI cards + monthly target (2026-12-21)
+- Owner: monthly total-sales target (master sets); Outstanding = unpaid on the period's bills; With/Without GST toggle; new row on top of Sales Management, existing cards kept.
+- Owner approved the plan 2026-12-21 ("start building"), so these are agreed: target stores its own GST basis; running month compares MTD vs full target; Collected = paid so far on the period's bills.
+- Build calls: phone shows 1 card per row (₹ amounts never wrap); toggle defaults to With GST; `sales_targets` has no client access at all (definer RPCs only).
+- New RPC `report_sales_kpi`, not a redefinition of `report_sales_management` (parallel clobber rule).
+- Migration renumbered 20270223100000 → 20270224100000: a parallel session applied `customer_cards` under the same number minutes before. Re-check the version is free right before applying, not only at pre-check.
+
 ## Customer Management upgrade (2026-12-21, owner approved Section 0 defaults)
 - Legacy Optech imports (16 Oct 2026, notes "Legacy Optech customer…") count as EXISTING customers: their first purchase = Reactivated/Existing revenue, not New (Phase 5). Owner may supply the old product/purchase history; pending.
 - Active = non-cancelled invoice or completed service in the last `settings.customer_inactive_months` (default 12). An active AMC or rental alone does not count. This replaces the 2026-12-09 rule, so the spec wins.

@@ -5971,6 +5971,49 @@
       }
     },
     "salesMgmt": {
+      "kpi": {
+        "title": "Sales KPIs",
+        "gstLabel": "GST",
+        "basis": {
+          "incl": "With GST",
+          "excl": "Without GST"
+        },
+        "setTarget": "Set monthly target",
+        "total": "Total sales",
+        "product": "Product sales",
+        "spare": "Spare sales",
+        "amc": "AMC sales",
+        "collected": "Sales amount collected",
+        "outstanding": "Outstanding amount",
+        "units": "Units sold: {{n}}",
+        "invoices": "Invoices: {{n}}",
+        "amcSold": "AMC sold: {{n}}",
+        "ofSales": "{{pct}}% of sales",
+        "bills": "{{n}} bill(s) unpaid",
+        "target": "Target: {{amount}}",
+        "targetBasis": {
+          "incl": "target includes GST",
+          "excl": "target excludes GST"
+        },
+        "targetMixed": "targets set with and without GST",
+        "achieved": "{{pct}}% achieved",
+        "achievedLabel": "Target achieved",
+        "monthsSet": "Target set for {{n}} of {{total}} months",
+        "noTarget": "No target set",
+        "dialog": {
+          "title": "Monthly sales target",
+          "desc": "One total-sales target per month. Shown on the Total sales card in Month and Year view.",
+          "month": "Month",
+          "amount": "Target amount (₹)",
+          "basis": "Target is",
+          "amountError": "Enter an amount more than 0 and at most ₹100 crore.",
+          "basisError": "Choose With GST or Without GST.",
+          "lastSet": "Last set by {{name}} on {{at}}",
+          "remove": "Remove target",
+          "saved": "Target saved",
+          "removed": "Target removed"
+        }
+      },
       "masterOnly": "Master only",
       "noDataIn": "No sales recorded in {{range}}",
       "noData": "No data",

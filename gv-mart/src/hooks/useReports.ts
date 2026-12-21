@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import * as reports from "@/services/reports"
 import * as insights from "@/services/reportsInsights"
 import * as salesMgmt from "@/services/salesManagement"
+import * as salesKpi from "@/services/salesKpi"
 import * as serviceMgmt from "@/services/serviceManagement"
 import type { CreateExpenseInput, DateRange } from "@/services/reports"
 
@@ -60,6 +61,22 @@ export function useSalesCategoryDrill(orgId: string | undefined, range: DateRang
     queryKey: ["reports", "salesCategoryDrill", orgId, range, categoryId],
     queryFn: () => salesMgmt.getSalesCategoryDrill(range, categoryId ?? null),
     enabled: !!orgId && categoryId !== undefined,
+  })
+}
+
+export function useSalesKpi(orgId: string | undefined, range: DateRange) {
+  return useQuery({
+    queryKey: ["reports", "salesKpi", orgId, range],
+    queryFn: () => salesKpi.getSalesKpi(range),
+    enabled: !!orgId,
+  })
+}
+
+export function useSetSalesTarget() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { month: string; amount: number | null; basis: salesKpi.GstBasis | null }) => salesKpi.setSalesTarget(v.month, v.amount, v.basis),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["reports", "salesKpi"] }),
   })
 }
 
