@@ -366,3 +366,8 @@
 - Technician rating screen is removed; the customer rates from a no-login WhatsApp link. A customer rating credits the technician (`google_review_clicked = true`), whatever the stars.
 - Public page uses an edge function (service_role), not anon RPCs. Keeps anon EXECUTE at zero.
 - Found: `runFeedbackRequests` passes `rating_link`, but the template wants `feedback_link` → feedback sends are likely failing (`missing_param`). Unverified live.
+
+
+## Decisions (2026-12-21) — New Sale quick-create product
+- Quick-create asks for opening stock, because a product with 0 stock can't be sold (UI + create_sale block it).
+- Master only, so no DB change. Allowing sales_admin later needs a SECURITY DEFINER RPC (that would also make the product insert + stock atomic).

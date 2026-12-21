@@ -1513,3 +1513,10 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Failure found: type-check broke `reportsNotes.test.ts`, because the i18n files are string-only trees and the steps were arrays. Fix: steps became `step1..stepN` keys. The test was right, so it was not changed.
 - Regression: full vitest **2132 passed / 17 skipped** (i18n parity + keysComplete included); `tsc -p tsconfig.app.json` clean; oxlint shows nothing on changed files; `vite build` OK.
 - Not yet run: browser E2E as the test technician (a live login writes a login-session row, so it needs owner OK under the no-DB-write rule). Real-iPhone check (AC1/3/4) needs a technician.
+
+
+## sale-product-quick-create (2026-12-21)
+- `src/app/admin/sales/quickCreateProduct.test.ts`: 14 tests (AC1 offer rule, AC2 insert mapping, AC3 cart qty, AC4 duplicate guard, and edge cases). All pass.
+- Failure found: the effect that resets the dialog depended on `fields` (oxlint exhaustive-deps). Fix: the reset seeds only name + opening stock, and the insert mapping treats untouched optional fields as blank. A test was added for that.
+- Regression: full vitest **2312 passed / 17 skipped** after the fix; `tsc -b` clean; oxlint clean on changed files.
+- Not yet run: browser E2E. Creating a product writes to the live DB, so the owner checks it in the UI.

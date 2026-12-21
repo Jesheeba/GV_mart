@@ -1,6 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(sale-product-quick-create): create a product from New Sale (2026-12-21)
+- Items → Product picker: "+ Create product" (master only) when the typed name isn't an active product. Dialog saves the product plus its opening stock, then adds it to the cart. Duplicates are blocked.
+- New: `QuickCreateProductDialog.tsx`, `quickCreateProduct.ts` (+ test), `addOpeningStock` in services/inventory.ts; `CreatableSelectField` exported. No DB change.
+
 ## feat(ticket-numbers): tickets numbered #1, #2 … (2026-12-21, LIVE)
 - Migration 20270222100000: `doc_counters` + `_next_doc_no` (row-locked, gapless), `service_tickets.ticket_no` set by trigger, unchangeable, unique per org; existing tickets numbered in creation order with their triggers off; customer `list_my_tickets_filtered` returns `ticket_no` and its Booking number filter matches `12`/`#12`. Rollback file included.
 - Screens show `#n` (Service list/kanban/detail, header search, rework, lead, New Sale, New Complaint hint, system pages, customer bookings); admin + header search by number; old code still found.
