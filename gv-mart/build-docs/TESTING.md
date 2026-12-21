@@ -1,5 +1,19 @@
 # Testing
 
+## Share invoice on WhatsApp (2026-12-19)
+
+| Area | Test | Result |
+|---|---|---|
+| PDF lines/totals (AC5) | `invoice-pdf-model.test.ts` — Revathi bill 4,400 + service charge, GST/no-GST, inclusive, exchange, part-paid, text safety, payment labels | 13/13 pass |
+| Access, number, template gate (AC3, AC6) | `invoice-share-rules.test.ts` | 13/13 pass |
+| Dialog rules, error keys en/ta, PDF file share/download (AC1, AC2) | `src/lib/invoiceShare.test.ts` | 10/10 pass |
+| PDF visual | Rendered 1-page (Revathi) and 45-line 2-page samples with Deno, checked as images | pass after 2 fixes |
+| Full suite + tsc + `deno check invoice-share` | — | 2221 pass / 17 skipped; clean |
+
+- Failures found: row dividers were drawn through the next row's text (moved to 7 pt under the last line); "Discount"/"Amount" headers overlapped (columns now right-aligned with gaps); "Paid by: Upi" (now uses the app's labels).
+- Live (2026-12-19, after deploy): function 401 without login, master status 200 (businessReady false), share without consent 400 no_consent; browser on Revathi's ticket: Share + View invoice shown, mobile prefilled, consent required, business button disabled with note. No real share sent (send buttons not pressed).
+- Post-merge: 2249 pass / 17 skipped, tsc + vite build clean.
+
 ## Quantity boxes backspace fix (2026-12-19)
 
 | Area | Test | Result |

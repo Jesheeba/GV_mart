@@ -18,6 +18,7 @@ import { CompletionScreen } from "@/app/customer/components/tracking/CompletionS
 import { BookingConfirmedStrip } from "@/app/customer/components/tracking/BookingConfirmedStrip"
 import { useTicketDetail, useSubmitCustomerRating, useTechnicianPublicStats, useCustomerAppSettings } from "@/hooks/useCustomerApp"
 import { useLiveTracking } from "@/hooks/useLiveTracking"
+import { qualifiesForGoogleReview, safeGoogleUrl } from "@/lib/reviewLink"
 import { formatDate, formatShortDate, formatTime } from "@/lib/formatDate"
 import { addressLocalityText } from "@/lib/address"
 import type { RouteInfo } from "@/app/customer/components/tracking/TrackingMap"
@@ -52,9 +53,10 @@ export function CustomerBookingDetailPage() {
   const isTrackable = (appt?.status === "scheduled" || appt?.status === "in_progress") && !!technician?.id
 
   const settings = useCustomerAppSettings(ticket?.org_id)
-  // The review link is offered to every customer who has rated, whatever the stars (no review gating).
-  const reviewUrl = settings.data?.google_review_url || null
-  const showReviewLink = !!rating
+  // Same rule as the WhatsApp rating page (owner decision 2026-12-19): the Google link only at or above
+  // settings.review_link_min_stars.
+  const reviewUrl = safeGoogleUrl(settings.data?.google_review_url)
+  const showReviewLink = qualifiesForGoogleReview(rating?.stars, settings.data?.review_link_min_stars)
 
   const destination = useMemo(
     () => (ticket?.addresses?.lat != null && ticket?.addresses?.lng != null ? { lat: ticket.addresses.lat, lng: ticket.addresses.lng } : null),

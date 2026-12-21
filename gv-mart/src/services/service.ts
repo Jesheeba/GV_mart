@@ -2,8 +2,10 @@ import { supabase } from "@/lib/supabase"
 import { fetchAllPages } from "@/lib/fetchAllPages"
 import { nonTechnicianReferrerArgs, type ReferrerValue } from "@/lib/referrer"
 import { getIstNow, istDateOf } from "@/lib/ist"
+import { parseTicketNo, ticketRef } from "@/lib/docRefs"
 import type { Enums, Tables } from "@/types/database"
 import type { TimeWindow } from "@/lib/booking-window"
+import type { CompletedInvoice, CompletedVisit } from "@/lib/completedTicketSummary"
 
 // `settings.sla_hours_very_urgent/urgent/normal` were added in migration
 // 20260702110000_service_amc_schema.sql, after src/types/database.ts was
@@ -45,6 +47,7 @@ export type TicketListItem = ServiceTicketRow & {
   brands: { name: string } | null
   models: { name: string } | null
   addresses: { area: string | null } | null
+  cancelled_by_profile: { full_name: string } | null
   appointments: {
     id: string
     scheduled_at: string | null
@@ -89,6 +92,7 @@ const TICKET_SELECT = `
   brands(name),
   models(name),
   addresses(area, lat, lng),
+  cancelled_by_profile:profiles!service_tickets_cancelled_by_fkey(full_name),
   appointments(
     id, scheduled_at, mode, status, technician_id, available_from, available_to,
     is_narrow_window, next_day_priority, rescheduled_from_date,
@@ -97,6 +101,9 @@ const TICKET_SELECT = `
     appointment_availability_calls(id, reason, confirmed_date, confirmed_from, confirmed_to, note, created_at, profiles(full_name))
   )
 `
+
+/** Exported for the embed-hint test only. */
+export const TICKET_SELECT_FOR_TEST = TICKET_SELECT
 
 export async function listTickets(orgId: string, filters: TicketFiltersInput): Promise<TicketListItem[]> {
   // excludeTest: inner-join the customer so the `is_test` predicate drops flagged customers' tickets (every ticket has a customer).
@@ -110,7 +117,11 @@ export async function listTickets(orgId: string, filters: TicketFiltersInput): P
     if (filters.type) query = query.eq("type", filters.type as TicketType)
     if (filters.search?.trim()) {
       const term = filters.search.trim().replace(/[%,]/g, "")
-      query = query.ilike("name_of_complaint", `%${term}%`)
+      const ticketNo = parseTicketNo(term)
+      // a ticket number (digits only, so safe inside or()) also matches the complaint text, as before
+      query = ticketNo != null
+        ? query.or(`ticket_no.eq.${ticketNo},name_of_complaint.ilike.%${ticketNo}%`)
+        : query.ilike("name_of_complaint", `%${term}%`)
     }
     return query
   }
@@ -149,6 +160,40 @@ export async function listTickets(orgId: string, filters: TicketFiltersInput): P
   }
 
   return rows
+}
+
+/** Service > Completed table: visits (rating, times, items) and bills of the listed tickets. Ids go in batches of 100 to keep URLs short. */
+export async function listCompletedTicketExtras(ticketIds: string[], invoiceIds: string[]) {
+  const batches = (ids: string[]) => Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) => ids.slice(i * 100, i * 100 + 100))
+  const [visitPages, invoicePages] = await Promise.all([
+    Promise.all(
+      batches(ticketIds).map(async (ids) => {
+        const { data, error } = await supabase
+          .from("service_visits")
+          .select(
+            "ticket_id, timer_start, timer_end, actual_duration_minutes, ratings(stars, google_review_clicked, created_at), service_spares_used(qty, spares(standard_time_minutes)), leads(id)"
+          )
+          .in("ticket_id", ids)
+        if (error) throw error
+        return data as unknown as CompletedVisit[]
+      })
+    ),
+    Promise.all(
+      batches(invoiceIds).map(async (ids) => {
+        const { data, error } = await supabase.from("invoices").select("id, total, amount_paid, cancelled_at").in("id", ids)
+        if (error) throw error
+        return data as CompletedInvoice[]
+      })
+    ),
+  ])
+  return { visits: visitPages.flat(), invoices: invoicePages.flat() }
+}
+
+/** Just the number of a ticket known only by id (rework parent, lead's source ticket). */
+export async function getTicketNo(id: string): Promise<number | null> {
+  const { data, error } = await supabase.from("service_tickets").select("ticket_no").eq("id", id).maybeSingle()
+  if (error) throw error
+  return data?.ticket_no ?? null
 }
 
 export async function getTicket(id: string) {
@@ -489,17 +534,18 @@ export type ConflictAppointmentInfo = {
 export async function getConflictAppointmentInfo(appointmentId: string): Promise<ConflictAppointmentInfo | null> {
   const { data, error } = await supabase
     .from("appointments")
-    .select("id, scheduled_at, ends_at, ticket_id, service_tickets(name_of_complaint, products(name), unlisted_product_name)")
+    .select("id, scheduled_at, ends_at, ticket_id, service_tickets(ticket_no, name_of_complaint, products(name), unlisted_product_name)")
     .eq("id", appointmentId)
     .maybeSingle()
   if (error) throw error
   if (!data) return null
   const ticket = data.service_tickets as {
+    ticket_no: number | null
     name_of_complaint: string | null
     products: { name: string } | null
     unlisted_product_name: string | null
   } | null
-  const jobLabel = ticket?.name_of_complaint || ticket?.products?.name || ticket?.unlisted_product_name || `Ticket ${data.ticket_id.slice(0, 8)}`
+  const jobLabel = ticket?.name_of_complaint || ticket?.products?.name || ticket?.unlisted_product_name || `Ticket ${ticketRef({ id: data.ticket_id, ticket_no: ticket?.ticket_no })}`
   return {
     id: data.id,
     scheduledAt: data.scheduled_at,
@@ -658,18 +704,19 @@ export async function listAppointments(orgId: string, fromDate: string, toDate: 
 // ── Quick ticket search (AdminShell header search bar) ───────────────────
 export type TicketSearchResult = {
   id: string
+  ticket_no: number | null
   name_of_complaint: string | null
   status: TicketStatus
   customers: { name: string } | null
 }
 
-const TICKET_SEARCH_SELECT = "id, name_of_complaint, status, customers(name)"
+const TICKET_SEARCH_SELECT = "id, ticket_no, name_of_complaint, status, customers(name)"
 
 /**
- * A short, capped result set for the header search dropdown — matches the
- * complaint text (server-side ilike) plus, everywhere else in the admin app
- * a ticket is shown as `#{id.slice(0, 8)}` (see TicketsListPage/TicketDetailPage),
- * so someone typing that short id prefix should find it too. PostgREST can't
+ * A short, capped result set for the header search dropdown — an exact ticket
+ * number (`12` / `#12`, how tickets are shown now) first, then the complaint
+ * text (server-side ilike), then the old `#{id.slice(0, 8)}` code tickets were
+ * shown with before ticket numbers, so a code written down earlier still works. PostgREST can't
  * ilike a uuid column directly, so the id-prefix match is done client-side
  * over a recent, org-scoped, capped batch — same "fetch capped + filter
  * client-side for a predicate PostgREST can't express" pattern listTickets
@@ -679,6 +726,19 @@ export async function searchTicketsQuick(orgId: string, term: string): Promise<T
   const q = term.trim().replace(/[%,]/g, "")
   if (!q) return []
   const LIMIT = 6
+  const rows: TicketSearchResult[] = []
+
+  const ticketNo = parseTicketNo(q)
+  if (ticketNo != null) {
+    const { data: byNo, error: noError } = await supabase
+      .from("service_tickets")
+      .select(TICKET_SEARCH_SELECT)
+      .eq("org_id", orgId)
+      .eq("ticket_no", ticketNo)
+      .maybeSingle()
+    if (noError) throw noError
+    if (byNo) rows.push(byNo as unknown as TicketSearchResult)
+  }
 
   const { data: byComplaint, error: complaintError } = await supabase
     .from("service_tickets")
@@ -688,7 +748,9 @@ export async function searchTicketsQuick(orgId: string, term: string): Promise<T
     .order("created_at", { ascending: false })
     .limit(LIMIT)
   if (complaintError) throw complaintError
-  const rows = (byComplaint ?? []) as unknown as TicketSearchResult[]
+  for (const row of (byComplaint ?? []) as unknown as TicketSearchResult[]) {
+    if (!rows.some((r) => r.id === row.id)) rows.push(row)
+  }
 
   if (rows.length < LIMIT && /^[0-9a-f-]+$/i.test(q)) {
     const { data: recent, error: recentError } = await supabase

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { ticketRef } from "@/lib/docRefs"
 import { Bell, ChevronLeft, Pin, PinOff, Search } from "lucide-react"
 import { NavLink, Outlet, useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
@@ -29,13 +30,13 @@ import { PoReceiptPromptModal } from "./purchase/PoReceiptPromptModal"
 // Header search bar (ADM shell) — scoped to exactly what's fast + useful to
 // jump to from anywhere: a customer by name/mobile (reusing the same
 // autocompleteCustomers query the New Sale / New Complaint / Quotation
-// customer pickers already use) or a service ticket by complaint text or its
-// short #id prefix (see service.ts#searchTicketsQuick). Deliberately not
+// customer pickers already use) or a service ticket by its number, complaint
+// text or old short #id code (see service.ts#searchTicketsQuick). Deliberately not
 // wired up to invoices — no quick invoice search exists anywhere else in the
 // app to reuse, and inventing one is out of scope for wiring up this input.
 type GlobalSearchResult =
   | { kind: "customer"; id: string; name: string; mobile: string | null }
-  | { kind: "ticket"; id: string; complaint: string | null; customerName: string | null }
+  | { kind: "ticket"; id: string; ticketNo: number | null; complaint: string | null; customerName: string | null }
 
 function AdminGlobalSearch({ orgId }: { orgId: string }) {
   const { t } = useTranslation()
@@ -50,6 +51,7 @@ function AdminGlobalSearch({ orgId }: { orgId: string }) {
     ...(ticketResults.data ?? []).map((tk) => ({
       kind: "ticket" as const,
       id: tk.id,
+      ticketNo: tk.ticket_no,
       complaint: tk.name_of_complaint,
       customerName: tk.customers?.name ?? null,
     })),
@@ -73,7 +75,7 @@ function AdminGlobalSearch({ orgId }: { orgId: string }) {
           </span>
         ) : (
           <span>
-            <span className="font-medium">#{r.id.slice(0, 8)}</span>{" "}
+            <span className="font-medium">{ticketRef({ id: r.id, ticket_no: r.ticketNo })}</span>{" "}
             <span className="text-text-muted">{r.complaint ?? r.customerName ?? ""}</span>
           </span>
         )

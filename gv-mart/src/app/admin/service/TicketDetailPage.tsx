@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { isClosedTicketStatus } from "@/lib/ticketStatus"
+import { ticketRef } from "@/lib/docRefs"
 import { PostServiceCallsCard } from "./PostServiceCallsCard"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams, useSearchParams } from "react-router-dom"
+import { ShareInvoiceButton } from "@/components/shared/ShareInvoiceButton"
 import { useQuery } from "@tanstack/react-query"
-import { CalendarClock, KeyRound, Loader2, Pencil, PhoneCall, RotateCcw, ShieldOff, Trash2, TriangleAlert, UserCog, XCircle } from "lucide-react"
+import { CalendarClock, FileText, KeyRound, Loader2, Pencil, PhoneCall, RotateCcw, ShieldOff, Trash2, TriangleAlert, UserCog, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -394,11 +396,11 @@ export function TicketDetailPage() {
     <div className="mx-auto max-w-3xl space-y-4 pt-2">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-text">#{ticket.id.slice(0, 8)}</h1>
+          <h1 className="text-2xl font-bold text-text">{ticketRef(ticket)}</h1>
           <p className="text-sm text-text-muted">{ticket.customers?.name} · {ticket.customers?.mobile}</p>
           <p className="text-xs text-text-muted">{t("service.table.raised", { date: formatDate(ticket.created_at) })}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {canMarkRework ? (
             <Button variant="outline" size="sm" onClick={() => setMarkingRework((v) => !v)}>
               <RotateCcw className="size-3.5" />
@@ -428,6 +430,13 @@ export function TicketDetailPage() {
               </Button>
             </>
           ) : null}
+          {ticket.invoice_id && profile?.role === "master" ? (
+            <Button variant="outline" size="sm" onClick={() => navigate(`/admin/sales/invoices/${ticket.invoice_id}`)}>
+              <FileText className="size-3.5" />
+              {t("invoiceShare.viewInvoice")}
+            </Button>
+          ) : null}
+          {ticket.invoice_id && canManage ? <ShareInvoiceButton invoiceId={ticket.invoice_id} customerMobile={ticket.customers?.mobile} /> : null}
           <Button variant="outline" onClick={() => navigate("/admin/service")}>
             {t("customers.form.back")}
           </Button>

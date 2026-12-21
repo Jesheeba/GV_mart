@@ -4084,6 +4084,8 @@ export type Database = {
           delivery_picked_up_by: string | null
           installation_charge_snapshot: number | null
           id: string
+          /** ticket-numbers 20270222100000: set by trigger, never sent (not in Insert/Update) */
+          ticket_no: number
           org_id: string
           customer_id: string
           address_id: string | null

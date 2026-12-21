@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { ticketRef } from "@/lib/docRefs"
 import { Check, Repeat, TriangleAlert } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -128,7 +129,7 @@ function TicketKanbanCard({
     >
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1 text-[11px] font-bold text-ink">
-          #{row.id.slice(0, 8)}
+          {ticketRef(row)}
           {repeat ? <Repeat className="size-3 shrink-0 text-warning" aria-label={t("service.table.repeatComplaint")} /> : null}
         </span>
         <CardStatusBadge row={row} now={now} overdue={overdue} />

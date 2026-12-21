@@ -19,6 +19,11 @@ import { SerialNumbersCard } from "./SerialNumbersCard"
 import { FIELD_W } from "@/lib/fieldWidth"
 import { cn } from "@/lib/utils"
 import { MinNumberInput } from "@/components/shared/MinNumberInput"
+import { useProfile } from "@/hooks/useProfile"
+import { QuickCreateProductDialog, type QuickCreatedProduct } from "./QuickCreateProductDialog"
+import { QuickCreateSpareDialog } from "./QuickCreateSpareDialog"
+import type { SpareRow } from "@/services/masters"
+import { canOfferCreate, quickCreateLineQty } from "./quickCreate"
 
 const selectClass = "h-8 w-full rounded-xl border border-border bg-surface px-3.5 text-sm text-text outline-none disabled:opacity-50"
 
@@ -35,6 +40,14 @@ export function ItemsStep({
   setCart: (updater: (c: SaleCartState) => SaleCartState) => void
 }) {
   const { t } = useTranslation()
+  const { data: profile } = useProfile()
+  // Quick-create product/spare: master only — products/spares/inventory inserts are master/ops under RLS.
+  const canQuickCreate = profile?.role === "master"
+  const [quickCreateOpen, setQuickCreateOpen] = useState(false)
+  const [spareCreateOpen, setSpareCreateOpen] = useState(false)
+  const [spareCreateName, setSpareCreateName] = useState("")
+  // SparePicker keeps its own typed text; remounting clears it once the new spare is in the cart.
+  const [sparePickerKey, setSparePickerKey] = useState(0)
 
   const { data: brands } = brandsHooks.useList(orgId)
   const { data: models } = modelsHooks.useList(orgId)
@@ -111,17 +124,20 @@ export function ItemsStep({
     setStockError(null)
     const brand = (brands ?? []).find((b) => b.id === selectedProduct.brand_id)
     const model = (models ?? []).find((m) => m.id === selectedProduct.model_id)
-    const qty = Math.max(1, Math.floor(Number(productQty) || 1))
+    pushProductLine(selectedProduct, brand?.name ?? "—", model?.name ?? "—", Math.max(1, Math.floor(Number(productQty) || 1)))
+  }
+
+  function pushProductLine(p: { id: string; name: string; category: CartProductLine["category"]; price: number; warranty_months: number }, brandName: string, modelName: string, qty: number) {
     const line: CartProductLine = {
-      productId: selectedProduct.id,
-      name: selectedProduct.name,
-      brandName: brand?.name ?? "—",
-      modelName: model?.name ?? "—",
-      category: selectedProduct.category,
-      price: Number(selectedProduct.price),
+      productId: p.id,
+      name: p.name,
+      brandName,
+      modelName,
+      category: p.category,
+      price: Number(p.price),
       qty,
       warranty: false,
-      warrantyMonths: selectedProduct.warranty_months,
+      warrantyMonths: p.warranty_months,
       installation: false,
     }
     setCart((c) => ({ ...c, productLines: [...c.productLines, line] }))
@@ -130,6 +146,23 @@ export function ItemsStep({
     setProductLabel("")
     setProductQuery("")
     setProductQty("1")
+  }
+
+  // Brand-new product: its only stock is the opening stock just added, so no cart line can hold it yet.
+  function addQuickCreated({ product, brandName, modelName, openingStock }: QuickCreatedProduct) {
+    setStockError(null)
+    pushProductLine(product, brandName, modelName, quickCreateLineQty(productQty, openingStock))
+  }
+
+  // Brand-new spare: its only stock is the opening stock just added.
+  function addQuickCreatedSpare(spare: SpareRow, openingStock: number) {
+    setStockError(null)
+    const qty = quickCreateLineQty(spareQty, openingStock)
+    setCart((c) => ({ ...c, spareLines: [...c.spareLines, { spareId: spare.id, name: spare.name, price: Number(spare.price), qty }] }))
+    setSpareLineIds((ids) => [...ids, crypto.randomUUID()])
+    setSpareId("")
+    setSpareQty("1")
+    setSparePickerKey((k) => k + 1)
   }
 
   function addSpare() {
@@ -216,6 +249,8 @@ export function ItemsStep({
                 icon={<Search className="size-4" />}
                 placeholder={t("sales.items.selectProduct")}
                 emptyMessage={t("common.noData")}
+                onCreate={canQuickCreate && !productId && canOfferCreate(products ?? [], productQuery) ? () => setQuickCreateOpen(true) : undefined}
+                createLabel={t("sales.items.quickCreate.option", { value: productQuery.trim() })}
                 getKey={(p) => p.id}
                 getLabel={(p) => {
                   const stock = stockFor(p.id, productStock) ?? 0
@@ -234,7 +269,7 @@ export function ItemsStep({
               <p className="text-xs text-text-muted">
                 {selectedProduct
                   ? t("sales.items.stockHint", { count: stockFor(selectedProduct.id, productStock) ?? 0 })
-                  : t("sales.items.pickProductHint")}
+                  : t(canQuickCreate ? "sales.items.pickOrCreateProductHint" : "sales.items.pickProductHint")}
               </p>
               <Button ref={productAddBtnRef} type="button" size="sm" disabled={!selectedProduct} onClick={addProduct}>
                 <Plus className="size-3.5" />
@@ -243,9 +278,21 @@ export function ItemsStep({
             </div>
           </TabsContent>
 
+          {canQuickCreate ? (
+            <QuickCreateProductDialog
+              open={quickCreateOpen}
+              orgId={orgId}
+              initialName={productQuery}
+              initialQty={productQty}
+              onOpenChange={setQuickCreateOpen}
+              onCreated={addQuickCreated}
+            />
+          ) : null}
+
           <TabsContent value="spare">
             <div className="grid grid-cols-2 gap-2 px-1 pt-3 sm:grid-cols-3">
               <SparePicker
+                key={sparePickerKey}
                 className="sm:col-span-2"
                 inputClassName="h-8"
                 spares={activeSpares}
@@ -262,6 +309,15 @@ export function ItemsStep({
                 }}
                 placeholder={t("sales.items.selectSpare")}
                 renderMeta={(s) => `${formatCurrency(Number(s.price))} (${t("sales.items.stockShort", { count: stockFor(s.id, spareStock) ?? 0 })})`}
+                onCreate={
+                  canQuickCreate
+                    ? (typed) => {
+                        setSpareCreateName(typed)
+                        setSpareCreateOpen(true)
+                      }
+                    : undefined
+                }
+                createLabel={(typed) => t("sales.items.quickCreate.spareOption", { value: typed })}
               />
               <Input type="number" inputMode="numeric" min={1} step={1} value={spareQty} onChange={(e) => setSpareQty(e.target.value)} placeholder={t("sales.items.qty")} aria-label={t("sales.items.qty")} className={cn("h-8", FIELD_W.qty)} />
             </div>
@@ -272,6 +328,17 @@ export function ItemsStep({
               </Button>
             </div>
           </TabsContent>
+
+          {canQuickCreate ? (
+            <QuickCreateSpareDialog
+              open={spareCreateOpen}
+              orgId={orgId}
+              initialName={spareCreateName}
+              initialQty={spareQty}
+              onOpenChange={setSpareCreateOpen}
+              onCreated={addQuickCreatedSpare}
+            />
+          ) : null}
         </Tabs>
         {stockError ? (
           <p role="alert" className="mx-1 rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger">

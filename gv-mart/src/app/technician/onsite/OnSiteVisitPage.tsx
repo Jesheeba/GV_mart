@@ -63,6 +63,7 @@ import {
 import { findOpenVisit, isChargeableTicketType, isTicketClosed, openAppointmentOf } from "@/services/technician"
 import { PassJobButton } from "../components/PassJobButton"
 import { JobSerialsCard } from "./JobSerialsCard"
+import { TechInvoiceShare } from "./TechInvoiceShare"
 import { ProblemButton } from "../components/ProblemButton"
 import { discountNeedsApproval, isDiscountBlocked, roChecklistSchema, servicePaymentSchema, enquiryLeadSchema, fromYesNo, toYesNo, ENQUIRY_TYPE_REQUIRED, type YesNo } from "@/lib/validation/technician"
 import { billBreakdown, defaultGstMode, formatCurrency, gstModeParts, toGstMode, type GstMode } from "@/lib/sale-calc"
@@ -635,7 +636,7 @@ export function OnSiteVisitPage() {
     ticketEstimatedDurationMinutes: ticket?.estimated_duration_minutes ?? null,
     reviewAllowanceMinutes: settings.data?.review_incentives_enabled ? (settings.data?.review_time_allowance_minutes ?? 0) : 0,
     enquiryAllowanceMinutes: settings.data?.enquiry_time_allowance_minutes ?? 0,
-    // A review can only be collected after the visit closes (RatingPage runs
+    // A review can only be collected after the visit closes (the customer rates
     // post-completion) — always false for a still-open visit, same rule
     // job-allowance.ts's own doc comment already documents for every caller.
     reviewCollected: false,
@@ -1067,7 +1068,10 @@ export function OnSiteVisitPage() {
       // otherwise sit around as stale dead data (or, worse, confusingly
       // "resume" into a job this ticket can no longer be re-entered for).
       if (ticketId) await db.visitFormDrafts.delete(ticketId)
-      navigate(`/technician/jobs/${ticketId}/rating`, { state: { visitId } })
+      // The customer now rates from a WhatsApp link (build-docs/features/customer-whatsapp-rating.md), not on the
+      // technician's phone.
+      toast.success(t("technician.onsite.otp.jobDoneRatingSent"))
+      navigate("/technician", { replace: true })
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
       if (message.includes("otp_expired")) setOtpErrorKey("technician.onsite.otp.errors.expired")
@@ -1930,9 +1934,12 @@ export function OnSiteVisitPage() {
           {ticket && (ticket.type === "installation" || ticket.type === "delivery") ? <JobSerialsCard ticketId={ticket.id} /> : null}
 
           {invoiceQueued ? (
-            <p className="flex items-center gap-1.5 rounded-xl bg-success/10 px-3.5 py-2.5 text-sm text-success">
-              <CheckCircle2 className="size-4" /> {t("technician.onsite.invoice.queued")}
-            </p>
+            <>
+              <p className="flex items-center gap-1.5 rounded-xl bg-success/10 px-3.5 py-2.5 text-sm text-success">
+                <CheckCircle2 className="size-4" /> {t("technician.onsite.invoice.queued")}
+              </p>
+              {ticket ? <TechInvoiceShare ticketId={ticket.id} customerMobile={ticket.customers?.mobile} /> : null}
+            </>
           ) : (
             <>
             {tradeIn.data ? (

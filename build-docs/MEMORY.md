@@ -1,5 +1,12 @@
 # MEMORY — build-docs project memory
 
+## Decisions 2026-12-19 (doc-numbering)
+- Tickets: plain `#1, #2 …` per org (owner). Before this they showed the uuid prefix; no number column existed.
+- Invoices: GST serial, restarts every 1 April (IST), shown `2026-27/1` (owner). All existing bills numbered in date order; old 8-char code stays searchable (owner).
+- Numbers come from a DB trigger + `doc_counters` row lock (no gaps, no duplicates), so the invoice/ticket-creating RPCs are not re-issued.
+- Re-issued functions are copied from the LIVE body (pg_get_functiondef), not the newest repo file: `list_my_tickets_filtered`'s IST date filter (20261006170000) was missing from its 20260804210000 copy; the rehearsal md5 pin caught it.
+- Approved by owner 2026-12-19 with the plan: test-customer bills in a `TEST/n` series; real invoices are cancelled, never deleted (a delete leaves a GST gap).
+
 ## Decisions 2026-12-19 (tech-adhoc-spares)
 - Technician can bill a spare not in inventory: name on Spares step, price typed at Invoice, normal invoice flow (owner).
 - Scope = ALL jobs, not only "Not in inventory" product tickets (owner chose it knowing a technician could skip catalog/stock; control = master notification per bill).
@@ -358,3 +365,14 @@
 - Owner: a spare with no recorded stock is billed anyway + staff alert (not blocked). Why: 163/171 spares show 0 stock, so blocking would stop almost every job.
 - Owner: remove the Copilot wrapper (applied live 19 Dec, never registered, untracked file 20261219160500 in the shared checkout).
 - OTP close requires the bill on the server (bill_missing). Doc: features/service-bill-stock-shortfall.md.
+- 2026-12-21: owner "run the rehearsal and apply the fix". Run 2 17/17; 20270220100000 APPLIED live + registered (create_service_invoice md5 d3a01fb1, verify_visit_otp md5 c757f681, grants unchanged). Backup `_local_only/backups/2026-12-21_bill_stock_shortfall/`. Rollback file restores the 19 Dec state.
+## Customer WhatsApp rating (2026-12-19)
+- Owner decision: Google review link only for 5-star ratings (via `settings.review_link_min_stars = 5`). Replaces the 12 Oct "every customer, no condition" answer. Warned it is review gating under Google policy; owner chose it.
+- Technician rating screen is removed; the customer rates from a no-login WhatsApp link. A customer rating credits the technician (`google_review_clicked = true`), whatever the stars.
+- Public page uses an edge function (service_role), not anon RPCs. Keeps anon EXECUTE at zero.
+- Found: `runFeedbackRequests` passes `rating_link`, but the template wants `feedback_link` → feedback sends are likely failing (`missing_param`). Unverified live.
+
+
+## Decisions (2026-12-21) — New Sale quick-create product
+- Quick-create asks for opening stock, because a product with 0 stock can't be sold (UI + create_sale block it).
+- Master only, so no DB change. Allowing sales_admin later needs a SECURITY DEFINER RPC (that would also make the product insert + stock atomic).

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { ticketRef } from "@/lib/docRefs"
 import { useNavigate } from "react-router-dom"
 import { CalendarClock, ChevronDown, ChevronLeft, ChevronRight, SlidersHorizontal, Wrench, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -296,7 +297,7 @@ function BookingRow({ ticket, onClick }: { ticket: FilteredTicketItem; onClick: 
     <Card size="sm" className="cursor-pointer gap-1.5 lg:px-5" onClick={onClick}>
       <div className="flex items-center justify-between px-1">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="shrink-0 text-xs font-bold text-text-muted">#{ticket.id.slice(0, 8)}</span>
+          <span className="shrink-0 text-xs font-bold text-text-muted">{ticketRef(ticket)}</span>
           <p className="truncate text-sm font-semibold text-text">
             {ticket.product?.name ?? ticket.name_of_complaint ?? t("customerApp.bookings.generalService")}
           </p>

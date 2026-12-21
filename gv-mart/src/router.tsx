@@ -87,7 +87,7 @@ const MySparesPage = lazyPage(() => import("@/app/technician/MySparesPage"), "My
 const JobDetailPage = lazyPage(() => import("@/app/technician/JobDetailPage"), "JobDetailPage")
 const JobRoutePage = lazyPage(() => import("@/app/technician/JobRoutePage"), "JobRoutePage")
 const OnSiteVisitPage = lazyPage(() => import("@/app/technician/onsite/OnSiteVisitPage"), "OnSiteVisitPage")
-const RatingPage = lazyPage(() => import("@/app/technician/RatingPage"), "RatingPage")
+const RateVisitPage = lazyPage(() => import("@/app/public/RateVisitPage"), "RateVisitPage")
 const HistoryPage = lazyPage(() => import("@/app/technician/HistoryPage"), "HistoryPage")
 const HistoryDetailPage = lazyPage(() => import("@/app/technician/HistoryDetailPage"), "HistoryDetailPage")
 const PendingReviewsPage = lazyPage(() => import("@/app/technician/PendingReviewsPage"), "PendingReviewsPage")
@@ -140,6 +140,15 @@ export const router = createBrowserRouter([
       { path: "/", element: <Navigate to="/login" replace /> },
   { path: "/login", element: <LoginPage /> },
   { path: "/privacy-policy", element: <PrivacyPolicyPage /> },
+  // Public, no-login: the customer's post-service WhatsApp rating link (build-docs/features/customer-whatsapp-rating.md).
+  {
+    path: "/rate/:token",
+    element: (
+      <Suspense fallback={<RouteFallback />}>
+        <RateVisitPage />
+      </Suspense>
+    ),
+  },
   {
     element: <RequireAuth />,
     children: [
@@ -284,7 +293,6 @@ export const router = createBrowserRouter([
               { path: "search", element: <SearchPage /> },
               { path: "jobs/:ticketId", element: <JobDetailPage /> },
               { path: "jobs/:ticketId/route", element: <JobRoutePage /> },
-              { path: "jobs/:ticketId/rating", element: <RatingPage /> },
               { path: "day-sheet", element: <DaySheetPage /> },
               { path: "notifications", element: <TechnicianNotificationsPage /> },
               { path: "tasks", element: <TechnicianTasksPage /> },

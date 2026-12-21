@@ -1,21 +1,30 @@
-# PLAN — Service page time filter (2026-12-19)
+# PLAN — Simple ticket numbers + GST invoice numbers (2026-12-19, approved by owner 2026-12-19)
 
-Branch `feat/service-time-filter` (from main d0a0c25), worktree `_local_only/worktrees/service-time-filter`. Previous plans are in git history.
+Branch `feat/doc-numbering` (from origin/main 0319c5d), worktree `_local_only/worktrees/doc-numbering`. Previous plans are in git history.
 
 ## 1. Goal and scope
-- Admin → Service ticket list gets a time filter: **All time / Day / Week / Month / Year / Custom**, by ticket **raised date** (IST). Opens on All time.
-- **Out of scope:** appointment-date filtering, saving the choice in the URL, Appointments page, technician app, Reports tabs (they already have the filter), any DB/RPC change.
+- Tickets show `#1, #2 …` (running number per business) instead of `#3f9a1c7e` (first 8 chars of the database id).
+- Invoices get a GST-proper number: consecutive, no gaps, restarts every 1 April, shown `2026-27/1` (max 13 chars; GST limit 16).
+- Every existing ticket and invoice is numbered in the order it was created. The old 8-char code still finds the record in search.
+- **Out of scope:** quotations and purchase requests (keep their codes), e-invoicing/IRN, credit-note numbering, changing WhatsApp template wording.
 
 ## 2. Project memory respected
-- Reuses the shared `PeriodFilter` (Day/Week Mon–Sun already built for Sales & Service report) — no second picker.
-- Check-before-build: no time filter exists on the Service page (only status chips); Reports Service tab already has one and is untouched.
-- Worktree-only; push branch only; merge to main on owner's words. No DB write.
+- No DB write until the owner names it; tests run in a transaction I open and roll back.
+- Numbers are given by a database trigger at insert, so the ~15 functions that create tickets/invoices (`create_sale`, AMC, rental, rework …) are **not** re-issued. This avoids the "same RPC redefined twice" clash.
+- New internal functions: EXECUTE revoked from `anon`/`authenticated` explicitly (default-privileges leak).
+- Invoices stay write-locked for app users (audit item 7); only the trigger writes the number.
+- Worktree only; push the branch; merge to main only on the owner's word.
 
-## 3. Features
-1. `features/service-time-filter.md` — the only feature.
+## 3. Features (build order)
+1. **[ticket-numbers](features/ticket-numbers.md)**: shared counter table + ticket number + all ticket screens + WhatsApp ticket ref.
+2. **[invoice-numbers](features/invoice-numbers.md)**: financial-year invoice number + all bill screens + PDF + WhatsApp invoice no. Uses the counter from 1.
+3. **Later, separate (needs approval):** task titles and alert texts written inside the database (`create_sale`, cancellation, payment follow-up …) still say the old code. Fixing them means re-issuing those big functions from their live bodies. Until then, old-style codes appear only in those texts.
 
-## 4. Challenge / assumption
-- Opening on a period (e.g. this month) would hide older open/overdue tickets from the chips — that's why the default is All time (owner agreed).
+## 4. Owner decisions (2026-12-19)
+1. Tickets: plain `#1`.
+2. Invoices: restart each April with the year, `2026-27/1`.
+3. Existing invoices: number them all in date order; old code stays searchable.
 
-## 5. Build order
-1. `isRaisedInRange` helper + tests → 2. `PeriodFilter` `all` prop + test → 3. wire into `TicketsListPage` → tsc, vitest, local visual check → commit, push branch.
+## 5. Proposed (my call, owner can change)
+- Bills for **test customers** (`customers.is_test`) use their own series `TEST/1 …`, so test bills never take or leave gaps in the real GST series.
+- Real invoices are **never deleted** from now on, only cancelled (the cancelled bill keeps its number). A delete leaves a gap in the GST series.

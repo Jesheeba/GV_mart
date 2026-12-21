@@ -2,9 +2,46 @@
 
 
 ## fix(service-bill-stock-shortfall): finished jobs no longer come back (2026-12-19)
-- Bill no longer refused for a spare with no van/warehouse stock: billed, stock untouched, staff alert `spare_billed_no_stock` (migration 20270220100000, NOT applied).
+- Bill no longer refused for a spare with no van/warehouse stock: billed, stock untouched, staff alert `spare_billed_no_stock` (migration 20270220100000, applied live 2026-12-21).
 - OTP needs the bill: `verify_visit_otp` raises `bill_missing`; the app sends the visit's queued bill first (`flushVisitBill`) and shows the server's reason if it is refused.
 - Removes Copilot's live wrapper (create_service_invoice -> create_service_invoice_v20261114); one function again. Rollback restores the 19 Dec live state.
+## feat(service-cancelled-columns): Cancelled tab shows what/why/who/when (2026-12-21)
+- Service > Cancelled (table view): Ticket · Customer · Type · Product · Cancellation reason · Cancelled by · Cancelled on.
+- Technician is dropped there (it is cleared on cancel; owner's choice). Other tabs and Kanban are unchanged. `TICKET_SELECT` gets the canceller's name (hinted FK). No DB change.
+- Status 2026-12-21: MERGED to main (owner "merge it into main"), fast-forward.
+
+## feat(service-completed-columns): Completed tab shows results, not booking details (2026-12-21)
+- Service > Completed (table view): Ticket · Customer · Type · Technician · Rating · Google review · Bill · Productivity. Complaint/Priority/Appointment/SLA stay on the ticket page; other tabs and Kanban unchanged.
+- One extra read (`listCompletedTicketExtras`, ids in batches of 100) only while Completed is shown. Pure helper `lib/completedTicketSummary.ts`. No DB change.
+- Status 2026-12-21: MERGED to main (owner "merge it into main"). No DB change.
+
+## feat(sale-spare-quick-create): create a spare from New Sale (2026-12-21)
+- Items → Spares picker: "+ Create spare" (master only). Dialog saves the spare plus its opening stock, then adds it to the cart. Duplicate names are blocked.
+- Shared `QuickCreateItemDialog` now backs both the product and spare dialogs; `quickCreateProduct.ts` renamed to `quickCreate.ts`. No DB change.
+
+## feat(sale-product-quick-create): create a product from New Sale (2026-12-21)
+- Items → Product picker: "+ Create product" (master only) when the typed name isn't an active product. Dialog saves the product plus its opening stock, then adds it to the cart. Duplicates are blocked.
+- New: `QuickCreateProductDialog.tsx`, `quickCreateProduct.ts` (+ test), `addOpeningStock` in services/inventory.ts; `CreatableSelectField` exported. No DB change.
+
+## feat(ticket-numbers): tickets numbered #1, #2 … (2026-12-21, LIVE)
+- Migration 20270222100000: `doc_counters` + `_next_doc_no` (row-locked, gapless), `service_tickets.ticket_no` set by trigger, unchangeable, unique per org; existing tickets numbered in creation order with their triggers off; customer `list_my_tickets_filtered` returns `ticket_no` and its Booking number filter matches `12`/`#12`. Rollback file included.
+- Screens show `#n` (Service list/kanban/detail, header search, rework, lead, New Sale, New Complaint hint, system pages, customer bookings); admin + header search by number; old code still found.
+- WhatsApp `ticket_ref` = `#12`, `complaint_number` = `12` (wa-event-context, wa-scheduled-tasks). Deployed: wa-scheduled-tasks v29. Held: wa-milestone-dispatch, wa-dispatch-now, wa-otp-dispatch, wasi-webhook, whatsapp-webhook (last deployed Oct/Nov; a deploy would also ship ~2 months of unrelated shared WhatsApp changes) — until deployed, their messages keep the old short code.
+## feat(complaint-default-date): New Complaint date defaults to today (2026-12-21)
+- Admin → Service → New Complaint: the appointment date now starts on the day the ticket is created (IST); staff can still pick another day.
+- Saved drafts keep their date unless it is empty or already past (then today). Helper `complaintDateOrToday` in `src/lib/validation/service.ts`.
+- Status 2026-12-21: SHIPPED. Main b9bbd09 (fast-forward), full suite 2279 pass / 17 skipped, tsc clean, Vercel deploy completed.
+- No DB change.
+
+## feat(customer-wa-rating): customer rates the service from WhatsApp (2026-12-19)
+- Technician app: no rating screen after OTP; goes home with a "customer will get a WhatsApp to rate" toast. RatingPage, its route, hooks and queue functions removed; old queued rating items still drain (sync.ts unchanged).
+- New public page `/rate/:token` (no login, en/ta): 1-5 stars + optional comment; Google review button only at or above `review_link_min_stars` (owner: 5). Below it: low_rating notification to operation_admin + master.
+- Edge Function `rate-visit` + migration 20270221100000 (`rating_links`, three service_role-only functions). Customer rating credits the technician (`google_review_clicked = true`).
+- Fix: feedback WhatsApp now passes `feedback_link` (template param), so the send no longer fails with missing_param, and creates a one-time 14-day link per visit.
+- Customer app booking page: Google button follows the same threshold.
+- Feedback runs on every 5-minute tick (soon after completion), honours the scheduled_tasks switch, holds 9 pm-8 am IST.
+- Status 2026-12-21: SHIPPED. Main 47f1086, Vercel live, migration + `rate-visit` + `wa-scheduled-tasks` deployed.
+- Template `gvm_service_rating` submitted to Meta (pending, not wired). The feedback event still uses the approved `gvm_customer_feedback`.
 
 ## fix(service-header-mobile): Service page header buttons wrap on phones (2026-12-19)
 - Admin → Service: Table/Kanban, Appointments and New Complaint now wrap onto new lines instead of running off the screen (`flex-wrap` on the actions row). Desktop layout unchanged.

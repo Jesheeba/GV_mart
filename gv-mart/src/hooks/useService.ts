@@ -1,5 +1,6 @@
 import { useEffect } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { ticketRef } from "@/lib/docRefs"
 import { supabase } from "@/lib/supabase"
 import * as service from "@/services/service"
 import type { CreateComplaintInput, TicketFiltersInput } from "@/services/service"
@@ -46,6 +47,15 @@ export function useTicketsList(orgId: string | undefined, filters: TicketFilters
   })
 }
 
+/** Service > Completed table extras; runs only while that chip is shown. */
+export function useCompletedTicketExtras(ticketIds: string[], invoiceIds: string[], enabled: boolean) {
+  return useQuery({
+    queryKey: ["service_tickets", "completedExtras", ticketIds, invoiceIds],
+    queryFn: () => service.listCompletedTicketExtras(ticketIds, invoiceIds),
+    enabled: enabled && ticketIds.length > 0,
+  })
+}
+
 /** Header search dropdown's ticket half — see service.ts#searchTicketsQuick. */
 export function useTicketSearch(orgId: string | undefined, term: string) {
   return useQuery({
@@ -64,6 +74,17 @@ export function useTicketDisplayNames(ticketIds: string[]) {
     enabled: sortedIds.length > 0,
     staleTime: 60_000,
   })
+}
+
+/** `#12` for a ticket known only by id; falls back to the old code while loading or if unreadable. */
+export function useTicketRef(id: string | null | undefined): string | null {
+  const q = useQuery({
+    queryKey: ["service_tickets", "ticket_no", id],
+    queryFn: () => service.getTicketNo(id!),
+    enabled: !!id,
+    staleTime: Infinity, // a ticket number never changes
+  })
+  return id ? ticketRef({ id, ticket_no: q.data }) : null
 }
 
 export function useTicket(id: string | undefined) {

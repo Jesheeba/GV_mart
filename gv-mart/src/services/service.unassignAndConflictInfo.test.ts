@@ -127,10 +127,26 @@ describe("getConflictAppointmentInfo — urgent reassign-error investigation (20
     expect(info?.jobLabel).toBe("Water Purifier")
   })
 
-  it("falls back to a short ticket id when nothing else names the job", async () => {
+  it("falls back to the ticket number when nothing else names the job (ticket-numbers)", async () => {
     responses.appointments = {
       data: {
         id: "conflict-appt-3",
+        scheduled_at: null,
+        ends_at: null,
+        ticket_id: "ticket-abc12345",
+        service_tickets: { ticket_no: 12, name_of_complaint: null, products: null, unlisted_product_name: null },
+      },
+      error: null,
+    }
+
+    const info = await getConflictAppointmentInfo("conflict-appt-3")
+    expect(info?.jobLabel).toBe("Ticket #12")
+  })
+
+  it("falls back to the short ticket id when the number is missing too", async () => {
+    responses.appointments = {
+      data: {
+        id: "conflict-appt-4",
         scheduled_at: null,
         ends_at: null,
         ticket_id: "ticket-abc12345",
@@ -139,8 +155,8 @@ describe("getConflictAppointmentInfo — urgent reassign-error investigation (20
       error: null,
     }
 
-    const info = await getConflictAppointmentInfo("conflict-appt-3")
-    expect(info?.jobLabel).toBe("Ticket ticket-a")
+    const info = await getConflictAppointmentInfo("conflict-appt-4")
+    expect(info?.jobLabel).toBe("Ticket #ticket-a")
   })
 
   it("returns null when the conflicting appointment no longer exists", async () => {

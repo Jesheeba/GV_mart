@@ -22,13 +22,15 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2"
 import { getDispatchV2Scope, isDispatchV2Enabled, resolveWasiTransport, sendMessage } from "../_shared/whatsapp.ts"
 import { v2Active, v2AppliesTo, type DispatchV2Scope } from "../_shared/wa-dispatch-scope.ts"
-import { markJobRan, shouldRunJob } from "../_shared/wa-job-pacing.ts"
+import { isJobEnabled, markJobRan, shouldRunJob } from "../_shared/wa-job-pacing.ts"
 import { MAX_SEND_ATTEMPTS, MILESTONE_REF_TYPES, notifyGaveUpOnSend } from "../_shared/wa-milestone-dispatch-core.ts"
 import { customerLanguageAndName } from "../_shared/wa-event-context.ts"
+import { ticketMsgRef } from "../_shared/wa-event-format.ts"
 import { mapWasiTemplateList } from "../_shared/wasi-templates.ts"
 import { ALERT_TYPES, istDayStartIso, skippedAlertDue, stuckAlertDue, stuckBeforeIso } from "../_shared/wa-alerts.ts"
 import { checkAndAlertStaleJobs, recordHeartbeat } from "../_shared/cron-heartbeat.ts"
 import { bearerMatches } from "../_shared/bearer.ts"
+import { isFeedbackQuietHourIst, issueRatingLink, latestCompletedVisit, type VisitForRating } from "../_shared/rating-link.ts"
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
@@ -104,9 +106,16 @@ async function runFeedbackRequests(admin: SupabaseClient, orgId: string, errors:
   let sent = 0
   let skipped = 0
   const since = new Date(Date.now() - DEDUPE_LOOKBACK_HOURS * 3_600_000).toISOString()
+  // The link is the whole point of this message (customer rates 1-5 with no login, build-docs/features/
+  // customer-whatsapp-rating.md): without a public app URL we would send a link-less template, so send nothing.
+  const appUrl = Deno.env.get("WA_PUBLIC_APP_URL")?.trim() || null
+  if (!appUrl) {
+    errors.push(`[${orgId}] feedback_request skipped: WA_PUBLIC_APP_URL is not set`)
+    return { sent, skipped }
+  }
   const { data: tickets, error } = await admin
     .from("service_tickets")
-    .select("id, customer_id, name_of_complaint, updated_at, customers(name, mobile)")
+    .select("id, ticket_no, customer_id, name_of_complaint, updated_at, customers(name, mobile), service_visits(id, timer_end, ratings(id))")
     .eq("org_id", orgId)
     .eq("status", "completed")
     .gte("updated_at", since)
@@ -118,13 +127,30 @@ async function runFeedbackRequests(admin: SupabaseClient, orgId: string, errors:
   for (const ticket of tickets ?? []) {
     const customer = ticket.customers as unknown as { name: string; mobile: string | null } | null
     if (!customer?.mobile) continue
+    const visit = latestCompletedVisit(ticket.service_visits as unknown as VisitForRating[])
+    if (!visit || visit.rated) {
+      skipped++
+      continue
+    }
+    // Checked BEFORE issuing a link: issuing replaces the visit's token, so doing it on every 5-minute run would
+    // break the link the customer already has.
     if (await alreadySentRecently(admin, orgId, "service_tickets", ticket.id, "feedback_request")) {
       skipped++
       continue
     }
-    const body = `Hi ${customer.name}, thanks for choosing GV Mart! How was your recent service (${ticket.name_of_complaint})? We'd love your feedback.`
+    let feedbackLink: string
+    try {
+      feedbackLink = await issueRatingLink(async (row) => {
+        const { error: upsertError } = await admin.from("rating_links").upsert(row, { onConflict: "visit_id" })
+        if (upsertError) throw upsertError
+      }, { orgId, visitId: visit.id, appUrl })
+    } catch (err) {
+      console.error("wa-scheduled-tasks: rating link upsert failed", err)
+      errors.push(`[${orgId}] rating link for ticket ${ticket.id} failed: ${err instanceof Error ? err.message : String(err)}`)
+      continue
+    }
+    const body = `Hi ${customer.name}, thanks for choosing GV Mart! How was your recent service (${ticket.name_of_complaint})? Please rate us here: ${feedbackLink}`
     const { language } = await customerLanguageAndName(admin, ticket.customer_id)
-    const appUrl = Deno.env.get("WA_PUBLIC_APP_URL")?.replace(/\/+$/, "") ?? null
     await sendMessage(admin, {
       orgId,
       to: customer.mobile,
@@ -138,9 +164,12 @@ async function runFeedbackRequests(admin: SupabaseClient, orgId: string, errors:
       vars: {
         name: customer.name,
         customer_name: customer.name,
-        ticket_ref: ticket.id.replace(/-/g, "").slice(0, 8).toUpperCase(),
+        ticket_ref: ticketMsgRef(ticket.ticket_no, ticket.id),
         complaint: ticket.name_of_complaint,
-        rating_link: appUrl ? `${appUrl}/customer/bookings/${ticket.id}` : null,
+        // gvm_customer_feedback's param map wants feedback_link (20261204210000); this used to send only
+        // rating_link, so the template send failed with missing_param:feedback_link.
+        feedback_link: feedbackLink,
+        rating_link: feedbackLink,
       },
     })
     sent++
@@ -477,14 +506,19 @@ Deno.serve(async (req) => {
   const errors: string[] = []
   const results = []
   for (const org of orgs ?? []) {
+    // The customer rating link goes out soon after the job is completed (owner 2026-12-19), so it runs on every
+    // 5-minute tick, not on the once-a-day interval below. It still honours the scheduled_tasks on/off switch and
+    // quiet hours; runFeedbackRequests' own 25 h dedupe keeps it to one message per ticket.
+    const feedback = !isFeedbackQuietHourIst() && (await isJobEnabled(admin, org.id, "scheduled_tasks"))
+      ? await runFeedbackRequests(admin, org.id, errors)
+      : { sent: 0, skipped: 0, held: true }
     if (!(await shouldRunJob(admin, org.id, "scheduled_tasks"))) {
-      results.push({ orgId: org.id, skipped: true })
+      results.push({ orgId: org.id, skipped: true, feedback })
       continue
     }
     const templateSync = await runWasiTemplateSync(admin, org.id, errors)
     const dispatchAlerts = await runDispatchAlerts(admin, org.id, errors)
     const amc = await runAmcReminders(admin, org.id, errors)
-    const feedback = await runFeedbackRequests(admin, org.id, errors)
     const retries = await runFailedSendRetries(admin, org.id, errors)
     const monthlyRfq = await runMonthlyQuoteRequests(admin, org.id, errors)
     const resolvedQuotes = await runResolveQuoteRequests(admin, org.id, errors)

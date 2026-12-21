@@ -17,7 +17,7 @@ import { useLeadKindOptions, useLeadProductTypeOptions } from "@/hooks/useLeadLi
 import { LeadDetailFieldsCard } from "./LeadDetailFieldsCard"
 import { LeadDetailPanel } from "./LeadDetailPanel"
 import { LeadTimeline } from "./LeadTimeline"
-import { useReopenConvertedTicket } from "@/hooks/useService"
+import { useReopenConvertedTicket, useTicketRef } from "@/hooks/useService"
 import { useToast } from "@/components/ui/toast-context"
 import { LogInteractionSheet } from "./LogInteractionSheet"
 import { SetFollowupDialog } from "./SetFollowupDialog"
@@ -40,6 +40,7 @@ export function LeadDetailPage() {
   const { label: productTypeLabel } = useLeadProductTypeOptions()
   const schedule = useLeadSchedule(profile?.org_id).data ?? DEFAULT_LEAD_SCHEDULE
   const lead = useLead(leadId)
+  const sourceTicketRef = useTicketRef(lead.data?.source_ticket_id)
 
   const [interactionOpen, setInteractionOpen] = useState(false)
   const [setFollowupOpen, setSetFollowupOpen] = useState(false)
@@ -119,7 +120,7 @@ export function LeadDetailPage() {
               <p className="flex items-center gap-1.5 pt-1 text-xs font-medium text-info">
                 <Wrench className="size-3" />
                 <Link to={`/admin/service/${l.source_ticket_id}`} className="underline">
-                  {t("serviceToSale.replacementFor", { ticket: l.source_ticket_id.slice(0, 8).toUpperCase() })}
+                  {t("serviceToSale.replacementFor", { ticket: sourceTicketRef })}
                 </Link>
               </p>
             ) : null}

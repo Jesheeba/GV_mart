@@ -1457,11 +1457,6 @@ export async function queueGenerateEnquiry(input: {
   })
 }
 
-/** GV.md 1.2: records that the technician's on-screen "leave a Google review" link was actually tapped this visit — the live gate for the review-time allowance (ratings.google_review_clicked). See mark_google_review_clicked RPC. */
-export async function queueMarkGoogleReviewClicked(input: { orgId: string; visitId: string }) {
-  await enqueue("rating.mark_review_clicked", { orgId: input.orgId, visitId: input.visitId })
-}
-
 // ── Build Order A2 — on-site AMC sell ───────────────────────────────────────
 // Deliberately separate from services/amc.ts's admin-scoped sellAmcPlan (same
 // "kept apart from the staff-facing version even though several queries
@@ -1503,18 +1498,6 @@ export async function queueSellAmcOnsite(input: {
     paymentDescription: input.paymentDescription,
     gstInclusive: input.gstInclusive,
     noGst: input.noGst,
-  })
-}
-
-// ── TECH-08 Rating ─────────────────────────────────────────────────────────
-
-export async function queueSubmitRating(input: { orgId: string; visitId: string; stars: number; review?: string; lowRatingReason?: string }) {
-  await enqueue("rating.submit", {
-    orgId: input.orgId,
-    visitId: input.visitId,
-    stars: input.stars,
-    review: input.review,
-    lowRatingReason: input.lowRatingReason,
   })
 }
 
