@@ -4,6 +4,7 @@
 ## feat(sales-kpi-on-sales-page): sales KPI cards moved to Sales & Invoices (2026-12-21)
 - Sales & Invoices: the 6 cards (target, GST switch, Collected, Outstanding) replace Today's Sales + Product/Spares/AMC Today cards; each card has a "Today: ₹x" line in the current month; follows the page's Month picker; Quotation → Sale kept as a toolbar line.
 - Reports → Sales: Sales KPIs row removed (tab as before). No DB change.
+- MERGED main 957b5206; live on production (checked with master test login, writes blocked).
 
 ## fix(whatsapp-stage-messages-fix): merged to main e6046a22 + 4 functions DEPLOYED (2026-12-21)
 - Versions: wa-milestone-dispatch v18 and wa-scheduled-tasks v30 (no JWT, own secret); wa-dispatch-now v16 and invoice-share v3 (JWT). Same JWT settings as before; each answers 401 without a key.

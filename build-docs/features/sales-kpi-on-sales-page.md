@@ -41,4 +41,4 @@ The owner wants the 6 cards (target, GST switch, Collected, Outstanding) on the 
 7. tsc clean, vitest green, desktop + phone screenshots on the real app.
 
 ## Status (2026-12-21)
-- Built on `feat/sales-kpi-on-sales-page`, not merged. No DB change. Reports → Sales tab is byte-identical to before the cards (diff vs 5157d276 empty).
+- MERGED main 957b5206 (2026-12-21) after merging main twice (doc conflicts only; TESTING.md line endings changed on main → took main's copy + this section). Merged tree: 2452 pass / 17 skipped, tsc clean. Production (gv-mart.vercel.app, master test login, writes blocked, none attempted): Sales & Invoices shows the 6 cards with live Dec figures + target 7%; Reports → Sales has 0 "Sales KPIs" sections. No DB change. Reports → Sales tab is byte-identical to before the cards (diff vs 5157d276 empty).
