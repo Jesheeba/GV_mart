@@ -374,7 +374,8 @@ export function TicketDetailPage() {
           toast.success(t("service.detail.overrideSuccess"))
           refetch()
         },
-        onError: () => toast.error(t("common.actionFailed")),
+        // The server refuses while the technician's bill is still queued on their phone (20270228100000).
+        onError: (err) => toast.error(t(err.message?.includes("bill_missing") ? "service.detail.overrideBillMissing" : "common.actionFailed")),
       }
     )
   }

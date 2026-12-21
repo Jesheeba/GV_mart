@@ -2629,6 +2629,7 @@
       "overrideOtpReasonPlaceholder": "e.g. Customer's phone was unreachable, service confirmed verbally on-site",
       "overrideOtpConfirm": "Confirm override",
       "overrideSuccess": "Visit marked complete — OTP bypassed and logged.",
+      "overrideBillMissing": "The technician's bill hasn't reached the office yet, so this visit can't be closed. Ask them to open the app with mobile data on so the bill can send, then try again.",
       "deleteConfirm": "Permanently delete this ticket? This cannot be undone.",
       "deleteSuccess": "Ticket deleted.",
       "deleteBlocked": "This ticket has an invoice or a charged visit attached and cannot be deleted — cancel it instead.",

@@ -1,6 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## service-override-bill-check (2026-12-21)
+- `supabase/tests/service_override_bill_check.test.sql` AC1-AC4: rehearsal run 1 (live, one request, ends in RAISE) **8/8 PASS**; row counts and function md5 identical before/after.
+- AC5 (office message): no component test; covered by `tsc -b` clean and the i18n key added to en + ta. Full suite 2402 pass / 17 skipped.
+- Applied live after owner "yes block the office override OTP too"; post-check: md5 6a74fba1, check present, 1 overload, authenticated + service_role execute, anon not, version registered, row counts unchanged.
+
 ## whatsapp-stage-messages-fix Phase 1 (2026-12-21)
 - `wa-event-context.test.ts` +12: every stage (booked, assigned, on the way, completed, installation, sale bill, payment, enquiry, quotation, AMC registered, AMC reminder) fills every `{{variable}}` of its approved template (lists copied from Wasi 2026-12-21). Found and fixed: the AMC renewal reminder never sent `amc_number`, so every reminder would fail with `missing_param`, and it sent the date unformatted.
 - `invoice-share-rules.test.ts`: the template name changed to `gvm_invoice_pdf` by design (D5); the test was pinning the old name. Added: the header-less `gvm_invoice_document` is never used.
