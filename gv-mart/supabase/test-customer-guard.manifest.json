@@ -44,6 +44,7 @@
     "report_top_customers": "reads only through _report_invoice_base, which excludes flagged customers",
     "report_sales_category_drill": "reads only through _sales_mgmt_lines -> _report_invoice_base, which excludes flagged customers",
     "report_sales_monthly_revenue": "reads only through _report_invoice_base, which excludes flagged customers",
+    "report_sales_kpi": "reads only through _report_invoice_base and _sales_mgmt_lines (built on it), which exclude flagged customers; sales_targets has no customer",
     "report_service_monthly_revenue": "reads only through _report_invoice_base, which excludes flagged customers",
     "compute_salary": "sums incentives_earned and salary rows only; no customer-linked data",
     "report_expenses_salary_by_staff": "expenses/salary ledger; no customer-linked data",

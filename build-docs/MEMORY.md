@@ -369,5 +369,6 @@
 
 ## Sales KPI cards + monthly target (2026-12-21)
 - Owner: monthly total-sales target (master sets); Outstanding = unpaid on the period's bills; With/Without GST toggle; new row on top of Sales Management, existing cards kept.
-- My calls (pending approval): target stores its own GST basis; running month compares MTD vs full target; Collected = paid so far on the period's bills.
+- Owner approved the plan 2026-12-21 ("start building"), so these are agreed: target stores its own GST basis; running month compares MTD vs full target; Collected = paid so far on the period's bills.
+- Build calls: phone shows 1 card per row (₹ amounts never wrap); toggle defaults to With GST; `sales_targets` has no client access at all (definer RPCs only).
 - New RPC `report_sales_kpi`, not a redefinition of `report_sales_management` (parallel clobber rule).

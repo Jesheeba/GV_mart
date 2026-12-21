@@ -1,4 +1,4 @@
-# PLAN — Sales KPI cards + monthly sales target (2026-12-21, awaiting owner approval)
+# PLAN — Sales KPI cards + monthly sales target (2026-12-21, approved 2026-12-21, built (migration not applied))
 
 Branch `feat/sales-kpi-cards` (from origin/main 5157d276), worktree `_local_only/worktrees/sales-kpi-cards`. Previous plans are in git history.
 

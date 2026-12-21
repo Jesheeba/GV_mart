@@ -11,7 +11,7 @@ The owner wants one glance at this period's sales: total against target, the spl
 - GST: a **With GST / Without GST** toggle on the cards (owner: "need to see both").
 - Placement: a new row at the top of the tab. The existing Revenue / Invoices / Avg / GP / NP cards stay, below it.
 
-## Cards (2 per row on a phone, 3 per row on wider screens)
+## Cards (1 per row on a phone so ₹ amounts never wrap, 2 in a narrow panel, 3 on wider screens)
 | Card | Big number | Line under it |
 |---|---|---|
 | Total Sales | sales in period | `Target ₹X` + progress bar + `N% achieved` (orange bar, green at ≥100%) |
@@ -20,7 +20,7 @@ The owner wants one glance at this period's sales: total against target, the spl
 | AMC Sales | AMC pillar | `AMC sold: N` (one AMC bill = one contract) |
 | Sales Amount Collected (green) | paid on this period's bills | `N% of sales` |
 | Outstanding Amount (red) | unpaid on this period's bills | `N bills` |
-- Each card also gets the existing change line vs the Compare With period.
+- The count line sits right under the number; then the existing change line vs the Compare With period (Outstanding: a fall is green).
 - Service and Rent are not cards. They are in Total Sales and in the pillar table below.
 
 ## Calculation rules
@@ -33,7 +33,7 @@ The owner wants one glance at this period's sales: total against target, the spl
 
 ## Architecture
 - **DB (one migration, new objects only):**
-  - Table `sales_targets(org_id, month date /* 1st of month */, amount numeric > 0, gst_basis text check in ('incl','excl'), set_by, updated_at)`, unique `(org_id, month)`. RLS on; read for the org's staff; no direct writes.
+  - Table `sales_targets(org_id, month date /* 1st of month */, amount numeric > 0, gst_basis text check in ('incl','excl'), set_by, updated_at)`, unique `(org_id, month)`. RLS on, no policies, all rights revoked: read only through `report_sales_kpi`, written only through `set_sales_target`.
   - `set_sales_target(p_month date, p_amount numeric, p_basis text)`: master only. Upsert. `p_amount` null removes the target. Validates month is the 1st, amount > 0, and basis.
   - `report_sales_kpi(p_from date, p_to date) → jsonb`: totals + pillar sales incl/excl GST, units, bill counts, collected/outstanding incl/excl, and the target(s) overlapping the range. The existing `report_sales_management` is **not** redefined (avoids the parallel-session clobber).
   - EXECUTE revoked from `public, anon`; granted to `authenticated` only for the two public RPCs.
@@ -42,10 +42,11 @@ The owner wants one glance at this period's sales: total against target, the spl
 
 ## Impact map
 - `SalesManagementReportTab.tsx`: adds the card row and passes `range` / `compared`. Rest unchanged.
-- `ReportTiles.StatCard`: may gain an optional `tone` (green/red value) and a `footer` slot for the progress bar. Its existing callers keep the defaults.
+- `ReportTiles.StatCard`: gained optional `tone` (green/red value) and `footer` (under the number). Existing callers unchanged.
 - `useReports.ts` / React Query keys: new key; the target dialog invalidates it on save.
 - `_report_invoice_base`: read only. A change to it later changes these cards too (intended: same numbers as every report).
-- `database.ts` (hand-maintained): add `sales_targets` + the 2 RPC types.
+- `database.ts`: not changed (the service calls the RPCs untyped, same as salesManagement.ts; the table has no client access).
+- `supabase/test-customer-guard.manifest.json`: `report_sales_kpi` exempt (reads only through `_report_invoice_base`).
 - i18n `en.json` / `ta.json`: new `reports.salesMgmt.kpi.*` keys. The missing-key guard test must stay green.
 - No change to: invoices, payments, Accounts outstanding, KPI tile strip, other report tabs.
 
@@ -70,3 +71,6 @@ The owner wants one glance at this period's sales: total against target, the spl
 6. Master can set, change and remove a month's target. Non-master cannot (RPC rejects), and sees no Set button.
 7. Change lines appear when Compare With is on, and hide when the compared period has no data.
 8. tsc clean, vitest green, SQL rehearsal in a rolled-back transaction passes, phone + desktop screenshots checked in the real app shell.
+
+## Status (2026-12-21)
+- Built on `feat/sales-kpi-cards`. Migration + rollback + `supabase/tests/sales_kpi_cards.test.sql` committed. **Not applied live**: needs the owner's words. Until it is applied, the card row shows "Couldn't load · Retry" (the rest of the tab is unaffected).

@@ -1,6 +1,11 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(sales-kpi-cards): sales KPI cards + monthly target on Reports → Sales Management (2026-12-21, NOT LIVE)
+- 6 cards on top: Total sales (target bar + % achieved), Product (units), Spare (invoices), AMC (AMC sold), Collected (green), Outstanding (red); With/Without GST toggle; change lines vs Compare With.
+- Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
+- Migration 20270223100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Not applied.
+
 ## feat(ticket-numbers): tickets numbered #1, #2 … (2026-12-21, LIVE)
 - Migration 20270222100000: `doc_counters` + `_next_doc_no` (row-locked, gapless), `service_tickets.ticket_no` set by trigger, unchangeable, unique per org; existing tickets numbered in creation order with their triggers off; customer `list_my_tickets_filtered` returns `ticket_no` and its Booking number filter matches `12`/`#12`. Rollback file included.
 - Screens show `#n` (Service list/kanban/detail, header search, rework, lead, New Sale, New Complaint hint, system pages, customer bookings); admin + header search by number; old code still found.

@@ -1,6 +1,14 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## sales-kpi-cards (2026-12-21)
+- Rehearsal (live, one request, ends in RAISE; `_local_only/rehearsal-files/2026-12-21_sales_kpi.rehearsal.sql`): run 1–3 stopped on seed data only (products need brand/model; tickets need ticket_no under replica mode; cancellation check needs written_off = bill − paid). Run 4: 34/35. The 1 FAIL was a test bug: expected 9 bills, January has 8 non-test bills. Fixed the expectation. Run 5: **35/35 PASS** (AC1–AC3 totals both bases, pillars, units, counts, collected capped on overpaid, refunds netted, collected + outstanding = total both bases, outstanding bills skip same-period cancellations, AC5 month/year/range targets on own basis, upsert, AC6 remove + master-only, other-org isolation, non-master nulls, technician refused, table not readable, bad input ×5, empty period, grants).
+- Read-only residue check after: 0 test orgs, 0 test customers, no `sales_targets`, 0 functions.
+- `src/services/salesKpi.test.ts` 15 PASS (map, non-master nulls, AC5 targetSummary month/year/over-100/none/day-week-custom, sharePct divide-by-zero, parseTarget bad input + ₹100 crore edge).
+- Guard test `testCustomerGuard` failed first (new report function not in manifest) → added `report_sales_kpi` to exempt with reason (reads only via `_report_invoice_base`). Real decision, not a weakened test.
+- Full suite: 2313 pass / 17 skipped (195 files); `tsc` clean; oxlint: 1 pre-existing warning (PeriodFilter.tsx, untouched).
+- Visual check (local vite, real master login, read-only; RPC answered by fixture as it isn't live; writes blocked): desktop 3×2 and phone 1-column screenshots, GST toggle, target bar 85%, Outstanding fall shown green, target dialog prefilled, blocked save → error toast and dialog stays open.
+
 ## ticket-numbers (2026-12-21)
 - `src/lib/docRefs.test.ts` 18 PASS (AC6 `#n` display + fallback; search parsing `12`/`#12`/rejects hex, 0, 10 digits); `wa-event-format.test.ts` +1 (AC7 `#12` in messages).
 - `service.unassignAndConflictInfo.test.ts`: old test expected label `Ticket ticket-a`; label is now `Ticket #12` by design → test updated + a no-number fallback case added (test was pinning the old format, not a bug).

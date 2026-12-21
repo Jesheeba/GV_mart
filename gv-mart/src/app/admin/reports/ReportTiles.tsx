@@ -57,8 +57,12 @@ export function Block({ title, hint, children }: { title: string; hint?: string;
 }
 
 /** Summary card: label, big value with its % beside it, then one change line and at most one warning. */
-export function StatCard({ label, value, pctText, change, note, warning, loading, className }: {
+export function StatCard({ label, value, pctText, change, note, warning, loading, className, tone, footer }: {
   label: string; value: ReactNode; pctText?: string; change?: ReactNode; note?: ReactNode; warning?: ReactNode; loading: boolean; className?: string
+  /** Colour the big number (Collected green, Outstanding red); default plain text. */
+  tone?: "success" | "danger"
+  /** Extra content under the number, before the change line (e.g. a target progress bar). */
+  footer?: ReactNode
 }) {
   return (
     <div className={cn("flex h-full min-w-0 flex-col gap-1.5 rounded-xl border border-border bg-card p-5", className)}>
@@ -67,12 +71,13 @@ export function StatCard({ label, value, pctText, change, note, warning, loading
         <Skeleton className="h-7 w-28" />
       ) : (
         <p className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-          <span className="text-2xl font-bold text-text">{value}</span>
+          <span className={cn("text-2xl font-bold", tone === "success" ? "text-success" : tone === "danger" ? "text-danger" : "text-text")}>{value}</span>
           {pctText ? <span className="rounded-full bg-surface-alt px-2 py-0.5 text-xs font-semibold text-text-muted">{pctText}</span> : null}
         </p>
       )}
       {!loading ? (
         <div className="space-y-1 text-xs leading-snug">
+          {footer}
           {change}
           {note ? <p className="text-text-muted">{note}</p> : null}
           {warning ? <p className="text-warning">{warning}</p> : null}
