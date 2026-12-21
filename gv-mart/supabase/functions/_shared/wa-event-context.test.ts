@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { resolveEventContext } from "./wa-event-context.ts"
 import type { PendingRow } from "./wa-dispatch-v2.ts"
+import { amcReminderVars } from "./wa-event-format.ts"
 
 // resolveEventContext reads Deno.env directly (WA_PUBLIC_APP_URL) — every other test file in this
 // project mocks wa-event-context.ts away entirely rather than executing it under vitest/Node. This
@@ -25,7 +26,9 @@ function fakeAdmin(byId: Record<string, Record<string, Record<string, unknown>>>
     b.abortSignal = () => b
     b.maybeSingle = async () => {
       const id = filters.id as string | undefined
-      const row = id ? byId[table]?.[id] : undefined
+      if (id) return { data: byId[table]?.[id] ?? null, error: null }
+      // no id filter (appointments by ticket_id): first byParent row matching every filter
+      const row = (byParent[table] ?? []).find((r) => Object.entries(filters).every(([k, v]) => r[k] === v))
       return { data: row ?? null, error: null }
     }
     // invoice_items/quotation_items: awaited directly (no maybeSingle), filtered by parent fk column
@@ -185,5 +188,70 @@ describe("resolveEventContext — service_ticket product_name addition", () => {
     })
     const ctx = await resolveEventContext(admin, baseRow({ ref_type: "service_ticket", ref_id: "ticket-2", customer_id: "cust-1" }))
     expect(ctx.vars.product_name).toBe("Custom RO Unit")
+  })
+})
+
+// whatsapp-stage-messages-fix: every stage's APPROVED template gets every {{variable}} it needs. Variable lists copied from
+// the live Wasi template bodies (read 2026-12-21); a missing one would fail the send with missing_param:<name>.
+describe("whatsapp-stage-messages-fix: every customer stage fills its approved template", () => {
+  const TEMPLATE_VARS: Record<string, string[]> = {
+    gvm_complaint_registration: ["customer_name", "complaint_number"],
+    gvm_technician_assigned: ["customer_name", "complaint_number", "technician_name", "technician_phone"],
+    gvm_technician_on_the_way: ["customer_name", "technician_name", "complaint_number"],
+    gvm_service_completed: ["customer_name", "complaint_number"],
+    gvm_installation_completed: ["customer_name", "product_name"],
+    gvm_purchase_confirmation: ["customer_name", "product_name"],
+    gvm_payment_received: ["customer_name", "amount", "complaint_number"],
+    gvm_product_enquiry: ["customer_name", "product_name", "enquiry_number"],
+    gvm_quotation_generated: ["customer_name", "product_name", "quotation_number", "amount"],
+    gvm_amc_registration: ["customer_name", "amc_number", "expiry_date"],
+    gvm_amc_renewal_reminder: ["customer_name", "amc_number", "expiry_date"],
+  }
+  const admin = fakeAdmin(
+    {
+      customers: { "cust-1": { name: "Revathi", primary_profile_id: null } },
+      service_tickets: { "tk-1": { id: "tk-1", ticket_no: 12, name_of_complaint: "Water leak", product_id: "prod-1", unlisted_product_name: null } },
+      service_visits: { "visit-1": { ticket_id: "tk-1", technician_id: "tech-1" } },
+      technicians: { "tech-1": { profile_id: "prof-t" } },
+      profiles: { "prof-t": { full_name: "Aakash", phone: "9000000009" } },
+      products: { "prod-1": { name: "Kent Pearl RO" } },
+      invoices: { "inv-1": { id: "inv-1", invoice_no: "2026-27/5", total: 4400, created_at: "2026-12-19T09:00:00Z" } },
+      payments: { "pay-1": { id: "pay-1", amount: 1050 } },
+      leads: { "lead-1": { name: "Revathi", product_id: "prod-1" } },
+      quotations: { "q-1": { id: "q-1", total: 15999 } },
+      amc_contracts: { "amc-1": { id: "amc-1", expiry_date: "2027-12-01" } },
+    },
+    {
+      appointments: [{ ticket_id: "tk-1", scheduled_at: "2026-12-19T04:30:00Z", technician_id: "tech-1" }],
+      invoice_items: [{ invoice_id: "inv-1", item_type: "product", item_id: "prod-1" }],
+      quotation_items: [{ quotation_id: "q-1", item_type: "product", item_id: "prod-1" }],
+    }
+  )
+  const stages: [string, string, Partial<PendingRow>][] = [
+    ["1 booked", "gvm_complaint_registration", { ref_type: "service_ticket", ref_id: "tk-1" }],
+    ["2 assigned", "gvm_technician_assigned", { ref_type: "service_ticket", ref_id: "tk-1" }],
+    ["3 on the way", "gvm_technician_on_the_way", { ref_type: "service_visit", ref_id: "visit-1" }],
+    ["5 completed", "gvm_service_completed", { ref_type: "service_ticket", ref_id: "tk-1" }],
+    ["5 installation completed", "gvm_installation_completed", { ref_type: "service_ticket", ref_id: "tk-1" }],
+    ["11 sale bill", "gvm_purchase_confirmation", { ref_type: "invoice", ref_id: "inv-1" }],
+    ["7 payment received", "gvm_payment_received", { ref_type: "payment", ref_id: "pay-1", payload: { ticket_id: "tk-1" } as never }],
+    ["9 enquiry", "gvm_product_enquiry", { ref_type: "lead", ref_id: "lead-1" }],
+    ["10 quotation", "gvm_quotation_generated", { ref_type: "quotation", ref_id: "q-1" }],
+    ["13 AMC registered", "gvm_amc_registration", { ref_type: "amc_contract", ref_id: "amc-1" }],
+  ]
+  for (const [stage, template, ref] of stages) {
+    it(`${stage}: ${template} gets every variable`, async () => {
+      const { vars } = await resolveEventContext(admin, baseRow({ customer_id: "cust-1", ...ref }))
+      for (const v of TEMPLATE_VARS[template]) expect(vars[v], `${template}.${v}`).toBeTruthy()
+    })
+  }
+  it("assigned: technician name and phone come from the ticket's appointment", async () => {
+    const { vars } = await resolveEventContext(admin, baseRow({ customer_id: "cust-1", ref_type: "service_ticket", ref_id: "tk-1" }))
+    expect([vars.technician_name, vars.technician_phone, vars.complaint_number]).toEqual(["Aakash", "9000000009", "12"])
+  })
+  it("14 AMC renewal reminder: amc_number is sent (was missing) and the date is formatted", () => {
+    const vars = amcReminderVars({ id: "amc-1-abcdef", expiry_date: "2027-12-01", customerName: "Revathi", productName: null, days: 30 }) as Record<string, string | null>
+    for (const v of TEMPLATE_VARS.gvm_amc_renewal_reminder) expect(vars[v], v).toBeTruthy()
+    expect(vars.expiry_date).not.toBe("2027-12-01")
   })
 })

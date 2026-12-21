@@ -43,9 +43,12 @@ describe("invoice share: customer number", () => {
 })
 
 describe("invoice share: business WhatsApp needs an approved PDF template", () => {
-  const row = { wasi_name: "gvm_invoice_document", status: "approved", header_type: "DOCUMENT", synced_at: created(60_000) }
-  it("ready when gvm_invoice_document is approved with a DOCUMENT header in a fresh sync", () => {
+  const row = { wasi_name: "gvm_invoice_pdf", status: "approved", header_type: "DOCUMENT", synced_at: created(60_000) }
+  it("ready when gvm_invoice_pdf is approved with a DOCUMENT header in a fresh sync", () => {
     expect(businessTemplateReady([row], NOW)).toBe(true)
+  })
+  it("D5: never uses the header-less gvm_invoice_document, even though it is approved", () => {
+    expect(businessTemplateReady([{ ...row, wasi_name: "gvm_invoice_document" }], NOW)).toBe(false)
   })
   it("not ready when the template has no document header (today's Wasi copy: header_type null)", () => {
     expect(businessTemplateReady([{ ...row, header_type: null }], NOW)).toBe(false)

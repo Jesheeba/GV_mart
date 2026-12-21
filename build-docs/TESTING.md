@@ -7,6 +7,16 @@
 - Real app, local vite + real master login, live data, writes blocked (none attempted): Sales & Invoices Dec 2026 = 68,684 / 58,090 / 2,312 / 2,832 / 61,604 / 7,080 + target ₹10,00,000 7% + Today ₹0 lines (AC2); Without GST switches all cards (AC3); November → no Today lines, "No target set" (AC4); Quotation → Sale shown (AC5); Set monthly target visible to master (AC6); Reports → Sales has 0 "Sales KPIs" sections and looks as before (AC1). Phone: 1 per row; Month label wrapped away from its box → wrapped together, re-shot OK.
 - Not checked visually: non-master view (no sales-staff test login); the rule itself is unchanged and covered by the SQL rehearsal.
 
+## whatsapp-stage-messages-fix Phase 1 (2026-12-21)
+- `wa-event-context.test.ts` +12: every stage (booked, assigned, on the way, completed, installation, sale bill, payment, enquiry, quotation, AMC registered, AMC reminder) fills every `{{variable}}` of its approved template (lists copied from Wasi 2026-12-21). Found and fixed: the AMC renewal reminder never sent `amc_number`, so every reminder would fail with `missing_param`, and it sent the date unformatted.
+- `invoice-share-rules.test.ts`: the template name changed to `gvm_invoice_pdf` by design (D5); the test was pinning the old name. Added: the header-less `gvm_invoice_document` is never used.
+- `waOutboxSentGuard.test.ts`: the migration added to the frozen list with its reason (re-issue of a baselined writer; legacy path still needs `sent`, normaliser covers `invoice`). Same as two earlier entries.
+- Full suite 2402 pass / 17 skipped; `tsc` clean.
+- `supabase/tests/whatsapp_stage_messages_fix.test.sql` written (shape, D2 mapping, AC1–AC6 incl. a service bill linked after insert and a same-transaction installation ticket). Live rolled-back rehearsal (migration + test in one request, owner go 2026-12-21): **13/13 PASS**. Afterwards function md5 is still 25af9180…, the trigger is still plain, the mapping is still gvm_customer_feedback, and no test customer, outbox or invoice rows are left.
+
+## service-bill-replay-conflict (2026-12-21)
+- `supabase/tests/service_bill_replay_conflict.test.sql` AC1-AC7: rehearsal run 1 (2026-12-21, owner OK) 13/13 PASS, row counts identical before/after. Applied live after owner "run the test and apply the safeguard".
+
 ## invoice-numbers (2026-12-21)
 - `docRefs.test.ts` +21 (AC5 invoiceRef + fallback, search by full no./tail/plain n/old code, non-matches, AC6 length); `invoice-share-rules.test.ts` +4 (GST number wins, `/` -> `-` in file names, template param); `invoiceShare.test.ts` +1 (file name).
 - Full suite: 2320 pass / 17 skipped (194 files); `tsc -b` clean.
