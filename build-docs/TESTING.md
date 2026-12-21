@@ -2,7 +2,7 @@
 
 
 ## service-bill-replay-conflict (2026-12-21)
-- `supabase/tests/service_bill_replay_conflict.test.sql` AC1-AC7 written; rehearsal NOT run yet (needs owner OK).
+- `supabase/tests/service_bill_replay_conflict.test.sql` AC1-AC7: rehearsal run 1 (2026-12-21, owner OK) 13/13 PASS, row counts identical before/after. Applied live after owner "run the test and apply the safeguard".
 
 ## invoice-numbers (2026-12-21)
 - `docRefs.test.ts` +21 (AC5 invoiceRef + fallback, search by full no./tail/plain n/old code, non-matches, AC6 length); `invoice-share-rules.test.ts` +4 (GST number wins, `/` -> `-` in file names, template param); `invoiceShare.test.ts` +1 (file name).

@@ -3,6 +3,7 @@
 ## Decisions 2026-12-21 (service-bill-replay-conflict)
 - Owner: "make sure this won't happen again" (Neduncheliyan Rs 0 bill). A replay that differs from the bill on record alerts operation_admin + master with the figures instead of an error: an error keeps the figures on one phone only. Doc: features/service-bill-replay-conflict.md.
 - Alert also goes to role master because the master's Notifications page only lists role = master rows.
+- 2026-12-21: 20270225100000 APPLIED live + registered (create_service_invoice md5 d6917f7b). Backup `_local_only/backups/2026-12-21_bill_replay_conflict/`. Open: office "override OTP" (admin_override_visit_completion) still closes a visit with no bill; never used (0); owner not yet asked to decide.
 
 ## Decisions 2026-12-19 (doc-numbering)
 - Tickets: plain `#1, #2 …` per org (owner). Before this they showed the uuid prefix; no number column existed.
