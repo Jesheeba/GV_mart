@@ -1,11 +1,16 @@
 # TESTING — Leads Dashboard Enhancement
 
 
-## wa-wire-remaining-stages step 1 (2026-12-21)
-- `supabase/tests/wa_wire_remaining_stages.test.sql`: rehearsal (live, one request with md5 guard + migration + tests, ends in RAISE) **17/17 PASS**.
-- Negative control (same tests, no migration): the 9 checks that depend on the fix FAIL as expected.
-- Found by the negative control: AMC visits were already excluded by the trigger's `WHEN (contract_id IS NULL)`. The real bug is warranty + rental visits. Doc F1 corrected; a warranty row exactly like create_sale's added as the real-path test.
-- Live after both runs: `_milestone_ticket_notify` md5 b4cd676c unchanged, 0 new mapping rows, 0 test orgs.
+## wa-wire-remaining-stages steps 1-2 (2026-12-21)
+- `supabase/tests/wa_wire_remaining_stages.test.sql`: rehearsal (live, one request ending in RAISE) **18/18 PASS**.
+  - Order inside the request: guard on the live trigger def + function md5 → migration → rollback (round-trip check: exact live trigger def back, 0 mappings) → migration again → tests.
+- Negative control (tests without the migration): the 10 checks that depend on the fix FAIL as expected.
+  - It showed that AMC visits were already excluded by `WHEN (contract_id IS NULL)`. The real bug is warranty + rental visits; doc F1 corrected.
+- First version re-issued `_milestone_ticket_notify`. `waOutboxSentGuard.test.ts` failed because a new migration had an outbox insert with 'sent'. Root cause fixed by changing only the trigger's WHEN clause (function untouched); the guard was not changed.
+- `wa-visit-reminders.test.ts` 20/20. While writing it, found that "UV / Non-RO Filter" matched `\bRO\b`; excluded "Non-RO" and fixed the expectation.
+- `deno check wa-scheduled-tasks/index.ts` clean. The new selects/embeds were run read-only against live: 6/6 valid, 0 rows today.
+- Full suite 2472 pass / 17 skipped; oxlint clean.
+- Live after all runs: trigger def + function md5 unchanged, 0 new mappings, 0 test orgs.
 
 ## service-override-bill-check (2026-12-21)
 - `supabase/tests/service_override_bill_check.test.sql` AC1-AC4: rehearsal run 1 (live, one request, ends in RAISE) **8/8 PASS**; row counts and function md5 identical before/after.

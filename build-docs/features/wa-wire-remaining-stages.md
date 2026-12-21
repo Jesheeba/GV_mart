@@ -1,6 +1,6 @@
 # Plan: wa-wire-remaining-stages (the last unwired customer WhatsApps)
 
-Status 2026-12-21: APPROVED. Step 1 built: migration 20270301100000, rehearsal 17/17, NOT applied. Follows [whatsapp-stage-messages-fix.md](whatsapp-stage-messages-fix.md) (rows 12, 15, 17). Owner: "wire them all except job-completion OTP".
+Status 2026-12-21: APPROVED. Steps 1-2 built: migration 20270301100000 (rehearsal 18/18, NOT applied) + 3 jobs in wa-scheduled-tasks (NOT deployed). Follows [whatsapp-stage-messages-fix.md](whatsapp-stage-messages-fix.md) (rows 12, 15, 17). Owner: "wire them all except job-completion OTP".
 Every send here stays behind the template sender flag (`wa_dispatch_v2_enabled`, still OFF) and test mode (test phone 9092766740 only). No customer gets anything new until that plan's go-live phase.
 
 ## 1. Purpose
@@ -27,11 +27,11 @@ Send these approved `gvm_*` templates, which nothing calls today, and stop a bur
 ## 4. Design
 | # | Message | Fires | Where |
 |---|---|---|---|
-| A | (stop) `booked` for scheduled AMC/warranty visit tickets | ticket insert | `_milestone_ticket_notify`, re-issued from the live body |
-| B | `gvm_amc_visit_confirmation` / `gvm_warranty_visit_confirmation` | daily: open AMC/warranty ticket whose `scheduled` appointment is today + 2 (IST) | `wa-scheduled-tasks` new job |
+| A | (stop) `booked` for scheduled warranty/rental visit tickets | ticket insert | the insert trigger's WHEN clause; the function is untouched |
+| B | `gvm_amc_visit_confirmation` / `gvm_warranty_visit_confirmation` | open AMC/warranty visit whose `scheduled` appointment is 1–2 days out (IST) | `wa-scheduled-tasks` new job |
 | C | Confirm / Change replies | customer taps a button | `wasi-webhook` → bot |
-| D | `gvm_warranty_service_reminder` | daily: missed warranty visit (D4) | `wa-scheduled-tasks` |
-| E | `gvm_paid_service_due_reminder` | daily: D3 rule | `wa-scheduled-tasks` |
+| D | `gvm_warranty_service_reminder` | missed warranty visit (D4) | `wa-scheduled-tasks` |
+| E | `gvm_paid_service_due_reminder` | D3 rule | `wa-scheduled-tasks` |
 | F | login code → `gvm_login_code` | customer asks for a code | mapping row swap, after the owner creates it |
 | G | invoice PDF → `gvm_invoice_pdf` | staff taps Share invoice | no code: invoice-share turns on once the sync sees it approved with a DOCUMENT header |
 
@@ -48,6 +48,12 @@ Send these approved `gvm_*` templates, which nothing calls today, and stop a bur
   - Visit + Change: task for operation_admin, "Customer asked to change visit date". Reply "Our team will call you to fix a new date."
   - Paid-service + either button: task for operation_admin to book or call. Reply "Our team will call you to book the service."
   - No match: the normal bot menu. Replies sit inside the 24 h window, so they are free text, with no template needed.
+- **B, D, E run on every tick (like the rating request), not in the daily slot.**
+  - The daily slot fires whenever the lagging GitHub cron does, which can be 3 am.
+  - They obey the scheduled_tasks on/off switch and quiet hours (9 pm–8 am), so customers get them from 8 am.
+  - Dedupe per ticket: B 72 h (2 days before, or 1 day before if that day was missed), D and E once ever.
+  - If a dedupe check itself fails, the job skips that round and never double-sends.
+- Rules live in `_shared/wa-visit-reminders.ts` (pure, unit-tested). "RO" = a category name with the word RO, but not "Non-RO" (UV / Non-RO Filter is excluded).
 - **Mappings:** 4 new `whatsapp_event_templates` rows for the real org, one per new event key: `visit_confirm.amc`, `visit_confirm.warranty`, `warranty_missed_visit`, `paid_service_due`.
 - **Never send blanks:** if any variable is missing, the row fails with missing_param (existing v2 rule).
 

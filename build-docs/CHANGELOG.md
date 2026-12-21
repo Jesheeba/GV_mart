@@ -1,6 +1,16 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## wa-wire-remaining-stages steps 1-2 (2026-12-21, branch feat/wa-wire-remaining-stages, NOT applied/deployed)
+- Migration 20270301100000:
+  - Warranty and rental visits scheduled at sale no longer queue "complaint registered" (insert trigger WHEN clause only).
+  - Adds 4 template mappings: visit_confirm.amc, visit_confirm.warranty, warranty_missed_visit, paid_service_due.
+- wa-scheduled-tasks gains 3 jobs (every tick, quiet hours respected):
+  - AMC/warranty visit confirmation 2 days before ("visit no. k of n").
+  - Missed warranty visit.
+  - Paid service due (RO, +3 months, 3 days before).
+- New `_shared/wa-visit-reminders.ts` (pure rules).
+
 ## fix(service-override-bill-check): office "Override OTP" can no longer close a visit with no bill (2026-12-21, LIVE)
 - `admin_override_visit_completion` refuses with `bill_missing` while the ticket has no invoice (same rule as `verify_visit_otp`). Ticket detail shows "The technician's bill hasn't reached the office yet…" (en + ta) instead of "Action failed".
 - Migration 20270228100000 + rollback (supabase/rollbacks), applied live 2026-12-21 (md5 8c35c9c6 -> 6a74fba1, grants unchanged). Doc: features/service-override-bill-check.md.

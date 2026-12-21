@@ -13,9 +13,13 @@ declare
   REAL constant uuid := 'b6822905-5557-4e43-a606-f26ecfd5a541';
 begin
   -- ---------- shape ----------
-  perform pg_temp.chk('_milestone_ticket_notify: anon/authenticated cannot execute',
-    not has_function_privilege('anon', 'public._milestone_ticket_notify()', 'execute')
-    and not has_function_privilege('authenticated', 'public._milestone_ticket_notify()', 'execute'));
+  perform pg_temp.chk('_milestone_ticket_notify body untouched (md5 b4cd676c)',
+    md5(pg_get_functiondef('public._milestone_ticket_notify()'::regprocedure)) = 'b4cd676c2a9f0314d6eeb4ef23dd5c3c');
+  perform pg_temp.chk('exactly one AFTER INSERT milestone trigger, with the scheduled-visit clause',
+    (select count(*) from pg_trigger where tgrelid = 'public.service_tickets'::regclass and not tgisinternal
+       and tgfoid = 'public._milestone_ticket_notify()'::regprocedure and (tgtype & 4) = 4) = 1
+    and pg_get_triggerdef((select oid from pg_trigger where tgrelid = 'public.service_tickets'::regclass
+       and tgname = 'service_tickets_milestone_notify')) ~ 'scheduled service');
   perform pg_temp.chk('mappings real org: visit_confirm.amc -> gvm_amc_visit_confirmation (3 keys)',
     exists (select 1 from whatsapp_event_templates where org_id = REAL and event_key = 'visit_confirm.amc' and language = 'en' and is_active
             and wasi_template_name = 'gvm_amc_visit_confirmation' and param_map ?& array['customer_name','visit_number','scheduled_date']));

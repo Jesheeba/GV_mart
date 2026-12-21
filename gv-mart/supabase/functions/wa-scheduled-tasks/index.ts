@@ -25,7 +25,11 @@ import { v2Active, v2AppliesTo, type DispatchV2Scope } from "../_shared/wa-dispa
 import { isJobEnabled, markJobRan, shouldRunJob } from "../_shared/wa-job-pacing.ts"
 import { MAX_SEND_ATTEMPTS, MILESTONE_REF_TYPES, notifyGaveUpOnSend } from "../_shared/wa-milestone-dispatch-core.ts"
 import { customerLanguageAndName } from "../_shared/wa-event-context.ts"
-import { amcReminderVars, ticketMsgRef } from "../_shared/wa-event-format.ts"
+import { amcReminderVars, formatIstDate, ticketMsgRef } from "../_shared/wa-event-format.ts"
+import {
+  addDays, addMonths, isMissedWarrantyVisit, isScheduledVisitTitle, istDate, istDateOf, MISSED_VISIT_GRACE_DAYS,
+  MISSED_VISIT_LOOKBACK_DAYS, PAID_SERVICE_INTERVAL_MONTHS, paidServiceDueToday, visitNumberFromTitle,
+} from "../_shared/wa-visit-reminders.ts"
 import { mapWasiTemplateList } from "../_shared/wasi-templates.ts"
 import { ALERT_TYPES, istDayStartIso, skippedAlertDue, stuckAlertDue, stuckBeforeIso } from "../_shared/wa-alerts.ts"
 import { checkAndAlertStaleJobs, recordHeartbeat } from "../_shared/cron-heartbeat.ts"
@@ -42,15 +46,22 @@ const AMC_REMINDER_WINDOWS = [30, 15, 7] as const
 // workflow firing a little early/late without risking a double-send.
 const DEDUPE_LOOKBACK_HOURS = 25
 
-async function alreadySentRecently(admin: SupabaseClient, orgId: string, refType: string, refId: string, template: string): Promise<boolean> {
-  const { count } = await admin
+/** lookbackHours null = ever (a once-only message). */
+async function alreadySentRecently(admin: SupabaseClient, orgId: string, refType: string, refId: string, template: string, lookbackHours: number | null = DEDUPE_LOOKBACK_HOURS): Promise<boolean> {
+  let q = admin
     .from("whatsapp_outbox")
     .select("id", { count: "exact", head: true })
     .eq("org_id", orgId)
     .eq("ref_type", refType)
     .eq("ref_id", refId)
     .eq("template", template)
-    .gte("created_at", new Date(Date.now() - DEDUPE_LOOKBACK_HOURS * 3_600_000).toISOString())
+  if (lookbackHours != null) q = q.gte("created_at", new Date(Date.now() - lookbackHours * 3_600_000).toISOString())
+  const { count, error } = await q
+  if (error) {
+    // a failed check must not turn into a duplicate send: treat as sent, the next run tries again
+    console.error("wa-scheduled-tasks: outbox dedupe check failed", error)
+    return true
+  }
   return (count ?? 0) > 0
 }
 
@@ -173,6 +184,171 @@ async function runFeedbackRequests(admin: SupabaseClient, orgId: string, errors:
       },
     })
     sent++
+  }
+  return { sent, skipped }
+}
+
+// ── wa-wire-remaining-stages (build-docs/features/wa-wire-remaining-stages.md) ─────────────────────────────────────
+type CustomerRef = { name: string; mobile: string | null } | null
+const istMidnightUtcIso = (date: string) => new Date(Date.parse(date) - 5.5 * 3_600_000).toISOString()
+// A confirmation goes 2 days before; a run missed that day sends 1 day before. 72 h covers both days, so one per visit.
+const VISIT_CONFIRM_DEDUPE_HOURS = 72
+
+async function sendCustomerNotice(admin: SupabaseClient, orgId: string, a: {
+  customerId: string; customer: CustomerRef; template: string; body: string; refId: string; vars: Record<string, string | null>
+}): Promise<boolean> {
+  if (!a.customer?.mobile) return false
+  const { language } = await customerLanguageAndName(admin, a.customerId)
+  await sendMessage(admin, {
+    orgId, to: a.customer.mobile, customerId: a.customerId, template: a.template, body: a.body,
+    refType: "service_tickets", refId: a.refId, purpose: "notification", language,
+    // a null value is never sent blank: v2 fails the row with missing_param (Failed Sends tab)
+    vars: a.vars as Record<string, string>,
+  })
+  return true
+}
+
+/** D1/D2: AMC + warranty visit confirmation 2 days before (Confirm Date / Change Date buttons). */
+async function runVisitConfirmations(admin: SupabaseClient, orgId: string, errors: string[]): Promise<{ sent: number; skipped: number }> {
+  let sent = 0
+  let skipped = 0
+  const now = Date.now()
+  const { data, error } = await admin
+    .from("appointments")
+    .select("scheduled_at, service_tickets!inner(id, type, status, name_of_complaint, customer_id, customers(name, mobile))")
+    .eq("org_id", orgId)
+    .eq("status", "scheduled")
+    .gte("scheduled_at", istMidnightUtcIso(istDate(now, 1)))
+    .lt("scheduled_at", istMidnightUtcIso(istDate(now, 3)))
+    .in("service_tickets.type", ["amc", "warranty"])
+    .in("service_tickets.status", ["open", "assigned"])
+  if (error) {
+    errors.push(`[${orgId}] visit confirmation query failed: ${error.message}`)
+    return { sent, skipped }
+  }
+  for (const appt of data ?? []) {
+    const t = appt.service_tickets as unknown as { id: string; type: "amc" | "warranty"; name_of_complaint: string; customer_id: string; customers: CustomerRef }
+    if (!isScheduledVisitTitle(t.name_of_complaint)) continue
+    const template = `visit_confirm.${t.type}`
+    if (await alreadySentRecently(admin, orgId, "service_tickets", t.id, template, VISIT_CONFIRM_DEDUPE_HOURS)) {
+      skipped++
+      continue
+    }
+    const visitNumber = visitNumberFromTitle(t.name_of_complaint)
+    const date = formatIstDate(appt.scheduled_at)
+    const kind = t.type === "amc" ? "AMC" : "warranty"
+    if (await sendCustomerNotice(admin, orgId, {
+      customerId: t.customer_id, customer: t.customers, template, refId: t.id,
+      body: `Dear ${t.customers?.name}, your ${kind} service visit no. ${visitNumber} is scheduled for ${date}. Reply to confirm or to change the date.`,
+      vars: { name: t.customers?.name ?? null, customer_name: t.customers?.name ?? null, visit_number: visitNumber, scheduled_date: date },
+    })) sent++
+  }
+  return { sent, skipped }
+}
+
+/** D4: once per warranty visit that was cancelled, or is not done 3 days after its date. */
+async function runMissedWarrantyVisits(admin: SupabaseClient, orgId: string, errors: string[]): Promise<{ sent: number; skipped: number }> {
+  let sent = 0
+  let skipped = 0
+  const today = istDate(Date.now())
+  const oldest = addDays(today, -MISSED_VISIT_LOOKBACK_DAYS)
+  const cols = "id, status, cancelled_at, warranty_id, name_of_complaint, customer_id, customers(name, mobile), warranties(expiry_date, voided_at)"
+  const [late, cancelled] = await Promise.all([
+    admin.from("service_tickets").select(`${cols}, appointments!inner(scheduled_at)`)
+      .eq("org_id", orgId).eq("type", "warranty").in("status", ["open", "assigned", "in_progress"])
+      .gte("appointments.scheduled_at", istMidnightUtcIso(oldest))
+      .lt("appointments.scheduled_at", istMidnightUtcIso(addDays(today, 1 - MISSED_VISIT_GRACE_DAYS))),
+    admin.from("service_tickets").select(`${cols}, appointments(scheduled_at)`)
+      .eq("org_id", orgId).eq("type", "warranty").eq("status", "cancelled").gte("cancelled_at", istMidnightUtcIso(oldest)),
+  ])
+  for (const r of [late, cancelled]) {
+    if (r.error) errors.push(`[${orgId}] missed warranty visit query failed: ${r.error.message}`)
+  }
+  const rows = [...(late.data ?? []), ...(cancelled.data ?? [])] as unknown as Array<{
+    id: string; status: string; cancelled_at: string | null; warranty_id: string | null; name_of_complaint: string; customer_id: string
+    customers: CustomerRef; warranties: { expiry_date: string; voided_at: string | null } | null; appointments: Array<{ scheduled_at: string | null }>
+  }>
+  for (const t of rows) {
+    if (!t.warranty_id || !isScheduledVisitTitle(t.name_of_complaint)) continue
+    const visitAt = t.appointments.map((a) => a.scheduled_at).filter((s): s is string => !!s).sort()[0] ?? null
+    const visitDate = visitAt ? istDateOf(visitAt) : null
+    const base = {
+      status: t.status, visitDate, cancelledAt: t.cancelled_at, today,
+      warrantyValid: !!t.warranties && !t.warranties.voided_at && t.warranties.expiry_date >= today,
+    }
+    if (!isMissedWarrantyVisit({ ...base, laterVisitCompleted: false })) continue
+    if (await alreadySentRecently(admin, orgId, "service_tickets", t.id, "warranty_missed_visit", null)) {
+      skipped++
+      continue
+    }
+    // a later visit on the same warranty already done: the customer was serviced, nothing to chase
+    const { count, error } = await admin.from("service_tickets").select("id", { count: "exact", head: true })
+      .eq("warranty_id", t.warranty_id).eq("status", "completed").gt("updated_at", visitAt ?? t.cancelled_at ?? today)
+    if (error) {
+      errors.push(`[${orgId}] later warranty visit check failed: ${error.message}`)
+      continue
+    }
+    if (!isMissedWarrantyVisit({ ...base, laterVisitCompleted: (count ?? 0) > 0 })) continue
+    if (await sendCustomerNotice(admin, orgId, {
+      customerId: t.customer_id, customer: t.customers, template: "warranty_missed_visit", refId: t.id,
+      body: `Dear ${t.customers?.name}, your product under warranty is due for its periodic warranty service check. Please contact GV MART to book your next service visit.`,
+      vars: { name: t.customers?.name ?? null, customer_name: t.customers?.name ?? null },
+    })) sent++
+  }
+  return { sent, skipped }
+}
+
+/** D3: completed paid service on an RO product + 3 months, sent 3 days before (once per service ticket). */
+async function runPaidServiceDue(admin: SupabaseClient, orgId: string, errors: string[]): Promise<{ sent: number; skipped: number }> {
+  let sent = 0
+  let skipped = 0
+  const today = istDate(Date.now())
+  // completion is never after updated_at, so this lower bound only trims; the exact date is computed below
+  const since = istMidnightUtcIso(addDays(addMonths(today, -PAID_SERVICE_INTERVAL_MONTHS), -7))
+  const { data, error } = await admin
+    .from("service_tickets")
+    .select("id, customer_id, product_id, customers(name, mobile), products(product_categories(name)), service_visits(timer_end)")
+    .eq("org_id", orgId).eq("type", "paid").eq("status", "completed").not("product_id", "is", null)
+    .gte("updated_at", since)
+  if (error) {
+    errors.push(`[${orgId}] paid service due query failed: ${error.message}`)
+    return { sent, skipped }
+  }
+  for (const row of data ?? []) {
+    const t = row as unknown as {
+      id: string; customer_id: string; product_id: string; customers: CustomerRef
+      products: { product_categories: { name: string } | null } | null; service_visits: Array<{ timer_end: string | null }>
+    }
+    const completedAt = t.service_visits.map((v) => v.timer_end).filter((s): s is string => !!s).sort().at(-1) ?? null
+    const base = { completedAt, today, categoryName: t.products?.product_categories?.name ?? null }
+    if (!paidServiceDueToday({ ...base, hasActiveCover: false, hasNewerService: false })) continue
+    if (await alreadySentRecently(admin, orgId, "service_tickets", t.id, "paid_service_due", null)) {
+      skipped++
+      continue
+    }
+    const [amc, warranty, newer] = await Promise.all([
+      admin.from("amc_contracts").select("id", { count: "exact", head: true }).eq("customer_id", t.customer_id).eq("product_id", t.product_id)
+        .neq("status", "expired").is("cancelled_at", null).gte("expiry_date", today),
+      admin.from("warranties").select("id", { count: "exact", head: true }).eq("customer_id", t.customer_id).eq("product_id", t.product_id)
+        .is("voided_at", null).gte("expiry_date", today),
+      admin.from("service_tickets").select("id", { count: "exact", head: true }).eq("customer_id", t.customer_id).eq("product_id", t.product_id)
+        .neq("id", t.id).neq("status", "cancelled").gt("created_at", completedAt as string),
+    ])
+    const failed = [amc, warranty, newer].find((r) => r.error)
+    if (failed) {
+      errors.push(`[${orgId}] paid service due checks failed: ${failed.error?.message}`)
+      continue
+    }
+    const due = paidServiceDueToday({
+      ...base, hasActiveCover: (amc.count ?? 0) + (warranty.count ?? 0) > 0, hasNewerService: (newer.count ?? 0) > 0,
+    })
+    if (!due) continue
+    const date = formatIstDate(due)
+    if (await sendCustomerNotice(admin, orgId, {
+      customerId: t.customer_id, customer: t.customers, template: "paid_service_due", refId: t.id,
+      body: `Dear ${t.customers?.name}, your RO water purifier's next periodic service is due on ${date}. Reply to confirm or to change the date.`,
+      vars: { name: t.customers?.name ?? null, customer_name: t.customers?.name ?? null, scheduled_date: date },
+    })) sent++
   }
   return { sent, skipped }
 }
@@ -509,11 +685,18 @@ Deno.serve(async (req) => {
     // The customer rating link goes out soon after the job is completed (owner 2026-12-19), so it runs on every
     // 5-minute tick, not on the once-a-day interval below. It still honours the scheduled_tasks on/off switch and
     // quiet hours; runFeedbackRequests' own 25 h dedupe keeps it to one message per ticket.
-    const feedback = !isFeedbackQuietHourIst() && (await isJobEnabled(admin, org.id, "scheduled_tasks"))
-      ? await runFeedbackRequests(admin, org.id, errors)
-      : { sent: 0, skipped: 0, held: true }
+    // Visit confirmations, missed warranty visits and paid-service reminders (wa-wire-remaining-stages) run the same
+    // way: every tick outside quiet hours, so they reach customers from 8 am instead of whenever the daily slot fires.
+    // Each one dedupes itself (72 h per visit, or once per ticket).
+    const customerHours = !isFeedbackQuietHourIst() && (await isJobEnabled(admin, org.id, "scheduled_tasks"))
+    const held = { sent: 0, skipped: 0, held: true }
+    const feedback = customerHours ? await runFeedbackRequests(admin, org.id, errors) : held
+    const visitConfirmations = customerHours ? await runVisitConfirmations(admin, org.id, errors) : held
+    const missedWarrantyVisits = customerHours ? await runMissedWarrantyVisits(admin, org.id, errors) : held
+    const paidServiceDue = customerHours ? await runPaidServiceDue(admin, org.id, errors) : held
+    const customerJobs = { feedback, visitConfirmations, missedWarrantyVisits, paidServiceDue }
     if (!(await shouldRunJob(admin, org.id, "scheduled_tasks"))) {
-      results.push({ orgId: org.id, skipped: true, feedback })
+      results.push({ orgId: org.id, skipped: true, ...customerJobs })
       continue
     }
     const templateSync = await runWasiTemplateSync(admin, org.id, errors)
@@ -528,7 +711,7 @@ Deno.serve(async (req) => {
     const huddleReminder = await runHuddleReminder(admin, org.id, errors)
     const tierPromotions = await runTierPromotionCheck(admin, org.id, errors)
     await markJobRan(admin, org.id, "scheduled_tasks")
-    results.push({ orgId: org.id, templateSync, dispatchAlerts, amc, feedback, retries, monthlyRfq, resolvedQuotes, rentalBilling, overdueReminders, recurringTasks, huddleReminder, tierPromotions })
+    results.push({ orgId: org.id, templateSync, dispatchAlerts, amc, ...customerJobs, retries, monthlyRfq, resolvedQuotes, rentalBilling, overdueReminders, recurringTasks, huddleReminder, tierPromotions })
   }
 
   await recordHeartbeat(admin, "wa_scheduled_tasks", errors.length > 0 ? "error" : "ok", errors.join("; "))
