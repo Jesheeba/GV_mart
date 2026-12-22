@@ -442,8 +442,56 @@ async function runFlush() {
       }
     }
     setState({ lastSyncedAt: Date.now() })
+    await reportUnsentWork()
   } finally {
     setState({ syncing: false })
+  }
+}
+
+/** Visit work and bills: what the office must know about if it cannot reach the server (not location pings etc.). */
+const REPORTED_KINDS = new Set<OutboxJob["kind"]>([
+  "service_visit.start", "service_visit.arrive", "service_visit.image", "sop_step.complete", "ro_checklist.save",
+  "service_invoice.create", "amc.sell_onsite", "ticket.convert_to_sale",
+])
+/** Reported once stuck, or once still failing this long after its first failure. */
+const REPORT_AFTER_MS = 30 * 60_000
+const REPORT_EVERY_MS = 15 * 60_000
+let lastReportAt = 0
+
+/** The figures a person needs to enter the job by hand; the server resolves ids to ticket, customer and spare names. */
+function reportItem(job: OutboxJob) {
+  const p = (job.payload ?? {}) as Record<string, unknown>
+  const start = job.kind === "service_visit.start"
+  return {
+    kind: job.kind,
+    visit_id: start ? p.id : (p.visitId ?? p.visit_id ?? null),
+    ticket_id: start ? p.ticket_id : (p.ticketId ?? null),
+    attempts: job.attempts,
+    last_error: job.lastError ?? null,
+    ...(job.kind === "service_invoice.create"
+      ? { service_charge: p.serviceCharge, spares: p.spares, custom_spares: p.customSpares ?? [], payment_method: p.paymentMethod, amount_paid: p.amountPaid ?? null }
+      : {}),
+  }
+}
+
+/**
+ * Tells the office (report_technician_unsent_work, 20270302100000) about visit work this phone could not send, with
+ * the bill figures, so it can be chased or entered by hand instead of sitting unseen on one phone. At most every
+ * REPORT_EVERY_MS (the server also limits it to one per 15 min per technician); a failed report waits for the next one.
+ */
+async function reportUnsentWork() {
+  const now = Date.now()
+  if (now - lastReportAt < REPORT_EVERY_MS) return
+  try {
+    const jobs = await db.outbox
+      .filter((j) => REPORTED_KINDS.has(j.kind) && (j.status === "stuck" || (!!j.firstFailedAt && j.firstFailedAt <= now - REPORT_AFTER_MS)))
+      .toArray()
+    if (jobs.length === 0) return
+    lastReportAt = now
+    jobs.sort((a, b) => a.createdAt - b.createdAt)
+    await supabase.rpc("report_technician_unsent_work", { p_items: jobs.slice(0, 50).map(reportItem) as unknown as Json })
+  } catch {
+    // Reporting is best effort; the jobs themselves stay queued either way.
   }
 }
 

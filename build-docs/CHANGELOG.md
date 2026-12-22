@@ -1,6 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(technician-unsent-work-report): office is alerted when a phone can't send visit work (2026-12-22, LIVE)
+- Phone reports stuck visit/bill jobs (or ones failing 30+ min) at most every 15 min; staff get "Work not reaching the office: <technician>" with ticket, customer and the bill figures (service Rs, spares x qty, spares not in inventory, payment).
+- Migration 20270302100000 (new function `report_technician_unsent_work`) + rollback; applied live 2026-12-22 (md5 a12f0359, authenticated + service_role, no anon). Doc: features/technician-unsent-work-report.md.
+
 ## fix(technician-sync-reliability): technician work no longer stays stuck on the phone (2026-12-21)
 - Weak signal / no server answer / expired login never makes a queued job `stuck` any more (retries about once a minute); only real server refusals count (8 → stuck).
 - Stuck jobs are sent again every time the app opens (and on reconnect / back to foreground, max every 5 min), so bills refused before a server fix recover without the Retry button.

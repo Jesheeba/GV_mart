@@ -1,6 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## technician-unsent-work-report (2026-12-22)
+- `supabase/tests/technician_unsent_work_report.test.sql` AC1-AC7. Rehearsal run 1 (live, rolled back): failed on AC7 junk spare id: Postgres cast `'zzz'::uuid` despite the regex check in the same join (no short-circuit) → fixed in the function (cast inside CASE). Run 2: **10/10 PASS**; row counts identical before/after both runs.
+- `src/lib/offline/sync.test.ts` +4 (AC8 stuck bill reported with figures; 30-min vs 5-min failing; AC9 15-min limit, no location pings; failed report never breaks flush) → 23 PASS. One test bug fixed (fake clock started before an earlier real-time report). AC2 requeue test now counts only bill calls (the report adds an rpc call).
+- `testCustomerGuard.test.ts` flagged the new `report_*` name → manifest exempt with reason (writes an alert, counts nothing). Full suite 2469 pass / 17 skipped; `tsc -b` clean.
+- Applied live 2026-12-22 after owner "fix them"; post-check: function present, secdef, grants as intended, version registered, 0 alerts, row counts unchanged.
+
 ## technician-sync-reliability (2026-12-21)
 - `src/lib/offline/sync.test.ts` (was flushVisitBill.test.ts, mock extended to real supabase-js plain-object errors): 19 PASS: AC1 (error classes; 20 no-signal failures never stuck, retry ≤60 s; 8 refusals still stuck), AC2 (requeue + app open sends stuck jobs), AC3 (cut-off `syncing` job resent after 2 min, fresh one left; second caller waits), AC4 (server message), AC5 (stuck start + SOP + bill sent in order; start's reason reported; other visit untouched), bill-stock-shortfall AC4 x6 unchanged.
 - Failures found: (1) app-open test failed because a 5-min throttle also applied to app open → fixed in code (app open always requeues, the doc's contract). (2) SOP test sample used a wrong field (`completed_at`) → test data fixed to the real queued shape.

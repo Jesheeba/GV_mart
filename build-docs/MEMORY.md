@@ -1,5 +1,9 @@
 # MEMORY — build-docs project memory
 
+## Decisions 2026-12-22 (technician-unsent-work-report)
+- Owner "fix them" = approval of the office-visibility step. Alerts go to operation_admin + master (master page lists role=master only). Only visit/bill/AMC-sale/convert jobs are reported, never location pings, so the alert stays about money and jobs. 20270302100000 LIVE.
+- G.PRIYA (#5) went back to open at 11:20 IST 22 Dec: dispatch tick released it because Aakash had not checked in that day (by design, not a bug).
+
 ## Decisions 2026-12-21 (technician-sync-reliability)
 - Owner: last 3-4 services' spares + charges never reached the bill. Server shows the phone sent nothing (no failed requests); root cause is the outbox giving up (stuck) on weak signal and never retrying. Fix is app-only. A failure with no server answer never counts toward stuck; stuck jobs retry on every app open.
 - Open: the office cannot see what is still on a phone. Proposed (needs DB, owner not yet asked): phone reports its unsent jobs to the server so the office gets an alert with the figures.
