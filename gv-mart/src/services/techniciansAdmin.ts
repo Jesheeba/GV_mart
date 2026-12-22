@@ -3,7 +3,7 @@ import { fetchAllPages } from "@/lib/fetchAllPages"
 import { computeAllowedDurationMinutes, sumItemStandardMinutes } from "@/lib/job-allowance"
 import type { DayJobInput, DayVisitInput, RouteTrailPoint } from "@/lib/routeColor"
 import { getIstNow, istDayStartIso, istDayEndIso } from "@/lib/ist"
-import type { Enums, Tables, TablesInsert } from "@/types/database"
+import type { Database, Enums, Tables, TablesInsert } from "@/types/database"
 import type { DateRange } from "./reports"
 import { addressLine } from "@/lib/address"
 import { productSearchLabel } from "@/lib/productSearch"
@@ -934,6 +934,31 @@ export async function resolveHandoverDispute(input: { itemId: string; note: stri
   if (error) throw error
 }
 
+export type HandoverSuggestion = Database["public"]["Functions"]["suggest_handover_qty"]["Returns"][number]
+
+/** Technician stock 1.5: per active spare, his last-30-days use minus what he holds (> 0 only), biggest first. */
+export async function suggestHandoverQty(technicianId: string): Promise<HandoverSuggestion[]> {
+  const { data, error } = await supabase.rpc("suggest_handover_qty", { p_technician_id: technicianId })
+  if (error) throw error
+  return data ?? []
+}
+
+/**
+ * Adds the suggested spares to the hand-over draft: lines the office already filled stay as they are (a spare already
+ * on the form keeps its typed qty), blank lines go, each other suggestion becomes an editable spare line.
+ */
+export function mergeSuggestedLines<L extends { itemType: string; itemId: string; qty: number }>(
+  lines: L[],
+  suggestions: Pick<HandoverSuggestion, "spare_id" | "suggested_qty">[]
+): { lines: (L | { itemType: "spare"; itemId: string; qty: number })[]; added: number } {
+  const filled = lines.filter((l) => l.itemId)
+  const onForm = new Set(filled.filter((l) => l.itemType === "spare").map((l) => l.itemId))
+  const extra = suggestions
+    .filter((s) => s.suggested_qty > 0 && !onForm.has(s.spare_id))
+    .map((s) => ({ itemType: "spare" as const, itemId: s.spare_id, qty: s.suggested_qty }))
+  return { lines: [...filled, ...extra], added: extra.length }
+}
+
 /** A line accepted short and not closed yet (closed lines keep their figures but are no longer flagged). */
 export const isOpenDifference = (i: Pick<SpareHandoverItemRow, "received_qty" | "qty_given" | "resolved_at">) =>
   i.received_qty != null && i.received_qty < i.qty_given && !i.resolved_at
@@ -944,6 +969,7 @@ const HANDOVER_ERRORS: readonly [string, string][] = [
   ["no difference to close", "technicians.spares.disputeErrors.noDifference"],
   ["a note is required", "technicians.spares.disputeErrors.noteRequired"],
   ["note is too long", "technicians.spares.disputeErrors.noteTooLong"],
+  ["can see suggestions", "technicians.spares.suggest.notAllowed"],
   ["only master or operation_admin", "technicians.spares.disputeErrors.notAllowed"],
   ["older hand-over moved the full quantity", "technicians.spares.disputeErrors.legacyFullMove"],
   ["hand-over line", "technicians.spares.disputeErrors.notFound"],

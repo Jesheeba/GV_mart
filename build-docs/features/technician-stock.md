@@ -32,7 +32,7 @@ Builds on the live spare hand-over (`create_spare_handover`, `confirm_spare_hand
   - `create_spare_return` (staff direct entry) kept, gains `reason`.
   - `resolve_handover_dispute(item_id, note)`: ops staff closes a flagged line.
   - `my_stock_ledger(from, to)`: technician's own movements (he can't read `inventory_movements`).
-  - `suggest_handover_qty(technician_id)`: per spare, his last-30-days use minus current balance (≥0).
+  - `suggest_handover_qty(technician_id)`: per spare, his last-30-days use minus current balance minus qty on his pending (not yet accepted) hand-overs (>0 only).
 - `technician_spare_ledger` view: add `damaged` column.
 - `create_service_invoice` (re-issued in 1.2, same signature, live md5 d6917f7b pinned): switch OFF = unchanged order (technician stock → warehouse → bill with no stock) with ONE `spare_not_own_stock` alert per bill to operation_admin + master (replaces per-line `spare_use_shortfall` / `spare_billed_no_stock` and `custom_spare_billed`); switch ON (`settings.technicians_own_stock_only`) = every catalogue spare fully covered by his stock (summed per spare) else refused naming spare + his qty, typed spares refused. Installation cap: units of the ticket's product over every visit of every installation ticket from the same sale ≤ units sold on that sale (`service_tickets.source_invoice_id`, copied from invoice_id at insert, never overwritten by billing); 1 per ticket when no sale or the product is not on it.
   - `installation_units_left(ticket)`: own technician / ops staff; cached with the job for the installation picker.
@@ -74,7 +74,7 @@ Builds on the live spare hand-over (`create_spare_handover`, `confirm_spare_hand
 6. Inventory shows Warehouse / With technicians / Total, and Total drops by exactly the qty used.
 7. Technician requests a return (Unused/Damaged); stock moves only when staff receive it; damaged handled per D3.
 8. Ledger per technician: handed over, used, returned, damaged, balance — matches `technician_stock_levels`.
-9. Suggest fills last-30-days use minus balance.
+9. Suggest fills last-30-days use minus balance minus pending hand-over qty (pressing it again before he accepts does not double up).
 10. No balance ever goes negative.
 
 ## Status
@@ -85,3 +85,4 @@ Builds on the live spare hand-over (`create_spare_handover`, `confirm_spare_hand
   - Fix round: gift/product delete guards see technician stock; photo + signatures `data:image` only; received return dated the IST receive day; open requests always listed (own query); My Stock + returns cached for offline; stuck return shown on My Stock; product/gift hand-over warning (owner question open, see MEMORY).
 - Step D (1.4) built + committed 2026-12-22 (branch only): migration 20270313100000 + rollback + `tests/tech_stock_ledger.test.sql` (NOT applied / NOT run). `resolve_handover_dispute` + admin "Close difference"; ledger all item types + Damaged (inside Returned); `my_stock_ledger` + technician "My stock movements"; `technician_stock_levels_write_ops` dropped; 24h hand-over alert reworded, to ops + master. Open: staff ledger `qty_used` still includes warehouse shortfall (MEMORY.md).
   - Fix round: close refused when the hand-over's `spare_handover` movements differ from the received qty (pre-step-A create moved the full qty_given) - UI shows the return hint instead of the button on confirmed lines with no `accepted_at`; 24h alert says "waiting for office signature" for old unsigned pending hand-overs; `my_stock_ledger` max 366 calendar days incl. both ends; stale refusals close the form; button aria-label, note autofocus/scroll/Escape, closed note clamped; My stock movements wrap names, show item type, Retry. Known limits: AC8 in the staff ledger holds only for technicians with no `service_use_shortfall` bills; Inventory header counts (total / low / out) use warehouse rows only (owner decisions pending).
+- Step E (1.5) built + committed 2026-12-22 (branch only): migration 20270314100000 + rollback + `tests/tech_stock_suggest.test.sql` (25 checks after the fix round, NOT applied / NOT run). `suggest_handover_qty` (ops staff, active spares, van + shortfall use in the last 30 days minus balance, > 0, biggest first); admin hand-over form "Suggest" fills editable lines, keeps filled ones, empty state when nothing to suggest.

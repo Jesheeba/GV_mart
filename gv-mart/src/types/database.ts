@@ -9834,6 +9834,19 @@ export type Database = {
           ref_id: string | null
         }[]
       }
+      // 20270314100000 (technician stock 1.5): suggested hand-over quantities
+      suggest_handover_qty: {
+        Args: { p_technician_id: string }
+        Returns: {
+          spare_id: string
+          spare_name: string
+          spare_sku: string | null
+          used_30d: number
+          balance: number
+          on_the_way: number
+          suggested_qty: number
+        }[]
+      }
       // 20270312100000 (technician stock 1.3): returns
       request_spare_return: {
         Args: { p_request_id: string; p_items: Json; p_tech_sign_url: string }

@@ -253,6 +253,11 @@ export function useResolveHandoverDispute() {
   })
 }
 
+/** Technician stock 1.5: on demand from the hand-over form's Suggest button (reads only, nothing to invalidate). */
+export function useSuggestHandoverQty() {
+  return useMutation({ mutationFn: techniciansAdmin.suggestHandoverQty })
+}
+
 // ── Group 5 (2026-09-21): technician van stock, returns, manager visibility ──
 
 export function useAllTechnicianStock(orgId: string | undefined) {

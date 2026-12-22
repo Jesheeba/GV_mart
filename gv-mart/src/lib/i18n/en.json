@@ -5918,6 +5918,18 @@
       },
       "itemColumn": "Item",
       "overWarehouse": "Warehouse shows only {{qty}}. If you hand over more, the warehouse count goes to 0 and you will be asked to recount.",
+      "suggest": {
+        "button": "Suggest",
+        "hint": "Adds the spares he used in the last 30 days that he does not hold enough of, counting hand-overs he has not accepted yet. You can change or remove any line.",
+        "pickTechnician": "Pick a technician first to see suggestions.",
+        "none": "Nothing to suggest. In the last 30 days he did not use more of any spare than he holds or has waiting to accept. Add lines by hand if he needs a starting stock.",
+        "added_one": "{{count}} spare added from his last 30 days of jobs. Check the quantity before you save.",
+        "added_other": "{{count}} spares added from his last 30 days of jobs. Check the quantities before you save.",
+        "alreadyOnForm": "The suggested spares are already on the form.",
+        "lineMeta": "Suggested {{qty}}: used {{used}} in the last 30 days, holds {{held}}, {{pending}} waiting for him to accept",
+        "failed": "Could not load suggestions. Try again.",
+        "notAllowed": "Only the master or an operation admin can see suggestions."
+      },
       "productGiftWarning": "Sales and gifts still take stock from the warehouse, not from the technician. Before you sell or give out a product or gift he holds, take it back with a return, or the stock count will be wrong.",
       "givenColumn": "Handed over",
       "receivedColumn": "Received",

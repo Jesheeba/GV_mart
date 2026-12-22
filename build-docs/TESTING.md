@@ -1,6 +1,13 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## technician-stock 1.5 suggested quantities (2026-12-22, step E)
+- vitest: `techniciansAdmin.suggest.test.ts` (AC9 RPC shape + server order, empty state, refusal keys, merge into the form: blank form filled, typed lines + qty kept, no duplicate spare, product id does not block, added 0 leaves form, no qty <= 0, en+ta keys) + `techniciansAdmin.handoverErrors.test.ts`: 2 files 20 PASS.
+- Full suite `--no-file-parallelism`: 214 files passed / 2 skipped, 2662 tests passed / 17 skipped, 0 failed. `tsc -b` clean.
+- `supabase/tests/tech_stock_suggest.test.sql` (17 checks: grants/definer/one overload, AC9 order + qty, van + shortfall both counted, null sku / zero balance, not suggested = covered / inactive / >30 days / other technician / non-use reasons / products, read-only, master same list, empty, drops out when balance > use, SEC sales / technician / other org / unknown / null / anon). Expect 'RESULTS: 17 passed, 0 failed'. NOT RUN (no DB access); run after A..E bodies in one request.
+
+- Developer fix round (2026-12-22): SQL test fixed - `chk` was called under `as_user` (authenticated cannot insert into the session's temp results table -> 'permission denied for table res'); results now captured first, checked after `as_pg` (AC9 master + QA-E t1). +3 SG pending checks (pending 3 + flagged 0 counted, cancelled / confirmed / other technician ignored -> 1; on_the_way 0 when none pending; pump dropped once pending covers use). Expect 'RESULTS: 25 passed, 0 failed'. NOT RUN. vitest: lineMeta asserts {{qty}} + {{pending}}; suggest + i18n files 86/86. Full suite serial: 214 files / 2667 passed / 17 skipped, 0 failed. `tsc -b` clean.
+
 ## technician-stock 1.4 disputes, ledger, cleanups (2026-12-22, step D)
 - vitest: `techniciansAdmin.ledger.test.ts` (dispute close RPC shape, isOpenDifference edges, refusal keys incl. existing ones unchanged, en+ta keys, ledger all item types + Damaged reconciles), `technician.stockLedger.test.ts` (my_stock_ledger online/cached/offline/fail/empty/refusal), `techniciansAdmin.buildStockLog.test.ts` (+closed line not flagged, closed + open still flagged), `inventoryTotals.test.ts` (+product / gift held only by technicians listed, other org ignored): 4 files 44 + 3 PASS.
 - Full suite `--no-file-parallelism`: 213 files passed / 2 skipped, 2652 tests passed / 17 skipped, 0 failed. `tsc -b` clean. i18n en/ta parity: no missing keys.

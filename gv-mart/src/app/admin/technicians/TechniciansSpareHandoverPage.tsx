@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { getIstNow } from "@/lib/ist"
 import { useTranslation } from "react-i18next"
-import { Loader2, PackageOpen, Plus, Printer, Trash2 } from "lucide-react"
+import { Lightbulb, Loader2, PackageOpen, Plus, Printer, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -25,9 +25,10 @@ import {
   useHandoverItemOptions,
   useResolveHandoverDispute,
   useSpareHandovers,
+  useSuggestHandoverQty,
 } from "@/hooks/useTechniciansAdmin"
 import { useTechniciansList } from "@/hooks/useTechniciansAdmin"
-import { handoverErrorKey, isOpenDifference, type HandoverItemType, type SpareHandoverListItem } from "@/services/techniciansAdmin"
+import { handoverErrorKey, isOpenDifference, mergeSuggestedLines, type HandoverItemType, type SpareHandoverListItem } from "@/services/techniciansAdmin"
 import { formatDate } from "@/lib/formatDate"
 import { TechniciansSpareReturnTab } from "./TechniciansSpareReturnTab"
 import { TechniciansStockLevelsTab } from "./TechniciansStockLevelsTab"
@@ -68,12 +69,15 @@ export function TechniciansSpareHandoverPage() {
   const adminSignMut = useAdminSignSpareHandover()
   const cancelMut = useCancelSpareHandover()
   const resolveMut = useResolveHandoverDispute()
+  const suggestMut = useSuggestHandoverQty()
 
   const [formOpen, setFormOpen] = useState(false)
   const [technicianId, setTechnicianId] = useState("")
   const [date, setDate] = useState(todayIso())
   const [lines, setLines] = useState<DraftLine[]>([emptyLine()])
   const [createSign, setCreateSign] = useState<string | null>(null)
+  // Technician stock 1.5: what the last Suggest did (spares added, already on the form, or nothing to suggest).
+  const [suggestNote, setSuggestNote] = useState<{ key: string; count?: number } | null>(null)
   const [signingId, setSigningId] = useState<string | null>(null)
   const [adminSign, setAdminSign] = useState<string | null>(null)
   const [printingId, setPrintingId] = useState<string | null>(null)
@@ -125,7 +129,33 @@ export function TechniciansSpareHandoverPage() {
     setLines([emptyLine()])
     setCreateSign(null)
     setFormOpen(false)
+    setSuggestNote(null)
+    suggestMut.reset()
   }
+
+  function chooseTechnician(id: string) {
+    setTechnicianId(id)
+    setSuggestNote(null)
+    suggestMut.reset()
+  }
+
+  // Fills the form with his last-30-days use minus what he holds or has pending; every line stays editable. The
+  // technician picker and the item lines are locked while this loads, so the answer belongs to the technician on the
+  // form and is merged into the lines as they were when Suggest was pressed (no edit can be lost in between).
+  function suggest() {
+    if (!technicianId) return
+    setSuggestNote(null)
+    suggestMut.mutate(technicianId, {
+      onSuccess: (rows) => {
+        if (rows.length === 0) return setSuggestNote({ key: "technicians.spares.suggest.none" })
+        const merged = mergeSuggestedLines(lines, rows)
+        if (merged.added === 0) return setSuggestNote({ key: "technicians.spares.suggest.alreadyOnForm" })
+        setLines(merged.lines)
+        setSuggestNote({ key: "technicians.spares.suggest.added", count: merged.added })
+      },
+    })
+  }
+  const suggestErrorKey = suggestMut.error ? handoverErrorKey(suggestMut.error) : null
 
   function submit() {
     if (!orgId || !canSubmit || !createSign) return
@@ -298,7 +328,8 @@ export function TechniciansSpareHandoverPage() {
               <select
                 id="handover-technician"
                 value={technicianId}
-                onChange={(e) => setTechnicianId(e.target.value)}
+                onChange={(e) => chooseTechnician(e.target.value)}
+                disabled={suggestMut.isPending}
                 className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
               >
                 <option value="">{t("technicians.spares.selectTechnician")}</option>
@@ -317,11 +348,16 @@ export function TechniciansSpareHandoverPage() {
 
           <div className="space-y-2">
             <Label>{t("technicians.spares.items")}</Label>
+            {/* Locked while Suggest loads: its answer is merged into these lines, so no edit may land in between. */}
+            <fieldset disabled={suggestMut.isPending} className="contents">
             {lines.map((line, idx) => {
               const qtyId = `handover-line-${idx}-qty`
               const warnId = `handover-line-${idx}-warn`
               const inWarehouse = line.itemType ? itemOptions?.[line.itemType]?.find((o) => o.id === line.itemId)?.warehouseQty : undefined
               const overWarehouse = inWarehouse !== undefined && line.qty > inWarehouse
+              const suggested = line.itemType === "spare" ? suggestMut.data?.find((s) => s.spare_id === line.itemId) : undefined
+              const suggestId = `handover-line-${idx}-suggest`
+              const qtyDescribedBy = [overWarehouse ? warnId : "", suggested ? suggestId : ""].filter(Boolean).join(" ") || undefined
               return (
               <div key={idx} className="space-y-1.5 rounded-xl border border-border p-2.5">
               <div className={`grid grid-cols-1 items-end gap-2 ${ITEM_TYPES.length > 1 ? "sm:grid-cols-[auto_1fr_auto_auto]" : "sm:grid-cols-[1fr_auto_auto]"}`}>
@@ -353,7 +389,7 @@ export function TechniciansSpareHandoverPage() {
                     id={qtyId}
                     className="w-24"
                     value={line.qty}
-                    aria-describedby={overWarehouse ? warnId : undefined}
+                    aria-describedby={qtyDescribedBy}
                     onValueChange={(qty) => updateLine(idx, { qty })}
                   />
                 </div>
@@ -366,18 +402,53 @@ export function TechniciansSpareHandoverPage() {
                   {t("technicians.spares.overWarehouse", { qty: inWarehouse })}
                 </p>
               ) : null}
+              {suggested ? (
+                <p id={suggestId} className="text-xs text-text-muted">
+                  {t("technicians.spares.suggest.lineMeta", {
+                    qty: suggested.suggested_qty,
+                    used: suggested.used_30d,
+                    held: suggested.balance,
+                    pending: suggested.on_the_way,
+                  })}
+                </p>
+              ) : null}
               </div>
               )
             })}
+            </fieldset>
             {lines.some((l) => l.itemType === "product" || l.itemType === "gift") ? (
               <p role="status" className="rounded-xl bg-warning/10 px-3.5 py-2.5 text-xs font-medium text-warning">
                 {t("technicians.spares.productGiftWarning")}
               </p>
             ) : null}
-            <Button size="xs" variant="outline" onClick={addLine}>
-              <Plus className="size-3.5" />
-              {t("technicians.spares.addLine")}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="xs" variant="outline" onClick={addLine} disabled={suggestMut.isPending}>
+                <Plus className="size-3.5" />
+                {t("technicians.spares.addLine")}
+              </Button>
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={suggest}
+                disabled={!technicianId || suggestMut.isPending}
+                aria-describedby="handover-suggest-hint"
+              >
+                {suggestMut.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Lightbulb className="size-3.5" />}
+                {t("technicians.spares.suggest.button")}
+              </Button>
+            </div>
+            <p id="handover-suggest-hint" className="text-xs text-text-muted">
+              {t(technicianId ? "technicians.spares.suggest.hint" : "technicians.spares.suggest.pickTechnician")}
+            </p>
+            {suggestErrorKey ? (
+              <p role="alert" className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-xs text-danger">
+                {t(suggestErrorKey === "technicians.spares.errors.saveFailed" ? "technicians.spares.suggest.failed" : suggestErrorKey)}
+              </p>
+            ) : suggestNote ? (
+              <p role="status" className="rounded-xl bg-surface-alt px-3.5 py-2.5 text-xs text-text">
+                {t(suggestNote.key, { count: suggestNote.count })}
+              </p>
+            ) : null}
           </div>
 
           <div className="space-y-1">

@@ -1,6 +1,11 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(technician-stock) step E: suggested quantities (2026-12-22, NOT live)
+- Migration 20270314100000 + rollback + `supabase/tests/tech_stock_suggest.test.sql` (NOT applied, SQL test not run). New function only, no pin. Apply after A..D, before the app.
+- `suggest_handover_qty(technician_id)`: ops staff; per active spare, his last-30-days use (service_use_van + service_use_shortfall) minus his balance minus qty on his pending hand-overs (`on_the_way`), > 0 only, biggest first.
+- App: hand-over form "Suggest" button (needs a technician; picker locked while loading) adds editable spare lines, keeps lines already filled, locks the item lines while loading, shows "Suggested Q: used X, holds Y, Z waiting" (linked to the qty box) under suggested lines and a plain status (added N / already on the form / nothing to suggest / error). en + ta, types, vitest.
+
 ## feat(technician-stock) step D: disputes, ledger, cleanups (2026-12-22, NOT live)
 - Migration 20270313100000 + rollback + `supabase/tests/tech_stock_ledger.test.sql` (NOT applied, SQL test not run). Pin: refresh_operational_alerts live md5 67958225. Apply after A + B + C, before the app; roll back app first.
 - `resolve_handover_dispute(item_id, note)`: ops staff close a line accepted short (`resolved_at/by/note`); no stock moves.

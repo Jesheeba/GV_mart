@@ -1,5 +1,14 @@
 # MEMORY — build-docs project memory
 
+## Decisions 2026-12-22 (technician-stock 1.5 suggested quantities, step E)
+- "Use" = movements `service_use_van` + `service_use_shortfall` with his technician_id in the last 30 days (rolling, now() - 30 days). Shortfall counts: he fitted the part, it just came from the warehouse - that is exactly what he should carry. `service_use_no_stock` writes no movement, so it is not counted (known gap); typed spares are inactive rows and excluded.
+- Spares only (owner spec); products / gifts are not suggested.
+- Suggest never overwrites the office's work: filled lines (and their qty) stay, blank lines go, only spares not on the form are added. Technician picker locked while the request runs, so the answer matches the technician on the form.
+- Technician cannot call it (ops staff only), even for himself.
+- Fix round: stock on his PENDING hand-overs (not accepted yet, so not in his balance under D1/D6) is subtracted too (`on_the_way`), else a second Suggest re-offers the same stock. A flagged pending line counts what he said he received. Cancelled / confirmed do not count (confirmed is already in balance). Requested-but-not-received returns are NOT subtracted (still in his balance) - open for lead.
+- Fix round: item lines + Add item are locked (fieldset) while Suggest loads, so the merge uses the lines as they were and no edit is lost. Line note shows the suggested qty and is linked to the qty box (aria-describedby).
+- Open for owner/lead: `service_use_no_stock` bills (no movement) are not counted, so heavy no-stock billers get low suggestions. Not changed.
+
 ## Decisions 2026-12-22 (technician-stock 1.4 disputes + ledger, step D)
 - Dispute close = record only (resolved_at / by / note, note required <= 500, ops staff, accepted hand-over, line still short). No stock moves: the part not received never left the warehouse. `resolved_by` no FK (profiles embed ambiguity).
 - Ledger view keeps its old column names (`spare_id/spare_name/spare_sku` = item id/name/sku of any type) and `qty_returned` = unused + damaged; `qty_damaged` + `item_type` appended. Reason: old SQL tests + readers keep working; handed - used - returned = balance holds.
