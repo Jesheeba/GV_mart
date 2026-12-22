@@ -145,6 +145,16 @@ async function runJob(job: OutboxJob): Promise<void> {
       if (error) throw error
       return
     }
+    // Technician stock 1.3: items are stored in the RPC's own shape; a replay of a request that landed returns it again.
+    case "spare_return.request": {
+      const { error } = await supabase.rpc("request_spare_return", {
+        p_request_id: p.requestId as string,
+        p_items: p.items as Json,
+        p_tech_sign_url: p.techSignUrl as string,
+      })
+      if (error) throw error
+      return
+    }
     // Old app versions: confirm_spare_handover now accepts the hand-over with the quantities given (the phone-sent admin
     // signature is ignored); report_spare_handover_discrepancy still works while the hand-over is pending.
     case "spare_handover.report_discrepancy": {

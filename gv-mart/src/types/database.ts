@@ -2600,6 +2600,17 @@ export type Database = {
           date: string
           created_at: string
           updated_at: string
+          // 20270312100000 (technician stock 1.3): returns requested by the technician, received / rejected by the office
+          status: "requested" | "received" | "rejected"
+          requested_by_technician: boolean
+          request_key: string | null
+          received_by: string | null
+          received_at: string | null
+          rejected_by: string | null
+          rejected_at: string | null
+          rejected_reason: string | null
+          tech_sign_url: string | null
+          staff_sign_url: string | null
         }
         Insert: {
           id?: string
@@ -2608,6 +2619,16 @@ export type Database = {
           date?: string
           created_at?: string
           updated_at?: string
+          status?: "requested" | "received" | "rejected"
+          requested_by_technician?: boolean
+          request_key?: string | null
+          received_by?: string | null
+          received_at?: string | null
+          rejected_by?: string | null
+          rejected_at?: string | null
+          rejected_reason?: string | null
+          tech_sign_url?: string | null
+          staff_sign_url?: string | null
         }
         Update: {
           id?: string
@@ -2616,6 +2637,16 @@ export type Database = {
           date?: string
           created_at?: string
           updated_at?: string
+          status?: "requested" | "received" | "rejected"
+          requested_by_technician?: boolean
+          request_key?: string | null
+          received_by?: string | null
+          received_at?: string | null
+          rejected_by?: string | null
+          rejected_at?: string | null
+          rejected_reason?: string | null
+          tech_sign_url?: string | null
+          staff_sign_url?: string | null
         }
         Relationships: [
           {
@@ -2697,6 +2728,10 @@ export type Database = {
           item_type: Database["public"]["Enums"]["item_type"]
           item_id: string
           qty_returned: number
+          reason: "unused" | "damaged"
+          note: string | null
+          photo_url: string | null
+          qty_received: number | null
           created_at: string
         }
         Insert: {
@@ -2707,6 +2742,10 @@ export type Database = {
           item_type?: Database["public"]["Enums"]["item_type"]
           item_id?: string
           qty_returned: number
+          reason?: "unused" | "damaged"
+          note?: string | null
+          photo_url?: string | null
+          qty_received?: number | null
           created_at?: string
         }
         Update: {
@@ -2717,6 +2756,10 @@ export type Database = {
           item_type?: Database["public"]["Enums"]["item_type"]
           item_id?: string
           qty_returned?: number
+          reason?: "unused" | "damaged"
+          note?: string | null
+          photo_url?: string | null
+          qty_received?: number | null
           created_at?: string
         }
         Relationships: [
@@ -9762,6 +9805,23 @@ export type Database = {
       cancel_spare_handover: {
         Args: { p_handover_id: string }
         Returns: undefined
+      }
+      // 20270312100000 (technician stock 1.3): returns
+      request_spare_return: {
+        Args: { p_request_id: string; p_items: Json; p_tech_sign_url: string }
+        Returns: Json
+      }
+      receive_spare_return: {
+        Args: { p_return_id: string; p_staff_sign_url: string; p_lines: Json }
+        Returns: Json
+      }
+      reject_spare_return: {
+        Args: { p_return_id: string; p_reason: string }
+        Returns: undefined
+      }
+      create_spare_return: {
+        Args: { p_org_id: string; p_technician_id: string; p_date: string; p_items: Json }
+        Returns: string
       }
       /** tech-stock step 1.2 (20270311100000): units still allowed on an installation ticket; null = no cap */
       installation_units_left: {

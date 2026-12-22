@@ -101,3 +101,31 @@ describe("outbox replay: jobs queued by old app versions", () => {
     expect(h.jobs[0].lastError).toContain("already confirmed")
   })
 })
+
+// Technician stock 1.3 — return requests queued offline.
+describe("outbox replay: spare_return.request", () => {
+  const items = [{ item_type: "spare", item_id: "s1", qty: 2, reason: "damaged", note: "cracked", photo_url: "data:P" }]
+  const payload = { requestId: "req-1", items, techSignUrl: "data:T" }
+
+  it("replays to request_spare_return with the stored items unchanged, then leaves the queue", async () => {
+    h.jobs.push(job(1, "spare_return.request", payload))
+    await flushOutbox()
+    expect(h.rpc).toHaveBeenCalledWith("request_spare_return", { p_request_id: "req-1", p_items: items, p_tech_sign_url: "data:T" })
+    expect(h.jobs).toHaveLength(0)
+  })
+
+  it("replay: the same request sent twice uses the same request id both times (server answers already=true)", async () => {
+    h.jobs.push(job(1, "spare_return.request", payload), job(2, "spare_return.request", payload))
+    await flushOutbox()
+    expect(h.rpc.mock.calls[0]).toEqual(h.rpc.mock.calls[1])
+    expect(h.jobs).toHaveLength(0)
+  })
+
+  it("over-return refused on replay (stock used meanwhile) stays failed with the server's plain message", async () => {
+    h.rpc.mockResolvedValue({ error: pgError("request_spare_return: cannot return 2 of Filter (held 1, already in open return requests 0)") })
+    h.jobs.push(job(1, "spare_return.request", payload))
+    await flushOutbox()
+    expect(h.jobs[0]).toMatchObject({ status: "failed", attempts: 1 })
+    expect(h.jobs[0].lastError).toContain("cannot return 2")
+  })
+})

@@ -42,6 +42,13 @@ function makeHandover(overrides: Partial<SpareHandoverListItem> = {}): SpareHand
   }
 }
 
+function returnLine(qty_returned: number, qty_received: number | null, reason: "unused" | "damaged" = "unused") {
+  return {
+    id: "ri1", org_id: "org1", return_id: "r1", spare_id: "s1", item_type: "spare" as const, item_id: "s1", qty_returned, qty_received,
+    reason, note: null, photo_url: null, created_at: "2026-11-09T00:00:00Z", item: { name: "RO Filter", sku: "RF-1" },
+  }
+}
+
 function makeReturn(overrides: Partial<SpareReturnListItem> = {}): SpareReturnListItem {
   return {
     id: "r1",
@@ -50,10 +57,18 @@ function makeReturn(overrides: Partial<SpareReturnListItem> = {}): SpareReturnLi
     date: "2026-11-09",
     created_at: "2026-11-09T00:00:00Z",
     updated_at: "2026-11-09T00:00:00Z",
+    status: "received",
+    requested_by_technician: false,
+    request_key: null,
+    received_by: "staff1",
+    received_at: "2026-11-09T00:00:00Z",
+    rejected_by: null,
+    rejected_at: null,
+    rejected_reason: null,
+    tech_sign_url: null,
+    staff_sign_url: null,
     technicians: { id: "t1", profiles: { full_name: "Ravi" } },
-    spare_return_items: [
-      { id: "ri1", org_id: "org1", return_id: "r1", spare_id: "s1", item_type: "spare", item_id: "s1", qty_returned: 2, created_at: "2026-11-09T00:00:00Z", spares: { name: "RO Filter", sku: "RF-1" } },
-    ],
+    spare_return_items: [returnLine(2, 2)],
     ...overrides,
   }
 }
@@ -105,5 +120,14 @@ describe("buildStockLog", () => {
   it("sorts newest-first across handovers and returns combined", () => {
     const log = buildStockLog([makeHandover({ date: "2026-11-10" })], [makeReturn({ date: "2026-11-09" })])
     expect(log.map((l) => l.kind)).toEqual(["handover", "return"])
+  })
+
+  it("step C: a requested (not yet received) or rejected return is left out of the log (nothing moved)", () => {
+    expect(buildStockLog([], [makeReturn({ status: "requested" }), makeReturn({ id: "r2", status: "rejected" })])).toEqual([])
+  })
+
+  it("step C: a received return logs what the office received, not what was asked; a 0 line is left out", () => {
+    const log = buildStockLog([], [makeReturn({ spare_return_items: [returnLine(3, 2), { ...returnLine(1, 0, "damaged"), id: "ri2" }] })])
+    expect(log[0]?.items).toEqual([{ name: "RO Filter", qty: 2 }])
   })
 })

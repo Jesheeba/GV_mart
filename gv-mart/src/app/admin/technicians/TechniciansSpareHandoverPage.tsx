@@ -36,9 +36,8 @@ function todayIso() {
 
 type DraftLine = { itemType: HandoverItemType | ""; itemId: string; qty: number }
 const emptyLine = (): DraftLine => ({ itemType: "spare", itemId: "", qty: 1 })
-// Spares only for now: nothing takes a product or gift back out of technician stock yet (create_spare_handover refuses
-// them too; MEMORY.md 2026-12-21). Add "product", "gift" back when sales / returns draw from technician stock.
-const ITEM_TYPES: HandoverItemType[] = ["spare"]
+// D4 (technician stock 1.3): any item type; products and gifts come back through returns.
+const ITEM_TYPES: HandoverItemType[] = ["spare", "product", "gift"]
 const STATUS_TONE = { pending: "warning", confirmed: "success", cancelled: "neutral" } as const
 
 /**
@@ -296,6 +295,11 @@ export function TechniciansSpareHandoverPage() {
               </div>
               )
             })}
+            {lines.some((l) => l.itemType === "product" || l.itemType === "gift") ? (
+              <p role="status" className="rounded-xl bg-warning/10 px-3.5 py-2.5 text-xs font-medium text-warning">
+                {t("technicians.spares.productGiftWarning")}
+              </p>
+            ) : null}
             <Button size="xs" variant="outline" onClick={addLine}>
               <Plus className="size-3.5" />
               {t("technicians.spares.addLine")}

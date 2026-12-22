@@ -34,6 +34,27 @@ export function handoverAcceptBlock(input: { adminSigned: boolean; techSign: str
   return null
 }
 
+// Technician stock 1.3 — stock return lines (technician request and office direct entry). Same rules as
+// request_spare_return / create_spare_return: a Damaged line needs a photo OR a note; per item, Unused + Damaged
+// together may not exceed what is free to return (`available`: held minus open requests). The server re-checks all.
+export type ReturnReasonChoice = "unused" | "damaged"
+export type ReturnDraftLine = { itemKey: string; qty: number; reason: ReturnReasonChoice | ""; note: string; photo: string | null }
+
+export function returnLinesBlock(input: { lines: ReturnDraftLine[]; available: ReadonlyMap<string, number>; sign?: string | null; signRequired: boolean }): string | null {
+  const { lines } = input
+  if (lines.length === 0 || lines.some((l) => !l.itemKey)) return "technician.returnStock.block.item"
+  if (lines.some((l) => !Number.isInteger(l.qty) || l.qty < 1)) return "technician.returnStock.block.qty"
+  if (lines.some((l) => !l.reason)) return "technician.returnStock.block.reason"
+  if (lines.some((l) => l.reason === "damaged" && !l.note.trim() && !l.photo)) return "technician.returnStock.block.damaged"
+  if (new Set(lines.map((l) => `${l.itemKey}|${l.reason}`)).size !== lines.length) return "technician.returnStock.block.duplicate"
+  const asked = new Map<string, number>()
+  for (const l of lines) asked.set(l.itemKey, (asked.get(l.itemKey) ?? 0) + l.qty)
+  if ([...asked].some(([key, qty]) => qty > (input.available.get(key) ?? 0))) return "technician.returnStock.block.overHeld"
+  if (lines.some((l) => l.note.trim().length > 1000)) return "technician.returnStock.block.noteTooLong"
+  if (input.signRequired && !input.sign) return "technician.errors.signatureRequired"
+  return null
+}
+
 // TECH-07 step 6 — Charges / discount
 export const chargesStepSchema = z.object({
   serviceCharge: z.coerce.number().min(0, "technician.errors.nonNegative"),

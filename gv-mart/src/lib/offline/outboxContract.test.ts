@@ -20,6 +20,7 @@ const GOLDEN_SNAPSHOT: Record<OutboxKind, readonly string[]> = {
   "spare_handover.confirm": ["handoverId", "techSignUrl", "adminSignUrl"],
   "spare_handover.report_discrepancy": ["orgId", "itemId", "receivedQty"],
   "spare_handover.accept": ["handoverId", "techSignUrl", "lines"],
+  "spare_return.request": ["requestId", "items", "techSignUrl"],
   "service_visit.start": ["id", "org_id", "ticket_id", "technician_id", "timer_start"],
   "service_visit.image": ["visitId", "column", "url"],
   "service_visit.arrive": ["visitId", "patch"],
@@ -125,6 +126,11 @@ describe("assertRequiredFields", () => {
     const sent = { handoverId: "h1", techSignUrl: "data:image/png;base64,x", lines: [{ itemId: "l1", receivedQty: 3 }] }
     expect(() => assertRequiredFields("spare_handover.accept", sent)).not.toThrow()
     expect(() => assertRequiredFields("spare_handover.accept", { handoverId: "h1", techSignUrl: "x" })).toThrow(/lines/)
+  })
+
+  it("spare_return.request: the payload sent by requestReturn passes; one without items is rejected", () => {
+    expect(() => assertRequiredFields("spare_return.request", { requestId: "r1", items: [], techSignUrl: "x" })).not.toThrow()
+    expect(() => assertRequiredFields("spare_return.request", { requestId: "r1", techSignUrl: "x" })).toThrow(/items/)
   })
 
   it("old spare_handover.confirm jobs (with the phone-sent adminSignUrl) still pass the contract and replay", () => {

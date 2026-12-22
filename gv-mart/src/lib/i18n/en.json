@@ -3924,7 +3924,11 @@
           "checkout": "Attendance check-out"
         },
         "spare_handover": {
-          "confirm": "Spare handover confirmation"
+          "confirm": "Spare handover confirmation",
+          "accept": "Stock hand-over acceptance"
+        },
+        "spare_return": {
+          "request": "Stock return request"
         },
         "service_visit": {
           "start": "Visit start",
@@ -4039,6 +4043,54 @@
       "empty": "You hold no stock right now.",
       "loadFailed": "Could not load your stock."
     },
+      "returnStock": {
+        "title": "Return Stock",
+        "subtitle": "Give stock back to the office. Nothing leaves your stock until the office receives it.",
+        "open": "Return stock",
+        "item": "Item",
+        "itemOption": "{{name}} · {{type}} (can return {{qty}})",
+        "qty": "Quantity",
+        "reason": "Condition",
+        "reasons": {
+          "unused": "Unused",
+          "damaged": "Damaged"
+        },
+        "damagedHint": "For damaged stock, add a photo or a note (at least one).",
+        "note": "Note",
+        "photo": "Photo of the damage",
+        "addItem": "Add item",
+        "signTitle": "Your signature",
+        "send": "Send return request",
+        "sent": "Return request sent. The office will receive it.",
+        "queued": "Saved on your phone. It will be sent when you are online.",
+        "failed": "Could not send the return request. Try again.",
+        "photoTooLarge": "The photo is too large. Take it again.",
+        "myRequests": "My returns",
+        "queuedCount": "Waiting to send: {{count}}",
+        "noRequests": "No returns yet.",
+        "listFailed": "Could not load your returns.",
+        "status": {
+          "requested": "Waiting for office",
+          "received": "Received",
+          "rejected": "Rejected"
+        },
+        "lineSummary": "{{name}} x{{qty}} ({{reason}})",
+        "receivedOnly": "office received {{qty}}, the rest is still with you",
+        "photoInvalid": "Take the photo again in the app.",
+        "stuckNotice": "A return request could not be sent. Open the sync status at the top of the screen to retry or remove it.",
+        "offlineNote": "You are offline. Showing your last known stock.",
+        "nothingFree": "Everything you hold is already in a return request.",
+        "rejectedReason": "Reason: {{reason}}",
+        "block": {
+          "item": "Pick an item on every line.",
+          "qty": "Enter a quantity of 1 or more.",
+          "reason": "Choose Unused or Damaged on every line.",
+          "damaged": "A damaged item needs a photo or a note.",
+          "duplicate": "The same item and condition is listed twice. Put it on one line.",
+          "overHeld": "More than you can return. Your open return requests are counted too.",
+          "noteTooLong": "The note is too long."
+        }
+      },
     "expenses": {
       "title": "Expenses",
       "history": "History",
@@ -5841,8 +5893,36 @@
       "receivedShort": "received {{qty}}",
       "itemColumn": "Item",
       "overWarehouse": "Warehouse shows only {{qty}}. If you hand over more, the warehouse count goes to 0 and you will be asked to recount.",
+      "productGiftWarning": "Sales and gifts still take stock from the warehouse, not from the technician. Before you sell or give out a product or gift he holds, take it back with a return, or the stock count will be wrong.",
       "givenColumn": "Handed over",
-      "receivedColumn": "Received"
+      "receivedColumn": "Received",
+        "freeToReturn": "can return {{qty}}",
+        "returnSource": "From",
+        "returnByTechnician": "Technician request",
+        "returnByOffice": "Office entry",
+        "incomingTitle": "Return requests to receive: {{count}}",
+        "incomingEmpty": "No return requests waiting.",
+        "receiveReturn": "Receive",
+        "rejectReturn": "Reject",
+        "askedQty": "asked {{qty}}",
+        "receiveHint": "Enter what actually came back. Unused goes back to the warehouse; damaged is written off. Anything not received stays with the technician.",
+        "staffSignTitle": "Your signature",
+        "rejectReason": "Why are you rejecting it?",
+        "noteRequired": "Note (needed for damaged)",
+        "returnReceived": "Return received. Stock updated.",
+        "returnRejected": "Return rejected. Nothing moved.",
+        "returnSaved": "Return saved. Stock updated.",
+        "rejectReasonNeeded": "Enter a reason to reject.",
+        "openPhoto": "Open the damage photo",
+        "returnErrors": {
+          "overHeld": "More than the technician can return. His open return requests are counted too.",
+          "heldChanged": "The technician no longer holds that much (he may have used it on a job). Receive less or reject.",
+          "damagedNote": "A damaged item needs a note.",
+          "duplicate": "The same item and condition is listed twice. Put it on one line.",
+          "rejectReason": "Enter a reason.",
+          "nothingReceived": "Nothing was received. Reject the request instead.",
+          "notWaiting": "This return is no longer waiting. Refresh the list."
+        }
     }
   },
   "expenses": {
@@ -7404,7 +7484,9 @@
       "warehouse_short_at_handover": "Warehouse count short",
       "handover_qty_difference": "Hand-over received short",
       "spare_handover_disputed": "Hand-over quantity disputed",
-      "spare_not_own_stock": "Spare billed without own stock"
+      "spare_not_own_stock": "Spare billed without own stock",
+        "return_requested": "Stock return requested",
+        "return_damaged": "Damaged stock written off"
     }
   },
   "approvals": {

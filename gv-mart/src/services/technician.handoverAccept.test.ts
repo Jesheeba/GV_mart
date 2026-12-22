@@ -29,6 +29,8 @@ vi.mock("@/lib/offline/sync", () => ({ flushOutbox: async () => undefined }))
 let outboxJobs: { kind: string; status: string; payload: unknown }[] = []
 vi.mock("@/lib/offline/db", () => ({
   db: {
+    // getMyStock keeps its last answer on the phone (step C offline My Stock); a no-op store is enough here.
+    myStockCache: { put: async () => undefined, get: async () => undefined },
     outbox: {
       where: (field: string) => ({
         equals: (value: string) => ({ toArray: async () => outboxJobs.filter((j) => (j as Record<string, unknown>)[field] === value) }),

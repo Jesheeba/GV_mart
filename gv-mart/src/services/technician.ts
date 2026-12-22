@@ -418,18 +418,40 @@ export async function queuedHandoverAcceptIds(): Promise<Set<string>> {
 
 export type MyStockItem = Tables<"technician_stock_levels"> & { item: StockItemName | null }
 
-/** "My stock": the technician's own balance of every item type (RLS: technician_stock_levels_select_own). */
+/** Online: fetch and keep the answer on the phone. Offline, or the fetch fails: the last kept answer (the server
+ * re-checks everything). Same read-through cache as getMySpareBalances, under its own key. */
+async function readThrough<T>(key: string, fetch: () => Promise<T>): Promise<T> {
+  if (navigator.onLine) {
+    try {
+      const data = await fetch()
+      await db.myStockCache.put({ technicianId: key, data, updatedAt: Date.now() })
+      return data
+    } catch (err) {
+      const cached = await db.myStockCache.get(key)
+      if (cached) return cached.data as T
+      throw err
+    }
+  }
+  const cached = await db.myStockCache.get(key)
+  if (cached) return cached.data as T
+  throw new Error("my_stock_unavailable_offline")
+}
+
+/** "My stock": the technician's own balance of every item type (RLS: technician_stock_levels_select_own); offline the
+ * last known balances, so a return can still be queued. */
 export async function getMyStock(technicianId: string): Promise<MyStockItem[]> {
-  const { data, error } = await supabase
-    .from("technician_stock_levels")
-    .select("*")
-    .eq("technician_id", technicianId)
-    .gt("stock_qty", 0)
-    .order("updated_at", { ascending: false })
-  if (error) throw error
-  const rows = data ?? []
-  const names = await stockItemNames(rows)
-  return rows.map((row) => ({ ...row, item: names.get(stockItemKey(row)) ?? null }))
+  return readThrough(`${technicianId}:stock`, async () => {
+    const { data, error } = await supabase
+      .from("technician_stock_levels")
+      .select("*")
+      .eq("technician_id", technicianId)
+      .gt("stock_qty", 0)
+      .order("updated_at", { ascending: false })
+    if (error) throw error
+    const rows = data ?? []
+    const names = await stockItemNames(rows)
+    return rows.map((row) => ({ ...row, item: names.get(stockItemKey(row)) ?? null }))
+  })
 }
 
 /** Job spare picker's "My stock" (technician stock 1.2): his spare balances with price / SKU / standard time, cached for
@@ -469,6 +491,85 @@ async function getMySpareBalances(technicianId: string): Promise<OwnStockSpare[]
   const cached = await db.myStockCache.get(technicianId)
   if (cached) return cached.data as OwnStockSpare[]
   throw new Error("my_stock_unavailable_offline")
+}
+
+// ── Technician stock 1.3: returns ───────────────────────────────────────────────────────────────────────────────────
+
+/** One return line in request_spare_return's own shape (stored as-is in the outbox). */
+export type ReturnRequestItem = {
+  item_type: Enums<"item_type">
+  item_id: string
+  qty: number
+  reason: "unused" | "damaged"
+  note: string | null
+  photo_url: string | null
+}
+
+const RETURN_REQUEST_ERRORS: [string, string][] = [
+  ["cannot return", "technician.returnStock.block.overHeld"],
+  ["needs a photo or a note", "technician.returnStock.block.damaged"],
+  ["listed twice", "technician.returnStock.block.duplicate"],
+  ["photo is too large", "technician.returnStock.photoTooLarge"],
+  ["photo must be taken in the app", "technician.returnStock.photoInvalid"],
+  ["signature is required", "technician.errors.signatureRequired"],
+  ["signature must be drawn in the app", "technician.errors.signatureRequired"],
+]
+
+/** Online: straight to request_spare_return so a refusal shows at once. Offline: queued with a phone-made request id,
+ * so a replay of a request that already landed is answered with the same return, never a second one. */
+export async function requestReturn(input: { items: ReturnRequestItem[]; techSignUrl: string }) {
+  const payload = { requestId: crypto.randomUUID(), items: input.items, techSignUrl: input.techSignUrl }
+  return sendOrQueue(
+    "spare_return.request",
+    payload,
+    () => supabase.rpc("request_spare_return", { p_request_id: payload.requestId, p_items: payload.items, p_tech_sign_url: payload.techSignUrl }),
+    (message) => RETURN_REQUEST_ERRORS.find(([m]) => message.includes(m))?.[1] ?? "technician.returnStock.failed"
+  )
+}
+
+export type MyReturn = Tables<"spare_returns"> & { spare_return_items: (Tables<"spare_return_items"> & { item: StockItemName | null })[] }
+
+/** His own return requests and office entries, newest first (RLS: spare_returns_select_own). Every open request is
+ * read (they hold his stock back), plus the 30 newest of any status. Damage photos are not downloaded (he took them).
+ * Offline: the last known list, so "can return" still counts his open requests. */
+export async function listMyReturns(technicianId: string): Promise<MyReturn[]> {
+  return readThrough(`${technicianId}:returns`, async () => {
+    const query = () =>
+      supabase
+        .from("spare_returns")
+        .select("*, spare_return_items(id,org_id,return_id,spare_id,item_type,item_id,qty_returned,reason,note,qty_received,created_at)")
+        .eq("technician_id", technicianId)
+        .order("created_at", { ascending: false })
+    const [open, recent] = await Promise.all([query().eq("status", "requested"), query().limit(30)])
+    if (open.error) throw open.error
+    if (recent.error) throw recent.error
+    const byId = new Map([...(recent.data ?? []), ...(open.data ?? [])].map((r) => [r.id, r]))
+    const rows = [...byId.values()].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0))
+    const names = await stockItemNames(rows.flatMap((r) => r.spare_return_items))
+    return rows.map((r) => ({
+      ...r,
+      spare_return_items: r.spare_return_items.map((i) => ({ ...i, photo_url: null, item: names.get(stockItemKey(i)) ?? null })),
+    }))
+  })
+}
+
+/** Return requests in the outbox: those still waiting to send (so the form never offers the same stock twice
+ * offline) and how many are stuck (refused or failed too often; shown so a request never vanishes quietly). */
+export async function queuedReturnRequests(): Promise<{ queued: ReturnRequestItem[][]; stuck: number }> {
+  const jobs = await db.outbox.where("kind").equals("spare_return.request").toArray()
+  return {
+    queued: jobs.flatMap((j) => (j.status !== "stuck" ? [((j.payload as { items?: ReturnRequestItem[] }).items ?? [])] : [])),
+    stuck: jobs.filter((j) => j.status === "stuck").length,
+  }
+}
+
+/** Per item ("type:id"): held minus open requests on the server minus requests waiting in the outbox (never below 0). */
+export function returnableQty(stock: { item_type: string; item_id: string; stock_qty: number }[], returns: MyReturn[], queued: ReturnRequestItem[][]) {
+  const free = new Map(stock.map((s) => [`${s.item_type}:${s.item_id}`, s.stock_qty]))
+  const take = (key: string, qty: number) => free.has(key) && free.set(key, Math.max(0, free.get(key)! - qty))
+  for (const r of returns) if (r.status === "requested") for (const i of r.spare_return_items) take(`${i.item_type}:${i.item_id}`, i.qty_returned)
+  for (const items of queued) for (const i of items) take(`${i.item_type}:${i.item_id}`, i.qty)
+  return free
 }
 
 /** Past hand-overs (any date, any status) — SpareHandoverHistoryPage's find-and-print list. */

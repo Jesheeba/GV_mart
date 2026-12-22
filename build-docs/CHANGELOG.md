@@ -1,6 +1,14 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(technician-stock) step C: returns requested by the technician + all item types (2026-12-22, NOT live)
+- Migration 20270312100000 + rollback + `supabase/tests/tech_stock_returns.test.sql` (82 checks; NOT applied, SQL test not run). Pins: create_spare_return live md5 9de755e8; create_spare_handover step A prosrc md5 3b467d28. Apply after steps A + B, before the app; roll back app first.
+- D4: create_spare_handover accepts product / spare / gift; admin item type picker shows all three.
+- New `request_spare_return` (idempotent on a phone-made request id), `receive_spare_return` (office signature, received qty per line, row lock), `reject_spare_return` (reason). `create_spare_return` re-issued SECURITY DEFINER: any item type + reason, same stock rule. Unused -> warehouse (`return_unused`); damaged -> written off (`return_damaged`) + alert to operation_admin + master; request alert `return_requested` to both.
+- Ops direct-write policies on return tables dropped. Ledger "Returned" counts the new reasons.
+- App: technician Return screen (item, qty, Unused / Damaged, note + photo, signature; offline outbox op `spare_return.request`) and his returns list with status on My Stock; admin Returns tab: incoming requests (receive with signature + qty / reject with reason), direct entry (any item, reason, note), history with status + source. i18n en + ta, types.
+- Fix round: open requests unpaged; no photo download in lists; offline cache for My Stock / My Returns; photo shown in a dialog, server accepts only `data:image/` photo + signatures; gift/product delete guards see technician stock + hand-over/return lines; received returns dated the IST receive day; stuck return op named in the sync panel; hand-over form warns on product/gift lines (double-count open question for owner); rollback folds qty_received and keeps step C ledger view.
+
 ## feat(technician-stock) step B: own-stock switch, one alert per bill, installation cap per sale (2026-12-22, NOT live)
 - Migration 20270311100000 + rollback + `supabase/tests/tech_stock_own_stock_switch.test.sql` (NOT applied, SQL tests not run). `create_service_invoice` re-issued (live md5 d6917f7b pinned). Apply migration before the app; roll back app first.
 - `settings.technicians_own_stock_only` (default OFF, master-only). OFF: same stock order, one `spare_not_own_stock` alert per bill to operation_admin + master. ON: refuses spares he does not hold and typed spares.

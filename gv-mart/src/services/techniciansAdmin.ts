@@ -965,22 +965,6 @@ export type TechnicianStockLevelItem = TechnicianStockLevelRow & {
   spares: { name: string; sku: string | null; min_stock: number | null } | null
 }
 
-/** `technician_stock_levels.item_id` is polymorphic (product | spare, same
- * as `inventory.item_id` — see catalog_inventory.sql's own comment: "Postgres
- * has no cross-table FK, so referential integrity for item_id is enforced in
- * the services/ layer"), so it can't be embedded via PostgREST's `spares(...)`
- * relationship syntax — confirmed live: that returns a PGRST200 "no
- * relationship found" 400. Same fix inventory.ts's nameLookup already uses:
- * fetch spare names separately and join client-side. Every caller here
- * currently only ever writes item_type='spare' rows (handover/return are
- * spares-only), so a plain spares-by-id lookup covers it. */
-async function spareNameLookup(orgId: string, itemIds: string[]) {
-  if (itemIds.length === 0) return new Map<string, { name: string; sku: string | null }>()
-  const { data, error } = await supabase.from("spares").select("id,name,sku").eq("org_id", orgId).in("id", itemIds)
-  if (error) throw error
-  return new Map((data ?? []).map((s) => [s.id, { name: s.name, sku: s.sku }]))
-}
-
 /** Every technician's current van balance, org-wide — the "who holds what"
  * view (Group 5). Also looks up the warehouse `inventory` row for the same
  * spare for its `min_stock`, reused as the low-stock threshold so a
@@ -1011,56 +995,113 @@ export async function listAllTechnicianStock(orgId: string): Promise<TechnicianS
   })
 }
 
-/** One technician's current holdings — feeds the Return form's item picker,
- * constrained to spares they actually hold (per your "technician-item-picker"
- * spec) rather than handover's any-spare dropdown. */
+/** One technician's current holdings, any item type (technician stock 1.3) — feeds the direct-entry Return form. */
 export async function listTechnicianStock(orgId: string, technicianId: string): Promise<TechnicianStockLevelItem[]> {
   const { data, error } = await supabase
     .from("technician_stock_levels")
     .select("*, technicians(id, profiles(full_name))")
     .eq("org_id", orgId)
     .eq("technician_id", technicianId)
-    .eq("item_type", "spare")
     .gt("stock_qty", 0)
     .order("updated_at", { ascending: false })
   if (error) throw error
   const rows = (data ?? []) as unknown as (TechnicianStockLevelRow & { technicians: TechnicianStockLevelItem["technicians"] })[]
-  const spareNames = await spareNameLookup(orgId, [...new Set(rows.map((r) => r.item_id))])
-  return rows.map((row) => ({ ...row, spares: spareNames.get(row.item_id) ? { ...spareNames.get(row.item_id)!, min_stock: null } : null }))
+  const names = await stockItemNames(rows)
+  return rows.map((row) => {
+    const info = names.get(stockItemKey(row))
+    return { ...row, spares: info ? { ...info, min_stock: null } : null }
+  })
 }
 
 export type SpareReturnListItem = SpareReturnRow & {
   technicians: { id: string; profiles: { full_name: string } | null } | null
-  spare_return_items: (SpareReturnItemRow & { spares: { name: string; sku: string | null } | null })[]
+  spare_return_items: (SpareReturnItemRow & { item: StockItemName | null })[]
 }
 
+// Return line columns without photo_url (a damage photo is an inline image, up to 3 MB each).
+const RETURN_ITEM_COLUMNS = "id,org_id,return_id,spare_id,item_type,item_id,qty_returned,reason,note,qty_received,created_at"
+
+/** Every open request (any age, with its damage photo: the office judges it before receiving) plus the 100 newest
+ * returns of any status for the history (no photos), newest first. Open requests are fetched on their own so an old
+ * one never drops off the list while it still holds the technician's stock back. */
 export async function listSpareReturns(orgId: string): Promise<SpareReturnListItem[]> {
-  const { data, error } = await supabase
-    .from("spare_returns")
-    .select("*, technicians(id, profiles(full_name)), spare_return_items(*, spares(name, sku))")
-    .eq("org_id", orgId)
-    .order("date", { ascending: false })
-    .limit(100)
-  if (error) throw error
-  return (data ?? []) as unknown as SpareReturnListItem[]
+  const query = (itemColumns: string) =>
+    supabase
+      .from("spare_returns")
+      .select(`*, technicians(id, profiles(full_name)), spare_return_items(${itemColumns})`)
+      .eq("org_id", orgId)
+      .order("created_at", { ascending: false })
+  const [open, recent] = await Promise.all([query(`${RETURN_ITEM_COLUMNS},photo_url`).eq("status", "requested"), query(RETURN_ITEM_COLUMNS).limit(100)])
+  if (open.error) throw open.error
+  if (recent.error) throw recent.error
+  type Row = Omit<SpareReturnListItem, "spare_return_items"> & { spare_return_items: (Omit<SpareReturnItemRow, "photo_url"> & { photo_url?: string | null })[] }
+  const byId = new Map<string, Row>()
+  for (const r of (recent.data ?? []) as unknown as Row[]) byId.set(r.id, r)
+  for (const r of (open.data ?? []) as unknown as Row[]) byId.set(r.id, r) // the open copy carries the photos
+  const rows = [...byId.values()].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0))
+  const names = await stockItemNames(rows.flatMap((r) => r.spare_return_items))
+  return rows.map((r) => ({
+    ...r,
+    spare_return_items: r.spare_return_items.map((i) => ({ ...i, photo_url: i.photo_url ?? null, item: names.get(stockItemKey(i)) ?? null })),
+  }))
 }
+
+export type ReturnReason = "unused" | "damaged"
 
 export type CreateSpareReturnInput = {
   orgId: string
   technicianId: string
   date: string
-  items: { spareId: string; qtyReturned: number }[]
+  items: { itemType: HandoverItemType; itemId: string; qty: number; reason: ReturnReason; note: string | null }[]
 }
 
+/** Staff direct entry: stock moves at once (no technician request). */
 export async function createSpareReturn(input: CreateSpareReturnInput) {
   const { data, error } = await rpc("create_spare_return", {
     p_org_id: input.orgId,
     p_technician_id: input.technicianId,
     p_date: input.date,
-    p_items: input.items.map((i) => ({ spare_id: i.spareId, qty_returned: i.qtyReturned })),
+    p_items: input.items.map((i) => ({ item_type: i.itemType, item_id: i.itemId, qty: i.qty, reason: i.reason, note: i.note })),
   })
   if (error) throw error
   return data as string
+}
+
+/** Office receives a technician's request: per line what actually came back (0..asked). */
+export async function receiveSpareReturn(input: { returnId: string; staffSignUrl: string; lines: { lineId: string; qtyReceived: number }[] }) {
+  const { error } = await rpc("receive_spare_return", {
+    p_return_id: input.returnId,
+    p_staff_sign_url: input.staffSignUrl,
+    p_lines: input.lines.map((l) => ({ item_id: l.lineId, qty_received: l.qtyReceived })),
+  })
+  if (error) throw error
+}
+
+export async function rejectSpareReturn(input: { returnId: string; reason: string }) {
+  const { error } = await rpc("reject_spare_return", { p_return_id: input.returnId, p_reason: input.reason })
+  if (error) throw error
+}
+
+// Server refusals for returns -> plain i18n keys.
+const RETURN_ERRORS: readonly [string, string][] = [
+  ["signature is required", "technicians.spares.errors.signRequired"],
+  ["cannot return", "technicians.spares.returnErrors.overHeld"],
+  ["holds only", "technicians.spares.returnErrors.heldChanged"],
+  ["needs a photo or a note", "technicians.spares.returnErrors.damagedNote"],
+  ["listed twice", "technicians.spares.returnErrors.duplicate"],
+  ["reason is required", "technicians.spares.returnErrors.rejectReason"],
+  ["reject the request instead", "technicians.spares.returnErrors.nothingReceived"],
+  ["was rejected", "technicians.spares.returnErrors.notWaiting"],
+  ["already received", "technicians.spares.returnErrors.notWaiting"],
+  // "receive_spare_return: return <id> not found" only; create_spare_return's "technician not found" is its own case.
+  ["_spare_return: return ", "technicians.spares.returnErrors.notWaiting"],
+  ["technician not found", "technicians.spares.errors.technicianNotFound"],
+  ["must be drawn in the app", "technicians.spares.errors.signRequired"],
+  ["is not a product, spare or gift", "technicians.spares.errors.itemInactive"],
+]
+export function returnErrorKey(error: unknown): string {
+  const message = error instanceof Error ? error.message : typeof (error as { message?: unknown })?.message === "string" ? (error as { message: string }).message : ""
+  return RETURN_ERRORS.find(([m]) => message.includes(m))?.[1] ?? "technicians.spares.errors.saveFailed"
 }
 
 /** Daily handover/return log (Group 5) — the two flows merged into one
@@ -1085,14 +1126,15 @@ export function buildStockLog(handovers: SpareHandoverListItem[], returns: Spare
     disputed: h.spare_handover_items.some((i) => i.received_qty != null && i.received_qty < i.qty_given),
     items: h.spare_handover_items.map((i) => ({ name: i.item?.name ?? "?", qty: i.received_qty ?? i.qty_given })),
   }))
-  const returnEntries: StockLogEntry[] = returns.map((r) => ({
+  // Only a received return moved stock; requested / rejected ones are left out.
+  const returnEntries: StockLogEntry[] = returns.filter((r) => r.status === "received").map((r) => ({
     kind: "return",
     id: r.id,
     date: r.date,
     technicianName: r.technicians?.profiles?.full_name ?? "—",
     givenByName: null,
     disputed: false,
-    items: r.spare_return_items.map((i) => ({ name: i.spares?.name ?? "?", qty: i.qty_returned })),
+    items: r.spare_return_items.flatMap((i) => ((i.qty_received ?? i.qty_returned) > 0 ? [{ name: i.item?.name ?? "?", qty: i.qty_received ?? i.qty_returned }] : [])),
   }))
   return [...handoverEntries, ...returnEntries].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
 }

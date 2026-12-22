@@ -279,16 +279,23 @@ export function useSpareReturns(orgId: string | undefined) {
   })
 }
 
-export function useCreateSpareReturn() {
+function useReturnMutation<T>(fn: (input: T) => Promise<unknown>) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (input: CreateSpareReturnInput) => techniciansAdmin.createSpareReturn(input),
-    onSuccess: () => {
+    mutationFn: fn,
+    // Settled: after a refusal (e.g. already handled by someone else) the list refreshes too.
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ["spare_returns"] })
       qc.invalidateQueries({ queryKey: ["technician_stock_levels"] })
+      qc.invalidateQueries({ queryKey: ["technician_spare_ledger"] })
+      qc.invalidateQueries({ queryKey: ["inventory"] })
     },
   })
 }
+
+export const useCreateSpareReturn = () => useReturnMutation((input: CreateSpareReturnInput) => techniciansAdmin.createSpareReturn(input))
+export const useReceiveSpareReturn = () => useReturnMutation(techniciansAdmin.receiveSpareReturn)
+export const useRejectSpareReturn = () => useReturnMutation(techniciansAdmin.rejectSpareReturn)
 
 // ── Phase 1 assignment-engine data: technician_availability ───────────────
 

@@ -30,6 +30,8 @@ export type OutboxKind =
   | "spare_handover.report_discrepancy"
   // technician stock 1.1 (2026-12-21): accept_spare_handover, idempotent server-side (an accepted hand-over returns the same result)
   | "spare_handover.accept"
+  // technician stock 1.3 (2026-12-22): request_spare_return, idempotent on requestId
+  | "spare_return.request"
   | "service_visit.start"
   | "service_visit.image"
   | "service_visit.arrive"
@@ -138,7 +140,8 @@ export interface CachedSettings {
   updatedAt: number
 }
 
-/** Technician stock 1.2: the technician's own spare balances for the job spare picker, so "My stock" works offline. */
+/** Technician stock 1.2: the technician's own spare balances for the job spare picker, so "My stock" works offline.
+ * Key = technician id; step C also keeps "<technician id>:stock" (all item types) and "<technician id>:returns". */
 export interface CachedMyStock {
   technicianId: string
   data: unknown

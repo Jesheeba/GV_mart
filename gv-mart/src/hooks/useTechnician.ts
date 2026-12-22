@@ -248,6 +248,47 @@ export function useMyStock(technicianId: string | undefined) {
   })
 }
 
+/** Technician stock 1.3: his return requests (any status) + those still waiting in the outbox, polled like the
+ * hand-over accepts so the screen refreshes when a queued request is sent. */
+export function useMyReturns(technicianId: string | undefined) {
+  return useQuery({
+    queryKey: ["spareReturns", "mine", technicianId],
+    queryFn: () => tech.listMyReturns(technicianId!),
+    enabled: !!technicianId,
+  })
+}
+
+export function useQueuedReturnRequests() {
+  const qc = useQueryClient()
+  const [queued, setQueued] = useState<tech.ReturnRequestItem[][]>([])
+  const [stuck, setStuck] = useState(0)
+  const prevCount = useRef(0)
+  const refresh = useCallback(async () => {
+    const next = await tech.queuedReturnRequests()
+    if (next.queued.length < prevCount.current) {
+      qc.invalidateQueries({ queryKey: ["spareReturns"] })
+      qc.invalidateQueries({ queryKey: ["technicianStock"] })
+    }
+    if (next.queued.length !== prevCount.current) setQueued(next.queued)
+    prevCount.current = next.queued.length
+    setStuck(next.stuck)
+  }, [qc])
+  useEffect(() => {
+    void refresh()
+    const handle = setInterval(() => void refresh(), 3000)
+    return () => clearInterval(handle)
+  }, [refresh])
+  return { queued, stuck, refresh }
+}
+
+export function useRequestReturn() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: tech.requestReturn,
+    onSettled: () => qc.invalidateQueries({ queryKey: ["spareReturns"] }),
+  })
+}
+
 /** Technician stock 1.2: his spare balances for the job spare picker (offline: last cached), minus bills for other
  * visits still in the outbox. */
 export function useMySpareStock(technicianId: string | undefined, visitId: string | null | undefined) {

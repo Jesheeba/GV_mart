@@ -143,22 +143,35 @@ begin
   perform pg_temp.as_pg();
   perform pg_temp.chk('AC1 item id of the wrong type refused (product id sent as spare)', v_err like '%not an active%', coalesce(v_err, 'no error'));
 
-  -- Spares-only gate (MEMORY.md 2026-12-21): products and gifts have no way back out of technician stock yet.
+  -- Spares-only gate (MEMORY.md 2026-12-21) until step C (20270312100000) lifts it (D4). This file runs both before and
+  -- after step C: the check follows whichever is applied. A hand-over that is created is undone at once (the
+  -- 'created' raise rolls the sub-block back) so the counts below are not affected.
   select count(*) into v_n from spare_handovers where org_id = v_org;
   v_err := null;
   begin perform pg_temp.as_user(v_master);
     perform public.create_spare_handover(v_org, v_t1, current_date, jsonb_build_array(jsonb_build_object('item_type', 'product', 'item_id', v_p1, 'qty', 1)), c_sig);
+    raise exception 'created';
   exception when others then v_err := sqlerrm; end;
   perform pg_temp.as_pg();
-  perform pg_temp.chk('gate: a product hand-over is refused for now', v_err like '%only spares%', coalesce(v_err, 'no error'));
+  if to_regprocedure('public.request_spare_return(uuid,jsonb,text)') is null then
+    perform pg_temp.chk('gate: a product hand-over is refused for now', v_err like '%only spares%', coalesce(v_err, 'no error'));
+  else
+    perform pg_temp.chk('D4 (step C applied): a product hand-over is created', v_err = 'created', coalesce(v_err, 'no error'));
+  end if;
   v_err := null;
   begin perform pg_temp.as_user(v_master);
     perform public.create_spare_handover(v_org, v_t1, current_date, jsonb_build_array(
       jsonb_build_object('item_type', 'spare', 'item_id', v_s1, 'qty', 1), jsonb_build_object('item_type', 'gift', 'item_id', v_g1, 'qty', 1)), c_sig);
+    raise exception 'created';
   exception when others then v_err := sqlerrm; end;
   perform pg_temp.as_pg();
-  perform pg_temp.chk('gate: a gift line refuses the whole hand-over, nothing written', v_err like '%only spares%'
-    and (select count(*) from spare_handovers where org_id = v_org) = v_n, coalesce(v_err, 'no error'));
+  if to_regprocedure('public.request_spare_return(uuid,jsonb,text)') is null then
+    perform pg_temp.chk('gate: a gift line refuses the whole hand-over, nothing written', v_err like '%only spares%'
+      and (select count(*) from spare_handovers where org_id = v_org) = v_n, coalesce(v_err, 'no error'));
+  else
+    perform pg_temp.chk('D4 (step C applied): a spare + gift hand-over is created', v_err = 'created'
+      and (select count(*) from spare_handovers where org_id = v_org) = v_n, coalesce(v_err, 'no error'));
+  end if;
 
   -- ── B4 + AC2: create moves nothing ──
   perform pg_temp.as_user(v_master);

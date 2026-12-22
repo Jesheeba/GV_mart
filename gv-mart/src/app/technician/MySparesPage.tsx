@@ -1,10 +1,15 @@
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
-import { PackageOpen } from "lucide-react"
+import { PackageOpen, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { FullPageError, FullPageLoader } from "@/components/shared/FullPageLoader"
-import { useMyStock, useMyTechnician } from "@/hooks/useTechnician"
+import { StatusDot } from "@/components/shared/StatusDot"
+import { useMyReturns, useMyStock, useMyTechnician, useQueuedReturnRequests } from "@/hooks/useTechnician"
+import { useOnlineStatus } from "@/hooks/useOnlineStatus"
+import { formatDate } from "@/lib/formatDate"
+
+const RETURN_TONE = { requested: "warning", received: "success", rejected: "danger" } as const
 
 /**
  * Requirement 3 (2026-11-14 gap fix) — "every technician has his own inventory (his held
@@ -17,6 +22,9 @@ export function MySparesPage() {
   const navigate = useNavigate()
   const technician = useMyTechnician()
   const stock = useMyStock(technician.data?.id)
+  const returns = useMyReturns(technician.data?.id)
+  const { queued, stuck } = useQueuedReturnRequests()
+  const online = useOnlineStatus()
 
   if (technician.isLoading) return <FullPageLoader label={t("common.loading")} />
   if (technician.isError || !technician.data) {
@@ -29,6 +37,7 @@ export function MySparesPage() {
         <h1 className="text-xl font-bold text-text">{t("technician.myStock.title")}</h1>
         <p className="text-xs text-text-muted">{t("technician.myStock.subtitle")}</p>
       </div>
+      {!online ? <p role="status" className="px-1 text-xs font-medium text-warning">{t("technician.returnStock.offlineNote")}</p> : null}
 
       {stock.isLoading ? (
         <Card className="items-center py-8 text-center">
@@ -57,6 +66,52 @@ export function MySparesPage() {
           ))}
         </Card>
       )}
+
+      {stock.data && stock.data.length > 0 ? (
+        <Button type="button" variant="accent" className="w-full" onClick={() => navigate("/technician/spares/return")}>
+          <Undo2 className="size-4" />
+          {t("technician.returnStock.open")}
+        </Button>
+      ) : null}
+
+      <div className="space-y-2">
+        <h2 className="px-1 text-sm font-semibold text-text">{t("technician.returnStock.myRequests")}</h2>
+        {queued.length > 0 ? (
+          <p role="status" className="px-1 text-xs font-medium text-warning">{t("technician.returnStock.queuedCount", { count: queued.length })}</p>
+        ) : null}
+        {stuck > 0 ? (
+          <p role="alert" className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-xs font-medium text-danger">{t("technician.returnStock.stuckNotice")}</p>
+        ) : null}
+        {returns.isLoading ? (
+          <p role="status" className="px-1 text-sm text-text-muted">{t("common.loading")}</p>
+        ) : returns.isError ? (
+          <p className="px-1 text-sm text-danger">{t("technician.returnStock.listFailed")}</p>
+        ) : !returns.data || returns.data.length === 0 ? (
+          <p className="px-1 text-sm text-text-muted">{t("technician.returnStock.noRequests")}</p>
+        ) : (
+          <Card className="gap-0 divide-y divide-border p-0">
+            {returns.data.map((r) => (
+              <div key={r.id} className="space-y-1 px-4 py-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-text-muted">{formatDate(r.date)}</span>
+                  <StatusDot tone={RETURN_TONE[r.status] ?? "neutral"} label={t(`technician.returnStock.status.${r.status}`)} />
+                </div>
+                {r.spare_return_items.map((i) => (
+                  <p key={i.id} className="text-sm text-text">
+                    {t("technician.returnStock.lineSummary", { name: i.item?.name ?? "—", qty: i.qty_returned, reason: t(`technician.returnStock.reasons.${i.reason}`) })}
+                    {r.status === "received" && i.qty_received != null && i.qty_received !== i.qty_returned
+                      ? ` · ${t("technician.returnStock.receivedOnly", { qty: i.qty_received })}`
+                      : ""}
+                  </p>
+                ))}
+                {r.status === "rejected" && r.rejected_reason ? (
+                  <p className="text-xs text-danger">{t("technician.returnStock.rejectedReason", { reason: r.rejected_reason })}</p>
+                ) : null}
+              </div>
+            ))}
+          </Card>
+        )}
+      </div>
 
       <Button type="button" variant="outline" onClick={() => navigate(-1)}>
         {t("common.back")}
