@@ -1,6 +1,14 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## wa-wire-remaining-stages go-live steps 1-2 (2026-12-22)
+- Apply 20270303100000 (owner "yes apply"): one transaction, guard passed (trigger def + function md5 + version absent), version registered.
+- Post-check:
+  - Trigger WHEN now includes the scheduled-visit clause; `_milestone_ticket_notify` md5 b4cd676c unchanged; still 2 ticket triggers.
+  - 32 mapping rows = 4 per org x 8 orgs.
+- Deploy: wa-scheduled-tasks v31, wasi-webhook v51 (CLI account check passed first; main had no function changes since the branch base).
+- Smoke: both return 401 to an unauthenticated request (bundles boot).
+
 ## wa-wire-remaining-stages step 3: button replies (2026-12-21)
 - `wa-visit-reply.test.ts` 11/11. Covers:
   - Exact labels only.

@@ -1,6 +1,6 @@
 # Plan: wa-wire-remaining-stages (the last unwired customer WhatsApps)
 
-Status 2026-12-21: APPROVED. Steps 1-3 built: migration 20270303100000 (rehearsal 18/18, NOT applied), 3 jobs in wa-scheduled-tasks, button replies (`_shared/wa-visit-reply.ts`). Nothing deployed. Follows [whatsapp-stage-messages-fix.md](whatsapp-stage-messages-fix.md) (rows 12, 15, 17). Owner: "wire them all except job-completion OTP".
+Status 2026-12-22: migration 20270303100000 APPLIED LIVE (renumbered from 20270301100000, which clashed with feat/customer-management). DEPLOYED wa-scheduled-tasks v31 + wasi-webhook v51. v2 still OFF and test mode ON, so customers get nothing new. Next: Phase 3 test on 9092766740.
 Every send here stays behind the template sender flag (`wa_dispatch_v2_enabled`, still OFF) and test mode (test phone 9092766740 only). No customer gets anything new until that plan's go-live phase.
 
 ## 1. Purpose
