@@ -7,6 +7,17 @@
 ## Decisions 2026-12-21 (technician-sync-reliability)
 - Owner: last 3-4 services' spares + charges never reached the bill. Server shows the phone sent nothing (no failed requests); root cause is the outbox giving up (stuck) on weak signal and never retrying. Fix is app-only. A failure with no server answer never counts toward stuck; stuck jobs retry on every app open.
 - Open: the office cannot see what is still on a phone. Proposed (needs DB, owner not yet asked): phone reports its unsent jobs to the server so the office gets an alert with the figures.
+## Decisions 2026-12-21 (wa-wire-remaining-stages, approved; steps 1-3 built, nothing applied/deployed)
+- Owner: wire every remaining customer template except the job-completion OTP. Doc: features/wa-wire-remaining-stages.md.
+- AMC and warranty visit confirmation: 2 days before each visit. Visit no. = "k of n" within the contract or warranty (owner).
+- Paid service due = a completed paid service on an RO product + 3 months, sent 3 days before (owner: "3 months after").
+- Warranty service reminder only for a missed or cancelled visit (owner).
+- Found: scheduled warranty/rental visit tickets each fire `booked` ("complaint registered") at sale. AMC visits were already excluded by `WHEN (contract_id IS NULL)`.
+- Fix A changes only that WHEN clause, so `_milestone_ticket_notify` is untouched and `waOutboxSentGuard` needs no exception.
+- B/D/E run every tick outside quiet hours (not the daily slot), because the GitHub cron can fire at night.
+- The button handler runs before the supplier branch and the kill switch (same as STOP); the test phone is also a supplier.
+- Live wasi-webhook source = fa967188. A redeploy ships only 2 customer-visible bot changes (feature doc §9).
+- gvm_invoice_pdf / gvm_login_code still don't exist in Wasi; the owner creates them in the dashboard.
 
 ## Decisions 2026-12-21 (service-override-bill-check)
 - Owner: "yes block the office override OTP too". The override now needs the bill on the ticket, like the technician's OTP step. A visit whose bill is truly lost stays open (visible) until a bill is made; it can no longer be closed with no bill. 20270228100000 LIVE (md5 6a74fba1). Closes the open item below.

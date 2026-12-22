@@ -10,6 +10,19 @@
 - Stuck jobs are sent again every time the app opens (and on reconnect / back to foreground, max every 5 min), so bills refused before a server fix recover without the Retry button.
 - Jobs cut off mid-send (`syncing`) are picked up after 2 min and counted as pending; the OTP step sends the whole visit (start, photos, SOP, checklist, bill) and names the job that blocked it; stuck panel shows the server's reason instead of "[object Object]".
 - App only (sync.ts, outbox.ts); no DB change. Doc: features/technician-sync-reliability.md.
+## wa-wire-remaining-stages steps 1-2 (2026-12-21, branch feat/wa-wire-remaining-stages, NOT applied/deployed)
+- Migration 20270303100000:
+  - Warranty and rental visits scheduled at sale no longer queue "complaint registered" (insert trigger WHEN clause only).
+  - Adds 4 template mappings: visit_confirm.amc, visit_confirm.warranty, warranty_missed_visit, paid_service_due.
+- wa-scheduled-tasks gains 3 jobs (every tick, quiet hours respected):
+  - AMC/warranty visit confirmation 2 days before ("visit no. k of n").
+  - Missed warranty visit.
+  - Paid service due (RO, +3 months, 3 days before).
+- New `_shared/wa-visit-reminders.ts` (pure rules).
+- Confirm Date / Change Date taps:
+  - Confirm marks the visit confirmed (drops off the office call list) and replies with the date.
+  - Change, or a paid-service tap, raises one call-back task and replies.
+  - The webhook accepts all 3 likely tap shapes. Strings in en + ta.
 
 ## fix(service-override-bill-check): office "Override OTP" can no longer close a visit with no bill (2026-12-21, LIVE)
 - `admin_override_visit_completion` refuses with `bill_missing` while the ticket has no invoice (same rule as `verify_visit_otp`). Ticket detail shows "The technician's bill hasn't reached the office yet…" (en + ta) instead of "Action failed".
