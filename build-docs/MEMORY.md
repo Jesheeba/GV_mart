@@ -451,3 +451,8 @@
 - D4: customer-app login code needs a new Authentication template. Feature is OFF and unused, so not urgent; the owner creates it in the Wasi dashboard, then we map it.
 - D5: invoice PDF template `gvm_invoice_pdf` (Header = Document) is created by the owner in the Wasi dashboard; Wasi's API drops header fields. invoice-share already points at that name.
 - Only the two dispatcher functions are redeployed; the webhooks keep their 13 Oct build (it already includes delivery-status handling; redeploying would ship unrelated bot changes).
+
+## Decisions (2026-12-22) — WhatsApp test feedback
+- Customers do NOT get "technician on the way" (owner). It fired at arrival anyway.
+- "Technician assigned" goes once per technician per job; a different technician gets a new message (owner: "Stop repeats").
+- Merging "registered" + "assigned" when close together: asked, not chosen. Not built.

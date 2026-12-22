@@ -39,6 +39,9 @@ const BASELINE_MIGRATIONS_WRITING_SENT = new Set([
   // (whatsapp-stage-messages-fix D1). Same insert as the live body; 'invoice' rows are normalised to 'pending' by
   // _trg_wa_outbox_pending_normalise for v2 recipients, and must stay 'sent' for the legacy path until v2 covers everyone.
   "20270226100000_whatsapp_stage_messages_fix.sql",
+  // Re-issue of the baselined _milestone_ticket_notify with only a "same technician already announced" early return
+  // (owner 2026-12-22, "stop repeats"). Same insert as the live body; 'service_ticket' rows are normalised for v2.
+  "20270304100000_wa_assigned_dedupe_no_on_the_way.sql",
 ])
 
 /** Edge Function sources allowed to write status "sent" next to whatsapp_outbox: the legacy (flag OFF) send path and the
