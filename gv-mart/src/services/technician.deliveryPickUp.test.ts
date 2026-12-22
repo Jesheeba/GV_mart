@@ -16,6 +16,9 @@ describe("AC5 delivery job: pick up at the office before the route/arrival step"
   it("edge: a visit already open (started before this rule) is never blocked", () => {
     expect(deliveryPickUpPending({ includes_delivery: true, delivery_picked_up_at: null }, true)).toBe(false)
   })
+  it("step F: an accept queued offline opens the route (the outbox sends it before the visit)", () => {
+    expect(deliveryPickUpPending({ includes_delivery: true, delivery_picked_up_at: null }, false, true)).toBe(false)
+  })
   it("non-delivery jobs are unchanged", () => {
     expect(deliveryPickUpPending({ includes_delivery: false }, false)).toBe(false)
     expect(deliveryPickUpPending({}, false)).toBe(false)

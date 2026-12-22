@@ -1,6 +1,13 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(delivery-handover) step F: delivery hand-over + delivery pay (2026-12-22, NOT live)
+- Migration 20270315100000 + rollback + `supabase/tests/delivery_handover.test.sql` (NOT applied, SQL test not run). Pins (live md5): verify_visit_otp c757f681, admin_override_visit_completion 6a74fba1, tech_mark_delivery_picked_up 4a724346, set_warranty_serial c1e57756 (read only); step D my_stock_ledger prosrc 7491294a. Apply after A..E, before the app.
+- `delivery_handovers` + `delivery_handover_units`; `create_delivery_handover`, `accept_delivery_handover` (idempotent), `cancel_delivery_handover`, `delivery_handover_choices`, `deliveries_due`; reassign / cancel triggers; close gates (OTP, override, completion trigger); `tech_mark_delivery_picked_up` refuses; D5 `settings.delivery_job_pay` -> pending installation credit; ledgers count the two delivery reasons.
+- Fix round: reassignment void moves no stock (no false recount alert, no sold unit counted back); `_release_unstarted_jobs` re-issued to keep an accepted delivery on breaks / check-out; D5 notice to ops + master; panel shows legacy pick-ups, locks set serials for non-master, labelled signature group; Deliveries tab links unassigned rows to the ticket; accept card shows server-accepted state; Settings 'Technician pay' subheading; labels for 'delivered' ledger kind, outbox kind, 2 notification types, 3 refusals.
+- App: admin ticket detail "Delivery hand-over" card + Technician stock "Deliveries due" tab (units, serials, source, office signature, cancel pending); technician job "Accept products" with signature replaces "Picked up from office" (offline queued, outbox op `delivery_handover.accept`), route stays hidden until accepted; Settings "Delivery-only job pay (₹)"; credits list labels delivery pay; OTP / override show handover_missing. en + ta, types, vitest.
+
+
 ## feat(technician-stock) step E: suggested quantities (2026-12-22, NOT live)
 - Migration 20270314100000 + rollback + `supabase/tests/tech_stock_suggest.test.sql` (NOT applied, SQL test not run). New function only, no pin. Apply after A..D, before the app.
 - `suggest_handover_qty(technician_id)`: ops staff; per active spare, his last-30-days use (service_use_van + service_use_shortfall) minus his balance minus qty on his pending hand-overs (`on_the_way`), > 0 only, biggest first.

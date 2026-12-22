@@ -129,3 +129,30 @@ describe("outbox replay: spare_return.request", () => {
     expect(h.jobs[0].lastError).toContain("cannot return 2")
   })
 })
+
+// Delivery hand-over (step F) - the technician's accept queued offline.
+describe("outbox replay: delivery_handover.accept", () => {
+  const payload = { handoverId: "d1", ticketId: "t1", techSignUrl: "data:T" }
+
+  it("replays to accept_delivery_handover, then leaves the queue", async () => {
+    h.jobs.push(job(1, "delivery_handover.accept", payload))
+    await flushOutbox()
+    expect(h.rpc).toHaveBeenCalledWith("accept_delivery_handover", { p_handover_id: "d1", p_tech_sign_url: "data:T" })
+    expect(h.jobs).toHaveLength(0)
+  })
+
+  it("idempotent: queued twice replays twice with the same arguments and both clear (server answers already=true)", async () => {
+    h.jobs.push(job(1, "delivery_handover.accept", payload), job(2, "delivery_handover.accept", payload))
+    await flushOutbox()
+    expect(h.rpc.mock.calls[0]).toEqual(h.rpc.mock.calls[1])
+    expect(h.jobs).toHaveLength(0)
+  })
+
+  it("a hand-over the office voided meanwhile (job reassigned) fails with the server's clear message", async () => {
+    h.rpc.mockResolvedValue({ error: pgError("accept_delivery_handover: this hand-over was cancelled by the office") })
+    h.jobs.push(job(1, "delivery_handover.accept", payload))
+    await flushOutbox()
+    expect(h.jobs[0]).toMatchObject({ status: "failed", attempts: 1 })
+    expect(h.jobs[0].lastError).toContain("cancelled by the office")
+  })
+})

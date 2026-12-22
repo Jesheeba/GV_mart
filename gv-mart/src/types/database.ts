@@ -7405,6 +7405,81 @@ export type Database = {
         }
         Relationships: []
       }
+      // 20270315100000 (delivery hand-over, step F): written only by the definer RPCs
+      delivery_handovers: {
+        Row: {
+          id: string
+          org_id: string
+          ticket_id: string
+          technician_id: string
+          source: "warehouse" | "technician_stock"
+          status: "pending" | "accepted" | "voided"
+          given_by: string | null
+          given_at: string
+          staff_sign_url: string
+          tech_sign_url: string | null
+          accepted_at: string | null
+          voided_at: string | null
+          voided_by: string | null
+          void_reason: "reassigned" | "ticket_cancelled" | "office_cancelled" | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: { [key: string]: never }
+        Update: { [key: string]: never }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_handovers_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "service_tickets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_handovers_technician_id_fkey"
+            columns: ["technician_id"]
+            isOneToOne: false
+            referencedRelation: "technicians"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_handovers_given_by_fkey"
+            columns: ["given_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      delivery_handover_units: {
+        Row: {
+          id: string
+          org_id: string
+          handover_id: string
+          warranty_id: string | null
+          product_id: string
+          serial: string | null
+          created_at: string
+        }
+        Insert: { [key: string]: never }
+        Update: { [key: string]: never }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_handover_units_handover_id_fkey"
+            columns: ["handover_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_handovers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_handover_units_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       settings: {
         Row: {
           /** old-unit exchange 20270131100000 */
@@ -7454,6 +7529,8 @@ export type Database = {
           customer_referral_points_enabled: boolean
           /** tech-stock step 1.2 (20270311100000): technicians bill only from own stock; master-only */
           technicians_own_stock_only: boolean
+          /** delivery hand-over D5 (20270315100000): Rs per delivery-only job, 0 = off; master-only */
+          delivery_job_pay: number
           customer_inactive_months: number
           customer_required_fields: string[]
           rework_window_days: number
@@ -7571,6 +7648,7 @@ export type Database = {
           customer_referral_points_enabled?: boolean
           /** tech-stock step 1.2 (20270311100000): technicians bill only from own stock; master-only */
           technicians_own_stock_only?: boolean
+          delivery_job_pay?: number
           rework_window_days?: number
           rework_penalty_free_count?: number | null
           rework_penalty_amount?: number | null
@@ -7667,6 +7745,7 @@ export type Database = {
           customer_referral_points_enabled?: boolean
           /** tech-stock step 1.2 (20270311100000): technicians bill only from own stock; master-only */
           technicians_own_stock_only?: boolean
+          delivery_job_pay?: number
           rework_window_days?: number
           rework_penalty_free_count?: number | null
           rework_penalty_amount?: number | null
@@ -9803,6 +9882,42 @@ export type Database = {
       simulate_inbound_whatsapp: {
         Args: { p_org_id: string; p_from_mobile: string; p_body: string }
         Returns: string
+      }
+      // 20270315100000 (delivery hand-over, step F)
+      create_delivery_handover: {
+        Args: { p_ticket_id: string; p_units: Json; p_staff_sign_url: string; p_source: string }
+        Returns: Json
+      }
+      accept_delivery_handover: {
+        Args: { p_handover_id: string; p_tech_sign_url: string }
+        Returns: Json
+      }
+      cancel_delivery_handover: {
+        Args: { p_handover_id: string }
+        Returns: Json
+      }
+      delivery_handover_choices: {
+        Args: { p_ticket_id: string }
+        Returns: {
+          warranty_id: string | null
+          product_id: string
+          product_name: string
+          serial_no: string | null
+          held_by_technician: number
+        }[]
+      }
+      deliveries_due: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ticket_id: string
+          ticket_no: number | null
+          customer_name: string | null
+          scheduled_at: string
+          technician_id: string | null
+          technician_name: string | null
+          handover_id: string | null
+          handover_status: string | null
+        }[]
       }
       // 20270310100000: office signs at create, nothing moves until the technician accepts.
       create_spare_handover: {

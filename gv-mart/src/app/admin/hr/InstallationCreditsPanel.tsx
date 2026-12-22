@@ -66,7 +66,8 @@ export function InstallationCreditsPanel({ orgId }: { orgId: string | undefined 
             <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
               <div className="min-w-0 text-sm">
                 <div className="font-medium text-text">
-                  {c.technicians?.profiles?.full_name ?? "—"} · {c.products?.name ?? "—"}
+                  {c.technicians?.profiles?.full_name ?? "—"} ·{" "}
+                  {c.products?.name ?? (c.service_tickets?.type === "delivery" ? t("hr.incentives.credits.deliveryJob") : "—")}
                 </div>
                 <div className="text-xs text-text-muted">
                   {t("hr.incentives.credits.line", { qty: c.qty, unit: money(c.unit_amount), amount: money(c.amount) })} ·{" "}

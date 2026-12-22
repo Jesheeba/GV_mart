@@ -1,6 +1,13 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## delivery hand-over (2026-12-22, step F)
+- vitest: `deliveryHandover.test.ts` (AC1 units + serials, untick, duplicate serial, AC4 stock short, refusal keys, RPC args, AC5 open vs voided card), `technician.deliveryAccept.test.ts` (accept online / offline queued / network fallback / refusals, own open hand-over + offline cache, queued ids, en+ta), `technician.deliveryPickUp.test.ts` (+queued accept opens route), `handoverSync.test.ts` (+delivery accept replay, idempotent, voided refusal), `outboxContract.test.ts` (+kind), `settings.deliveryPay.test.ts` (D5 range): 6 files 66 PASS.
+- Full suite `--no-file-parallelism`: 217 files passed / 2 skipped, 2708 passed / 17 skipped, 0 failed. `tsc -b` clean.
+- `supabase/tests/delivery_handover.test.sql` (~81 checks: SEC grants/definer/overloads/no writes/roles/other org/RLS, AC1 choices + refusals + serial rules + create + cancel pending, DUE, AC2 accept/replay/picked-up, OLD tap, AC3 OTP / override / completion trigger / legacy pick-up / non-delivery, AC4 stock -1 / warehouse +1 / promised elsewhere / not held at accept, LED ledgers, AC5 reassign pending + accepted + warehouse short, cancelled ticket, D5 off / on / once / no visit / combined job / approve + compute_incentives). Expect 'RESULTS: N passed, 0 failed'. NOT RUN (no DB access); run after A..F bodies in one request.
+
+- Developer fix round (2026-12-22): SQL test updated for the no-stock-move reassignment (AC5 accepted from his stock: voided, no move; AC5 warehouse at 0: no move, no short movement, no recount alert; alert wording; LED my_stock_ledger shows only 'delivered-1' for the voided hand-over; AC4-INV now expected to PASS), +REL (long break keeps an accepted delivery, still releases a pending one), D5 notice to both roles, SEC internals / overloads incl. `_release_unstarted_jobs`. Expect 'RESULTS: N passed, 0 failed'. NOT RUN. vitest: `deliveryHandover.coverage.test.ts` (+3 refusal keys, myStock kind 'delivered', jobKind label, notification types, D5 both roles, no stock-back), `outboxContract.test.ts` (+every new outbox kind has a stuck-jobs label). Step files 8/8, 150 PASS. Full suite serial: 218 files / 2777 passed / 17 skipped, 0 failed. `tsc -b` clean.
+
 ## technician-stock 1.5 suggested quantities (2026-12-22, step E)
 - vitest: `techniciansAdmin.suggest.test.ts` (AC9 RPC shape + server order, empty state, refusal keys, merge into the form: blank form filled, typed lines + qty kept, no duplicate spare, product id does not block, added 0 leaves form, no qty <= 0, en+ta keys) + `techniciansAdmin.handoverErrors.test.ts`: 2 files 20 PASS.
 - Full suite `--no-file-parallelism`: 214 files passed / 2 skipped, 2662 tests passed / 17 skipped, 0 failed. `tsc -b` clean.

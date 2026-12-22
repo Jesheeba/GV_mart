@@ -1,4 +1,69 @@
 {
+  "deliveryHandover": {
+    "title": "Delivery hand-over",
+    "loadFailed": "Could not load the delivery hand-over.",
+    "acceptedAt": "Technician accepted the products at {{time}}",
+    "waitingTech": "Waiting for the technician to accept",
+    "givenAt": "Handed over at {{time}}",
+    "source": {
+      "warehouse": "From the warehouse",
+      "technician_stock": "From the technician's stock"
+    },
+    "serialShort": "Serial {{serial}}",
+    "cancel": "Cancel hand-over",
+    "cancelConfirm": "Cancel this hand-over? The technician will not be able to accept it.",
+    "voided": {
+      "reassigned": "The last hand-over was cancelled because the job went to another technician. Hand over again.",
+      "ticket_cancelled": "The last hand-over was cancelled because the job was cancelled.",
+      "office_cancelled": "The last hand-over was cancelled by the office. Hand over again."
+    },
+    "assignFirst": "Assign a technician first, then hand over the products.",
+    "notHandedOver": "Not handed over yet.",
+    "formTitle": "Hand over to the technician",
+    "noUnits": "No products found on this sale.",
+    "unitsHint": "Tick each unit going out and check its serial number.",
+    "withWarranty": "With warranty - serial needed",
+    "noWarranty": "No warranty",
+    "serialFor": "Serial number of {{name}}",
+    "serialRequiredPlaceholder": "Serial number",
+    "serialOptionalPlaceholder": "Serial number (optional)",
+    "sourceLabel": "Products come from",
+    "notHeldList": "The technician does not hold enough of: {{names}}",
+    "staffSign": "Office signature",
+    "legacyPickedUp": "Picked up at {{time}} (before hand-over records)",
+    "serialMasterOnly": "Only the master or sales can change this serial.",
+    "assignTechnician": "Assign technician",
+    "handOver": "Hand over",
+    "saved": "Handed over. The technician must accept it on his phone.",
+    "dueEmpty": "No deliveries due today or earlier are waiting for a hand-over.",
+    "dueHint": "Delivery jobs due today or earlier whose products the technician has not accepted yet.",
+    "unassigned": "No technician yet",
+    "status": {
+      "pending": "Waiting for the technician",
+      "none": "Not handed over"
+    },
+    "view": "View",
+    "errors": {
+      "alreadyOpen": "This delivery was already handed over. Refresh to see it.",
+      "noTechnician": "Assign a technician to this delivery first.",
+      "serialRequired": "Enter the serial number of every unit with a warranty.",
+      "serialTaken": "That serial number is already on another warranty.",
+      "serialLocked": "This unit already has a different serial number. Only the master or sales can change it.",
+      "notHeld": "The technician does not hold enough of these products. Hand over from the warehouse instead.",
+      "moreThanSold": "More units picked than were sold.",
+      "saleCancelled": "The sale for this delivery is cancelled.",
+      "alreadyAccepted": "The technician already accepted these products.",
+      "signRequired": "Sign to hand over.",
+      "notAllowed": "Only the master or an operation admin can do this.",
+      "jobClosed": "This delivery job is already closed.",
+      "saveFailed": "Could not save. Try again.",
+      "unitsRequired": "Tick at least one unit.",
+      "serialTwice": "The same serial number is entered twice.",
+      "notOnSale": "A unit is not on this delivery's sale any more. Refresh and pick again.",
+      "listedTwice": "The same unit is picked twice. Refresh and pick again.",
+      "warrantyCancelled": "A unit's warranty was cancelled with its sale. Refresh and pick again."
+    }
+  },
   "invoiceShare": {
     "button": "Share invoice",
     "viewInvoice": "View invoice",
@@ -1847,6 +1912,9 @@
     "poRequiresApprovalHint": "Off: purchase orders send automatically when stock hits the minimum. On: every auto-drafted PO waits as a draft until an owner approves it.",
     "techniciansOwnStockOnly": "Technicians bill only from own stock",
     "techniciansOwnStockOnlyHint": "Off: a spare the technician does not hold is taken from the warehouse (or billed with no stock) and you are told. On: technicians can bill only spares they hold; spares typed by hand are not allowed.",
+    "deliveryJobPay": "Delivery-only job pay (₹)",
+    "deliveryJobPayHint": "Paid to the technician for each delivery-only job he completes (you approve it with the installation incentives). 0 = off.",
+    "technicianPayHeading": "Technician pay",
     "poQuoteTimeoutHours": "Supplier quote timeout (hours)",
     "poQuoteTimeoutHoursHint": "On low stock, a quote request goes to every known supplier first. If a reply is logged before this many hours pass, the lowest reply wins; if nobody replies in time, it falls back to the last-known-cheapest supplier automatically so stock is never stranded.",
     "poQuoteDayOfMonth": "Monthly RFQ day (1-31)",
@@ -1915,7 +1983,8 @@
       "lngRange": "Must be between -180 and 180",
       "urlInvalid": "Must be a valid URL (e.g. https://...)",
       "inactiveMonthsRange": "Enter 1 to 60 months",
-      "dayOfMonthRange": "Must be between 1 and 31"
+      "dayOfMonthRange": "Must be between 1 and 31",
+      "deliveryPayMax": "Must be 100000 or less"
     },
     "customerRequiredFieldsHint": "A customer missing any ticked field shows in the Incomplete Profile card.",
     "customerRequiredFields": {
@@ -2785,6 +2854,7 @@
       "overrideOtpConfirm": "Confirm override",
       "overrideSuccess": "Visit marked complete — OTP bypassed and logged.",
       "overrideBillMissing": "The technician's bill hasn't reached the office yet, so this visit can't be closed. Ask them to open the app with mobile data on so the bill can send, then try again.",
+      "overrideHandoverMissing": "The products for this delivery were not handed over and accepted yet, so this visit can't be closed. Hand them over first.",
       "deleteConfirm": "Permanently delete this ticket? This cannot be undone.",
       "deleteSuccess": "Ticket deleted.",
       "deleteBlocked": "This ticket has an invoice or a charged visit attached and cannot be deleted — cancel it instead.",
@@ -3706,9 +3776,23 @@
     },
     "delivery": {
       "title": "Delivery",
-      "pickUpFirst": "Pick the products up at the office first, then head to the customer.",
-      "markPickedUp": "Picked up from office",
-      "pickedUpAt": "Picked up from office at {{time}}"
+      "acceptedAt": "Products accepted at {{time}}",
+      "acceptQueued": "Accepted. It will reach the office when you are back online.",
+      "acceptDone": "Products accepted. You can start the trip.",
+      "acceptQueuedNote": "Accepted on this phone - sending to the office when online.",
+      "loadFailed": "Could not load the products to accept.",
+      "waitOffice": "The office has not handed over the products yet. Ask the office, then tap Check again.",
+      "check": "Check again",
+      "checkUnits": "Check these products and serial numbers before you take them.",
+      "serial": "Serial {{serial}}",
+      "fromYourStock": "These come out of your own stock.",
+      "signToAccept": "Your signature",
+      "acceptProducts": "Accept products",
+      "signFirst": "Sign above to accept.",
+      "acceptCancelled": "The office cancelled this hand-over. Ask the office.",
+      "acceptNotYours": "This delivery is no longer yours.",
+      "acceptNotHeld": "You no longer hold these products. Ask the office to hand over from the warehouse.",
+      "acceptFailed": "Could not accept. Try again."
     },
     "deactivated": {
       "title": "Account deactivated",
@@ -3930,6 +4014,9 @@
         "spare_return": {
           "request": "Stock return request"
         },
+        "delivery_handover": {
+          "accept": "Delivery products acceptance"
+        },
         "service_visit": {
           "start": "Visit start",
           "arrive": "Visit arrival",
@@ -4049,7 +4136,8 @@
         "handed_over": "Handed over to you",
         "used": "Used on a job",
         "returned": "Returned to the office",
-        "damaged": "Returned damaged"
+        "damaged": "Returned damaged",
+        "delivered": "Delivered to a customer"
       }
     },
       "returnStock": {
@@ -4481,7 +4569,8 @@
           "missing": "No code has been generated yet. Tap Resend.",
           "offline": "You're offline — connect to the internet to verify and complete this job.",
           "generateFailed": "Couldn't send the code. Check your connection and tap Resend.",
-          "billNotSent": "The bill hasn't reached the office yet, so the job can't be closed. Stay online and tap Verify & complete visit again. If it keeps failing, call the office."
+          "billNotSent": "The bill hasn't reached the office yet, so the job can't be closed. Stay online and tap Verify & complete visit again. If it keeps failing, call the office.",
+          "handoverMissing": "The products were not accepted from the office yet, so this delivery can't be closed. Accept them on the job screen first."
         }
       },
       "sellAmc": {
@@ -5865,7 +5954,8 @@
       "tabs": {
         "handover": "Handover",
         "return": "Return",
-        "stock": "Stock"
+        "stock": "Stock",
+        "deliveries": "Deliveries due"
       },
       "newReturn": "New Return",
       "returnHistoryTitle": "Return History",
@@ -6193,7 +6283,8 @@
         "approve": "Approve",
         "void": "Void",
         "reason": "Reason for voiding",
-        "reasonRequired": "Enter a reason to void this credit."
+        "reasonRequired": "Enter a reason to void this credit.",
+        "deliveryJob": "Delivery job"
       },
       "perUnit": "per unit",
       "referralOnly": "Referral only",
@@ -7519,6 +7610,8 @@
       "arrival_location_mismatch_flood": "Multiple addresses need a recheck",
       "water_followup_due": "Water follow-up due",
       "warehouse_short_at_handover": "Warehouse count short",
+      "delivery_handover_voided": "Delivery hand-over cancelled",
+      "installation_credit_pending": "Pay waiting for approval",
       "handover_qty_difference": "Hand-over received short",
       "spare_handover_disputed": "Hand-over quantity disputed",
       "spare_not_own_stock": "Spare billed without own stock",

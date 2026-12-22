@@ -340,11 +340,48 @@ export function useTodaysJobCounts(orgId: string | undefined, technicianId: stri
 
 // ── TECH-04/05/06 ─────────────────────────────────────────────────────────
 
-export function useMarkDeliveryPickedUp(ticketId: string | undefined) {
+/** Delivery hand-over (step F): the office's hand-over for this job, cached for offline accept. */
+export function useMyDeliveryHandover(ticketId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["deliveryHandover", "mine", ticketId],
+    queryFn: () => tech.getMyDeliveryHandover(ticketId!),
+    enabled: !!ticketId && enabled,
+  })
+}
+
+/** Whether this job's accept is waiting in the outbox (checked every 3s, like the spare hand-over accept). */
+export function useQueuedDeliveryAccept(ticketId: string | undefined) {
+  const qc = useQueryClient()
+  const [queued, setQueued] = useState(false)
+  const prev = useRef(false)
+  const refresh = useCallback(async () => {
+    const next = !!ticketId && (await tech.queuedDeliveryAcceptTicketIds()).has(ticketId)
+    // just synced: read the server's answer (accepted, or refused and back to the button)
+    if (prev.current && !next) {
+      qc.invalidateQueries({ queryKey: ["deliveryHandover", "mine", ticketId] })
+      qc.invalidateQueries({ queryKey: ["jobDetail", ticketId] })
+    }
+    prev.current = next
+    setQueued(next)
+  }, [qc, ticketId])
+  useEffect(() => {
+    void refresh()
+    const handle = setInterval(() => void refresh(), 3000)
+    return () => clearInterval(handle)
+  }, [refresh])
+  return { queued, refresh }
+}
+
+export function useAcceptDeliveryHandover(ticketId: string | undefined) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: () => tech.markDeliveryPickedUp(ticketId!),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["jobDetail", ticketId] }),
+    mutationFn: tech.acceptDeliveryHandover,
+    // Settled: after a refusal (e.g. the office cancelled it) the card re-reads the hand-over.
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["deliveryHandover", "mine", ticketId] })
+      qc.invalidateQueries({ queryKey: ["jobDetail", ticketId] })
+      qc.invalidateQueries({ queryKey: ["technicianStock"] })
+    },
   })
 }
 

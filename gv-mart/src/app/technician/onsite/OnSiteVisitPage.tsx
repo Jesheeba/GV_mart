@@ -1094,6 +1094,7 @@ export function OnSiteVisitPage() {
       else if (message.includes("otp_locked")) setOtpErrorKey("technician.onsite.otp.errors.locked")
       else if (message.includes("otp_missing")) setOtpErrorKey("technician.onsite.otp.errors.missing")
       else if (message.includes("bill_missing")) setOtpErrorKey("technician.onsite.otp.errors.billNotSent")
+      else if (message.includes("handover_missing")) setOtpErrorKey("technician.onsite.otp.errors.handoverMissing")
       else toast.error(t("common.actionFailed"))
     }
   }

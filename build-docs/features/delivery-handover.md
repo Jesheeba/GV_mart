@@ -25,10 +25,11 @@ Builds on sale-delivery (`tech_mark_delivery_picked_up`, `service_tickets.delive
 - `create_sale` untouched. `set_warranty_serial` reused (technician-fill rule unchanged).
 - `verify_visit_otp` re-issued from live (md5 pinned). `tech_mark_delivery_picked_up` re-issued.
 - `deliveryPickUpPending` (services/technician.ts), `JobDetailPage`, admin ticket detail, outbox ops, i18n, `database.ts`.
-- Sale cancellation: cancelled sale with a pending hand-over → hand-over cancelled; accepted → unit must come back via return (technician stock path) — checked in the impact pass.
+- Sale cancellation: cancelled sale → hand-over voided, no stock move (Returns → Cancellations restocks). Open: sale cancelled while the delivery is in_progress (cancel_sale skips in_progress tickets).
+- `_release_unstarted_jobs` (breaks, check-out, not checked in) re-issued: keeps a delivery whose products he accepted.
 
 ## Edge cases
-- Reassigned ticket after hand-over → hand-over follows the technician? No: void it, new hand-over to the new technician.
+- Reassigned ticket after hand-over → hand-over follows the technician? No: void it, new hand-over to the new technician. No stock moves (fix round 2026-12-22): the office collects the units (or he passes them on) and hands over again from the warehouse; no step C return for a sold unit.
 - Serial already on another active warranty → refused (existing unique rule).
 - Offline accept → outbox replay idempotent.
 - Product not in his stock but source `technician_stock` chosen → refused.
@@ -42,3 +43,6 @@ Builds on sale-delivery (`tech_mark_delivery_picked_up`, `service_tickets.delive
 
 ## Status
 - Plan written 2026-12-21, awaiting owner approval + decisions.
+- Step F built + fix round 2026-12-22, committed on feat/tech-stock-handover (not pushed): migration 20270315100000 + rollback + `tests/delivery_handover.test.sql` (NOT applied / NOT run). Decisions + one deviation (cancelled sale: no stock move, Returns -> Cancellations restocks) in MEMORY.md. Units include units sold without warranty (product only). Completion also gated by a trigger (create_service_invoice completes before OTP). D5 via `settings.delivery_job_pay` -> pending installation credit (trigger on completion).
+- Open for owner: cancel_sale while a delivery is in progress (options in MEMORY.md); reassignment moves no stock (finding 1 option 1) to confirm; `_release_unstarted_jobs` pin is from migration 20270130130000, not checked against live.
+- Known gaps: map screen opened directly is still not UI-gated (server refuses completion); the sale does not record which lines were ticked for delivery (all units listed).

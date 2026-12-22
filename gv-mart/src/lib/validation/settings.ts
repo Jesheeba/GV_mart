@@ -75,6 +75,8 @@ export const settingsSchema = z
     po_approval_threshold: z.coerce.number().min(0, "settings.errors.nonNegative"),
     po_requires_approval: z.boolean(),
     technicians_own_stock_only: z.boolean(),
+    // Delivery hand-over D5 (20270315100000): Rs per delivery-only job; 0 = off. Same 0..100000 range as the DB check.
+    delivery_job_pay: z.coerce.number().min(0, "settings.errors.nonNegative").max(100000, "settings.errors.deliveryPayMax"),
     po_quote_timeout_hours: z.coerce.number().positive("settings.errors.positive"),
     // Supplier Monthly RFQ pipeline (2026-09-01). Empty string = feature
     // off (stored as null) — coerced to null rather than 0, which would be

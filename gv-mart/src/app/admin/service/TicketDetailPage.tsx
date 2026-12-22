@@ -55,6 +55,7 @@ import { cn, focusChoice } from "@/lib/utils"
 import { ChannelBadge, PriorityBadge, TicketTypeBadge } from "./TicketBadges"
 import { SlaCountdown } from "./SlaCountdown"
 import { InstallationChargeRow } from "./InstallationChargeRow"
+import { DeliveryHandoverPanel } from "@/app/admin/technicians/DeliveryHandoverPanel"
 import { TicketConversionPanel } from "./TicketConversionPanel"
 import { MarkReworkCard, ReworkBanners } from "./ReworkPanel"
 import { useReworkChild } from "@/hooks/useRework"
@@ -375,7 +376,16 @@ export function TicketDetailPage() {
           refetch()
         },
         // The server refuses while the technician's bill is still queued on their phone (20270228100000).
-        onError: (err) => toast.error(t(err.message?.includes("bill_missing") ? "service.detail.overrideBillMissing" : "common.actionFailed")),
+        onError: (err) =>
+          toast.error(
+            t(
+              err.message?.includes("bill_missing")
+                ? "service.detail.overrideBillMissing"
+                : err.message?.includes("handover_missing")
+                  ? "service.detail.overrideHandoverMissing"
+                  : "common.actionFailed"
+            )
+          ),
       }
     )
   }
@@ -787,6 +797,20 @@ export function TicketDetailPage() {
           </div>
         ) : null}
       </Card>
+
+      {/* Delivery hand-over (step F): the office hands the units to the assigned technician, he accepts on his phone. */}
+      {ticket.includes_delivery ? (
+        <Card className="gap-3 px-5">
+          <h2 className="text-sm font-semibold text-text">{t("deliveryHandover.title")}</h2>
+          <DeliveryHandoverPanel
+            ticketId={ticket.id}
+            canManage={canManage}
+            ticketOpen={!isClosedTicketStatus(ticket.status)}
+            hasTechnician={!!appointment?.technician_id}
+            pickedUpAt={ticket.delivery_picked_up_at}
+          />
+        </Card>
+      ) : null}
 
       <Card className="gap-3 px-5">
         <h2 className="text-sm font-semibold text-text">{t("service.detail.assignment")}</h2>

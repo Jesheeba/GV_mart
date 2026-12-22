@@ -32,6 +32,7 @@ import { handoverErrorKey, isOpenDifference, mergeSuggestedLines, type HandoverI
 import { formatDate } from "@/lib/formatDate"
 import { TechniciansSpareReturnTab } from "./TechniciansSpareReturnTab"
 import { TechniciansStockLevelsTab } from "./TechniciansStockLevelsTab"
+import { TechniciansDeliveriesTab } from "./TechniciansDeliveriesTab"
 
 function todayIso() {
   return getIstNow().date
@@ -309,6 +310,7 @@ export function TechniciansSpareHandoverPage() {
           <TabsTrigger value="handover">{t("technicians.spares.tabs.handover")}</TabsTrigger>
           <TabsTrigger value="return">{t("technicians.spares.tabs.return")}</TabsTrigger>
           <TabsTrigger value="stock">{t("technicians.spares.tabs.stock")}</TabsTrigger>
+          <TabsTrigger value="deliveries">{t("technicians.spares.tabs.deliveries")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="handover" className="space-y-4 pt-4">
@@ -549,6 +551,9 @@ export function TechniciansSpareHandoverPage() {
 
         <TabsContent value="stock" className="pt-4">
           <TechniciansStockLevelsTab orgId={orgId} />
+        </TabsContent>
+        <TabsContent value="deliveries" className="pt-4">
+          <TechniciansDeliveriesTab />
         </TabsContent>
       </Tabs>
 

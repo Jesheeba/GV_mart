@@ -825,19 +825,61 @@ const JOB_DETAIL_CUSTOMER_COLUMNS_WITH_WATER = "id,name,mobile,water_source,wate
 const JOB_DETAIL_REST =
   "addresses(*), products(name, warranty_months, category), brands(name), models(name), appointments(id, scheduled_at, mode, status, technician_id, next_day_priority, appointment_availability_calls(id, reason, confirmed_date, confirmed_from, confirmed_to, note, created_at)), service_visits(id, timer_start, timer_end, extra_minutes, service_charge, before_image_url, after_image_url, arrival_selfie_url, evidence_photo_urls, service_spares_used(qty, spares(standard_time_minutes)), ratings(google_review_clicked), leads(id))"
 
-/** sale-delivery: a delivery job hides its route/arrival button until the office pick-up is recorded (unless a visit already started). */
+/** sale-delivery: a delivery job hides its route/arrival button until the products are accepted (delivery hand-over,
+ * step F; accepted offline = queued accept counts) unless a visit already started. */
 export function deliveryPickUpPending(
   ticket: { includes_delivery?: boolean | null; delivery_picked_up_at?: string | null },
-  hasOpenVisit: boolean
+  hasOpenVisit: boolean,
+  acceptQueued = false
 ): boolean {
-  return !!ticket.includes_delivery && !ticket.delivery_picked_up_at && !hasOpenVisit
+  return !!ticket.includes_delivery && !ticket.delivery_picked_up_at && !hasOpenVisit && !acceptQueued
 }
 
-/** sale-delivery (20270122100100): the assigned technician records the office pick-up; the first press wins. */
-export async function markDeliveryPickedUp(ticketId: string): Promise<string> {
-  const { data, error } = await supabase.rpc("tech_mark_delivery_picked_up", { p_ticket_id: ticketId })
-  if (error) throw error
-  return data
+// ── Delivery hand-over (step F, 20270315100000) ──────────────────────────
+export type MyDeliveryHandover = Tables<"delivery_handovers"> & {
+  delivery_handover_units: (Tables<"delivery_handover_units"> & { products: { name: string } | null })[]
+}
+
+/** The office's open hand-over for this job (pending or accepted), cached on the phone for offline accept. */
+export async function getMyDeliveryHandover(ticketId: string): Promise<MyDeliveryHandover | null> {
+  return readThrough(`delivery_handover:${ticketId}`, async () => {
+    const { data, error } = await supabase
+      .from("delivery_handovers")
+      .select("*, delivery_handover_units(*, products(name))")
+      .eq("ticket_id", ticketId)
+      .in("status", ["pending", "accepted"])
+      .maybeSingle()
+    if (error) throw error
+    return (data as unknown as MyDeliveryHandover | null) ?? null
+  })
+}
+
+const DELIVERY_ACCEPT_ERRORS: [string, string][] = [
+  ["cancelled by the office", "technician.delivery.acceptCancelled"],
+  ["no longer assigned", "technician.delivery.acceptNotYours"],
+  ["you hold only", "technician.delivery.acceptNotHeld"],
+  ["signature", "technician.errors.signatureRequired"],
+]
+
+/** Online: straight to accept_delivery_handover so a refusal shows at once. Offline: queued; the server ignores a repeat. */
+export async function acceptDeliveryHandover(input: { handoverId: string; ticketId: string; techSignUrl: string }) {
+  return sendOrQueue(
+    "delivery_handover.accept",
+    input,
+    () => supabase.rpc("accept_delivery_handover", { p_handover_id: input.handoverId, p_tech_sign_url: input.techSignUrl }),
+    (message) => DELIVERY_ACCEPT_ERRORS.find(([m]) => message.includes(m))?.[1] ?? "technician.delivery.acceptFailed"
+  )
+}
+
+/** Tickets whose delivery accept is waiting in the outbox (a stuck one is not counted: he can accept again online). */
+export async function queuedDeliveryAcceptTicketIds(): Promise<Set<string>> {
+  const jobs = await db.outbox.where("kind").equals("delivery_handover.accept").toArray()
+  return new Set(
+    jobs.flatMap((j) => {
+      const id = (j.payload as { ticketId?: unknown } | null)?.ticketId
+      return j.status !== "stuck" && typeof id === "string" ? [id] : []
+    })
+  )
 }
 
 export async function getJobDetail(ticketId: string): Promise<JobDetail> {

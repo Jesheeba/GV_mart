@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { assertRequiredFields, OUTBOX_REQUIRED_FIELDS } from "./outboxContract"
 import type { OutboxKind } from "./db"
+import en from "@/lib/i18n/en.json"
+import ta from "@/lib/i18n/ta.json"
 
 // Pinned snapshot of every kind's required-field set as of 2026-10-29.
 // ADDITIVE-ONLY: a future PR may only ADD fields to an existing kind's
@@ -21,6 +23,7 @@ const GOLDEN_SNAPSHOT: Record<OutboxKind, readonly string[]> = {
   "spare_handover.report_discrepancy": ["orgId", "itemId", "receivedQty"],
   "spare_handover.accept": ["handoverId", "techSignUrl", "lines"],
   "spare_return.request": ["requestId", "items", "techSignUrl"],
+  "delivery_handover.accept": ["handoverId", "ticketId", "techSignUrl"],
   "service_visit.start": ["id", "org_id", "ticket_id", "technician_id", "timer_start"],
   "service_visit.image": ["visitId", "column", "url"],
   "service_visit.arrive": ["visitId", "patch"],
@@ -133,7 +136,31 @@ describe("assertRequiredFields", () => {
     expect(() => assertRequiredFields("spare_return.request", { requestId: "r1", techSignUrl: "x" })).toThrow(/items/)
   })
 
+  // Delivery hand-over (step F): ticketId rides along so the job screen knows the accept is queued for that job.
+  it("delivery_handover.accept: the payload sent by acceptDeliveryHandover passes; one without the signature is rejected", () => {
+    expect(() => assertRequiredFields("delivery_handover.accept", { handoverId: "d1", ticketId: "t1", techSignUrl: "data:image/png;base64,x" })).not.toThrow()
+    expect(() => assertRequiredFields("delivery_handover.accept", { handoverId: "d1", ticketId: "t1" })).toThrow(/techSignUrl/)
+  })
+
   it("old spare_handover.confirm jobs (with the phone-sent adminSignUrl) still pass the contract and replay", () => {
     expect(() => assertRequiredFields("spare_handover.confirm", { handoverId: "h1", techSignUrl: "x", adminSignUrl: "" })).not.toThrow()
+  })
+})
+
+// StuckJobsPanel shows t(`technician.sync.jobKind.${kind}`) with no fallback. Kinds below shipped without a label
+// before this check existed (known gap, listed in build-docs/MEMORY.md); every NEW kind must have one in en and ta.
+const UNLABELLED_BEFORE_2026_12_22: readonly string[] = [
+  "appointment.pass", "break.start", "break.end", "issue.report", "spare_handover.report_discrepancy", "ticket.convert_to_sale",
+  "trade_in.record", "warranty.set_serial", "location.arrival_address_confirm", "location.arrival_block", "location.pin_correction",
+  "customer_member.google_review", "product_lifecycle.mark_replaced",
+]
+
+describe("stuck-jobs label for every outbox kind", () => {
+  const lookup = (dict: unknown, key: string) => key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], dict)
+  const kinds = (Object.keys(OUTBOX_REQUIRED_FIELDS) as OutboxKind[]).filter((k) => !UNLABELLED_BEFORE_2026_12_22.includes(k))
+
+  it.each(kinds)("%s has technician.sync.jobKind label in en and ta", (kind) => {
+    expect(typeof lookup(en, `technician.sync.jobKind.${kind}`), `en ${kind}`).toBe("string")
+    expect(typeof lookup(ta, `technician.sync.jobKind.${kind}`), `ta ${kind}`).toBe("string")
   })
 })

@@ -32,6 +32,8 @@ export type OutboxKind =
   | "spare_handover.accept"
   // technician stock 1.3 (2026-12-22): request_spare_return, idempotent on requestId
   | "spare_return.request"
+  // delivery hand-over (step F, 2026-12-22): accept_delivery_handover, idempotent server-side (an accepted one returns the same result)
+  | "delivery_handover.accept"
   | "service_visit.start"
   | "service_visit.image"
   | "service_visit.arrive"
