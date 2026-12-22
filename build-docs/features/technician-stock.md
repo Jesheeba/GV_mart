@@ -34,7 +34,8 @@ Builds on the live spare hand-over (`create_spare_handover`, `confirm_spare_hand
   - `my_stock_ledger(from, to)`: technician's own movements (he can't read `inventory_movements`).
   - `suggest_handover_qty(technician_id)`: per spare, his last-30-days use minus current balance (≥0).
 - `technician_spare_ledger` view: add `damaged` column.
-- `create_service_invoice`: unchanged order (technician stock → warehouse → bill with no stock + alert).
+- `create_service_invoice` (re-issued in 1.2, same signature, live md5 d6917f7b pinned): switch OFF = unchanged order (technician stock → warehouse → bill with no stock) with ONE `spare_not_own_stock` alert per bill to operation_admin + master (replaces per-line `spare_use_shortfall` / `spare_billed_no_stock` and `custom_spare_billed`); switch ON (`settings.technicians_own_stock_only`) = every catalogue spare fully covered by his stock (summed per spare) else refused naming spare + his qty, typed spares refused. Installation cap: units of the ticket's product over every visit of every installation ticket from the same sale ≤ units sold on that sale (`service_tickets.source_invoice_id`, copied from invoice_id at insert, never overwritten by billing); 1 per ticket when no sale or the product is not on it.
+  - `installation_units_left(ticket)`: own technician / ops staff; cached with the job for the installation picker.
 
 ### App
 - Admin Technicians → Spares → **Stock** (renamed "Technician stock"): create form (any item, search picker, "Suggest" button, admin signature), list with Pending / Confirmed / Cancelled, Returns tab with incoming requests (receive / reject), Stock tab ledger + Damaged.
@@ -42,7 +43,8 @@ Builds on the live spare hand-over (`create_spare_handover`, `confirm_spare_hand
 - Technician: "My stock" page = balance + pending hand-overs to accept (any date) + "Return" button + own ledger. Job spare picker: "My stock" section first with quantities; warns when picking more than he holds.
 
 ## Impact map
-- `create_service_invoice` (not re-issued; reads `technician_stock_levels`, unchanged columns).
+- `create_service_invoice` (re-issued in 1.2: own-stock switch, one alert per bill, installation cap). Old SQL tests `service_bill_stock_shortfall`, `tech_custom_spares`, `spare_handover_completion_gaps` (alert type) and `installation_incentive_credits` (cap fixture) updated in the fix round.
+- `settings` (new column, master-only via `settings_write_master`; technicians read it with the cached settings), `SettingsTab` Inventory card.
 - `technician_spare_ledger`, `TechniciansStockLevelsTab`, `buildStockLog` (techniciansAdmin.ts), `HandoverPrintSheet`, `useTodayHandover`/`getTodayHandover` (replaced), `MySparesPage`, `SpareHandoverPage`, `SpareHandoverHistoryPage`, `ReportDiscrepancyDialog`, `SpareSelectStep`, `InventoryTable`, `services/inventory.ts` (van totals), offline outbox (`outboxContract.ts`, `sync.ts`: discrepancy op replaced by accept op; queued old ops must still replay or fail clearly), `database.ts` types, i18n en/ta.
 - Notifications: new types `handover_qty_difference`, `return_requested`, `warehouse_short_at_handover`; `spare_handover_disputed` (old queued reports) kept. Each written once for role `operation_admin` AND once for role `master` (the master's Notifications page lists only role = master). Labels in `notifications.types.*` en + ta.
 - `inventory_movements` reasons: accept keeps `spare_handover` (−received, technician set); D2 adds `handover_warehouse_short` (+ the part the warehouse did not have, so the log nets to what the warehouse lost). Returns (step 3) will add `return_unused`, `return_damaged`. Check Service dashboard spare-cost and Used-stock readers filter by reason.
@@ -78,3 +80,4 @@ Builds on the live spare hand-over (`create_spare_handover`, `confirm_spare_hand
 ## Status
 - Plan written 2026-12-21, owner approved D1–D6.
 - Step A (1.1) built + committed on feat/tech-stock-handover 2026-12-22: migration 20270310100000 + rollback + SQL test written. Migration NOT applied; SQL test NOT run yet (lead runs migration body + test in one request). Spares-only gate on create pending owner confirmation (see impact map).
+- Step B (1.2) built + committed 2026-12-22 after fix round: migration 20270311100000 + rollback + SQL test written, NOT applied / NOT run. App: Settings switch, "My stock" first in the job spare picker (warn OFF / block ON, search + typed spares hidden ON, offline cache), installation qty cap, Inventory Warehouse / With technicians / Total. Installation cap is per sale (`service_tickets.source_invoice_id`). Open: race + sibling-cap lock need a manual two-session check; completed tickets before the migration are not counted against the sale cap (historic gap).

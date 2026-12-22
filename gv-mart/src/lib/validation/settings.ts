@@ -74,6 +74,7 @@ export const settingsSchema = z
       .nullable(),
     po_approval_threshold: z.coerce.number().min(0, "settings.errors.nonNegative"),
     po_requires_approval: z.boolean(),
+    technicians_own_stock_only: z.boolean(),
     po_quote_timeout_hours: z.coerce.number().positive("settings.errors.positive"),
     // Supplier Monthly RFQ pipeline (2026-09-01). Empty string = feature
     // off (stored as null) — coerced to null rather than 0, which would be

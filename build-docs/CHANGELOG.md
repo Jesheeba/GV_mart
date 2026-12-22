@@ -1,6 +1,12 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(technician-stock) step B: own-stock switch, one alert per bill, installation cap per sale (2026-12-22, NOT live)
+- Migration 20270311100000 + rollback + `supabase/tests/tech_stock_own_stock_switch.test.sql` (NOT applied, SQL tests not run). `create_service_invoice` re-issued (live md5 d6917f7b pinned). Apply migration before the app; roll back app first.
+- `settings.technicians_own_stock_only` (default OFF, master-only). OFF: same stock order, one `spare_not_own_stock` alert per bill to operation_admin + master. ON: refuses spares he does not hold and typed spares.
+- Installation cap per sale: `service_tickets.source_invoice_id` (insert trigger, no FK), `installation_units_left`, advisory lock per sale.
+- App: Settings switch, "My stock" first in the job spare picker (offline cache, queued bills subtracted, retry), installation cap UI, Inventory Warehouse / With technicians / Total. Old SQL tests updated for the alert + cap change. i18n en + ta.
+
 ## feat(technician-stock) step A: hand-over accept, stock moves when the technician accepts (2026-12-22, NOT live)
 - Migration 20270310100000 + rollback + `supabase/tests/tech_stock_handover_accept.test.sql` (NOT applied, SQL test not run). Pinned live md5s in the header.
 - Office signs at create (`create_spare_handover` + `p_admin_sign_url`); new `accept_spare_handover` (technician signs, received qty per line, idempotent replay) and `cancel_spare_handover`; warehouse-short / received-short alerts to operation_admin + master.

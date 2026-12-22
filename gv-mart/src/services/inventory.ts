@@ -14,6 +14,11 @@ export type InventoryListItem = InventoryRow & {
   standardTimeMinutes: number | null
   // Read-only here (batch-2 item 3): the technician incentive per installed unit; edited on the product record in Masters.
   installationCharge: number | null
+  // Technician stock 1.2 (D1): stock_qty is the warehouse; withTechnicians = sum of technician_stock_levels; total = both.
+  withTechnicians: number
+  total: number
+  /** False for an item only technicians hold (no warehouse row yet): warehouse 0, no adjust / threshold controls. */
+  hasWarehouseRow: boolean
 }
 
 async function nameLookup(orgId: string, itemType: ItemType) {
@@ -63,24 +68,51 @@ export async function stockItemNames(refs: StockItemRef[]): Promise<Map<string, 
   return names
 }
 
-export async function listInventory(orgId: string, itemType: ItemType): Promise<InventoryListItem[]> {
+/** includeTechnicianOnly: the Inventory page only - other screens (sale stock gate, dashboards, limits) keep reading
+ * warehouse rows alone. */
+export async function listInventory(
+  orgId: string,
+  itemType: ItemType,
+  opts: { includeTechnicianOnly?: boolean } = {}
+): Promise<InventoryListItem[]> {
   const [{ data, error }, names, vanTotals] = await Promise.all([
-    supabase.from("inventory").select("*").eq("org_id", orgId).eq("item_type", itemType).order("stock_qty"),
+    // Warehouse rows only: the old pooled 'van' row is inert (20260921110000); technician-held stock is shown per item.
+    supabase.from("inventory").select("*").eq("org_id", orgId).eq("item_type", itemType).eq("location", "warehouse").order("stock_qty"),
     nameLookup(orgId, itemType),
     vanStockTotals(orgId, itemType),
   ])
   if (error) throw error
-  return (data ?? []).map((row) => {
+  const rows = data ?? []
+  const listed = new Set(rows.map((r) => r.item_id))
+  // Items technicians hold but the warehouse has no row for (e.g. handed over while the warehouse was short) are
+  // listed too, with warehouse 0, so their stock with technicians and Total still show.
+  const techOnly: InventoryRow[] = !opts.includeTechnicianOnly ? [] : [...vanTotals]
+    .filter(([itemId, qty]) => qty > 0 && !listed.has(itemId))
+    .map(([itemId]) => ({
+      id: `tech-only:${itemId}`,
+      org_id: orgId,
+      item_type: itemType,
+      item_id: itemId,
+      stock_qty: 0,
+      min_stock: 0,
+      max_stock: 0,
+      location: "warehouse",
+      created_at: "",
+      updated_at: "",
+    }))
+  return [...rows, ...techOnly].map((row) => {
     const info = names.get(row.item_id)
-    // The old pooled `inventory.location = 'van'` row is inert (see
-    // 20260921110000_technician_van_stock_schema.sql — per-technician
-    // `technician_stock_levels` is the real source of truth for van-held
-    // stock now, and nothing writes to this row's own stock_qty anymore).
-    // Left in place for display continuity (so "Van" still shows as a row
-    // here), but its quantity is repointed to a live sum across
-    // technicians instead of the frozen column value.
-    const stock_qty = row.location === "van" ? vanTotals.get(row.item_id) ?? 0 : row.stock_qty
-    return { ...row, stock_qty, itemName: info?.name ?? "—", itemBrand: info?.brand ?? null, standardTimeMinutes: info?.standardTimeMinutes ?? null, installationCharge: info?.installationCharge ?? null }
+    const withTechnicians = vanTotals.get(row.item_id) ?? 0
+    return {
+      ...row,
+      itemName: info?.name ?? "—",
+      itemBrand: info?.brand ?? null,
+      standardTimeMinutes: info?.standardTimeMinutes ?? null,
+      installationCharge: info?.installationCharge ?? null,
+      withTechnicians,
+      total: row.stock_qty + withTechnicians,
+      hasWarehouseRow: listed.has(row.item_id),
+    }
   })
 }
 

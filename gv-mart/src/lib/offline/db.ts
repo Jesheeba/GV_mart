@@ -138,6 +138,13 @@ export interface CachedSettings {
   updatedAt: number
 }
 
+/** Technician stock 1.2: the technician's own spare balances for the job spare picker, so "My stock" works offline. */
+export interface CachedMyStock {
+  technicianId: string
+  data: unknown
+  updatedAt: number
+}
+
 /** Local mirror of the signed-in technician's own `technicians` row, keyed by profile id — same read-through-cache shape as CachedSettings, so a cold app load while offline (phone restart, killed PWA) resolves to the last-known row instead of a hard failure. */
 export interface CachedTechnician {
   profileId: string
@@ -173,6 +180,7 @@ const db = new Dexie("gv_mart_technician") as Dexie & {
   settingsCache: EntityTable<CachedSettings, "orgId">
   visitFormDrafts: EntityTable<VisitFormDraft, "ticketId">
   technicianCache: EntityTable<CachedTechnician, "profileId">
+  myStockCache: EntityTable<CachedMyStock, "technicianId">
 }
 
 db.version(1).stores({
@@ -207,6 +215,11 @@ db.version(3).stores({
 // additive new table; nothing else changes.
 db.version(4).stores({
   technicianCache: "profileId",
+})
+
+// v5 (technician stock 1.2) adds myStockCache: read-through cache of the technician's own spare balances. Additive.
+db.version(5).stores({
+  myStockCache: "technicianId",
 })
 
 export { db }

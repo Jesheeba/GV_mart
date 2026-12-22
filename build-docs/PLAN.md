@@ -1,7 +1,7 @@
 # PLAN — Technician stock + delivery hand-over (2026-12-21, APPROVED by owner)
 
 ## 0. Owner decisions 2026-12-21
-- D1–D4, D6 = my recommendations. D5 = fixed ₹ per delivery-only job (amount to be given before step 2).
+- D1–D4, D6 = my recommendations. D5 = fixed ₹ per delivery-only job, amount set by master in Settings (owner 2026-12-22).
 - New: master setting "Technicians bill only from own stock", default OFF; while OFF every spare billed without own stock is flagged to master. When ON: picker = own stock only, hand-typed spares hidden, server refuses others. (Changes the 2026-12-19 "billed anyway" rule only when ON.)
 - New: installation units logged per ticket capped at units sold on the source sale (1 when no sale) — stops inflated installation incentive.
 - Team: lean per step (developer + tester + QA; UI/UX on screen steps; intern on docs/i18n/types), steps run one after another.

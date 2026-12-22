@@ -4127,6 +4127,8 @@ export type Database = {
           sla_due_at: string | null
           assigned_at: string | null
           invoice_id: string | null
+          /** 20270311100000: the invoice the ticket was created from (billing overwrites invoice_id, not this). No FK. */
+          source_invoice_id: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
           cancelled_by: string | null
@@ -4181,6 +4183,7 @@ export type Database = {
           sla_due_at?: string | null
           assigned_at?: string | null
           invoice_id?: string | null
+          source_invoice_id?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
@@ -4235,6 +4238,7 @@ export type Database = {
           sla_due_at?: string | null
           assigned_at?: string | null
           invoice_id?: string | null
+          source_invoice_id?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
@@ -7396,6 +7400,8 @@ export type Database = {
           prices_include_gst: boolean
           customer_referral_points: number
           customer_referral_points_enabled: boolean
+          /** tech-stock step 1.2 (20270311100000): technicians bill only from own stock; master-only */
+          technicians_own_stock_only: boolean
           customer_inactive_months: number
           customer_required_fields: string[]
           rework_window_days: number
@@ -7511,6 +7517,8 @@ export type Database = {
           prices_include_gst?: boolean
           customer_referral_points?: number
           customer_referral_points_enabled?: boolean
+          /** tech-stock step 1.2 (20270311100000): technicians bill only from own stock; master-only */
+          technicians_own_stock_only?: boolean
           rework_window_days?: number
           rework_penalty_free_count?: number | null
           rework_penalty_amount?: number | null
@@ -7605,6 +7613,8 @@ export type Database = {
           prices_include_gst?: boolean
           customer_referral_points?: number
           customer_referral_points_enabled?: boolean
+          /** tech-stock step 1.2 (20270311100000): technicians bill only from own stock; master-only */
+          technicians_own_stock_only?: boolean
           rework_window_days?: number
           rework_penalty_free_count?: number | null
           rework_penalty_amount?: number | null
@@ -9752,6 +9762,11 @@ export type Database = {
       cancel_spare_handover: {
         Args: { p_handover_id: string }
         Returns: undefined
+      }
+      /** tech-stock step 1.2 (20270311100000): units still allowed on an installation ticket; null = no cap */
+      installation_units_left: {
+        Args: { p_ticket_id: string }
+        Returns: number | null
       }
       report_spare_handover_discrepancy: {
         Args: { p_org_id: string; p_item_id: string; p_received_qty: number; p_note: string | null }

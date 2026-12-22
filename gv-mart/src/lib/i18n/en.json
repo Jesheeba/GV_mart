@@ -1845,6 +1845,8 @@
     "poApprovalThreshold": "PO amount that flags for review (₹)",
     "poRequiresApproval": "Require approval before sending auto-drafted POs",
     "poRequiresApprovalHint": "Off: purchase orders send automatically when stock hits the minimum. On: every auto-drafted PO waits as a draft until an owner approves it.",
+    "techniciansOwnStockOnly": "Technicians bill only from own stock",
+    "techniciansOwnStockOnlyHint": "Off: a spare the technician does not hold is taken from the warehouse (or billed with no stock) and you are told. On: technicians can bill only spares they hold; spares typed by hand are not allowed.",
     "poQuoteTimeoutHours": "Supplier quote timeout (hours)",
     "poQuoteTimeoutHoursHint": "On low stock, a quote request goes to every known supplier first. If a reply is logged before this many hours pass, the lowest reply wins; if nobody replies in time, it falls back to the last-known-cheapest supplier automatically so stock is never stranded.",
     "poQuoteDayOfMonth": "Monthly RFQ day (1-31)",
@@ -1963,6 +1965,10 @@
     "item": "Item",
     "brand": "Brand",
     "location": "Location",
+    "warehouse": "Warehouse",
+    "withTechnicians": "With technicians",
+    "total": "Total",
+    "levelUsesWarehouse": "Level and status use warehouse stock.",
     "locationValues": {
       "warehouse": "Warehouse",
       "van": "Van"
@@ -4262,6 +4268,7 @@
         "addLabel": "Add evidence photo"
       },
       "next": "Next",
+      "nextBlockedSpares": "Fix the items marked in red above to continue.",
       "spares": {
         "title": "Spares Used",
         "searchPlaceholder": "Search spares…",
@@ -4278,13 +4285,33 @@
         "customQtyLabel": "Quantity of {{name}}",
         "customBadge": "Not in inventory · enter price at Invoice",
         "customPriceLabel": "Price per unit (₹) for {{name}}",
-        "customPriceRequired": "Enter a price (0 to 1,00,000) for every spare not in inventory."
+        "customPriceRequired": "Enter a price (0 to 1,00,000) for every spare not in inventory.",
+        "myStockTitle": "My stock",
+        "myStockEmpty": "You hold no spares. Ask the office for a hand-over.",
+        "myStockLoadFailed": "Could not load your stock. Check your internet and tap Try again.",
+        "myStockRetry": "Try again",
+        "added": "added",
+        "removeItem": "Remove {{name}}",
+        "held": "You hold {{qty}}",
+        "overHeldWarning": "You hold {{held}} of {{name}}. The rest will come from the warehouse and the office will be told.",
+        "overHeldBlocked": "You hold only {{held}} of {{name}}. Lower the quantity or remove it.",
+        "overHeldNoneWarning": "You don't have any {{name}}. It will come from the warehouse and the office will be told.",
+        "overHeldNoneBlocked": "You don't have any {{name}}. Remove it to continue.",
+        "ownStockOnly": "Only spares from your own stock can be billed. Need another spare? Call the office for a hand-over.",
+        "customBlocked": "Spares typed by hand cannot be billed. Remove them to continue."
       },
       "installations": {
         "title": "Products Installed",
         "searchPlaceholder": "Search products…",
         "empty": "No products found.",
-        "noneSelected": "No installations logged."
+        "noneSelected": "No installations logged.",
+        "capLeft_one": "Up to 1 unit of {{name}} can be logged on this job.",
+        "capLeft_other": "Up to {{count}} units of {{name}} can be logged on this job.",
+        "capReached": "All sold units of {{name}} are already logged on this job.",
+        "capRemove": "All sold units of {{name}} are already logged. Remove it to continue.",
+        "allLogged": "All sold units logged",
+        "thisProduct": "this product",
+        "removeItem": "Remove {{name}}"
       },
       "charges": {
         "serviceCharge": "Service charge",
@@ -7376,7 +7403,8 @@
       "water_followup_due": "Water follow-up due",
       "warehouse_short_at_handover": "Warehouse count short",
       "handover_qty_difference": "Hand-over received short",
-      "spare_handover_disputed": "Hand-over quantity disputed"
+      "spare_handover_disputed": "Hand-over quantity disputed",
+      "spare_not_own_stock": "Spare billed without own stock"
     }
   },
   "approvals": {

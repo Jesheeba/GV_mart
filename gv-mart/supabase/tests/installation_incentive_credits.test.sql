@@ -27,6 +27,7 @@ declare
   v_t1 uuid; v_t2 uuid; v_t3 uuid; v_t4 uuid; v_vis1 uuid; v_vis2 uuid; v_vis3 uuid; v_vis4 uuid;
   v_r jsonb; v_r2 jsonb; v_credit uuid; v_credit_t uuid; n int; v_amt numeric; v_period date := date_trunc('month', now() at time zone 'Asia/Kolkata')::date;
   v_inv_count int; v_rate uuid; rec record; v_msg text;
+  v_sale uuid; v_t5 uuid; v_vis5 uuid; v_err text; -- 20270311100000 installation cap: the source sale + a no-sale ticket
   fp_i text; fp_x text;
 begin
   select md5(coalesce(string_agg(id::text||amount::text, ',' order by id), '')) into fp_i from public.incentives_earned
@@ -67,8 +68,14 @@ begin
   insert into products (org_id, name, category, brand_id, model_id, price, installation_charge) values (v_org, '__TEST_ RO charge', 'ro', v_brand, v_model, 10000, 500) returning id into v_prod;
   insert into products (org_id, name, category, brand_id, model_id, price) values (v_org, '__TEST_ RO nocharge', 'ro', v_brand, v_model, 9000) returning id into v_prod2;
 
+  -- 20270311100000 installation cap: units logged may not exceed the units sold on the ticket's source sale (1 when none),
+  -- so ticket 1 is linked to a sale of 2 units (it logs 2 below).
+  insert into invoices (org_id, customer_id, type, subtotal, gst, total, amount_paid, payment_status)
+    values (v_org, v_cust, 'product', 20000, 0, 20000, 20000, 'paid') returning id into v_sale;
+  insert into invoice_items (org_id, invoice_id, item_type, item_id, qty, price) values (v_org, v_sale, 'product', v_prod, 2, 10000);
+
   -- ---------- snapshot ----------
-  insert into service_tickets (org_id, customer_id, product_id, type, name_of_complaint) values (v_org, v_cust, v_prod, 'installation', 'Install 1') returning id into v_t1;
+  insert into service_tickets (org_id, customer_id, product_id, type, name_of_complaint, invoice_id) values (v_org, v_cust, v_prod, 'installation', 'Install 1', v_sale) returning id into v_t1;
   perform pg_temp.chk('installation ticket snapshots the product charge', (select installation_charge_snapshot from service_tickets where id = v_t1) = 500);
   insert into service_tickets (org_id, customer_id, product_id, type, name_of_complaint) values (v_org, v_cust, v_prod, 'paid', 'Repair') returning id into v_t2;
   perform pg_temp.chk('non-installation ticket has no snapshot', (select installation_charge_snapshot from service_tickets where id = v_t2) is null);
@@ -124,10 +131,28 @@ begin
   v_r2 := public.create_service_invoice(v_org, v_vis1, 0, 0, '[]'::jsonb, 'cash', null, null, false, 0,
           jsonb_build_array(jsonb_build_object('product_id', v_prod, 'qty', 2)));
   perform pg_temp.as_pg();
-  select count(*) into v_inv_count from invoices where org_id = v_org and customer_id = v_cust;
+  select count(*) into v_inv_count from invoices where org_id = v_org and customer_id = v_cust and type = 'spare'; -- the sale fixture is type product
   perform pg_temp.chk('replay returns the same invoice and writes nothing', (v_r2 ->> 'invoice_id') = (v_r ->> 'invoice_id') and (v_r2 ->> 'already_completed') = 'true' and v_inv_count = 1);
   perform pg_temp.chk('still exactly one credit and one set of installation rows',
     (select count(*) from installation_incentive_credits where ticket_id = v_t1) = 1 and (select count(*) from installations_logged where visit_id = v_vis1) = 1);
+
+  -- 20270311100000 installation cap: an installation ticket with no sale linked allows 1 unit, so 2 is refused (no credit).
+  insert into service_tickets (org_id, customer_id, product_id, type, name_of_complaint) values (v_org, v_cust, v_prod, 'installation', 'Install no sale') returning id into v_t5;
+  insert into service_visits (org_id, ticket_id, technician_id) values (v_org, v_t5, v_tech1) returning id into v_vis5;
+  insert into appointments (org_id, ticket_id, mode, technician_id, status) values (v_org, v_t5, 'always', v_tech1, 'in_progress');
+  v_err := null;
+  perform pg_temp.as_user(v_tp1);
+  begin
+    perform public.create_service_invoice(v_org, v_vis5, 0, 0, '[]'::jsonb, 'cash', null, null, false, 0,
+            jsonb_build_array(jsonb_build_object('product_id', v_prod, 'qty', 2)));
+  exception when others then v_err := sqlerrm;
+  end;
+  perform pg_temp.as_pg();
+  perform pg_temp.chk('no sale linked: 2 installed units refused (cap 1), no credit, nothing logged',
+    v_err like '%but the sale allows only 1%'
+    and not exists (select 1 from installation_incentive_credits where ticket_id = v_t5)
+    and not exists (select 1 from installations_logged where visit_id = v_vis5), coalesce(v_err, 'no error'));
+  update appointments set status = 'completed' where ticket_id = v_t5;
 
   -- snapshot is frozen once completed
   perform pg_temp.as_user(v_master);

@@ -437,3 +437,11 @@
 - D4: customer-app login code needs a new Authentication template. Feature is OFF and unused, so not urgent; the owner creates it in the Wasi dashboard, then we map it.
 - D5: invoice PDF template `gvm_invoice_pdf` (Header = Document) is created by the owner in the Wasi dashboard; Wasi's API drops header fields. invoice-share already points at that name.
 - Only the two dispatcher functions are redeployed; the webhooks keep their 13 Oct build (it already includes delivery-status handling; redeploying would ship unrelated bot changes).
+
+## Decisions 2026-12-22 (technician-stock 1.2 own-stock switch)
+- Switch stored as `settings.technicians_own_stock_only` (same mechanism as other org toggles: settings column, master-only by `settings_write_master`, edited in Masters > Settings > Inventory). Technician app reads it from the cached settings row, so it works offline.
+- One alert per bill: new type `spare_not_own_stock` (operation_admin + master rows) lists every line not taken from his own stock, incl. typed spares. Replaces per-line `spare_use_shortfall` / `spare_billed_no_stock` and `custom_spare_billed` for new bills (old rows untouched).
+- Installation cap is per SALE (fix round): create_sale makes one ticket per cart line and a product may be on two lines, so a per-ticket cap leaked. New `service_tickets.source_invoice_id` (insert trigger copies invoice_id; billing overwrites invoice_id, not this; NO FK - a 2nd FK to invoices breaks PostgREST embeds). Units left = sold on the sale - logged on every installation ticket from that sale; no sale / product not on it = 1 per ticket. Back-fill: open installation tickets only (completed ones already lost the link). Advisory lock per sale while billing.
+- Inventory page lists warehouse rows + items only technicians hold (warehouse 0, no adjust/threshold controls). Other screens (sale stock gate, dashboard, limits) still get warehouse rows only (`includeTechnicianOnly` flag).
+- "My stock" in the job picker subtracts spares of bills for other visits still waiting in the outbox (stops two offline bills passing for the same held spare).
+- Deploy order: migration 20270311100000 before the app; rollback: app first. Settings save also leaves the switch out when the loaded settings row has no such column.

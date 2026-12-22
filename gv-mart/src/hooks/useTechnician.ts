@@ -248,6 +248,16 @@ export function useMyStock(technicianId: string | undefined) {
   })
 }
 
+/** Technician stock 1.2: his spare balances for the job spare picker (offline: last cached), minus bills for other
+ * visits still in the outbox. */
+export function useMySpareStock(technicianId: string | undefined, visitId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["technicianStock", "mySpares", technicianId, visitId ?? null],
+    queryFn: () => tech.getMySpareStock(technicianId!, visitId),
+    enabled: !!technicianId,
+  })
+}
+
 // ── TECH-03 Home ─────────────────────────────────────────────────────────
 
 export function useTodaysJobs(technicianId: string | undefined) {
@@ -639,6 +649,7 @@ export function useCreateServiceInvoice() {
   return useMutation({
     mutationFn: tech.queueCreateServiceInvoice,
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["technicianStock", "mySpares"] })
       qc.invalidateQueries({ queryKey: ["jobs", "today"] })
       qc.invalidateQueries({ queryKey: ["history"] })
     },

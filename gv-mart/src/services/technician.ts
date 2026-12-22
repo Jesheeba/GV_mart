@@ -11,6 +11,7 @@ import { isTicketOverdue } from "@/lib/ticketOverdue"
 import { isUndefinedColumnError } from "@/lib/supabaseErrors"
 import type { DayVisitInput, RouteTrailPoint } from "@/lib/routeColor"
 import type { Enums, Tables } from "@/types/database"
+import { subtractQueuedSpares, type OwnStockSpare, type QueuedBillPayload } from "@/lib/ownStock"
 import { stockItemKey, stockItemNames, type StockItemName } from "./inventory"
 import type { DateRange } from "./reports"
 
@@ -431,6 +432,45 @@ export async function getMyStock(technicianId: string): Promise<MyStockItem[]> {
   return rows.map((row) => ({ ...row, item: names.get(stockItemKey(row)) ?? null }))
 }
 
+/** Job spare picker's "My stock" (technician stock 1.2): his spare balances with price / SKU / standard time, cached for
+ * offline use like getSettings (last known balances; the server re-checks every bill), minus the spares of bills for
+ * OTHER visits still waiting in the outbox. A bill mid-sync can be counted twice for a moment (never too generous). */
+export async function getMySpareStock(technicianId: string, currentVisitId?: string | null): Promise<OwnStockSpare[]> {
+  const rows = await getMySpareBalances(technicianId)
+  const queued = await db.outbox
+    .filter((j) => j.kind === "service_invoice.create" && (j.payload as { visitId?: unknown } | null)?.visitId !== (currentVisitId ?? undefined))
+    .toArray()
+  return subtractQueuedSpares(rows, queued.map((j) => j.payload as QueuedBillPayload))
+}
+
+async function getMySpareBalances(technicianId: string): Promise<OwnStockSpare[]> {
+  if (navigator.onLine) {
+    const { data, error } = await supabase
+      .from("technician_stock_levels")
+      .select("item_id,stock_qty")
+      .eq("technician_id", technicianId)
+      .eq("item_type", "spare")
+      .gt("stock_qty", 0)
+    const ids = (data ?? []).map((r) => r.item_id)
+    const spares = !error && ids.length
+      ? await supabase.from("spares").select("id,name,sku,price,standard_time_minutes").in("id", ids)
+      : { data: [], error: null }
+    if (!error && !spares.error) {
+      const byId = new Map((spares.data ?? []).map((s) => [s.id, s]))
+      const rows = (data ?? []).flatMap((r): OwnStockSpare[] => {
+        const s = byId.get(r.item_id)
+        return s ? [{ spareId: s.id, name: s.name, sku: s.sku, price: Number(s.price), standardTimeMinutes: s.standard_time_minutes, held: r.stock_qty }] : []
+      })
+      rows.sort((a, b) => a.name.localeCompare(b.name))
+      await db.myStockCache.put({ technicianId, data: rows, updatedAt: Date.now() })
+      return rows
+    }
+  }
+  const cached = await db.myStockCache.get(technicianId)
+  if (cached) return cached.data as OwnStockSpare[]
+  throw new Error("my_stock_unavailable_offline")
+}
+
 /** Past hand-overs (any date, any status) — SpareHandoverHistoryPage's find-and-print list. */
 export async function listMyHandovers(technicianId: string): Promise<HandoverWithLines[]> {
   const { data, error } = await supabase
@@ -577,6 +617,9 @@ export async function getTodaysJobCounts(orgId: string, technicianId: string): P
 // ── TECH-06 Job detail / history ─────────────────────────────────────────
 
 export type JobDetail = ServiceTicketRow & {
+  /** Technician stock 1.2: installation units still allowed on this ticket (installation_units_left RPC), fetched and
+   * cached with the job for offline use; null / absent = no cap known (the server still enforces it). */
+  installation_units_left?: number | null
   customers: {
     id: string
     name: string
@@ -695,6 +738,11 @@ export async function getJobDetail(ticketId: string): Promise<JobDetail> {
     }
     if (!error && data) {
       const row = data as unknown as JobDetail
+      if (row.type === "installation" && row.product_id) {
+        // Not fatal: before 20270311100000 is live (or on a blip) the picker simply shows no cap.
+        const left = await supabase.rpc("installation_units_left", { p_ticket_id: ticketId })
+        row.installation_units_left = left.error ? null : left.data
+      }
       await db.jobDetailCache.put({ ticketId, data: row, updatedAt: Date.now() })
       return row
     }

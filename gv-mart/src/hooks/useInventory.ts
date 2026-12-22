@@ -2,10 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import * as inventory from "@/services/inventory"
 import type { ItemType } from "@/services/inventory"
 
-export function useInventoryList(orgId: string | undefined, itemType: ItemType) {
+/** includeTechnicianOnly: also list items only technicians hold (Inventory page). */
+export function useInventoryList(orgId: string | undefined, itemType: ItemType, includeTechnicianOnly = false) {
   return useQuery({
-    queryKey: ["inventory", "list", orgId, itemType],
-    queryFn: () => inventory.listInventory(orgId!, itemType),
+    queryKey: ["inventory", "list", orgId, itemType, ...(includeTechnicianOnly ? ["withTechnicianOnly"] : [])],
+    queryFn: () => inventory.listInventory(orgId!, itemType, { includeTechnicianOnly }),
     enabled: !!orgId,
   })
 }
