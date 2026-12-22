@@ -454,6 +454,28 @@ export async function getMyStock(technicianId: string): Promise<MyStockItem[]> {
   })
 }
 
+export type MyStockMovement = {
+  moved_at: string
+  item_type: Enums<"item_type">
+  item_id: string
+  item_name: string
+  /** handed_over | used | returned | damaged */
+  kind: "handed_over" | "used" | "returned" | "damaged"
+  /** Change to his stock: + in, - out. */
+  qty: number
+  ref_id: string | null
+}
+
+/** Technician stock 1.4: his own stock movements for the last 30 days (my_stock_ledger; he cannot read
+ * inventory_movements). Cached on the phone like My stock, so it still shows offline. */
+export async function getMyStockLedger(technicianId: string): Promise<MyStockMovement[]> {
+  return readThrough(`${technicianId}:ledger`, async () => {
+    const { data, error } = await supabase.rpc("my_stock_ledger", {})
+    if (error) throw error
+    return (data ?? []) as MyStockMovement[]
+  })
+}
+
 /** Job spare picker's "My stock" (technician stock 1.2): his spare balances with price / SKU / standard time, cached for
  * offline use like getSettings (last known balances; the server re-checks every bill), minus the spares of bills for
  * OTHER visits still waiting in the outbox. A bill mid-sync can be counted twice for a moment (never too generous). */

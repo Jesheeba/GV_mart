@@ -3,7 +3,7 @@ import { fetchAllPages } from "@/lib/fetchAllPages"
 import { computeAllowedDurationMinutes, sumItemStandardMinutes } from "@/lib/job-allowance"
 import type { DayJobInput, DayVisitInput, RouteTrailPoint } from "@/lib/routeColor"
 import { getIstNow, istDayStartIso, istDayEndIso } from "@/lib/ist"
-import type { Tables, TablesInsert } from "@/types/database"
+import type { Enums, Tables, TablesInsert } from "@/types/database"
 import type { DateRange } from "./reports"
 import { addressLine } from "@/lib/address"
 import { productSearchLabel } from "@/lib/productSearch"
@@ -928,8 +928,25 @@ export async function adminSignSpareHandover(handoverId: string, adminSignUrl: s
   if (error) throw error
 }
 
-// Server refusals (create / cancel / admin sign) -> plain i18n keys; the raw text has function names and ids.
+/** Technician stock 1.4: ops staff close a line the technician accepted short (moves no stock). */
+export async function resolveHandoverDispute(input: { itemId: string; note: string }) {
+  const { error } = await rpc("resolve_handover_dispute", { p_item_id: input.itemId, p_note: input.note })
+  if (error) throw error
+}
+
+/** A line accepted short and not closed yet (closed lines keep their figures but are no longer flagged). */
+export const isOpenDifference = (i: Pick<SpareHandoverItemRow, "received_qty" | "qty_given" | "resolved_at">) =>
+  i.received_qty != null && i.received_qty < i.qty_given && !i.resolved_at
+
+// Server refusals (create / cancel / admin sign / dispute close) -> plain i18n keys; the raw text has function names and ids.
 const HANDOVER_ERRORS: readonly [string, string][] = [
+  ["already closed", "technicians.spares.disputeErrors.alreadyClosed"],
+  ["no difference to close", "technicians.spares.disputeErrors.noDifference"],
+  ["a note is required", "technicians.spares.disputeErrors.noteRequired"],
+  ["note is too long", "technicians.spares.disputeErrors.noteTooLong"],
+  ["only master or operation_admin", "technicians.spares.disputeErrors.notAllowed"],
+  ["older hand-over moved the full quantity", "technicians.spares.disputeErrors.legacyFullMove"],
+  ["hand-over line", "technicians.spares.disputeErrors.notFound"],
   ["signature is required", "technicians.spares.errors.signRequired"],
   ["only spares", "technicians.spares.errors.sparesOnly"],
   ["not an active", "technicians.spares.errors.itemInactive"],
@@ -1123,7 +1140,7 @@ export function buildStockLog(handovers: SpareHandoverListItem[], returns: Spare
     // Requirement 2 (2026-11-14 gap fix): who gave it, and whether the technician flagged
     // any line's received quantity as different from what this row says was given.
     givenByName: h.given_by_profile?.full_name ?? null,
-    disputed: h.spare_handover_items.some((i) => i.received_qty != null && i.received_qty < i.qty_given),
+    disputed: h.spare_handover_items.some(isOpenDifference),
     items: h.spare_handover_items.map((i) => ({ name: i.item?.name ?? "?", qty: i.received_qty ?? i.qty_given })),
   }))
   // Only a received return moved stock; requested / rejected ones are left out.
@@ -1155,8 +1172,13 @@ export type TechnicianSpareLedgerRow = {
   spare_sku: string | null
   qty_handed_over: number
   qty_used: number
+  /** Unused + damaged (handed over - used - returned = balance). */
   qty_returned: number
   balance: number
+  /** Technician stock 1.4: the view covers every item type; spare_id / spare_name hold the item's id / name. */
+  item_type: Enums<"item_type">
+  /** Part of qty_returned that was damaged and written off (D3). */
+  qty_damaged: number
 }
 
 export async function listTechnicianSpareLedger(orgId: string): Promise<TechnicianSpareLedgerRow[]> {

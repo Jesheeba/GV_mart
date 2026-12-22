@@ -86,3 +86,26 @@ describe("AC6 items only technicians hold (fix round)", () => {
     expect(rows.find((r) => r.item_id === "s8")).toBeUndefined()
   })
 })
+
+describe("step D: Inventory lists every item type a technician holds with no warehouse row (D1 + D4)", () => {
+  it("a product held only by technicians: Warehouse 0 / With technicians = sum over technicians / Total", async () => {
+    tables.products = [{ id: "p9", org_id: "o", name: "RO unit", brands: null, standard_time_minutes: null, installation_charge: null }]
+    tables.technician_stock_levels.push(
+      { org_id: "o", technician_id: "t1", item_type: "product", item_id: "p9", stock_qty: 1 },
+      { org_id: "o", technician_id: "t2", item_type: "product", item_id: "p9", stock_qty: 2 }
+    )
+    const row = (await listInventory("o", "product", { includeTechnicianOnly: true })).find((r) => r.item_id === "p9")!
+    expect([row.stock_qty, row.withTechnicians, row.total, row.hasWarehouseRow, row.itemName]).toEqual([0, 3, 3, false, "RO unit"])
+  })
+  it("a gift held only by a technician is listed under Gifts, not under Spares", async () => {
+    tables.gifts = [{ id: "g9", org_id: "o", name: "Bottle" }]
+    tables.technician_stock_levels.push({ org_id: "o", technician_id: "t1", item_type: "gift", item_id: "g9", stock_qty: 4 })
+    const gift = (await listInventory("o", "gift", { includeTechnicianOnly: true })).find((r) => r.item_id === "g9")!
+    expect([gift.stock_qty, gift.withTechnicians, gift.total, gift.hasWarehouseRow, gift.itemName]).toEqual([0, 4, 4, false, "Bottle"])
+    expect((await listInventory("o", "spare", { includeTechnicianOnly: true })).find((r) => r.item_id === "g9")).toBeUndefined()
+  })
+  it("another org's technician stock never creates a row", async () => {
+    tables.technician_stock_levels.push({ org_id: "other", technician_id: "tx", item_type: "gift", item_id: "g8", stock_qty: 5 })
+    expect((await listInventory("o", "gift", { includeTechnicianOnly: true })).find((r) => r.item_id === "g8")).toBeUndefined()
+  })
+})

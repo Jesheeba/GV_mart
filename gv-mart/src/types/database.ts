@@ -5970,6 +5970,9 @@ export type Database = {
           qty_returned: number
           received_qty: number | null
           dispute_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          resolved_note: string | null
           created_at: string
           updated_at: string
         }
@@ -5984,6 +5987,9 @@ export type Database = {
           qty_returned?: number
           received_qty?: number | null
           dispute_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolved_note?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -5998,6 +6004,9 @@ export type Database = {
           qty_returned?: number
           received_qty?: number | null
           dispute_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolved_note?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -8494,6 +8503,8 @@ export type Database = {
           qty_used: number
           qty_returned: number
           balance: number
+          item_type: Database["public"]["Enums"]["item_type"]
+          qty_damaged: number
         }
         Relationships: []
       }
@@ -9805,6 +9816,23 @@ export type Database = {
       cancel_spare_handover: {
         Args: { p_handover_id: string }
         Returns: undefined
+      }
+      // 20270313100000 (technician stock 1.4): dispute close + my stock movements
+      resolve_handover_dispute: {
+        Args: { p_item_id: string; p_note: string }
+        Returns: Json
+      }
+      my_stock_ledger: {
+        Args: { p_from?: string | null; p_to?: string | null }
+        Returns: {
+          moved_at: string
+          item_type: Database["public"]["Enums"]["item_type"]
+          item_id: string
+          item_name: string
+          kind: string
+          qty: number
+          ref_id: string | null
+        }[]
       }
       // 20270312100000 (technician stock 1.3): returns
       request_spare_return: {

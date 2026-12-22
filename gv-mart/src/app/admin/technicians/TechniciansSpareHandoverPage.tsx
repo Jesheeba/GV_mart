@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { getIstNow } from "@/lib/ist"
 import { useTranslation } from "react-i18next"
 import { Loader2, PackageOpen, Plus, Printer, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
@@ -22,10 +23,11 @@ import {
   useCancelSpareHandover,
   useCreateSpareHandover,
   useHandoverItemOptions,
+  useResolveHandoverDispute,
   useSpareHandovers,
 } from "@/hooks/useTechniciansAdmin"
 import { useTechniciansList } from "@/hooks/useTechniciansAdmin"
-import { handoverErrorKey, type HandoverItemType, type SpareHandoverListItem } from "@/services/techniciansAdmin"
+import { handoverErrorKey, isOpenDifference, type HandoverItemType, type SpareHandoverListItem } from "@/services/techniciansAdmin"
 import { formatDate } from "@/lib/formatDate"
 import { TechniciansSpareReturnTab } from "./TechniciansSpareReturnTab"
 import { TechniciansStockLevelsTab } from "./TechniciansStockLevelsTab"
@@ -44,6 +46,14 @@ const STATUS_TONE = { pending: "warning", confirmed: "success", cancelled: "neut
  * ADM-17 / technician stock 1.1. The office picks any active item (spare, product, gift), signs, and saves; nothing
  * moves until the technician accepts on his phone. A pending hand-over can be cancelled here.
  */
+// Refusals that mean the line is no longer closable from this form (the list is refreshed by then).
+const STALE_RESOLVE_ERRORS = new Set([
+  "technicians.spares.disputeErrors.alreadyClosed",
+  "technicians.spares.disputeErrors.notFound",
+  "technicians.spares.disputeErrors.noDifference",
+  "technicians.spares.disputeErrors.legacyFullMove",
+])
+
 export function TechniciansSpareHandoverPage() {
   const { t } = useTranslation()
   const { toast } = useToast()
@@ -57,6 +67,7 @@ export function TechniciansSpareHandoverPage() {
   const createMut = useCreateSpareHandover()
   const adminSignMut = useAdminSignSpareHandover()
   const cancelMut = useCancelSpareHandover()
+  const resolveMut = useResolveHandoverDispute()
 
   const [formOpen, setFormOpen] = useState(false)
   const [technicianId, setTechnicianId] = useState("")
@@ -66,6 +77,10 @@ export function TechniciansSpareHandoverPage() {
   const [signingId, setSigningId] = useState<string | null>(null)
   const [adminSign, setAdminSign] = useState<string | null>(null)
   const [printingId, setPrintingId] = useState<string | null>(null)
+  // Technician stock 1.4: the short-received line being closed, with the office's note.
+  const [resolving, setResolving] = useState<{ itemId: string; label: string } | null>(null)
+  const [resolveNote, setResolveNote] = useState("")
+  const resolveCardRef = useRef<HTMLDivElement>(null)
   const printingHandover = (handovers ?? []).find((h) => h.id === printingId) ?? null
 
   // Print sheet only renders once printingHandover is set — wait a tick for
@@ -133,6 +148,34 @@ export function TechniciansSpareHandoverPage() {
     )
   }
 
+  function closeResolve() {
+    setResolving(null)
+    setResolveNote("")
+    resolveMut.reset()
+  }
+
+  function submitResolve() {
+    const note = resolveNote.trim()
+    if (!resolving || !note) return
+    resolveMut.mutate(
+      { itemId: resolving.itemId, note },
+      {
+        onSuccess: () => { closeResolve(); toast.success(t("technicians.spares.differenceClosed")) },
+        onError: (err) => {
+          // The line changed under us (closed by someone else, gone, or not closable): the list refetches on settle,
+          // so close the form and say why instead of leaving a stale form open.
+          const key = handoverErrorKey(err)
+          if (STALE_RESOLVE_ERRORS.has(key)) { closeResolve(); toast.error(t(key)) }
+        },
+      }
+    )
+  }
+
+  // The note form sits above the history table: bring it into view when a lower row's button opens it.
+  useEffect(() => {
+    if (resolving) resolveCardRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+  }, [resolving])
+
   const columns: DataTableColumn<SpareHandoverListItem>[] = [
     { key: "date", header: t("technicians.spares.date"), render: (r) => formatDate(r.date) },
     { key: "technician", header: t("technicians.spares.technician"), render: (r) => r.technicians?.profiles?.full_name ?? "—" },
@@ -140,15 +183,46 @@ export function TechniciansSpareHandoverPage() {
     {
       key: "items",
       header: t("technicians.spares.itemsGiven"),
-      render: (r) => (
-        <span className="text-xs text-text-muted">
-          {r.spare_handover_items.length === 0
-            ? "—"
-            : r.spare_handover_items
-                .map((i) => `${i.item?.name ?? "?"} ×${i.qty_given}${i.received_qty != null && i.received_qty < i.qty_given ? ` (${t("technicians.spares.receivedShort", { qty: i.received_qty })})` : ""}`)
-                .join(", ")}
-        </span>
-      ),
+      render: (r) =>
+        r.spare_handover_items.length === 0 ? (
+          "—"
+        ) : (
+          <ul className="space-y-1 text-xs text-text-muted">
+            {r.spare_handover_items.map((i) => {
+              const short = i.received_qty != null && i.received_qty < i.qty_given
+              const label = `${i.item?.name ?? "?"} ×${i.qty_given}`
+              return (
+                <li key={i.id} className="flex flex-wrap items-center gap-1.5">
+                  <span>
+                    {label}
+                    {short ? ` (${t("technicians.spares.receivedShort", { qty: i.received_qty })})` : ""}
+                  </span>
+                  {r.status === "confirmed" && isOpenDifference(i) ? (
+                    // accepted_at is set only by the step A accept. An older hand-over moved the full quantity to
+                    // the technician, so the server refuses to close it; say what to do instead of offering the button.
+                    r.accepted_at ? (
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        aria-label={t("technicians.spares.closeDifferenceTitle", { item: label })}
+                        onClick={() => { resolveMut.reset(); setResolveNote(""); setResolving({ itemId: i.id, label }) }}
+                      >
+                        {t("technicians.spares.closeDifference")}
+                      </Button>
+                    ) : (
+                      <span className="text-warning">{t("technicians.spares.disputeErrors.legacyFullMove")}</span>
+                    )
+                  ) : short && i.resolved_at ? (
+                    <span className="min-w-0 max-w-64" title={i.resolved_note ?? undefined}>
+                      <span className="text-success">{t("technicians.spares.differenceClosedOn", { date: formatDate(i.resolved_at) })}</span>{" "}
+                      <span className="line-clamp-2 break-words">{i.resolved_note}</span>
+                    </span>
+                  ) : null}
+                </li>
+              )
+            })}
+          </ul>
+        ),
     },
     {
       key: "adminSign",
@@ -346,6 +420,38 @@ export function TechniciansSpareHandoverPage() {
               {adminSignMut.isPending ? <Loader2 className="size-3.5 animate-spin" /> : t("technicians.spares.signNow")}
             </Button>
           </div>
+        </Card>
+      ) : null}
+
+      {resolving ? (
+        <Card key={resolving.itemId} ref={resolveCardRef} size="default" className="gap-3">
+          <p className="text-sm font-semibold text-text">{t("technicians.spares.closeDifferenceTitle", { item: resolving.label })}</p>
+          <p className="text-xs text-text-muted">{t("technicians.spares.closeDifferenceHint")}</p>
+          <div className="space-y-1">
+            <Label htmlFor="resolve-note">{t("technicians.spares.closeDifferenceNote")}</Label>
+            <Input
+              id="resolve-note"
+              autoFocus
+              maxLength={500}
+              value={resolveNote}
+              onChange={(e) => setResolveNote(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Escape") closeResolve() }}
+            />
+          </div>
+          {resolveMut.error ? (
+            <p role="alert" className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{t(handoverErrorKey(resolveMut.error))}</p>
+          ) : null}
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="ghost" onClick={closeResolve}>
+              {t("common.cancel")}
+            </Button>
+            <Button size="sm" onClick={submitResolve} disabled={!resolveNote.trim() || resolveMut.isPending} aria-describedby={!resolveNote.trim() ? "resolve-note-needed" : undefined}>
+              {resolveMut.isPending ? <Loader2 className="size-3.5 animate-spin" /> : t("technicians.spares.closeDifference")}
+            </Button>
+          </div>
+          {!resolveNote.trim() ? (
+            <p id="resolve-note-needed" role="status" className="text-right text-xs text-text-muted">{t("technicians.spares.disputeErrors.noteRequired")}</p>
+          ) : null}
         </Card>
       ) : null}
 

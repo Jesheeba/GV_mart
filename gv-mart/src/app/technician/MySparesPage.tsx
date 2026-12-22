@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { FullPageError, FullPageLoader } from "@/components/shared/FullPageLoader"
 import { StatusDot } from "@/components/shared/StatusDot"
-import { useMyReturns, useMyStock, useMyTechnician, useQueuedReturnRequests } from "@/hooks/useTechnician"
+import { useMyReturns, useMyStock, useMyStockLedger, useMyTechnician, useQueuedReturnRequests } from "@/hooks/useTechnician"
 import { useOnlineStatus } from "@/hooks/useOnlineStatus"
-import { formatDate } from "@/lib/formatDate"
+import { formatDate, formatShortDateTime } from "@/lib/formatDate"
 
 const RETURN_TONE = { requested: "warning", received: "success", rejected: "danger" } as const
 
@@ -23,6 +23,7 @@ export function MySparesPage() {
   const technician = useMyTechnician()
   const stock = useMyStock(technician.data?.id)
   const returns = useMyReturns(technician.data?.id)
+  const ledger = useMyStockLedger(technician.data?.id)
   const { queued, stuck } = useQueuedReturnRequests()
   const online = useOnlineStatus()
 
@@ -107,6 +108,38 @@ export function MySparesPage() {
                 {r.status === "rejected" && r.rejected_reason ? (
                   <p className="text-xs text-danger">{t("technician.returnStock.rejectedReason", { reason: r.rejected_reason })}</p>
                 ) : null}
+              </div>
+            ))}
+          </Card>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <h2 className="px-1 text-sm font-semibold text-text">{t("technician.myStock.ledgerTitle")}</h2>
+        {ledger.isLoading ? (
+          <p role="status" className="px-1 text-sm text-text-muted">{t("common.loading")}</p>
+        ) : ledger.isError ? (
+          <div className="flex items-center justify-between gap-2 px-1">
+            <p className="text-sm text-danger">{t("technician.myStock.ledgerFailed")}</p>
+            <Button type="button" size="sm" variant="outline" onClick={() => ledger.refetch()} disabled={ledger.isFetching}>
+              {t("common.retry")}
+            </Button>
+          </div>
+        ) : !ledger.data || ledger.data.length === 0 ? (
+          <p className="px-1 text-sm text-text-muted">{t("technician.myStock.ledgerEmpty")}</p>
+        ) : (
+          <Card className="gap-0 divide-y divide-border p-0">
+            {ledger.data.map((m, idx) => (
+              <div key={`${m.moved_at}:${m.item_type}:${m.item_id}:${m.kind}:${idx}`} className="flex items-center justify-between gap-2 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="break-words text-sm font-medium text-text">{m.item_name}</p>
+                  <p className="text-xs text-text-muted">
+                    {t(`technician.spareHandover.itemType.${m.item_type}`)} · {formatShortDateTime(m.moved_at)} · {t(`technician.myStock.kinds.${m.kind}`)}
+                  </p>
+                </div>
+                <span className={`shrink-0 text-sm font-semibold ${m.qty < 0 ? "text-danger" : "text-success"}`}>
+                  {m.qty > 0 ? `+${m.qty}` : m.qty}
+                </span>
               </div>
             ))}
           </Card>

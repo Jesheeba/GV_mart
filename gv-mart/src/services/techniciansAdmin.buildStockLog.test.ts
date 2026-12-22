@@ -33,6 +33,9 @@ function makeHandover(overrides: Partial<SpareHandoverListItem> = {}): SpareHand
         qty_returned: 0,
         received_qty: null,
         dispute_note: null,
+        resolved_at: null,
+        resolved_by: null,
+        resolved_note: null,
         created_at: "2026-11-10T00:00:00Z",
         updated_at: "2026-11-10T00:00:00Z",
         item: { name: "RO Filter", sku: "RF-1" },
@@ -84,9 +87,23 @@ describe("buildStockLog", () => {
     expect(log[0]?.givenByName).toBeNull()
   })
 
-  const line = (received_qty: number | null) => ({
+  const line = (received_qty: number | null, resolved_at: string | null = null) => ({
     id: "i1", org_id: "org1", handover_id: "h1", spare_id: "s1", item_type: "spare" as const, item_id: "s1",
     qty_given: 5, qty_returned: 0, received_qty, dispute_note: null, created_at: "", updated_at: "", item: { name: "RO Filter", sku: "RF-1" },
+    resolved_at, resolved_by: resolved_at ? "ops1" : null, resolved_note: resolved_at ? "counted" : null,
+  })
+
+  it("step D: a short line the office closed is no longer flagged, the received qty still logged", () => {
+    const log = buildStockLog([makeHandover({ status: "confirmed", spare_handover_items: [line(3, "2026-12-22T10:00:00Z")] })], [])
+    expect(log[0]).toMatchObject({ disputed: false, items: [{ name: "RO Filter", qty: 3 }] })
+  })
+
+  it("step D: one closed and one open short line -> still flagged", () => {
+    const log = buildStockLog(
+      [makeHandover({ status: "confirmed", spare_handover_items: [line(3, "2026-12-22T10:00:00Z"), { ...line(1), id: "i2" }] })],
+      []
+    )
+    expect(log[0]?.disputed).toBe(true)
   })
 
   it("flags disputed = true when the technician received less than given, and logs the received qty", () => {

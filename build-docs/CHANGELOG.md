@@ -1,6 +1,15 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(technician-stock) step D: disputes, ledger, cleanups (2026-12-22, NOT live)
+- Migration 20270313100000 + rollback + `supabase/tests/tech_stock_ledger.test.sql` (NOT applied, SQL test not run). Pin: refresh_operational_alerts live md5 67958225. Apply after A + B + C, before the app; roll back app first.
+- `resolve_handover_dispute(item_id, note)`: ops staff close a line accepted short (`resolved_at/by/note`); no stock moves.
+- `technician_spare_ledger`: every item type, + `item_type`, `qty_damaged` (part of returned). `my_stock_ledger(from, to)`: technician's own movements (handed over / used / returned / damaged), default last 30 days.
+- `technician_stock_levels_write_ops` dropped: balances change only through the definer RPCs.
+- 24h hand-over alert: "Hand-over waiting for technician", technician named, to operation_admin + master.
+- App: "Close difference" + note on the short line (admin hand-over list; closed lines show date + note, Stock log flag clears); ledger Item (with type) + Damaged columns; technician My Stock shows "My stock movements (last 30 days)" (cached offline). Inventory technician-only rows (step B) confirmed for product / gift with tests. i18n en + ta, types.
+- Fix round: dispute close refused for old hand-overs that moved the full qty (office takes the part back with a return; UI shows the hint); 24h alert says "waiting for office signature" for old unsigned ones; my_stock_ledger max 366 calendar days; own error keys notFound / legacyFullMove; stale refusals close the form with a toast; note form focus/Escape; movements list wraps names, shows item type, Retry. SQL test 62 checks, NOT run.
+
 ## feat(technician-stock) step C: returns requested by the technician + all item types (2026-12-22, NOT live)
 - Migration 20270312100000 + rollback + `supabase/tests/tech_stock_returns.test.sql` (82 checks; NOT applied, SQL test not run). Pins: create_spare_return live md5 9de755e8; create_spare_handover step A prosrc md5 3b467d28. Apply after steps A + B, before the app; roll back app first.
 - D4: create_spare_handover accepts product / spare / gift; admin item type picker shows all three.

@@ -244,6 +244,15 @@ export function useAdminSignSpareHandover() {
   })
 }
 
+/** Technician stock 1.4: close a line accepted short. Settled: a refusal (closed by someone else) refreshes too. */
+export function useResolveHandoverDispute() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: techniciansAdmin.resolveHandoverDispute,
+    onSettled: () => qc.invalidateQueries({ queryKey: ["spare_handovers"] }),
+  })
+}
+
 // ── Group 5 (2026-09-21): technician van stock, returns, manager visibility ──
 
 export function useAllTechnicianStock(orgId: string | undefined) {

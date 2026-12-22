@@ -1,5 +1,18 @@
 # MEMORY — build-docs project memory
 
+## Decisions 2026-12-22 (technician-stock 1.4 disputes + ledger, step D)
+- Dispute close = record only (resolved_at / by / note, note required <= 500, ops staff, accepted hand-over, line still short). No stock moves: the part not received never left the warehouse. `resolved_by` no FK (profiles embed ambiguity).
+- Ledger view keeps its old column names (`spare_id/spare_name/spare_sku` = item id/name/sku of any type) and `qty_returned` = unused + damaged; `qty_damaged` + `item_type` appended. Reason: old SQL tests + readers keep working; handed - used - returned = balance holds.
+- Known gap kept (pre-existing, 20261114100000 design): `qty_used` also counts `service_use_shortfall` (parts billed from the warehouse), so a technician with shortfall bills does not reconcile in the staff ledger. `my_stock_ledger` leaves shortfall out (not his stock). Owner/lead to decide whether the staff ledger should split it.
+- `my_stock_ledger`: IST days, default last 30, max 366, technician only; app keeps the last answer on the phone (`<techId>:ledger` in myStockCache).
+- `technician_stock_levels_write_ops` dropped after audit: every writer is SECURITY DEFINER (create/accept/confirm hand-over, create_service_invoice, create/receive return); low-stock trigger is definer. Select policies stay.
+- 24h alert `handover_pending` re-worded "waiting for technician to accept", deduped per role, to operation_admin + master; refresh_operational_alerts re-issued from live body (md5 67958225 pinned), only that block changed.
+- Inventory technician-only rows were already built in step B; step D only adds product/gift tests.
+- Fix round: `resolve_handover_dispute` refuses a line whose hand-over moved more than was received (sum of `spare_handover` movements <> sum of received per item): pre-step-A creates moved the full qty_given, so closing would hide an overstated balance. Office takes the part back with a return. Checked on movements, not `accepted_at`, so an old create accepted later is caught too.
+- Fix round: 24h alert for an old pending hand-over with no office signature says "waiting for office signature" (technician cannot accept it). One-time catch-up alert to master for already-alerted hand-overs accepted (live had 0 hand-over rows at step A build).
+- Fix round: `my_stock_ledger` limit = 366 calendar days including both ends (to - from <= 365).
+- Open (owner): Inventory header counts (total / low / out) still warehouse-only; items held only by technicians are listed but not counted there.
+
 ## Decisions 2026-12-22 (technician-stock 1.3 returns, step C)
 - Spares-only gate on hand-over create LIFTED (owner D4): products, spares, gifts can be handed over and returned. Known gap: sales / service-to-sale / gift redemption still draw from the warehouse, so a product or gift handed to a technician must come back through a return (or the delivery hand-over, step F) - otherwise his balance stays and the warehouse dropped twice.
 - Damaged return rule: a photo OR a note (at least one). Reason: the camera can fail on site; a note is always possible. Office direct entry has no photo, so a note is needed there.

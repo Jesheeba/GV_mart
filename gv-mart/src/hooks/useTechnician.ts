@@ -248,6 +248,15 @@ export function useMyStock(technicianId: string | undefined) {
   })
 }
 
+/** Technician stock 1.4: his own stock movements (last 30 days). */
+export function useMyStockLedger(technicianId: string | undefined) {
+  return useQuery({
+    queryKey: ["technicianStock", "ledger", technicianId],
+    queryFn: () => tech.getMyStockLedger(technicianId!),
+    enabled: !!technicianId,
+  })
+}
+
 /** Technician stock 1.3: his return requests (any status) + those still waiting in the outbox, polled like the
  * hand-over accepts so the screen refreshes when a queued request is sent. */
 export function useMyReturns(technicianId: string | undefined) {
