@@ -11,7 +11,7 @@ Builds on the live spare hand-over (`create_spare_handover`, `confirm_spare_hand
 ## Owner's flow vs today's code
 | Owner's step | Today | Change |
 |---|---|---|
-| Master/ops admin enters what the technician takes | Spares only | Any inventory item (D4) |
+| Master/ops admin enters what the technician takes | Spares only | Any inventory item (D4); step 1.1 keeps create to spares only until product/gift stock can leave a technician (sale / return) |
 | Technician signs that he takes it | Yes, but stock moves before he signs; Confirm fails if admin hasn't signed yet | Admin signs on the create form; stock moves when the technician accepts (D6) |
 | Technician picks the spares he holds on the job | Picker searches the whole catalogue, his stock not shown | "My stock" list first, with quantities |
 | Used part comes off his stock and the master inventory | Comes off his stock (warehouse already went down at hand-over) | Master screen shows Warehouse / With technicians / Total (D1) |
@@ -44,8 +44,11 @@ Builds on the live spare hand-over (`create_spare_handover`, `confirm_spare_hand
 ## Impact map
 - `create_service_invoice` (not re-issued; reads `technician_stock_levels`, unchanged columns).
 - `technician_spare_ledger`, `TechniciansStockLevelsTab`, `buildStockLog` (techniciansAdmin.ts), `HandoverPrintSheet`, `useTodayHandover`/`getTodayHandover` (replaced), `MySparesPage`, `SpareHandoverPage`, `SpareHandoverHistoryPage`, `ReportDiscrepancyDialog`, `SpareSelectStep`, `InventoryTable`, `services/inventory.ts` (van totals), offline outbox (`outboxContract.ts`, `sync.ts`: discrepancy op replaced by accept op; queued old ops must still replay or fail clearly), `database.ts` types, i18n en/ta.
-- Notifications: new types `handover_qty_difference`, `return_requested`, `warehouse_short_at_handover`; role `operation_admin` (master sees via `notifications_select_own_role`).
-- Reports reading `inventory_movements` reasons: new reasons `handover_accept`, `return_unused`, `return_damaged`; check Service dashboard spare-cost and Used-stock readers filter by reason.
+- Notifications: new types `handover_qty_difference`, `return_requested`, `warehouse_short_at_handover`; `spare_handover_disputed` (old queued reports) kept. Each written once for role `operation_admin` AND once for role `master` (the master's Notifications page lists only role = master). Labels in `notifications.types.*` en + ta.
+- `inventory_movements` reasons: accept keeps `spare_handover` (−received, technician set); D2 adds `handover_warehouse_short` (+ the part the warehouse did not have, so the log nets to what the warehouse lost). Returns (step 3) will add `return_unused`, `return_damaged`. Check Service dashboard spare-cost and Used-stock readers filter by reason.
+- RLS (1.1): ops FOR ALL write policies `spare_handovers_write_ops` / `spare_handover_items_write_ops` dropped (select policies stay); every write goes through the RPCs. `admin_sign_spare_handover` re-issued SECURITY DEFINER, pending + unsigned only, never changes status. `technician_stock_levels_write_ops` still exists (later step).
+- Product / gift consumption: `create_sale`, service-to-sale, gift redemption take from the warehouse; `create_service_invoice` and `create_spare_return` are spare-only. Until they draw from technician stock, create_spare_handover refuses products and gifts (MEMORY.md 2026-12-22).
+- Admin Stock-tab log (`buildStockLog`): lists confirmed hand-overs only (pending / cancelled moved nothing).
 - Low-stock trigger `_notify_technician_low_stock` on `technician_stock_levels`: still fires.
 - Parallel-session rule: `create_spare_handover` / `create_spare_return` re-issued from their live definitions (md5 pinned at apply).
 
@@ -73,4 +76,5 @@ Builds on the live spare hand-over (`create_spare_handover`, `confirm_spare_hand
 10. No balance ever goes negative.
 
 ## Status
-- Plan written 2026-12-21, awaiting owner approval + decisions D1–D6.
+- Plan written 2026-12-21, owner approved D1–D6.
+- Step A (1.1) built + committed on feat/tech-stock-handover 2026-12-22: migration 20270310100000 + rollback + SQL test written. Migration NOT applied; SQL test NOT run yet (lead runs migration body + test in one request). Spares-only gate on create pending owner confirmation (see impact map).

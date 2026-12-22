@@ -184,11 +184,11 @@ export function useRespondToShiftEndPrompt() {
 
 // ── TECH-02 Spare receipt ────────────────────────────────────────────────
 
-export function useTodayHandover(technicianId: string | undefined) {
-  const date = todayIso()
+/** Every hand-over waiting for this technician, any date. */
+export function usePendingHandovers(technicianId: string | undefined) {
   return useQuery({
-    queryKey: ["spareHandovers", "today", technicianId, date],
-    queryFn: () => tech.getTodayHandover(technicianId!, date),
+    queryKey: ["spareHandovers", "pending", technicianId],
+    queryFn: () => tech.listPendingHandovers(technicianId!),
     enabled: !!technicianId,
   })
 }
@@ -201,23 +201,40 @@ export function useMyHandovers(technicianId: string | undefined) {
   })
 }
 
-export function useConfirmHandover() {
+/**
+ * Hand-over ids with an accept still in the outbox, polled like the outbox badge (IndexedDB, works offline). When one
+ * leaves the outbox (sent), the pending list and stock are refetched so the screen matches the server.
+ */
+export function useQueuedHandoverAccepts() {
   const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ handoverId, techSignUrl, adminSignUrl }: { handoverId: string; techSignUrl: string; adminSignUrl: string }) =>
-      tech.queueConfirmHandover(handoverId, techSignUrl, adminSignUrl),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["spareHandovers", "today"] }),
-  })
+  const [ids, setIds] = useState<Set<string>>(() => new Set())
+  const prev = useRef<Set<string>>(new Set())
+  const refresh = useCallback(async () => {
+    const next = await tech.queuedHandoverAcceptIds()
+    const old = prev.current
+    prev.current = next
+    if ([...old].some((id) => !next.has(id))) {
+      qc.invalidateQueries({ queryKey: ["spareHandovers"] })
+      qc.invalidateQueries({ queryKey: ["technicianStock"] })
+    }
+    if (old.size !== next.size || [...next].some((id) => !old.has(id))) setIds(next)
+  }, [qc])
+  useEffect(() => {
+    void refresh()
+    const handle = setInterval(() => void refresh(), 3000)
+    return () => clearInterval(handle)
+  }, [refresh])
+  return { ids, refresh }
 }
 
-/** Requirement 2 (dispute flagging, 2026-11-14 gap fix). */
-export function useReportHandoverDiscrepancy() {
+export function useAcceptHandover() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (input: { orgId: string; itemId: string; receivedQty: number; note: string | null }) => tech.queueReportHandoverDiscrepancy(input),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["spareHandovers", "today"] })
-      qc.invalidateQueries({ queryKey: ["spareHandovers", "mine"] })
+    mutationFn: tech.acceptHandover,
+    // Settled, not success: after a refusal (e.g. the office cancelled it) the stale card drops out of the list.
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["spareHandovers"] })
+      qc.invalidateQueries({ queryKey: ["technicianStock"] })
     },
   })
 }

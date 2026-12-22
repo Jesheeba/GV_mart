@@ -4,24 +4,28 @@ import { useTranslation } from "react-i18next"
 import { Loader2, PackageOpen, Plus, Printer, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { DataTable, type DataTableColumn } from "@/components/shared/DataTable"
 import { StatusDot } from "@/components/shared/StatusDot"
-import { HandoverPrintSheet } from "@/components/shared/HandoverPrintSheet"
+import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
+import { SparePicker } from "@/components/shared/SparePicker"
+import { MinNumberInput } from "@/components/shared/MinNumberInput"
+import { HandoverPrintSheet, handoverPrintItems } from "@/components/shared/HandoverPrintSheet"
 import { SignaturePad } from "@/app/technician/components/SignaturePad"
+import { useToast } from "@/components/ui/toast-context"
 import { useProfile } from "@/hooks/useProfile"
 import { useOrganization } from "@/hooks/useSales"
 import {
   useAdminSignSpareHandover,
+  useCancelSpareHandover,
   useCreateSpareHandover,
+  useHandoverItemOptions,
   useSpareHandovers,
-  useSparesForHandover,
 } from "@/hooks/useTechniciansAdmin"
 import { useTechniciansList } from "@/hooks/useTechniciansAdmin"
-import type { SpareHandoverListItem } from "@/services/techniciansAdmin"
+import { handoverErrorKey, type HandoverItemType, type SpareHandoverListItem } from "@/services/techniciansAdmin"
 import { formatDate } from "@/lib/formatDate"
 import { TechniciansSpareReturnTab } from "./TechniciansSpareReturnTab"
 import { TechniciansStockLevelsTab } from "./TechniciansStockLevelsTab"
@@ -30,29 +34,36 @@ function todayIso() {
   return getIstNow().date
 }
 
-type DraftLine = { spareId: string; qtyGiven: string }
+type DraftLine = { itemType: HandoverItemType | ""; itemId: string; qty: number }
+const emptyLine = (): DraftLine => ({ itemType: "spare", itemId: "", qty: 1 })
+// Spares only for now: nothing takes a product or gift back out of technician stock yet (create_spare_handover refuses
+// them too; MEMORY.md 2026-12-21). Add "product", "gift" back when sales / returns draw from technician stock.
+const ITEM_TYPES: HandoverItemType[] = ["spare"]
+const STATUS_TONE = { pending: "warning", confirmed: "success", cancelled: "neutral" } as const
 
 /**
- * ADM-17. "Allocation based on yesterday's cumulative invoices" (ENHANCE
- * tier auto-suggest) is skipped — this builds the APPEARS-level manual
- * quantity entry form plus dual-sign + history log.
+ * ADM-17 / technician stock 1.1. The office picks any active item (spare, product, gift), signs, and saves; nothing
+ * moves until the technician accepts on his phone. A pending hand-over can be cancelled here.
  */
 export function TechniciansSpareHandoverPage() {
   const { t } = useTranslation()
+  const { toast } = useToast()
   const { data: profile } = useProfile()
   const orgId = profile?.org_id
   const { data: org } = useOrganization(orgId)
 
   const { data: handovers, isLoading, isError, refetch } = useSpareHandovers(orgId)
   const { data: technicians } = useTechniciansList(orgId)
-  const { data: spares } = useSparesForHandover(orgId)
+  const { data: itemOptions } = useHandoverItemOptions(orgId)
   const createMut = useCreateSpareHandover()
   const adminSignMut = useAdminSignSpareHandover()
+  const cancelMut = useCancelSpareHandover()
 
   const [formOpen, setFormOpen] = useState(false)
   const [technicianId, setTechnicianId] = useState("")
   const [date, setDate] = useState(todayIso())
-  const [lines, setLines] = useState<DraftLine[]>([{ spareId: "", qtyGiven: "" }])
+  const [lines, setLines] = useState<DraftLine[]>([emptyLine()])
+  const [createSign, setCreateSign] = useState<string | null>(null)
   const [signingId, setSigningId] = useState<string | null>(null)
   const [adminSign, setAdminSign] = useState<string | null>(null)
   const [printingId, setPrintingId] = useState<string | null>(null)
@@ -69,7 +80,7 @@ export function TechniciansSpareHandoverPage() {
   }, [printingHandover])
 
   function addLine() {
-    setLines((prev) => [...prev, { spareId: "", qtyGiven: "" }])
+    setLines((prev) => [...prev, emptyLine()])
   }
   function removeLine(idx: number) {
     setLines((prev) => prev.filter((_, i) => i !== idx))
@@ -79,24 +90,40 @@ export function TechniciansSpareHandoverPage() {
   }
 
   const validLines = useMemo(
-    () => lines.filter((l) => l.spareId && Number(l.qtyGiven) > 0).map((l) => ({ spareId: l.spareId, qtyGiven: Number(l.qtyGiven) })),
+    () => lines.flatMap((l) => (l.itemType && l.itemId && l.qty > 0 ? [{ itemType: l.itemType, itemId: l.itemId, qty: l.qty }] : [])),
     [lines]
   )
-  const canSubmit = !!orgId && !!technicianId && !!date && validLines.length > 0
+  // One plain reason Save is disabled, shown under the button.
+  const submitBlock = !technicianId
+    ? "technicians.spares.errors.technicianRequired"
+    : !date
+      ? "technicians.spares.errors.dateRequired"
+      : validLines.length === 0
+        ? "technicians.spares.errors.itemsRequired"
+        : !createSign
+          ? "technicians.spares.errors.signRequired"
+          : null
+  const canSubmit = !!orgId && !submitBlock
 
   function resetForm() {
     setTechnicianId("")
     setDate(todayIso())
-    setLines([{ spareId: "", qtyGiven: "" }])
+    setLines([emptyLine()])
+    setCreateSign(null)
     setFormOpen(false)
   }
 
   function submit() {
-    if (!orgId || !canSubmit) return
+    if (!orgId || !canSubmit || !createSign) return
     createMut.mutate(
-      { orgId, technicianId, date, items: validLines },
+      { orgId, technicianId, date, items: validLines, adminSignUrl: createSign },
       { onSuccess: () => resetForm() }
     )
+  }
+
+  function cancelHandover(id: string) {
+    if (!window.confirm(t("technicians.spares.cancelConfirm"))) return
+    cancelMut.mutate(id, { onError: (err) => toast.error(t(handoverErrorKey(err))) })
   }
 
   function submitAdminSign() {
@@ -110,6 +137,7 @@ export function TechniciansSpareHandoverPage() {
   const columns: DataTableColumn<SpareHandoverListItem>[] = [
     { key: "date", header: t("technicians.spares.date"), render: (r) => formatDate(r.date) },
     { key: "technician", header: t("technicians.spares.technician"), render: (r) => r.technicians?.profiles?.full_name ?? "—" },
+    { key: "givenBy", header: t("technicians.spares.givenBy"), render: (r) => r.given_by_profile?.full_name ?? "—" },
     {
       key: "items",
       header: t("technicians.spares.itemsGiven"),
@@ -117,7 +145,9 @@ export function TechniciansSpareHandoverPage() {
         <span className="text-xs text-text-muted">
           {r.spare_handover_items.length === 0
             ? "—"
-            : r.spare_handover_items.map((i) => `${i.spares?.name ?? "?"} ×${i.qty_given}${i.qty_returned ? ` (${t("technicians.spares.returned")} ${i.qty_returned})` : ""}`).join(", ")}
+            : r.spare_handover_items
+                .map((i) => `${i.item?.name ?? "?"} ×${i.qty_given}${i.received_qty != null && i.received_qty < i.qty_given ? ` (${t("technicians.spares.receivedShort", { qty: i.received_qty })})` : ""}`)
+                .join(", ")}
         </span>
       ),
     },
@@ -127,6 +157,8 @@ export function TechniciansSpareHandoverPage() {
       render: (r) =>
         r.admin_sign_url ? (
           <StatusDot tone="success" label={t("technicians.spares.signed")} />
+        ) : r.status !== "pending" ? (
+          "—"
         ) : (
           <Button size="xs" variant="outline" onClick={() => setSigningId(r.id)}>
             {t("technicians.spares.signNow")}
@@ -137,15 +169,27 @@ export function TechniciansSpareHandoverPage() {
     {
       key: "status",
       header: t("technicians.spares.status"),
-      render: (r) => <StatusDot tone={r.status === "confirmed" ? "success" : "warning"} label={t(`technicians.spares.statusValues.${r.status}`)} />,
+      render: (r) => (
+        <StatusDot
+          tone={STATUS_TONE[r.status as keyof typeof STATUS_TONE] ?? "neutral"}
+          label={t(`technicians.spares.statusValues.${r.status}`, { defaultValue: r.status })}
+        />
+      ),
     },
     {
       key: "print",
       header: "",
       render: (r) => (
-        <Button size="icon-xs" variant="ghost" title={t("technicians.spares.print")} onClick={() => setPrintingId(r.id)}>
-          <Printer className="size-3.5 text-text-muted" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button size="icon-xs" variant="ghost" title={t("technicians.spares.print")} aria-label={t("technicians.spares.print")} onClick={() => setPrintingId(r.id)}>
+            <Printer className="size-3.5 text-text-muted" />
+          </Button>
+          {r.status === "pending" ? (
+            <Button size="xs" variant="outline" disabled={cancelMut.isPending} onClick={() => cancelHandover(r.id)}>
+              {t("technicians.spares.cancelHandover")}
+            </Button>
+          ) : null}
+        </div>
       ),
     },
   ]
@@ -177,8 +221,9 @@ export function TechniciansSpareHandoverPage() {
           <p className="text-sm font-semibold text-text">{t("technicians.spares.newHandover")}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label>{t("technicians.spares.technician")}</Label>
+              <Label htmlFor="handover-technician">{t("technicians.spares.technician")}</Label>
               <select
+                id="handover-technician"
                 value={technicianId}
                 onChange={(e) => setTechnicianId(e.target.value)}
                 className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
@@ -199,51 +244,86 @@ export function TechniciansSpareHandoverPage() {
 
           <div className="space-y-2">
             <Label>{t("technicians.spares.items")}</Label>
-            {lines.map((line, idx) => (
-              <div key={idx} className="flex items-center gap-2">
-                <select
-                  value={line.spareId}
-                  onChange={(e) => updateLine(idx, { spareId: e.target.value })}
-                  className="h-10 flex-1 rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
-                >
-                  <option value="">{t("technicians.spares.selectSpare")}</option>
-                  {(spares ?? []).map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} {s.sku ? `(${s.sku})` : ""}
-                    </option>
-                  ))}
-                </select>
-                <Input
-                  type="number"
-                  min={1}
-                  placeholder={t("technicians.spares.qty")}
-                  value={line.qtyGiven}
-                  onChange={(e) => updateLine(idx, { qtyGiven: e.target.value })}
-                  className="w-28"
+            {lines.map((line, idx) => {
+              const qtyId = `handover-line-${idx}-qty`
+              const warnId = `handover-line-${idx}-warn`
+              const inWarehouse = line.itemType ? itemOptions?.[line.itemType]?.find((o) => o.id === line.itemId)?.warehouseQty : undefined
+              const overWarehouse = inWarehouse !== undefined && line.qty > inWarehouse
+              return (
+              <div key={idx} className="space-y-1.5 rounded-xl border border-border p-2.5">
+              <div className={`grid grid-cols-1 items-end gap-2 ${ITEM_TYPES.length > 1 ? "sm:grid-cols-[auto_1fr_auto_auto]" : "sm:grid-cols-[1fr_auto_auto]"}`}>
+                {ITEM_TYPES.length > 1 ? (
+                <ChoiceSelect
+                  id={`handover-line-${idx}-type`}
+                  label={t("technicians.spares.itemType")}
+                  labelClassName="sr-only"
+                  className="space-y-0"
+                  value={line.itemType}
+                  options={ITEM_TYPES.map((type) => ({ value: type, label: t(`technician.spareHandover.itemType.${type}`) }))}
+                  onChange={(itemType) => updateLine(idx, { itemType, itemId: "" })}
                 />
-                <Button size="icon-xs" variant="ghost" onClick={() => removeLine(idx)} disabled={lines.length === 1}>
-                  <Trash2 className="size-3.5 text-danger" />
+                ) : null}
+                {/* Disabled until an item type is chosen; a fieldset disables its inputs natively. */}
+                <fieldset disabled={!line.itemType} className="contents">
+                  <SparePicker
+                    inputClassName="h-10"
+                    spares={line.itemType ? (itemOptions?.[line.itemType] ?? []) : []}
+                    value={line.itemId}
+                    onChange={(itemId) => updateLine(idx, { itemId })}
+                    placeholder={t("technicians.spares.selectItem")}
+                    renderMeta={(o) => t("technicians.spares.inWarehouse", { qty: o.warehouseQty })}
+                  />
+                </fieldset>
+                <div className="space-y-1">
+                  <Label htmlFor={qtyId} className="sm:sr-only">{t("technicians.spares.qty")}</Label>
+                  <MinNumberInput
+                    id={qtyId}
+                    className="w-24"
+                    value={line.qty}
+                    aria-describedby={overWarehouse ? warnId : undefined}
+                    onValueChange={(qty) => updateLine(idx, { qty })}
+                  />
+                </div>
+                <Button size="icon-sm" variant="ghost" className="size-11 sm:size-8" aria-label={t("common.remove")} onClick={() => removeLine(idx)} disabled={lines.length === 1}>
+                  <Trash2 className="size-4 text-danger" />
                 </Button>
               </div>
-            ))}
+              {overWarehouse ? (
+                <p id={warnId} role="status" className="text-xs font-medium text-warning">
+                  {t("technicians.spares.overWarehouse", { qty: inWarehouse })}
+                </p>
+              ) : null}
+              </div>
+              )
+            })}
             <Button size="xs" variant="outline" onClick={addLine}>
               <Plus className="size-3.5" />
               {t("technicians.spares.addLine")}
             </Button>
           </div>
 
+          <div className="space-y-1">
+            <Label>{t("technicians.spares.adminSignTitle")}</Label>
+            <SignaturePad onChange={setCreateSign} disabled={createMut.isPending} />
+          </div>
+
           {createMut.error ? (
-            <p className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{(createMut.error as Error).message}</p>
+            <p role="alert" className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{t(handoverErrorKey(createMut.error))}</p>
           ) : null}
 
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="ghost" onClick={resetForm}>
               {t("common.cancel")}
             </Button>
-            <Button size="sm" onClick={submit} disabled={!canSubmit || createMut.isPending}>
+            <Button size="sm" onClick={submit} disabled={!canSubmit || createMut.isPending} aria-describedby={submitBlock ? "handover-save-block" : undefined}>
               {createMut.isPending ? <Loader2 className="size-3.5 animate-spin" /> : t("common.save")}
             </Button>
           </div>
+          {submitBlock ? (
+            <p id="handover-save-block" role="status" className="text-right text-xs text-text-muted">
+              {t(submitBlock)}
+            </p>
+          ) : null}
         </Card>
       ) : null}
 
@@ -252,7 +332,7 @@ export function TechniciansSpareHandoverPage() {
           <p className="text-sm font-semibold text-text">{t("technicians.spares.adminSignTitle")}</p>
           <SignaturePad onChange={setAdminSign} disabled={adminSignMut.isPending} />
           {adminSignMut.error ? (
-            <p className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{(adminSignMut.error as Error).message}</p>
+            <p role="alert" className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{t(handoverErrorKey(adminSignMut.error))}</p>
           ) : null}
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="ghost" onClick={() => { setSigningId(null); setAdminSign(null) }}>
@@ -297,14 +377,10 @@ export function TechniciansSpareHandoverPage() {
           orgAddress={org?.address ?? null}
           orgPhone={org?.phone ?? null}
           technicianName={printingHandover.technicians?.profiles?.full_name ?? "—"}
+          givenByName={printingHandover.given_by_profile?.full_name ?? null}
           date={printingHandover.date}
           status={printingHandover.status}
-          items={printingHandover.spare_handover_items.map((i) => ({
-            id: i.id,
-            name: i.spares?.name ?? "?",
-            sku: i.spares?.sku ?? null,
-            qty: i.qty_given,
-          }))}
+          items={handoverPrintItems(printingHandover)}
           adminSignUrl={printingHandover.admin_sign_url}
           techSignUrl={printingHandover.tech_sign_url}
         />

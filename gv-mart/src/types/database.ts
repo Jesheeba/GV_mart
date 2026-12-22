@@ -2693,7 +2693,9 @@ export type Database = {
           id: string
           org_id: string
           return_id: string
-          spare_id: string
+          spare_id: string | null
+          item_type: Database["public"]["Enums"]["item_type"]
+          item_id: string
           qty_returned: number
           created_at: string
         }
@@ -2701,7 +2703,9 @@ export type Database = {
           id?: string
           org_id: string
           return_id: string
-          spare_id: string
+          spare_id?: string | null
+          item_type?: Database["public"]["Enums"]["item_type"]
+          item_id?: string
           qty_returned: number
           created_at?: string
         }
@@ -2709,7 +2713,9 @@ export type Database = {
           id?: string
           org_id?: string
           return_id?: string
-          spare_id?: string
+          spare_id?: string | null
+          item_type?: Database["public"]["Enums"]["item_type"]
+          item_id?: string
           qty_returned?: number
           created_at?: string
         }
@@ -5838,6 +5844,9 @@ export type Database = {
           tech_sign_url: string | null
           status: string
           given_by: string | null
+          accepted_at: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           created_at: string
           updated_at: string
         }
@@ -5850,6 +5859,9 @@ export type Database = {
           tech_sign_url?: string | null
           status?: string
           given_by?: string | null
+          accepted_at?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -5862,6 +5874,9 @@ export type Database = {
           tech_sign_url?: string | null
           status?: string
           given_by?: string | null
+          accepted_at?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -5887,6 +5902,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "spare_handovers_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       spare_handover_items: {
@@ -5894,7 +5916,9 @@ export type Database = {
           id: string
           org_id: string
           handover_id: string
-          spare_id: string
+          spare_id: string | null
+          item_type: Database["public"]["Enums"]["item_type"]
+          item_id: string
           qty_given: number
           qty_returned: number
           received_qty: number | null
@@ -5906,7 +5930,9 @@ export type Database = {
           id?: string
           org_id: string
           handover_id: string
-          spare_id: string
+          spare_id?: string | null
+          item_type?: Database["public"]["Enums"]["item_type"]
+          item_id?: string
           qty_given?: number
           qty_returned?: number
           received_qty?: number | null
@@ -5918,7 +5944,9 @@ export type Database = {
           id?: string
           org_id?: string
           handover_id?: string
-          spare_id?: string
+          spare_id?: string | null
+          item_type?: Database["public"]["Enums"]["item_type"]
+          item_id?: string
           qty_given?: number
           qty_returned?: number
           received_qty?: number | null
@@ -9712,9 +9740,18 @@ export type Database = {
         Args: { p_org_id: string; p_from_mobile: string; p_body: string }
         Returns: string
       }
+      // 20270310100000: office signs at create, nothing moves until the technician accepts.
       create_spare_handover: {
-        Args: { p_org_id: string; p_technician_id: string; p_date: string; p_items: Json }
+        Args: { p_org_id: string; p_technician_id: string; p_date: string; p_items: Json; p_admin_sign_url: string }
         Returns: string
+      }
+      accept_spare_handover: {
+        Args: { p_handover_id: string; p_tech_sign_url: string; p_lines: Json }
+        Returns: Json
+      }
+      cancel_spare_handover: {
+        Args: { p_handover_id: string }
+        Returns: undefined
       }
       report_spare_handover_discrepancy: {
         Args: { p_org_id: string; p_item_id: string; p_received_qty: number; p_note: string | null }

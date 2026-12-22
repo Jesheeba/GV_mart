@@ -136,6 +136,17 @@ async function runJob(job: OutboxJob): Promise<void> {
       if (error) throw error
       return
     }
+    case "spare_handover.accept": {
+      const { error } = await supabase.rpc("accept_spare_handover", {
+        p_handover_id: p.handoverId as string,
+        p_tech_sign_url: p.techSignUrl as string,
+        p_lines: (p.lines as { itemId: string; receivedQty: number }[]).map((l) => ({ item_id: l.itemId, received_qty: l.receivedQty })),
+      })
+      if (error) throw error
+      return
+    }
+    // Old app versions: confirm_spare_handover now accepts the hand-over with the quantities given (the phone-sent admin
+    // signature is ignored); report_spare_handover_discrepancy still works while the hand-over is pending.
     case "spare_handover.report_discrepancy": {
       const { error } = await supabase.rpc("report_spare_handover_discrepancy", {
         p_org_id: p.orgId as string,

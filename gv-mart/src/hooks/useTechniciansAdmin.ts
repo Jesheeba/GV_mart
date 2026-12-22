@@ -208,11 +208,19 @@ export function useSpareHandovers(orgId: string | undefined) {
   })
 }
 
-export function useSparesForHandover(orgId: string | undefined) {
+export function useHandoverItemOptions(orgId: string | undefined) {
   return useQuery({
-    queryKey: ["spares", "forHandover", orgId],
-    queryFn: () => techniciansAdmin.listSparesForHandover(orgId!),
+    queryKey: ["inventory", "handoverOptions", orgId],
+    queryFn: () => techniciansAdmin.listHandoverItemOptions(orgId!),
     enabled: !!orgId,
+  })
+}
+
+export function useCancelSpareHandover() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (handoverId: string) => techniciansAdmin.cancelSpareHandover(handoverId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["spare_handovers"] }),
   })
 }
 

@@ -35,6 +35,7 @@ export const OUTBOX_REQUIRED_FIELDS: Record<OutboxKind, readonly string[]> = {
   "issue.report": ["reportId", "appointmentId", "kind", "note", "photoUrl", "minutes"],
   "spare_handover.confirm": ["handoverId", "techSignUrl", "adminSignUrl"],
   "spare_handover.report_discrepancy": ["orgId", "itemId", "receivedQty"],
+  "spare_handover.accept": ["handoverId", "techSignUrl", "lines"],
   "service_visit.start": ["id", "org_id", "ticket_id", "technician_id", "timer_start"],
   "service_visit.image": ["visitId", "column", "url"],
   "service_visit.arrive": ["visitId", "patch"],

@@ -20,25 +20,19 @@ export const attendanceSchema = z.object({
 })
 export type AttendanceInput = z.infer<typeof attendanceSchema>
 
-// TECH-02 Spare receipt
-export const spareHandoverSignSchema = z.object({
-  techSignDataUrl: z.string().min(1, "technician.errors.signatureRequired"),
-})
-export type SpareHandoverSignInput = z.infer<typeof spareHandoverSignSchema>
+// TECH-02 Spare receipt (technician stock 1.1): Accept stays disabled, with one plain reason, until the hand-over can go.
+// The server (accept_spare_handover) enforces the same rules; this only saves the round trip.
+export type HandoverAcceptLine = { id: string; given: number; received: number | null }
 
-// Requirement 2 dispute flagging (2026-11-14 gap fix) — report_spare_handover_discrepancy
-// itself refuses a received_qty equal to qty_given server-side too; this just gives the
-// technician the same feedback before the round trip.
-export const spareHandoverDiscrepancySchema = (qtyGiven: number) =>
-  z.object({
-    receivedQty: z.coerce
-      .number()
-      .int()
-      .min(0, "technician.spareHandover.receivedQtyRequired")
-      .refine((v) => v !== qtyGiven, "technician.spareHandover.receivedQtyMatches"),
-    note: z.string().trim().max(500).optional(),
-  })
-export type SpareHandoverDiscrepancyInput = z.infer<ReturnType<typeof spareHandoverDiscrepancySchema>>
+export function handoverAcceptBlock(input: { adminSigned: boolean; techSign: string | null; lines: HandoverAcceptLine[] }): string | null {
+  if (!input.adminSigned) return "technician.spareHandover.blockOfficeNotSigned"
+  if (input.lines.length === 0) return "technician.spareHandover.noItems"
+  if (input.lines.some((l) => l.received == null || !Number.isInteger(l.received) || l.received < 0 || l.received > l.given)) {
+    return "technician.spareHandover.blockQty"
+  }
+  if (!input.techSign) return "technician.errors.signatureRequired"
+  return null
+}
 
 // TECH-07 step 6 — Charges / discount
 export const chargesStepSchema = z.object({

@@ -38,6 +38,31 @@ async function nameLookup(orgId: string, itemType: ItemType) {
   return new Map((data ?? []).map((s) => [s.id, { name: s.name, brand: null, standardTimeMinutes: s.standard_time_minutes, installationCharge: null }]))
 }
 
+export type StockItemRef = { item_type: ItemType; item_id: string }
+export type StockItemName = { name: string; sku: string | null }
+
+export const stockItemKey = (r: StockItemRef) => `${r.item_type}:${r.item_id}`
+
+/** Names for a mixed list of product / spare / gift ids (item_id has no FK, so no PostgREST embed). RLS scopes the
+ * catalogue reads to the caller's org; inactive items are included so old hand-overs still show a name. */
+export async function stockItemNames(refs: StockItemRef[]): Promise<Map<string, StockItemName>> {
+  const idsOf = (type: ItemType) => [...new Set(refs.filter((r) => r.item_type === type).map((r) => r.item_id))]
+  const [products, spares, gifts] = await Promise.all([
+    idsOf("product").length ? supabase.from("products").select("id,name").in("id", idsOf("product")) : null,
+    idsOf("spare").length ? supabase.from("spares").select("id,name,sku").in("id", idsOf("spare")) : null,
+    idsOf("gift").length ? supabase.from("gifts").select("id,name").in("id", idsOf("gift")) : null,
+  ])
+  const names = new Map<string, StockItemName>()
+  for (const [type, res] of [["product", products], ["spare", spares], ["gift", gifts]] as const) {
+    if (!res) continue
+    if (res.error) throw res.error
+    for (const row of (res.data ?? []) as { id: string; name: string; sku?: string | null }[]) {
+      names.set(stockItemKey({ item_type: type, item_id: row.id }), { name: row.name, sku: row.sku ?? null })
+    }
+  }
+  return names
+}
+
 export async function listInventory(orgId: string, itemType: ItemType): Promise<InventoryListItem[]> {
   const [{ data, error }, names, vanTotals] = await Promise.all([
     supabase.from("inventory").select("*").eq("org_id", orgId).eq("item_type", itemType).order("stock_qty"),

@@ -1,6 +1,12 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(technician-stock) step A: hand-over accept, stock moves when the technician accepts (2026-12-22, NOT live)
+- Migration 20270310100000 + rollback + `supabase/tests/tech_stock_handover_accept.test.sql` (NOT applied, SQL test not run). Pinned live md5s in the header.
+- Office signs at create (`create_spare_handover` + `p_admin_sign_url`); new `accept_spare_handover` (technician signs, received qty per line, idempotent replay) and `cancel_spare_handover`; warehouse-short / received-short alerts to operation_admin + master.
+- Spares only for now (products/gifts refused until they can leave technician stock). Ops direct-write policies on hand-over tables dropped; `admin_sign_spare_handover` definer, pending + unsigned only.
+- App: technician accept screen (offline via outbox, "waiting to send" marker), history "N of M received", home badge, admin create/sign/cancel with plain errors, print sheet "Received" column, Stock-tab log lists accepted only. `ReportDiscrepancyDialog` removed; old queued confirm/report ops still replay. i18n en + ta.
+
 ## fix(service-override-bill-check): office "Override OTP" can no longer close a visit with no bill (2026-12-21, LIVE)
 - `admin_override_visit_completion` refuses with `bill_missing` while the ticket has no invoice (same rule as `verify_visit_otp`). Ticket detail shows "The technician's bill hasn't reached the office yet…" (en + ta) instead of "Action failed".
 - Migration 20270228100000 + rollback (supabase/rollbacks), applied live 2026-12-21 (md5 8c35c9c6 -> 6a74fba1, grants unchanged). Doc: features/service-override-bill-check.md.

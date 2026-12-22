@@ -3979,11 +3979,11 @@
       "paymentInvalid": "Check the payment details and try again"
     },
     "spareHandover": {
-      "title": "Spare Receipt",
-      "emptyTitle": "No handover for today yet",
-      "emptyBody": "Your admin hasn't created a spare allocation for today.",
-      "itemsTitle": "Allocated spares",
-      "noItems": "No spares allocated.",
+      "title": "Stock receipt",
+      "emptyTitle": "Nothing to accept",
+      "emptyBody": "When the office hands you stock, it shows here for you to check and accept.",
+      "itemsTitle": "Items handed over",
+      "noItems": "No items in this hand-over. Ask the office to cancel it.",
       "qty": "Qty: {{qty}}",
       "adminSignTitle": "Admin signature",
       "adminSignPending": "Waiting for admin signature",
@@ -3991,7 +3991,7 @@
       "techSignTitle": "Your signature",
       "confirmButton": "Confirm received",
       "history": "Past handovers",
-      "myStock": "My spares",
+      "myStock": "My stock",
       "reportProblem": "Report a quantity problem",
       "reportProblemTitle": "Report a quantity problem — {{name}}",
       "givenQtyLabel": "Handed over: {{qty}}",
@@ -4004,14 +4004,34 @@
       "receivedQtyRequired": "Enter the quantity you actually received.",
       "receivedQtyMatches": "That matches the quantity given — nothing to report.",
       "disputedBadge": "Flagged",
-      "disputedNote": "You reported receiving {{received}} (handed over: {{given}})."
+      "disputedNote": "You reported receiving {{received}} (handed over: {{given}}).",
+      "acceptButton": "Accept",
+      "acceptDone": "Accepted. The items are now in My stock.",
+      "acceptFailed": "Could not accept. Try again.",
+      "acceptCancelled": "The office cancelled this hand-over.",
+      "blockOfficeNotSigned": "Waiting for the office to sign this hand-over.",
+      "blockQty": "Each received quantity must be between 0 and what was handed over.",
+      "pendingList": "Waiting to accept: {{count}}. Pick one.",
+      "lineCount": "Items: {{count}}",
+      "givenQty": "Handed over: {{qty}}",
+      "shortNote": "Short by {{count}}. The office will be told.",
+      "receivedShortLabel": "Received",
+      "receivedOf": "{{received}} of {{given}} received",
+      "acceptQueued": "Saved on your phone. It will be sent when you are back online. Your stock updates after that.",
+      "acceptQueuedNote": "Accepted. It will be sent when you are back online.",
+      "queuedBadge": "Accepted, waiting to send",
+      "itemType": {
+        "spare": "Spare",
+        "product": "Product",
+        "gift": "Gift"
+      }
     },
     "myStock": {
-      "title": "My Spares",
-      "subtitle": "Spares currently in your van, from every confirmed hand-over",
+      "title": "My Stock",
+      "subtitle": "Everything you hold now, from every accepted hand-over",
       "qty": "Qty: {{qty}}",
-      "empty": "You have no spares in hand right now.",
-      "loadFailed": "Could not load your spares."
+      "empty": "You hold no stock right now.",
+      "loadFailed": "Could not load your stock."
     },
     "expenses": {
       "title": "Expenses",
@@ -4048,7 +4068,8 @@
     "home": {
       "unknownCustomer": "Customer",
       "inProgress": "In progress",
-      "spareReceipt": "Spare receipt",
+      "spareReceipt": "Stock receipt",
+      "spareReceiptWaiting": "Stock receipt, {{count}} waiting to accept",
       "pendingReviews": "Pending Reviews",
       "searchCustomers": "Search customers",
       "todaysJobs": "Today's jobs",
@@ -5712,8 +5733,8 @@
       "lunchMinutes": "{{minutes}} min"
     },
     "spares": {
-      "title": "Spare Handover",
-      "subtitle": "Distribute and track spares given to technicians",
+      "title": "Stock Hand-over",
+      "subtitle": "Give stock to technicians and track what they hold",
       "newHandover": "New Handover",
       "selectTechnician": "Select technician",
       "selectSpare": "Select spare",
@@ -5733,7 +5754,8 @@
       "status": "Status",
       "statusValues": {
         "pending": "Pending",
-        "confirmed": "Confirmed"
+        "confirmed": "Confirmed",
+        "cancelled": "Cancelled"
       },
       "historyTitle": "Handover History",
       "empty": "No handovers yet",
@@ -5743,7 +5765,14 @@
         "qtyPositive": "Quantity must be positive",
         "technicianRequired": "Select a technician",
         "dateRequired": "Date is required",
-        "itemsRequired": "Add at least one item"
+        "itemsRequired": "Add at least one item",
+        "signRequired": "Sign before saving.",
+        "sparesOnly": "Only spares can be handed over for now.",
+        "itemInactive": "One item is no longer active or has quantity 0. Remove it and pick again.",
+        "technicianNotFound": "This technician is not active any more. Pick another.",
+        "alreadyAccepted": "The technician already accepted this. Use the Return tab to take stock back.",
+        "notWaiting": "This hand-over is no longer waiting. Refresh the list.",
+        "saveFailed": "Could not save. Try again."
       },
       "tabs": {
         "handover": "Handover",
@@ -5768,7 +5797,7 @@
       "logKindHandover": "Handover",
       "logKindReturn": "Return",
       "print": "Print",
-      "printTitle": "Spare Handover Receipt",
+      "printTitle": "Stock Hand-over Receipt",
       "givenBy": "Given By",
       "disputedBadge": "Technician flagged a quantity mismatch",
       "ledgerTitle": "Technician Ledger",
@@ -5776,7 +5805,17 @@
       "ledgerHandedOver": "Handed Over",
       "ledgerUsed": "Used",
       "ledgerReturned": "Returned",
-      "ledgerBalance": "Balance"
+      "ledgerBalance": "Balance",
+      "itemType": "Item type",
+      "selectItem": "Search item",
+      "inWarehouse": "warehouse {{qty}}",
+      "cancelHandover": "Cancel",
+      "cancelConfirm": "Cancel this hand-over? Nothing has moved yet, and the technician will no longer see it.",
+      "receivedShort": "received {{qty}}",
+      "itemColumn": "Item",
+      "overWarehouse": "Warehouse shows only {{qty}}. If you hand over more, the warehouse count goes to 0 and you will be asked to recount.",
+      "givenColumn": "Handed over",
+      "receivedColumn": "Received"
     }
   },
   "expenses": {
@@ -7334,7 +7373,10 @@
       "arrival_location_mismatch": "Address may need a recheck",
       "pin_autocorrected": "Customer pin corrected by technician",
       "arrival_location_mismatch_flood": "Multiple addresses need a recheck",
-      "water_followup_due": "Water follow-up due"
+      "water_followup_due": "Water follow-up due",
+      "warehouse_short_at_handover": "Warehouse count short",
+      "handover_qty_difference": "Hand-over received short",
+      "spare_handover_disputed": "Hand-over quantity disputed"
     }
   },
   "approvals": {

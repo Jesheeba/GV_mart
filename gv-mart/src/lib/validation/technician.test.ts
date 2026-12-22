@@ -5,7 +5,7 @@ import {
   isDiscountBlocked,
   roChecklistSchema,
   servicePaymentSchema,
-  spareHandoverDiscrepancySchema,
+  handoverAcceptBlock,
 } from "./technician"
 
 describe("isDiscountBlocked", () => {
@@ -213,39 +213,28 @@ describe("enquiryLeadSchema", () => {
   })
 })
 
-// Requirement 2 (dispute flagging, 2026-11-14 gap fix).
-describe("spareHandoverDiscrepancySchema", () => {
-  it("accepts a received quantity lower than the given quantity", () => {
-    const result = spareHandoverDiscrepancySchema(5).safeParse({ receivedQty: "3", note: "short by 2" })
-    expect(result.success).toBe(true)
-    if (result.success) expect(result.data.receivedQty).toBe(3)
-  })
+// technician stock 1.1 — bug 1: Accept is disabled with a reason until the hand-over can really go.
+describe("handoverAcceptBlock", () => {
+  const ok = { adminSigned: true, techSign: "data:image/png;base64,x", lines: [{ id: "l1", given: 4, received: 4 }] }
 
-  it("accepts a received quantity higher than the given quantity", () => {
-    expect(spareHandoverDiscrepancySchema(5).safeParse({ receivedQty: "7" }).success).toBe(true)
+  it("B1 blocks while the office has not signed", () => {
+    expect(handoverAcceptBlock({ ...ok, adminSigned: false })).toBe("technician.spareHandover.blockOfficeNotSigned")
   })
-
-  it("rejects a received quantity equal to the given quantity (nothing to report)", () => {
-    const result = spareHandoverDiscrepancySchema(5).safeParse({ receivedQty: "5" })
-    expect(result.success).toBe(false)
-    if (!result.success) expect(result.error.issues[0]?.message).toBe("technician.spareHandover.receivedQtyMatches")
+  it("blocks a hand-over with no lines", () => {
+    expect(handoverAcceptBlock({ ...ok, lines: [] })).toBe("technician.spareHandover.noItems")
   })
-
-  it("rejects a negative received quantity", () => {
-    expect(spareHandoverDiscrepancySchema(5).safeParse({ receivedQty: "-1" }).success).toBe(false)
+  it("blocks received more than given, negative, blank or a fraction", () => {
+    for (const received of [5, -1, null, 1.5]) {
+      expect(handoverAcceptBlock({ ...ok, lines: [{ id: "l1", given: 4, received }] })).toBe("technician.spareHandover.blockQty")
+    }
   })
-
-  it("rejects a missing received quantity", () => {
-    expect(spareHandoverDiscrepancySchema(5).safeParse({}).success).toBe(false)
+  it("blocks until the technician signs", () => {
+    expect(handoverAcceptBlock({ ...ok, techSign: null })).toBe("technician.errors.signatureRequired")
   })
-
-  it("accepts a zero received quantity (received none at all) as a valid dispute", () => {
-    const result = spareHandoverDiscrepancySchema(5).safeParse({ receivedQty: "0" })
-    expect(result.success).toBe(true)
-    if (result.success) expect(result.data.receivedQty).toBe(0)
+  it("allows received less than given, including 0 (difference goes to the office)", () => {
+    expect(handoverAcceptBlock({ ...ok, lines: [{ id: "l1", given: 4, received: 0 }, { id: "l2", given: 2, received: 1 }] })).toBeNull()
   })
-
-  it("the note is optional", () => {
-    expect(spareHandoverDiscrepancySchema(5).safeParse({ receivedQty: "3" }).success).toBe(true)
+  it("allows the full quantity once both have signed", () => {
+    expect(handoverAcceptBlock(ok)).toBeNull()
   })
 })

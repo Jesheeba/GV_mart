@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { StatusDot } from "@/components/shared/StatusDot"
 import { FullPageError, FullPageLoader } from "@/components/shared/FullPageLoader"
-import { HandoverPrintSheet } from "@/components/shared/HandoverPrintSheet"
+import { HandoverPrintSheet, handoverPrintItems } from "@/components/shared/HandoverPrintSheet"
 import { useProfile } from "@/hooks/useProfile"
 import { useOrganization } from "@/hooks/useSales"
 import { useMyHandovers, useMyTechnician } from "@/hooks/useTechnician"
@@ -61,10 +61,16 @@ export function SpareHandoverHistoryPage() {
                   <p className="truncate text-xs text-text-muted">
                     {h.spare_handover_items.length === 0
                       ? t("technician.spareHandover.noItems")
-                      : h.spare_handover_items.map((i) => `${i.spares?.name ?? "?"} ×${i.qty_given}`).join(", ")}
+                      : h.spare_handover_items
+                          .map((i) =>
+                            h.status === "confirmed" && i.received_qty != null && i.received_qty < i.qty_given
+                              ? `${i.item?.name ?? "?"} ×${i.qty_given} (${t("technician.spareHandover.receivedOf", { received: i.received_qty, given: i.qty_given })})`
+                              : `${i.item?.name ?? "?"} ×${i.qty_given}`
+                          )
+                          .join(", ")}
                   </p>
                 </div>
-                <StatusDot tone={h.status === "confirmed" ? "success" : "warning"} label={t(`technicians.spares.statusValues.${h.status}`)} />
+                <StatusDot tone={h.status === "confirmed" ? "success" : h.status === "cancelled" ? "neutral" : "warning"} label={t(`technicians.spares.statusValues.${h.status}`)} />
               </div>
               <div className="flex justify-end px-1">
                 <Button size="xs" variant="outline" onClick={() => setPrintingId(h.id)}>
@@ -89,12 +95,7 @@ export function SpareHandoverHistoryPage() {
           technicianName={profile?.full_name ?? "—"}
           date={printingHandover.date}
           status={printingHandover.status}
-          items={printingHandover.spare_handover_items.map((i) => ({
-            id: i.id,
-            name: i.spares?.name ?? "?",
-            sku: i.spares?.sku ?? null,
-            qty: i.qty_given,
-          }))}
+          items={handoverPrintItems(printingHandover)}
           adminSignUrl={printingHandover.admin_sign_url}
           techSignUrl={printingHandover.tech_sign_url}
         />

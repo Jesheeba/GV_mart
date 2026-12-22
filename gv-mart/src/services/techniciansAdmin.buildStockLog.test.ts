@@ -11,8 +11,12 @@ function makeHandover(overrides: Partial<SpareHandoverListItem> = {}): SpareHand
     date: "2026-11-10",
     admin_sign_url: null,
     tech_sign_url: null,
-    status: "pending",
+    // Confirmed by default: only an accepted hand-over is in the log (stock moves on accept).
+    status: "confirmed",
     given_by: "staff1",
+    accepted_at: null,
+    cancelled_at: null,
+    cancelled_by: null,
     created_at: "2026-11-10T00:00:00Z",
     updated_at: "2026-11-10T00:00:00Z",
     technicians: { id: "t1", profiles: { full_name: "Ravi" } },
@@ -23,13 +27,15 @@ function makeHandover(overrides: Partial<SpareHandoverListItem> = {}): SpareHand
         org_id: "org1",
         handover_id: "h1",
         spare_id: "s1",
+        item_type: "spare",
+        item_id: "s1",
         qty_given: 5,
         qty_returned: 0,
         received_qty: null,
         dispute_note: null,
         created_at: "2026-11-10T00:00:00Z",
         updated_at: "2026-11-10T00:00:00Z",
-        spares: { name: "RO Filter", sku: "RF-1" },
+        item: { name: "RO Filter", sku: "RF-1" },
       },
     ],
     ...overrides,
@@ -46,7 +52,7 @@ function makeReturn(overrides: Partial<SpareReturnListItem> = {}): SpareReturnLi
     updated_at: "2026-11-09T00:00:00Z",
     technicians: { id: "t1", profiles: { full_name: "Ravi" } },
     spare_return_items: [
-      { id: "ri1", org_id: "org1", return_id: "r1", spare_id: "s1", qty_returned: 2, created_at: "2026-11-09T00:00:00Z", spares: { name: "RO Filter", sku: "RF-1" } },
+      { id: "ri1", org_id: "org1", return_id: "r1", spare_id: "s1", item_type: "spare", item_id: "s1", qty_returned: 2, created_at: "2026-11-09T00:00:00Z", spares: { name: "RO Filter", sku: "RF-1" } },
     ],
     ...overrides,
   }
@@ -63,14 +69,27 @@ describe("buildStockLog", () => {
     expect(log[0]?.givenByName).toBeNull()
   })
 
-  it("flags disputed = true when any item has a non-null received_qty", () => {
-    const handover = makeHandover({
-      spare_handover_items: [
-        { id: "i1", org_id: "org1", handover_id: "h1", spare_id: "s1", qty_given: 5, qty_returned: 0, received_qty: 3, dispute_note: "short by 2", created_at: "", updated_at: "", spares: { name: "RO Filter", sku: "RF-1" } },
-      ],
-    })
-    const log = buildStockLog([handover], [])
-    expect(log[0]?.disputed).toBe(true)
+  const line = (received_qty: number | null) => ({
+    id: "i1", org_id: "org1", handover_id: "h1", spare_id: "s1", item_type: "spare" as const, item_id: "s1",
+    qty_given: 5, qty_returned: 0, received_qty, dispute_note: null, created_at: "", updated_at: "", item: { name: "RO Filter", sku: "RF-1" },
+  })
+
+  it("flags disputed = true when the technician received less than given, and logs the received qty", () => {
+    const log = buildStockLog([makeHandover({ status: "confirmed", spare_handover_items: [line(3)] })], [])
+    expect(log[0]).toMatchObject({ disputed: true, items: [{ name: "RO Filter", qty: 3 }] })
+  })
+
+  it("does not flag disputed when the technician received everything given", () => {
+    const log = buildStockLog([makeHandover({ status: "confirmed", spare_handover_items: [line(5)] })], [])
+    expect(log[0]?.disputed).toBe(false)
+  })
+
+  it("leaves cancelled hand-overs out of the stock log (nothing moved)", () => {
+    expect(buildStockLog([makeHandover({ status: "cancelled" })], [])).toEqual([])
+  })
+
+  it("B4/D6 leaves pending (not yet accepted) hand-overs out of the stock log (nothing moved yet)", () => {
+    expect(buildStockLog([makeHandover({ status: "pending" })], [])).toEqual([])
   })
 
   it("does not flag disputed when received_qty is null on every item", () => {

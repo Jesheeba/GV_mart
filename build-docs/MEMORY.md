@@ -1,5 +1,10 @@
 # MEMORY — build-docs project memory
 
+## Decisions 2026-12-22 (technician-stock 1.1 fix round)
+- Hand-over create is SPARES ONLY for now (developer call on a QA finding; owner to confirm). Reason: nothing takes a product or gift back out of `technician_stock_levels` (sales, service-to-sale and gift redemption draw from the warehouse; returns and `create_service_invoice` are spare-only), so a product hand-over would leave a phantom balance and the warehouse would drop twice. Lift the gate in create_spare_handover + the admin ITEM_TYPES list in the step that makes those paths draw from technician stock. Owner D4 (any item) is deferred, not dropped.
+- Ops can no longer write `spare_handovers` / `spare_handover_items` directly (FOR ALL policies dropped): with stock moving on accept, re-opening a confirmed row would move stock twice. `admin_sign_spare_handover` is now definer, pending + unsigned only, never confirms.
+- Offline accept: the screen says "saved on your phone, sent when online" and marks the hand-over as waiting to send (outbox lookup), never "stock moved".
+
 ## Decisions 2026-12-21 (service-override-bill-check)
 - Owner: "yes block the office override OTP too". The override now needs the bill on the ticket, like the technician's OTP step. A visit whose bill is truly lost stays open (visible) until a bill is made; it can no longer be closed with no bill. 20270228100000 LIVE (md5 6a74fba1). Closes the open item below.
 

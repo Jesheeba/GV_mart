@@ -1,6 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## technician-stock 1.1 hand-over accept (2026-12-22, fix round)
+- vitest: `technician.handoverAccept.test.ts` (B3/AC4 pending list, D4 names, AC2/AC3 accept online/queued + 'sent'/'queued' result, queued-accept marker from the outbox, new keys en+ta), `handoverSync.test.ts` (old confirm/report replays + accept op), `techniciansAdmin.buildStockLog.test.ts` (+ pending hand-over not logged; fixture default now 'confirmed' because only accepted hand-overs moved stock), `techniciansAdmin.handoverErrors.test.ts` (raw server text -> plain keys), `HandoverPrintSheet.test.ts` (received qty printed once accepted), `outboxContract.test.ts`, `validation/technician.test.ts`: 7 files 89 PASS.
+- Full suite `--no-file-parallelism`: 204 files passed / 2 skipped, 2493 tests passed / 17 skipped, 0 failed. `tsc -b` clean (re-run clean before commit). i18n en/ta key parity checked: no missing keys.
+- Test bug found by tester: gift fixture insert hit `inventory_item_location_idx` (trigger `gifts_create_inventory_row` already made the row) -> `on conflict do update`.
+- `supabase/tests/tech_stock_handover_accept.test.sql`: B1-B4, roles (sales_admin, other / other-org / inactive technician, anon), D2 short + no warehouse row, idempotent accept, cancel, old confirm/report path, spares-only gate, admin_sign pending+unsigned only, ops direct writes refused (RLS). NOT RUN (no DB access in this round); RESULTS line to be recorded by the lead after migration body + test in one request.
+
 ## service-override-bill-check (2026-12-21)
 - `supabase/tests/service_override_bill_check.test.sql` AC1-AC4: rehearsal run 1 (live, one request, ends in RAISE) **8/8 PASS**; row counts and function md5 identical before/after.
 - AC5 (office message): no component test; covered by `tsc -b` clean and the i18n key added to en + ta. Full suite 2402 pass / 17 skipped.

@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { JobTypeBadge, OverdueBadge, OverrunBadge, PriorityBadge } from "./components/JobBadges"
 import { BreakCard } from "./components/BreakCard"
-import { useMyTechnician, usePendingReviews, useTechnicianSettings, useTodayAttendance, useTodaysJobCounts, useTodaysJobs, useUpcomingJobs } from "@/hooks/useTechnician"
+import { useMyTechnician, usePendingHandovers, usePendingReviews, useTechnicianSettings, useTodayAttendance, useTodaysJobCounts, useTodaysJobs, useUpcomingJobs } from "@/hooks/useTechnician"
 import { getIstNow, istDateOf } from "@/lib/ist"
 import { countDueOrOverdueParts, useDueParts } from "@/hooks/useDueParts"
 import { computeJobOverrun } from "@/lib/job-overrun"
@@ -211,6 +211,9 @@ export function TechnicianHomePage() {
   // other home tile here having no data dependency of its own.
   const pendingReviews = usePendingReviews(technician.data?.id)
   const pendingReviewsCount = pendingReviews.data?.length ?? 0
+  // Stock only moves once he accepts, so a waiting hand-over must be visible from Home.
+  const pendingHandovers = usePendingHandovers(technician.data?.id)
+  const pendingHandoverCount = pendingHandovers.data?.length ?? 0
 
   if (isLoading || technician.isLoading) return <FullPageLoader label={t("common.loading")} />
   if (isError || !profile) {
@@ -236,11 +239,17 @@ export function TechnicianHomePage() {
         <Button
           type="button"
           variant="outline"
-          className="h-auto min-h-16 flex-col gap-1 rounded-2xl px-1.5 py-2.5 text-center text-[11px] leading-tight whitespace-normal"
+          className="relative h-auto min-h-16 flex-col gap-1 rounded-2xl px-1.5 py-2.5 text-center text-[11px] leading-tight whitespace-normal"
+          aria-label={pendingHandoverCount > 0 ? t("technician.home.spareReceiptWaiting", { count: pendingHandoverCount }) : undefined}
           onClick={() => navigate("/technician/spares")}
         >
           <Wrench className="size-4" />
           {t("technician.home.spareReceipt")}
+          {pendingHandoverCount > 0 ? (
+            <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-danger text-[11px] font-bold text-white">
+              {pendingHandoverCount > 9 ? "9+" : pendingHandoverCount}
+            </span>
+          ) : null}
         </Button>
         <Button
           type="button"

@@ -46,8 +46,11 @@ export function MySparesPage() {
           {stock.data.map((row) => (
             <div key={row.id} className="flex items-center justify-between px-4 py-3">
               <div>
-                <p className="text-sm font-medium text-text">{row.spares?.name ?? "—"}</p>
-                <p className="text-xs text-text-muted">{row.spares?.sku ?? "—"}</p>
+                <p className="text-sm font-medium text-text">{row.item?.name ?? "—"}</p>
+                <p className="text-xs text-text-muted">
+                  {t(`technician.spareHandover.itemType.${row.item_type}`)}
+                  {row.item?.sku ? ` · ${row.item.sku}` : ""}
+                </p>
               </div>
               <span className="text-sm font-semibold text-text">{t("technician.myStock.qty", { qty: row.stock_qty })}</span>
             </div>

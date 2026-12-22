@@ -28,6 +28,8 @@ export type OutboxKind =
   | "issue.report"
   | "spare_handover.confirm"
   | "spare_handover.report_discrepancy"
+  // technician stock 1.1 (2026-12-21): accept_spare_handover, idempotent server-side (an accepted hand-over returns the same result)
+  | "spare_handover.accept"
   | "service_visit.start"
   | "service_visit.image"
   | "service_visit.arrive"

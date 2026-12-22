@@ -11,6 +11,7 @@ import { isTicketOverdue } from "@/lib/ticketOverdue"
 import { isUndefinedColumnError } from "@/lib/supabaseErrors"
 import type { DayVisitInput, RouteTrailPoint } from "@/lib/routeColor"
 import type { Enums, Tables } from "@/types/database"
+import { stockItemKey, stockItemNames, type StockItemName } from "./inventory"
 import type { DateRange } from "./reports"
 
 export type AttendanceRow = Tables<"attendance">
@@ -189,7 +190,7 @@ async function sendOrQueue(
   payload: Record<string, unknown>,
   call: () => PromiseLike<{ error: { message: string; code?: string } | null }>,
   errorKey: (message: string) => string = breakErrorKey
-) {
+): Promise<"sent" | "queued"> {
   if (navigator.onLine) {
     let error: { message: string; code?: string } | null = null
     try {
@@ -197,10 +198,11 @@ async function sendOrQueue(
     } catch (e) {
       error = { message: e instanceof Error ? e.message : String(e) }
     }
-    if (!error) return
+    if (!error) return "sent"
     if (!isNetworkError(error)) throw new Error(errorKey(error.message))
   }
   await enqueue(kind, payload)
+  return "queued"
 }
 
 // ── F7 "Problem?" (build-docs/features/tech-onsite-problems.md) ─────────────
@@ -351,72 +353,94 @@ export async function respondToShiftEndPrompt(decision: "continue" | "check_out"
 
 // ── TECH-02 Spare receipt ────────────────────────────────────────────────
 
-export async function getTodayHandover(technicianId: string, date: string) {
+export type HandoverLine = SpareHandoverItemRow & { item: StockItemName | null }
+export type HandoverWithLines = SpareHandoverRow & { spare_handover_items: HandoverLine[] }
+
+/** Joins product / spare / gift names onto every line (item_id has no FK to embed). */
+export async function withItemNames<T extends { spare_handover_items: SpareHandoverItemRow[] }>(
+  handovers: T[]
+): Promise<(Omit<T, "spare_handover_items"> & { spare_handover_items: HandoverLine[] })[]> {
+  const names = await stockItemNames(handovers.flatMap((h) => h.spare_handover_items))
+  return handovers.map((h) => ({
+    ...h,
+    spare_handover_items: h.spare_handover_items.map((i) => ({ ...i, item: names.get(stockItemKey(i)) ?? null })),
+  }))
+}
+
+/** Every hand-over still waiting for this technician to accept, any date (was: today's only, which broke on two a day). */
+export async function listPendingHandovers(technicianId: string): Promise<HandoverWithLines[]> {
   const { data, error } = await supabase
     .from("spare_handovers")
-    .select("*, spare_handover_items(*, spares(name, sku))")
+    .select("*, spare_handover_items(*)")
     .eq("technician_id", technicianId)
-    .eq("date", date)
-    .maybeSingle()
+    .eq("status", "pending")
+    .order("date")
+    .order("created_at")
   if (error) throw error
-  return data
+  return withItemNames(data ?? [])
 }
 
-export async function queueConfirmHandover(handoverId: string, techSignUrl: string, adminSignUrl: string) {
-  await enqueue("spare_handover.confirm", { handoverId, techSignUrl, adminSignUrl })
+const ACCEPT_ERRORS: [string, string][] = [
+  ["has not signed", "technician.spareHandover.blockOfficeNotSigned"],
+  ["cancelled by the office", "technician.spareHandover.acceptCancelled"],
+  ["cannot be more", "technician.spareHandover.blockQty"],
+  ["signature is required", "technician.errors.signatureRequired"],
+]
+
+/** Online: straight to accept_spare_handover so a refusal shows at once. Offline: queued ("queued": nothing has moved
+ * yet); the server ignores a repeat. */
+export async function acceptHandover(input: { handoverId: string; techSignUrl: string; lines: { itemId: string; receivedQty: number }[] }) {
+  return sendOrQueue(
+    "spare_handover.accept",
+    input,
+    () =>
+      supabase.rpc("accept_spare_handover", {
+        p_handover_id: input.handoverId,
+        p_tech_sign_url: input.techSignUrl,
+        p_lines: input.lines.map((l) => ({ item_id: l.itemId, received_qty: l.receivedQty })),
+      }),
+    (message) => ACCEPT_ERRORS.find(([m]) => message.includes(m))?.[1] ?? "technician.spareHandover.acceptFailed"
+  )
 }
 
-/** Requirement 2 (dispute flagging, 2026-11-14 gap fix) — technician says the physical
- * quantity received on a hand-over line differs from what the block says was given.
- * Queued offline like confirmHandover above: the RPC itself (report_spare_handover_
- * discrepancy) also inserts a staff notification, so this must reach the server exactly
- * once the device is back online, same reasoning as every other outbox job here. */
-export async function queueReportHandoverDiscrepancy(input: { orgId: string; itemId: string; receivedQty: number; note: string | null }) {
-  await enqueue("spare_handover.report_discrepancy", input)
+/** Hand-overs whose accept is waiting in the outbox (not stuck: a stuck one is shown in the stuck-jobs panel and can be
+ * accepted again online, which gives the server's real answer). */
+export async function queuedHandoverAcceptIds(): Promise<Set<string>> {
+  const jobs = await db.outbox.where("kind").equals("spare_handover.accept").toArray()
+  return new Set(
+    jobs.flatMap((j) => {
+      const id = (j.payload as { handoverId?: unknown } | null)?.handoverId
+      return j.status !== "stuck" && typeof id === "string" ? [id] : []
+    })
+  )
 }
 
-export type MyStockItem = Tables<"technician_stock_levels"> & { spares: { name: string; sku: string | null } | null }
+export type MyStockItem = Tables<"technician_stock_levels"> & { item: StockItemName | null }
 
-/** Requirement 3 (2026-11-14 gap fix) — "My spares": the technician's own current
- * held balance per spare, straight from technician_stock_levels (RLS already scopes this
- * to `technician_id = current_technician_id()`). Read-only, no offline queue needed.
- *
- * `item_id` is polymorphic (product | spare — no real FK, same as `inventory.item_id`),
- * so it can't be embedded via PostgREST's `spares(...)` relationship syntax (confirmed
- * live elsewhere: PGRST200 "no relationship found"). Same fix techniciansAdmin.ts's
- * spareNameLookup already uses: fetch spare names separately and join client-side. */
+/** "My stock": the technician's own balance of every item type (RLS: technician_stock_levels_select_own). */
 export async function getMyStock(technicianId: string): Promise<MyStockItem[]> {
   const { data, error } = await supabase
     .from("technician_stock_levels")
     .select("*")
     .eq("technician_id", technicianId)
-    .eq("item_type", "spare")
     .gt("stock_qty", 0)
     .order("updated_at", { ascending: false })
   if (error) throw error
   const rows = data ?? []
-  if (rows.length === 0) return []
-
-  const itemIds = [...new Set(rows.map((r) => r.item_id))]
-  const { data: spares, error: spareError } = await supabase.from("spares").select("id, name, sku").in("id", itemIds)
-  if (spareError) throw spareError
-  const spareById = new Map((spares ?? []).map((s) => [s.id, { name: s.name, sku: s.sku }]))
-
-  return rows.map((row) => ({ ...row, spares: spareById.get(row.item_id) ?? null }))
+  const names = await stockItemNames(rows)
+  return rows.map((row) => ({ ...row, item: names.get(stockItemKey(row)) ?? null }))
 }
 
-/** Past handovers (any date, not just today) — feeds SpareHandoverHistoryPage's
- * "find and print a past receipt" list. Plain read, not offline-queued like
- * confirm above (nothing to sync back). */
-export async function listMyHandovers(technicianId: string) {
+/** Past hand-overs (any date, any status) — SpareHandoverHistoryPage's find-and-print list. */
+export async function listMyHandovers(technicianId: string): Promise<HandoverWithLines[]> {
   const { data, error } = await supabase
     .from("spare_handovers")
-    .select("*, spare_handover_items(*, spares(name, sku))")
+    .select("*, spare_handover_items(*)")
     .eq("technician_id", technicianId)
     .order("date", { ascending: false })
     .limit(50)
   if (error) throw error
-  return data
+  return withItemNames(data ?? [])
 }
 
 // ── TECH-03 Home / Today's jobs ──────────────────────────────────────────

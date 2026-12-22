@@ -19,6 +19,7 @@ const GOLDEN_SNAPSHOT: Record<OutboxKind, readonly string[]> = {
   "issue.report": ["reportId", "appointmentId", "kind", "note", "photoUrl", "minutes"],
   "spare_handover.confirm": ["handoverId", "techSignUrl", "adminSignUrl"],
   "spare_handover.report_discrepancy": ["orgId", "itemId", "receivedQty"],
+  "spare_handover.accept": ["handoverId", "techSignUrl", "lines"],
   "service_visit.start": ["id", "org_id", "ticket_id", "technician_id", "timer_start"],
   "service_visit.image": ["visitId", "column", "url"],
   "service_visit.arrive": ["visitId", "patch"],
@@ -116,5 +117,17 @@ describe("assertRequiredFields", () => {
     const required = OUTBOX_REQUIRED_FIELDS["service_invoice.create"]
     const payload = payloadFromFields(required.slice(1)) // drop the first required field
     expect(() => assertRequiredFields("service_invoice.create", payload)).toThrow(/missing required field/)
+  })
+
+  // technician stock 1.1: the accept op carries every line the technician confirmed; a payload without them is a broken
+  // call site (the server would treat missing lines as "received everything given").
+  it("spare_handover.accept: the payload sent by acceptHandover passes; one without lines is rejected", () => {
+    const sent = { handoverId: "h1", techSignUrl: "data:image/png;base64,x", lines: [{ itemId: "l1", receivedQty: 3 }] }
+    expect(() => assertRequiredFields("spare_handover.accept", sent)).not.toThrow()
+    expect(() => assertRequiredFields("spare_handover.accept", { handoverId: "h1", techSignUrl: "x" })).toThrow(/lines/)
+  })
+
+  it("old spare_handover.confirm jobs (with the phone-sent adminSignUrl) still pass the contract and replay", () => {
+    expect(() => assertRequiredFields("spare_handover.confirm", { handoverId: "h1", techSignUrl: "x", adminSignUrl: "" })).not.toThrow()
   })
 })
