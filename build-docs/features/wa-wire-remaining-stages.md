@@ -1,6 +1,6 @@
 # Plan: wa-wire-remaining-stages (the last unwired customer WhatsApps)
 
-Status 2026-12-21: APPROVED. Steps 1-3 built: migration 20270301100000 (rehearsal 18/18, NOT applied), 3 jobs in wa-scheduled-tasks, button replies (`_shared/wa-visit-reply.ts`). Nothing deployed. Follows [whatsapp-stage-messages-fix.md](whatsapp-stage-messages-fix.md) (rows 12, 15, 17). Owner: "wire them all except job-completion OTP".
+Status 2026-12-21: APPROVED. Steps 1-3 built: migration 20270303100000 (rehearsal 18/18, NOT applied), 3 jobs in wa-scheduled-tasks, button replies (`_shared/wa-visit-reply.ts`). Nothing deployed. Follows [whatsapp-stage-messages-fix.md](whatsapp-stage-messages-fix.md) (rows 12, 15, 17). Owner: "wire them all except job-completion OTP".
 Every send here stays behind the template sender flag (`wa_dispatch_v2_enabled`, still OFF) and test mode (test phone 9092766740 only). No customer gets anything new until that plan's go-live phase.
 
 ## 1. Purpose
@@ -115,7 +115,7 @@ Send these approved `gvm_*` templates, which nothing calls today, and stop a bur
 - whatsapp-webhook (Meta direct) is not needed for this feature; leave it.
 
 ## 10. Go-live order (each step needs the owner's words)
-1. Apply 20270301100000 (rehearsed 18/18). It must come before the deploy, or the new jobs' rows have no mapping.
+1. Apply 20270303100000 (rehearsed 18/18). It must come before the deploy, or the new jobs' rows have no mapping.
 2. Deploy wa-scheduled-tasks + wasi-webhook. With v2 OFF and test mode ON, nothing new reaches customers.
 3. Phase 3 of whatsapp-stage-messages-fix: v2 on for 9092766740 only, then run B/C/D/E with a test customer.
 

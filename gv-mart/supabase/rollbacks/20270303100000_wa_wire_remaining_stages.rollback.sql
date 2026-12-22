@@ -1,4 +1,4 @@
--- Rollback of 20270301100000_wa_wire_remaining_stages: the insert trigger's WHEN clause as read live 2026-12-21, and the
+-- Rollback of 20270303100000_wa_wire_remaining_stages: the insert trigger's WHEN clause as read live 2026-12-21, and the
 -- 4 new mapping rows removed. _milestone_ticket_notify was not changed by the migration.
 
 drop trigger if exists service_tickets_milestone_notify on public.service_tickets;

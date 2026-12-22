@@ -2,7 +2,7 @@
 
 
 ## wa-wire-remaining-stages steps 1-2 (2026-12-21, branch feat/wa-wire-remaining-stages, NOT applied/deployed)
-- Migration 20270301100000:
+- Migration 20270303100000:
   - Warranty and rental visits scheduled at sale no longer queue "complaint registered" (insert trigger WHEN clause only).
   - Adds 4 template mappings: visit_confirm.amc, visit_confirm.warranty, warranty_missed_visit, paid_service_due.
 - wa-scheduled-tasks gains 3 jobs (every tick, quiet hours respected):

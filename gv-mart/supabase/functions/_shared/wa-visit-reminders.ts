@@ -5,7 +5,7 @@ const IST_OFFSET_MS = 5.5 * 3_600_000
 const DAY_MS = 86_400_000
 
 /** Titles our own scheduling functions give visits booked ahead (create_sale, _schedule_amc_visits, renew_amc_plan,
- * register_product_via_qr, create_rental). Same test as _milestone_ticket_notify (20270301100000). */
+ * register_product_via_qr, create_rental). Same test as _milestone_ticket_notify (20270303100000). */
 const SCHEDULED_TITLE = /^(AMC|Warranty|Rental) scheduled service( ([0-9]+) of ([0-9]+))?$/
 
 export function isScheduledVisitTitle(title: string | null | undefined): boolean {
