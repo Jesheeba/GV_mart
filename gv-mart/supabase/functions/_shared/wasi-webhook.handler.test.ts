@@ -226,6 +226,18 @@ describe("handleWasiWebhook: message.received", () => {
     expect(toNormalized({ ...base, message_type: "image", message: { body: "caption" } })?.intent).toEqual({ kind: "text", text: "caption" })
     expect(toNormalized({ ...base, message_type: "image" })).toBeNull()
   })
+
+  it("AC3 a template quick-reply tap reaches the bot as its label, whichever shape Wasi uses", () => {
+    const base = { message_id: "m", contact: { wa_id: "919000000001" }, waba_id: "w" }
+    const want = { kind: "text", text: "Confirm Date" }
+    expect(toNormalized({ ...base, message_type: "button", message: { body: "Confirm Date" } })?.intent).toEqual(want)
+    expect(toNormalized({ ...base, message_type: "button", message: { button: { text: "Confirm Date", payload: "x" } } })?.intent).toEqual(want)
+    expect(toNormalized({ ...base, message_type: "interactive", message: { interactive: { type: "button_reply", id: "p1", title: "Confirm Date" } } })?.intent).toEqual(want)
+    // other interactive buttons keep their id (menu taps unchanged)
+    expect(toNormalized({ ...base, message_type: "interactive", message: { interactive: { type: "button_reply", id: "svc", title: "Service" } } })?.intent).toEqual({ kind: "list_reply", id: "svc" })
+    // button.text only counts for a button message, never for other types
+    expect(toNormalized({ ...base, message_type: "image", message: { button: { text: "Confirm Date" } } })).toBeNull()
+  })
 })
 
 describe("handleWasiWebhook: other events", () => {

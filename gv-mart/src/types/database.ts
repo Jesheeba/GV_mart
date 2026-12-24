@@ -8993,6 +8993,10 @@ export type Database = {
         Args: { p_org_id: string; p_visit_id: string; p_reason: string }
         Returns: Json
       }
+      report_technician_unsent_work: {
+        Args: { p_items: Json }
+        Returns: Json
+      }
       get_visit_payment_state: {
         Args: { p_org_id: string; p_visit_id: string }
         Returns: Json

@@ -11,13 +11,14 @@
 //     through `defer` (EdgeRuntime.waitUntil in production). A bad signature is a 401 (and is retried by Wasi).
 //   - a wamid contains the recipient's number: it is only ever used to look the row up, never logged.
 import { buildWasiErrorDetail } from "./wasi-error-detail.ts"
+import { matchVisitButton } from "./wa-visit-reply.ts"
 import type { NormalizedInboundMessage } from "./whatsapp-handle-message.ts"
 
 export type WasiContact = { wa_id: string; name?: string }
 export type WasiInteractiveReply =
   | { type: "button_reply"; id: string; title: string }
   | { type: "list_reply"; id: string; title: string; description?: string }
-export type WasiMessage = { body?: string; sent_at?: string; interactive?: WasiInteractiveReply }
+export type WasiMessage = { body?: string; sent_at?: string; interactive?: WasiInteractiveReply; button?: { text?: string; payload?: string } }
 export type WasiMessageReceivedData = {
   chat_id?: string
   message_id: string
@@ -90,6 +91,10 @@ export function toNormalized(data: WasiMessageReceivedData): NormalizedInboundMe
 
   if (data.message_type === "interactive") {
     const interactive = data.message?.interactive
+    // A template quick-reply (Confirm Date / Change Date) may arrive as a button_reply: its title is what the bot matches.
+    if (interactive?.type === "button_reply" && matchVisitButton(interactive.title)) {
+      return { phone: data.contact.wa_id, waMessageId: data.message_id, timestamp, intent: { kind: "text", text: interactive.title } }
+    }
     if ((interactive?.type === "button_reply" || interactive?.type === "list_reply") && typeof interactive.id === "string" && interactive.id) {
       return { phone: data.contact.wa_id, waMessageId: data.message_id, timestamp, intent: { kind: "list_reply", id: interactive.id } }
     }
@@ -97,8 +102,10 @@ export function toNormalized(data: WasiMessageReceivedData): NormalizedInboundMe
   }
 
   // Any other non-text message type with a body is treated as free text rather than guessing a field; otherwise skipped.
-  if (data.message?.body) {
-    return { phone: data.contact.wa_id, waMessageId: data.message_id, timestamp, intent: { kind: "text", text: data.message.body } }
+  // A template quick-reply tap ("button") may carry its label in Meta's button.text instead of body.
+  const text = data.message?.body ?? (data.message_type === "button" ? data.message?.button?.text : undefined)
+  if (text) {
+    return { phone: data.contact.wa_id, waMessageId: data.message_id, timestamp, intent: { kind: "text", text } }
   }
   return null
 }

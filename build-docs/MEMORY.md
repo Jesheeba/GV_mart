@@ -55,6 +55,24 @@
 - Hand-over create is SPARES ONLY for now (developer call on a QA finding; owner to confirm). Reason: nothing takes a product or gift back out of `technician_stock_levels` (sales, service-to-sale and gift redemption draw from the warehouse; returns and `create_service_invoice` are spare-only), so a product hand-over would leave a phantom balance and the warehouse would drop twice. Lift the gate in create_spare_handover + the admin ITEM_TYPES list in the step that makes those paths draw from technician stock. Owner D4 (any item) is deferred, not dropped.
 - Ops can no longer write `spare_handovers` / `spare_handover_items` directly (FOR ALL policies dropped): with stock moving on accept, re-opening a confirmed row would move stock twice. `admin_sign_spare_handover` is now definer, pending + unsigned only, never confirms.
 - Offline accept: the screen says "saved on your phone, sent when online" and marks the hand-over as waiting to send (outbox lookup), never "stock moved".
+## Decisions 2026-12-22 (technician-unsent-work-report)
+- Owner "fix them" = approval of the office-visibility step. Alerts go to operation_admin + master (master page lists role=master only). Only visit/bill/AMC-sale/convert jobs are reported, never location pings, so the alert stays about money and jobs. 20270302100000 LIVE.
+- G.PRIYA (#5) went back to open at 11:20 IST 22 Dec: dispatch tick released it because Aakash had not checked in that day (by design, not a bug).
+
+## Decisions 2026-12-21 (technician-sync-reliability)
+- Owner: last 3-4 services' spares + charges never reached the bill. Server shows the phone sent nothing (no failed requests); root cause is the outbox giving up (stuck) on weak signal and never retrying. Fix is app-only. A failure with no server answer never counts toward stuck; stuck jobs retry on every app open.
+- Open: the office cannot see what is still on a phone. Proposed (needs DB, owner not yet asked): phone reports its unsent jobs to the server so the office gets an alert with the figures.
+## Decisions 2026-12-21 (wa-wire-remaining-stages, approved; steps 1-3 built, nothing applied/deployed)
+- Owner: wire every remaining customer template except the job-completion OTP. Doc: features/wa-wire-remaining-stages.md.
+- AMC and warranty visit confirmation: 2 days before each visit. Visit no. = "k of n" within the contract or warranty (owner).
+- Paid service due = a completed paid service on an RO product + 3 months, sent 3 days before (owner: "3 months after").
+- Warranty service reminder only for a missed or cancelled visit (owner).
+- Found: scheduled warranty/rental visit tickets each fire `booked` ("complaint registered") at sale. AMC visits were already excluded by `WHEN (contract_id IS NULL)`.
+- Fix A changes only that WHEN clause, so `_milestone_ticket_notify` is untouched and `waOutboxSentGuard` needs no exception.
+- B/D/E run every tick outside quiet hours (not the daily slot), because the GitHub cron can fire at night.
+- The button handler runs before the supplier branch and the kill switch (same as STOP); the test phone is also a supplier.
+- Live wasi-webhook source = fa967188. A redeploy ships only 2 customer-visible bot changes (feature doc §9).
+- gvm_invoice_pdf / gvm_login_code still don't exist in Wasi; the owner creates them in the dashboard.
 
 ## Decisions 2026-12-21 (service-override-bill-check)
 - Owner: "yes block the office override OTP too". The override now needs the bill on the ticket, like the technician's OTP step. A visit whose bill is truly lost stays open (visible) until a bill is made; it can no longer be closed with no bill. 20270228100000 LIVE (md5 6a74fba1). Closes the open item below.

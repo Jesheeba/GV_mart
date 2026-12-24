@@ -41,6 +41,28 @@
 - Office signs at create (`create_spare_handover` + `p_admin_sign_url`); new `accept_spare_handover` (technician signs, received qty per line, idempotent replay) and `cancel_spare_handover`; warehouse-short / received-short alerts to operation_admin + master.
 - Spares only for now (products/gifts refused until they can leave technician stock). Ops direct-write policies on hand-over tables dropped; `admin_sign_spare_handover` definer, pending + unsigned only.
 - App: technician accept screen (offline via outbox, "waiting to send" marker), history "N of M received", home badge, admin create/sign/cancel with plain errors, print sheet "Received" column, Stock-tab log lists accepted only. `ReportDiscrepancyDialog` removed; old queued confirm/report ops still replay. i18n en + ta.
+## feat(technician-unsent-work-report): office is alerted when a phone can't send visit work (2026-12-22, LIVE)
+- Phone reports stuck visit/bill jobs (or ones failing 30+ min) at most every 15 min; staff get "Work not reaching the office: <technician>" with ticket, customer and the bill figures (service Rs, spares x qty, spares not in inventory, payment).
+- Migration 20270302100000 (new function `report_technician_unsent_work`) + rollback; applied live 2026-12-22 (md5 a12f0359, authenticated + service_role, no anon). Doc: features/technician-unsent-work-report.md.
+
+## fix(technician-sync-reliability): technician work no longer stays stuck on the phone (2026-12-21)
+- Weak signal / no server answer / expired login never makes a queued job `stuck` any more (retries about once a minute); only real server refusals count (8 → stuck).
+- Stuck jobs are sent again every time the app opens (and on reconnect / back to foreground, max every 5 min), so bills refused before a server fix recover without the Retry button.
+- Jobs cut off mid-send (`syncing`) are picked up after 2 min and counted as pending; the OTP step sends the whole visit (start, photos, SOP, checklist, bill) and names the job that blocked it; stuck panel shows the server's reason instead of "[object Object]".
+- App only (sync.ts, outbox.ts); no DB change. Doc: features/technician-sync-reliability.md.
+## wa-wire-remaining-stages steps 1-2 (2026-12-21, branch feat/wa-wire-remaining-stages, NOT applied/deployed)
+- Migration 20270303100000:
+  - Warranty and rental visits scheduled at sale no longer queue "complaint registered" (insert trigger WHEN clause only).
+  - Adds 4 template mappings: visit_confirm.amc, visit_confirm.warranty, warranty_missed_visit, paid_service_due.
+- wa-scheduled-tasks gains 3 jobs (every tick, quiet hours respected):
+  - AMC/warranty visit confirmation 2 days before ("visit no. k of n").
+  - Missed warranty visit.
+  - Paid service due (RO, +3 months, 3 days before).
+- New `_shared/wa-visit-reminders.ts` (pure rules).
+- Confirm Date / Change Date taps:
+  - Confirm marks the visit confirmed (drops off the office call list) and replies with the date.
+  - Change, or a paid-service tap, raises one call-back task and replies.
+  - The webhook accepts all 3 likely tap shapes. Strings in en + ta.
 
 ## fix(service-override-bill-check): office "Override OTP" can no longer close a visit with no bill (2026-12-21, LIVE)
 - `admin_override_visit_completion` refuses with `bill_missing` while the ticket has no invoice (same rule as `verify_visit_otp`). Ticket detail shows "The technician's bill hasn't reached the office yet…" (en + ta) instead of "Action failed".
