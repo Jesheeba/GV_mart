@@ -1,13 +1,12 @@
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Loader2, Search } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { Autocomplete } from "@/components/shared/Autocomplete"
+import { ProductPicker } from "@/components/shared/ItemPicker"
 import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
 import { productsHooks } from "@/hooks/useMasters"
-import { productMatchesQuery, productSearchLabel } from "@/lib/productSearch"
 import { formatCurrency } from "@/lib/sale-calc"
 import { CONVERSION_REASONS, OLD_UNIT_OPTIONS, conversionFormError, type ConversionForm } from "@/lib/serviceToSale"
 
@@ -34,11 +33,9 @@ export function ConvertToSaleDialog({
 }) {
   const { t } = useTranslation()
   const [form, setForm] = useState<ConversionForm>({ reason: "", productId: "", oldUnit: "", note: "" })
-  const [query, setQuery] = useState("")
-  const [label, setLabel] = useState("")
   const [formError, setFormError] = useState<string | null>(null)
   const { data: products } = productsHooks.useList(orgId)
-  const suggestions = useMemo(() => (products ?? []).filter((p) => p.is_active && productMatchesQuery(p, query)).slice(0, 20), [products, query])
+  const activeProducts = useMemo(() => (products ?? []).filter((p) => p.is_active), [products])
 
   function submit() {
     const err = conversionFormError(form)
@@ -62,28 +59,14 @@ export function ConvertToSaleDialog({
           />
           <div className="space-y-1.5">
             <Label htmlFor="convert-product">{t("serviceToSale.product")}</Label>
-            <Autocomplete
+            <ProductPicker
               id="convert-product"
-              value={form.productId ? label : query}
-              onChange={(v) => {
-                setQuery(v)
-                setForm((f) => ({ ...f, productId: "" }))
-              }}
-              onSelect={(p) => {
-                setForm((f) => ({ ...f, productId: p.id }))
-                setLabel(productSearchLabel(p))
-              }}
-              suggestions={suggestions}
-              openOnFocus
-              icon={<Search className="size-4" />}
+              products={activeProducts}
+              value={form.productId}
+              onChange={(productId) => setForm((f) => ({ ...f, productId }))}
               placeholder={t("serviceToSale.productPlaceholder")}
-              emptyMessage={t("common.noData")}
-              getKey={(p) => p.id}
-              getLabel={(p) => (
-                <span>
-                  {productSearchLabel(p)} <span className="text-text-muted">— {formatCurrency(Number(p.price))}</span>
-                </span>
-              )}
+              renderMeta={(p) => formatCurrency(Number(p.price))}
+              quickAdd={{ orgId }}
             />
             <p className="text-xs text-text-muted">{t("serviceToSale.productHint")}</p>
           </div>

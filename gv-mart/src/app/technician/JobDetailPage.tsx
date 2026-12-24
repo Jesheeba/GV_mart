@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { fullProductName } from "@/lib/productSearch"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
 import { ArrowLeft, CalendarClock, ChevronRight, CheckCircle2, Loader2, MapPin, Navigation, Package, Phone, Route } from "lucide-react"
@@ -236,11 +237,7 @@ export function JobDetailPage() {
         <p className="px-1 text-sm font-semibold text-text">{t("technician.jobDetail.productTitle")}</p>
         <div className="grid grid-cols-2 gap-y-2 px-1 text-sm">
           <span className="text-text-muted">{t("technician.jobDetail.product")}</span>
-          <span className="text-text">{ticket.products?.name ?? "—"}</span>
-          <span className="text-text-muted">{t("technician.jobDetail.brand")}</span>
-          <span className="text-text">{ticket.brands?.name ?? "—"}</span>
-          <span className="text-text-muted">{t("technician.jobDetail.model")}</span>
-          <span className="text-text">{ticket.models?.name ?? "—"}</span>
+          <span className="text-text">{ticket.products ? fullProductName(ticket.products.name, ticket.brands?.name, ticket.models?.name) : "—"}</span>
         </div>
       </Card>
 

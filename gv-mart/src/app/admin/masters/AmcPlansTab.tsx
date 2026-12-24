@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Loader2 } from "lucide-react"
+import { QuickAddItem } from "@/components/shared/QuickAddItem"
 import { EntityCrudTable, type CrudFieldDef } from "@/components/shared/EntityCrudTable"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -218,6 +219,15 @@ function AmcPlanCoveredSparesPanel({
       </div>
       <p className="px-1 text-xs text-text-muted">{t("masters.amcPlans.coveredSparesHint")}</p>
       <Input value={term} onChange={(e) => setTerm(e.target.value)} placeholder={t("masters.amcPlans.searchSpares")} />
+      <QuickAddItem
+        itemType="spare"
+        options={{ orgId }}
+        className="self-start"
+        onAdded={(item) => {
+          setTerm("")
+          setSelected((prev) => new Set(prev).add(item.id))
+        }}
+      />
       {isLoading ? (
         <p className="px-1 text-sm text-text-muted">{t("common.loading")}</p>
       ) : (

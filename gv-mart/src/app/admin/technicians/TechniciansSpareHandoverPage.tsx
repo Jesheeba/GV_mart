@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { DataTable, type DataTableColumn } from "@/components/shared/DataTable"
+import { SparePicker } from "@/components/shared/ItemPicker"
 import { StatusDot } from "@/components/shared/StatusDot"
 import { HandoverPrintSheet } from "@/components/shared/HandoverPrintSheet"
 import { SignaturePad } from "@/app/technician/components/SignaturePad"
@@ -200,19 +201,17 @@ export function TechniciansSpareHandoverPage() {
           <div className="space-y-2">
             <Label>{t("technicians.spares.items")}</Label>
             {lines.map((line, idx) => (
-              <div key={idx} className="flex items-center gap-2">
-                <select
+              <div key={idx} className="flex items-start gap-2">
+                <SparePicker
+                  className="flex-1"
+                  inputClassName="h-10"
+                  spares={spares ?? []}
                   value={line.spareId}
-                  onChange={(e) => updateLine(idx, { spareId: e.target.value })}
-                  className="h-10 flex-1 rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
-                >
-                  <option value="">{t("technicians.spares.selectSpare")}</option>
-                  {(spares ?? []).map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} {s.sku ? `(${s.sku})` : ""}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(spareId) => updateLine(idx, { spareId })}
+                  placeholder={t("technicians.spares.selectSpare")}
+                  renderMeta={(s) => s.sku}
+                  quickAdd={{ orgId }}
+                />
                 <Input
                   type="number"
                   min={1}

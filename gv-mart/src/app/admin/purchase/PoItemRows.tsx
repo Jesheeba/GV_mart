@@ -1,13 +1,11 @@
-import { useId, useState } from "react"
+import { useId } from "react"
 import { useTranslation } from "react-i18next"
 import { Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Autocomplete } from "@/components/shared/Autocomplete"
 import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
-import { SparePicker } from "@/components/shared/SparePicker"
+import { ProductPicker, SparePicker } from "@/components/shared/ItemPicker"
 import { productsHooks, sparesHooks } from "@/hooks/useMasters"
-import { productMatchesQuery, productSearchLabel } from "@/lib/productSearch"
 import { emptyPoItem, type PoItemDraft } from "@/lib/validation/automation"
 import { MinNumberInput } from "@/components/shared/MinNumberInput"
 
@@ -18,10 +16,6 @@ export function PoItemRows({ orgId, items, onChange }: { orgId: string | undefin
   const { t } = useTranslation()
   const { data: products } = productsHooks.useList(orgId)
   const { data: spares } = sparesHooks.useList(orgId)
-  // Per-row in-progress product search text, keyed by row index — only
-  // needed until a product is picked (after that the row's own itemId
-  // resolves back to a label, see productLabelFor below).
-  const [productQueries, setProductQueries] = useState<Record<number, string>>({})
   const rowIdPrefix = useId()
 
   function update(i: number, patch: Partial<PoItemDraft>) {
@@ -39,9 +33,6 @@ export function PoItemRows({ orgId, items, onChange }: { orgId: string | undefin
   // product. Spares have no equivalent archive flow yet, so left as-is.
   const activeProducts = (products ?? []).filter((p) => p.is_active)
   const spareOptions = spares ?? []
-  function productSuggestionsFor(i: number) {
-    return activeProducts.filter((p) => productMatchesQuery(p, productQueries[i] ?? ""))
-  }
 
   return (
     <div className="space-y-2">
@@ -61,26 +52,16 @@ export function PoItemRows({ orgId, items, onChange }: { orgId: string | undefin
             onChange={(itemType) => update(i, { itemType, itemId: "" })}
           />
           {row.itemType === "product" ? (
-            <Autocomplete
-              value={row.itemId ? productSearchLabel(activeProducts.find((p) => p.id === row.itemId) ?? { name: "" }) : (productQueries[i] ?? "")}
-              onChange={(v) => {
-                setProductQueries((q) => ({ ...q, [i]: v }))
-                update(i, { itemId: "" })
-              }}
-              onSelect={(p) => {
-                update(i, { itemId: p.id })
-                setProductQueries((q) => ({ ...q, [i]: "" }))
-              }}
-              suggestions={productSuggestionsFor(i)}
-              openOnFocus
+            <ProductPicker
+              products={activeProducts}
+              value={row.itemId}
+              onChange={(itemId) => update(i, { itemId })}
               placeholder={t("purchase.items.selectItem")}
-              emptyMessage={t("common.noData")}
-              getKey={(p) => p.id}
-              getLabel={(p) => productSearchLabel(p)}
               inputClassName="h-10"
+              quickAdd={{ orgId }}
             />
           ) : (
-            // Disabled until an item type is chosen (choice-no-preselect); a fieldset disables its inputs natively.
+            // Disabled until an item type is chosen (choice-no-preselect); a fieldset disables its inputs (and "+ Add") natively.
             <fieldset disabled={row.itemType === ""} className="contents">
               <SparePicker
                 inputClassName="h-10"
@@ -88,6 +69,7 @@ export function PoItemRows({ orgId, items, onChange }: { orgId: string | undefin
                 value={row.itemId}
                 onChange={(itemId) => update(i, { itemId })}
                 placeholder={t("purchase.items.selectItem")}
+                quickAdd={{ orgId }}
               />
             </fieldset>
           )}

@@ -1,6 +1,12 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## feat(product-one-name): one full product name, and "+ Add" in every product/spare picker (2026-12-24, migration NOT applied)
+- Brand and Model boxes removed from every form; products show as one name (name + model + brand, nothing repeated) in the admin, technician and customer apps.
+- "+ Add product" / "+ Add spare" in New Sale, Quotations, Purchase, Bill entry, New Complaint, ticket editor, Convert to sale, Sell AMC, Rent out, spare hand-over, Suppliers and the Masters panels. The new item is selected at once.
+- Who: master, sales_admin, operation_admin; New Sale and Rent out are master only (they also ask opening stock).
+- Migration 20270304100000: brand/model trigger + `quick_add_item`; must be live before this UI. Doc: features/product-one-name.md.
+
 ## feat(technician-unsent-work-report): office is alerted when a phone can't send visit work (2026-12-22, LIVE)
 - Phone reports stuck visit/bill jobs (or ones failing 30+ min) at most every 15 min; staff get "Work not reaching the office: <technician>" with ticket, customer and the bill figures (service Rs, spares x qty, spares not in inventory, payment).
 - Migration 20270302100000 (new function `report_technician_unsent_work`) + rollback; applied live 2026-12-22 (md5 a12f0359, authenticated + service_role, no anon). Doc: features/technician-unsent-work-report.md.

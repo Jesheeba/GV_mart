@@ -109,7 +109,7 @@ export async function listLinkedItemKeys(orgId: string) {
 
 export async function listCatalogForLinking(orgId: string) {
   const [{ data: products, error: e1 }, { data: spares, error: e2 }, { data: gifts, error: e3 }] = await Promise.all([
-    supabase.from("products").select("id,name").eq("org_id", orgId).order("name"),
+    supabase.from("products").select("id,name,brands(name),models(name)").eq("org_id", orgId).order("name"),
     supabase.from("spares").select("id,name").eq("org_id", orgId).is("added_by_technician", null).order("name"),
     supabase.from("gifts").select("id,name").eq("org_id", orgId).order("name"),
   ])

@@ -233,7 +233,21 @@
       "fieldMax": "{{field}} must be at most {{max}}",
       "fieldInvalid": "{{field}} is invalid"
     },
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "quickAddItem": {
+      "product": "Add product",
+      "spare": "Add spare",
+      "productTitle": "Add product",
+      "spareTitle": "Add spare",
+      "hint": "Saves it to Masters and selects it here. Stock starts at 0.",
+      "hintStock": "Saves it to Masters with its opening stock and selects it here.",
+      "openingStock": "Opening stock",
+      "wholeNumber": "Enter a whole number",
+      "save": "Save and select",
+      "exists": "\"{{name}}\" already exists. Pick it from the list.",
+      "switchedOff": "\"{{name}}\" already exists but is switched off. Switch it on in Masters.",
+      "notAllowed": "You don't have permission to add this."
+    }
   },
   "roles": {
     "master": "Owner",
@@ -1150,10 +1164,7 @@
     "products": {
       "name": "Product name",
       "brand": "Brand",
-      "brandPlaceholder": "Type to search or add a brand",
       "model": "Model",
-      "modelPlaceholder": "Type to search or add a model",
-      "selectBrandFirst": "Pick a brand first",
       "productCategory": "Category",
       "productCategoryPlaceholder": "Pick a category, or type to add a new one",
       "productCategoryPlaceholderReadOnly": "Pick a category",
@@ -1173,7 +1184,8 @@
       "descriptionPlaceholder": "Shown to customers in Product Enquiry",
       "add": "Add product",
       "empty": "No products yet — add your first one.",
-      "status": "Status"
+      "status": "Status",
+      "namePlaceholder": "Full name, e.g. Grand Plus RO Kent"
     },
     "manageBrandsModels": {
       "open": "Manage brands, models & categories",
@@ -2127,24 +2139,7 @@
       "add": "Add",
       "stockHint": "{{count}} in stock (warehouse)",
       "stockShort": "{{count}} in stock",
-      "pickProductHint": "Pick a brand, model and product to add it",
-      "pickOrCreateProductHint": "Pick a product, or type a new name and choose \"+ Create product\"",
-      "quickCreate": {
-        "spareOption": "+ Create spare \"{{value}}\"",
-        "spareTitle": "Create spare",
-        "spareExists": "\"{{name}}\" already exists — pick it from the list.",
-        "spareSwitchedOff": "\"{{name}}\" already exists but is switched off — switch it on in Masters → Spares.",
-        "option": "+ Create product \"{{value}}\"",
-        "title": "Create product",
-        "hint": "Saves it to Masters with its opening stock, then adds it to this sale.",
-        "openingStock": "Opening stock",
-        "wholeNumber": "Enter a whole number",
-        "save": "Create and add",
-        "exists": "\"{{name}}\" already exists for this brand and model — pick it from the list.",
-        "switchedOff": "\"{{name}}\" already exists but is switched off — switch it on in Masters → Products.",
-        "notAllowed": "Only the owner can create products or spares.",
-        "stockFailed": "\"{{name}}\" was saved, but its opening stock wasn't added. Add stock on the Inventory page, then pick it here."
-      },
+      "pickProductHint": "Pick a product, or add a new one",
       "emptyCart": "No items added yet.",
       "warranty": "Warranty",
       "warrantyMonths": "months",
@@ -7693,11 +7688,17 @@
       "hint": "How long this product is expected to last before it needs replacing.",
       "valueLabel": "Lifetime value",
       "unitLabel": "Unit",
-      "unit": { "months": "Months", "years": "Years" },
+      "unit": {
+        "months": "Months",
+        "years": "Years"
+      },
       "save": "Save lifetime",
       "saved": "Lifetime saved",
       "saveFailed": "Could not save the lifetime.",
-      "errors": { "valueInvalid": "Enter a whole number greater than 0.", "unitRequired": "Choose months or years" }
+      "errors": {
+        "valueInvalid": "Enter a whole number greater than 0.",
+        "unitRequired": "Choose months or years"
+      }
     },
     "spares": {
       "title": "Spare part replacement schedule",
@@ -7714,7 +7715,10 @@
       "remove": "Remove",
       "confirmRemove": "Remove this row?",
       "removeFailed": "Could not remove this row.",
-      "errors": { "labelRequired": "Label is required.", "intervalValueInvalid": "Enter a whole number greater than 0." }
+      "errors": {
+        "labelRequired": "Label is required.",
+        "intervalValueInvalid": "Enter a whole number greater than 0."
+      }
     },
     "retroactiveNote": "Changing this schedule does not retroactively change due dates already calculated for customers who already have this product installed.",
     "apply": {

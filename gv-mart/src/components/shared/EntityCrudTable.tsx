@@ -6,6 +6,9 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { DataTable, type DataTableColumn } from "@/components/shared/DataTable"
+import { QuickAddItem } from "@/components/shared/QuickAddItem"
+import type { QuickAddItemOptions } from "@/hooks/useCanQuickAddItem"
+import type { QuickItemType } from "@/lib/quickAddItem"
 import { FIELD_W } from "@/lib/fieldWidth"
 import { initialFormValues, resolveOptions, selectNeedsChoice, validateFields } from "@/lib/crudForm"
 import { focusChoice } from "@/lib/utils"
@@ -45,6 +48,8 @@ export type CrudFieldDef = {
   createDisabled?: (values: Record<string, string>) => string | null
   // "creatable" only — text of the add option (default: + Add "<typed>").
   createOptionLabel?: (query: string) => string
+  // "+ Add product / spare" under the field (product-one-name); the new item is picked right away.
+  quickAdd?: { itemType: QuickItemType; options: QuickAddItemOptions }
   // Client-side type checking, enforced in submit() before onCreate/onUpdate
   // ever sees the values (this component isn't a real <form>, so a plain
   // `required` attribute on the <input> would never block the Save button).
@@ -503,6 +508,7 @@ export function EntityCrudTable<T extends Record<string, unknown>>({
                     aria-describedby={fieldError?.key === f.key ? `f-${f.key}-error` : undefined}
                   />
                 )}
+                {f.quickAdd ? <QuickAddItem itemType={f.quickAdd.itemType} options={f.quickAdd.options} onAdded={(item) => setField(f.key, item.id)} /> : null}
                 {fieldError?.key === f.key ? (
                   <p id={`f-${f.key}-error`} role="alert" className="text-xs text-danger">
                     {fieldError.message}

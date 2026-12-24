@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Loader2, Plus, Star, Trash2 } from "lucide-react"
 import { Card } from "@/components/ui/card"
@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { DataTable, type DataTableColumn } from "@/components/shared/DataTable"
+import { ProductPicker, SparePicker } from "@/components/shared/ItemPicker"
 import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
 import { useProfile } from "@/hooks/useProfile"
 import {
@@ -65,13 +66,6 @@ export function SupplierItemsPanel({ supplier }: { supplier: SupplierRow }) {
   const writeError = linkMut.error ?? updateMut.error ?? unlinkMut.error
   const writeErrorKey = writeError ? supplierWriteErrorKey(writeError) : null
   const writeErrorText = writeError ? (writeErrorKey ? t(writeErrorKey) : (writeError as Error).message || t("suppliers.actionFailed")) : null
-
-  const catalogOptions = useMemo(() => {
-    if (itemType === "product") return catalog?.products ?? []
-    if (itemType === "gift") return catalog?.gifts ?? []
-    if (itemType === "spare") return catalog?.spares ?? []
-    return []
-  }, [catalog, itemType])
 
   function submitLink() {
     if (!itemType || !itemId || !(Number(price) > 0)) return
@@ -154,20 +148,26 @@ export function SupplierItemsPanel({ supplier }: { supplier: SupplierRow }) {
           />
           <div className="space-y-1">
             <Label>{t("suppliers.item")}</Label>
-            <select
-              value={itemId}
-              onChange={(e) => setItemId(e.target.value)}
-              disabled={!itemType}
-              aria-label={t("suppliers.item")}
-              className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none disabled:opacity-50"
-            >
-              <option value="">{t("suppliers.selectItem")}</option>
-              {catalogOptions.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
+            {itemType === "product" ? (
+              <ProductPicker products={catalog?.products ?? []} value={itemId} onChange={setItemId} placeholder={t("suppliers.selectItem")} inputClassName="h-10" quickAdd={{ orgId }} />
+            ) : itemType === "spare" ? (
+              <SparePicker spares={catalog?.spares ?? []} value={itemId} onChange={setItemId} placeholder={t("suppliers.selectItem")} inputClassName="h-10" quickAdd={{ orgId }} />
+            ) : (
+              <select
+                value={itemId}
+                onChange={(e) => setItemId(e.target.value)}
+                disabled={!itemType}
+                aria-label={t("suppliers.item")}
+                className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none disabled:opacity-50"
+              >
+                <option value="">{t("suppliers.selectItem")}</option>
+                {(itemType === "gift" ? (catalog?.gifts ?? []) : []).map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
           <div className="space-y-1">
             <Label>{t("suppliers.price")}</Label>

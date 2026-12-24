@@ -1,6 +1,13 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## product-one-name (2026-12-24)
+- `supabase/tests/product_one_name.test.sql` + rollback: 31/31 PASS on a throwaway in-memory Postgres with a small hand-built schema. NOT yet rehearsed against the real schema.
+- `quickAddItem.test.ts`, `productSearch.test.ts` (labels updated to the owner's new format). Full suite 2494 pass / 17 skipped; `tsc -b` and build clean.
+- Real app, local vite + master login, live data read, writes blocked, `quick_add_item` faked: New Sale, New Complaint, ticket editor, Quotation, PO, Rent out, Sell AMC, spare hand-over, Suppliers, Masters Products + SOP; quotation at 375px in Tamil. All PASS, 0 page errors, 0 write attempts.
+- First run of sale/complaint/SOP failed on wrong script selectors (global search box, tab name), not the app.
+- Not checked in a browser: Convert to sale, Bill entry, the other Masters panels, customer and technician screens, sales_admin / operation_admin logins, a real save.
+
 ## technician-unsent-work-report (2026-12-22)
 - `supabase/tests/technician_unsent_work_report.test.sql` AC1-AC7. Rehearsal run 1 (live, rolled back): failed on AC7 junk spare id: Postgres cast `'zzz'::uuid` despite the regex check in the same join (no short-circuit) → fixed in the function (cast inside CASE). Run 2: **10/10 PASS**; row counts identical before/after both runs.
 - `src/lib/offline/sync.test.ts` +4 (AC8 stuck bill reported with figures; 30-min vs 5-min failing; AC9 15-min limit, no location pings; failed report never breaks flush) → 23 PASS. One test bug fixed (fake clock started before an earlier real-time report). AC2 requeue test now counts only bill calls (the report adds an rpc call).

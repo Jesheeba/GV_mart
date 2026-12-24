@@ -16,7 +16,7 @@ import {
 } from "@/hooks/useCustomerApp"
 import type { AmcHistoryTicket } from "@/services/customerApp"
 import { formatDate } from "@/lib/formatDate"
-import { productExtraParts } from "@/lib/productSearch"
+import { productSearchLabel } from "@/lib/productSearch"
 
 function HistoryList({ tickets, t }: { tickets: AmcHistoryTicket[]; t: TFunction }) {
   if (tickets.length === 0) {
@@ -80,7 +80,6 @@ export function CustomerAmcProductDetailPage() {
   const isRo = product.category === "ro"
   const bookWindowDays = settings?.amc_book_window_days ?? 30
   const dueDateStr = amc?.expiry_date ?? warranty?.expiry_date ?? null
-  const brandModel = productExtraParts(product.name, product.brands?.name, product.models?.name).join(" · ")
   const today = getIstNow().date
 
   const amcHistory = (history ?? []).filter((h) => h.type === "amc")
@@ -100,8 +99,7 @@ export function CustomerAmcProductDetailPage() {
       <Card className="gap-1 lg:px-5">
         <div className="flex items-center justify-between px-1">
           <div>
-            <p className="text-base font-semibold text-text">{product.name}</p>
-            {brandModel ? <p className="text-xs text-text-muted">{brandModel}</p> : null}
+            <p className="text-base font-semibold text-text">{productSearchLabel(product)}</p>
           </div>
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
             <Package className="size-4" />

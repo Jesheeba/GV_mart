@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react"
+import { fullProductName } from "@/lib/productSearch"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
 import { ChevronRight } from "lucide-react"
@@ -238,8 +239,7 @@ export function SalesManagementReportTab() {
                           {ranking[side].map((p, i) => (
                             <li key={p.productId} className="flex items-baseline justify-between gap-3">
                               <span className="min-w-0 truncate">
-                                <span className="text-text-muted">{i + 1}. </span>{p.name}
-                                {p.brand || p.model ? <span className="text-xs text-text-muted"> · {[p.brand, p.model].filter(Boolean).join(" ")}</span> : null}
+                                <span className="text-text-muted">{i + 1}. </span>{fullProductName(p.name, p.brand, p.model)}
                               </span>
                               <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
                                 <span className="text-xs text-text-muted">{formatRupees(p.revenue)}</span>

@@ -124,18 +124,6 @@ export async function adjustStock(input: {
   return nextQty
 }
 
-/** New Sale quick-create product: a brand-new product's first warehouse stock, logged like a manual adjustment.
- * Insert (not upsert) — a product made seconds ago has no inventory row, and a clash means something is wrong. */
-export async function addOpeningStock(orgId: string, itemType: ItemType, itemId: string, qty: number) {
-  if (!Number.isInteger(qty) || qty < 1) throw new Error("Opening stock must be a whole number of at least 1")
-  const { error } = await supabase.from("inventory").insert({ org_id: orgId, item_type: itemType, item_id: itemId, location: "warehouse", stock_qty: qty })
-  if (error) throw error
-  const { error: movementError } = await supabase
-    .from("inventory_movements")
-    .insert({ org_id: orgId, item_type: itemType, item_id: itemId, change_qty: qty, reason: "manual_adjustment" })
-  if (movementError) throw movementError
-}
-
 /** Spare form (spare-stock-limits, 2026-11-27): set an item's warehouse min/max stock — creating its warehouse
  * row with stock 0 if it has none yet. Stock itself is never touched here (the upsert only sets these columns). */
 export async function setWarehouseStockLimits(orgId: string, itemType: ItemType, itemId: string, min: number, max: number) {

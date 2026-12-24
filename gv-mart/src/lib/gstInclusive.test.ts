@@ -44,7 +44,7 @@ describe("gst-inclusive-toggle edge cases", () => {
 
 describe("gst-inclusive-toggle: payable on New Sale follows the switch", () => {
   const cart: SaleCartState = {
-    productLines: [{ productId: "p", name: "ROP 2090 BLUE", brandName: "—", modelName: "—", category: "ro", price: 12500, qty: 1, warranty: false, warrantyMonths: 12, installation: false }],
+    productLines: [{ productId: "p", name: "ROP 2090 BLUE", category: "ro", price: 12500, qty: 1, warranty: false, warrantyMonths: 12, installation: false }],
     spareLines: [{ spareId: "s", name: "ROS ADAPTER", price: 750, qty: 2 }],
     amc: null,
   }

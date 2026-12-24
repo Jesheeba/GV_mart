@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { productSearchLabel } from "@/lib/productSearch"
 import { OFFICE_PAYMENT_MODES, paymentDetailPayload } from "@/lib/paymentModes"
 import { ticketRef } from "@/lib/docRefs"
 import { PaymentModeFields } from "@/components/shared/PaymentModeFields"
@@ -19,7 +20,7 @@ import { DraftBanner } from "@/components/shared/DraftBanner"
 import { useProfile } from "@/hooks/useProfile"
 import { useCustomer, useCustomerAutocomplete, useLogMemberGoogleReview } from "@/hooks/useCustomers"
 import { useToast } from "@/components/ui/toast-context"
-import { useSettings, giftsHooks, brandsHooks, modelsHooks, productsHooks, sparesHooks } from "@/hooks/useMasters"
+import { useSettings, giftsHooks, productsHooks, sparesHooks } from "@/hooks/useMasters"
 import { useInventoryList } from "@/hooks/useInventory"
 import { useCreateSale, useCustomerReferralBalance } from "@/hooks/useSales"
 import { useQuotation } from "@/hooks/useQuotations"
@@ -170,8 +171,6 @@ export function NewSalePage() {
   // price (create_sale bills it too) and the quote's ₹ discount is pre-switched on;
   // gift/payment still aren't carried over.
   const quotationData = useQuotation(orgId, quotationId ?? undefined)
-  const { data: allBrands } = brandsHooks.useList(orgId)
-  const { data: allModels } = modelsHooks.useList(orgId)
   const { data: allProducts } = productsHooks.useList(orgId)
   const { data: allSpares } = sparesHooks.useList(orgId)
   const quotationCustomer = useCustomer(quotationData.data?.customer_id ?? undefined)
@@ -214,13 +213,9 @@ export function NewSalePage() {
       if (item.item_type === "product") {
         const p = allProducts.find((x) => x.id === item.item_id)
         if (!p) continue
-        const brand = allBrands?.find((b) => b.id === p.brand_id)
-        const model = allModels?.find((m) => m.id === p.model_id)
         productLines.push({
           productId: p.id,
-          name: p.name,
-          brandName: brand?.name ?? "—",
-          modelName: model?.name ?? "—",
+          name: productSearchLabel(p),
           category: p.category,
           price: Number(item.price),
           qty: item.qty,
@@ -244,7 +239,7 @@ export function NewSalePage() {
       setDiscountInput(discountPercentOf(quotedSubtotal, quotedDiscount).toFixed(2))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quotationData.data, allProducts, allSpares, allBrands, allModels])
+  }, [quotationData.data, allProducts, allSpares])
 
   useEffect(() => {
     if (leadPrefilledRef.current || !leadOpen || !fromLead.data?.product_id || !allProducts) return
@@ -255,17 +250,13 @@ export function NewSalePage() {
       setCart((c) => (c.exchange ? c : { ...c, exchange: { enabled: true, description: leadTicket.data?.products?.name ?? "", serial: "", condition: "", value: "" } }))
     }
     if (!p) return
-    const brand = allBrands?.find((b) => b.id === p.brand_id)
-    const model = allModels?.find((m) => m.id === p.model_id)
     setCart((c) => ({
       ...c,
       productLines: [
         ...c.productLines,
         {
           productId: p.id,
-          name: p.name,
-          brandName: brand?.name ?? "—",
-          modelName: model?.name ?? "—",
+          name: productSearchLabel(p),
           category: p.category,
           price: Number(p.price),
           qty: Math.max(1, fromLead.data!.qty ?? 1),
@@ -276,7 +267,7 @@ export function NewSalePage() {
       ],
     }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fromLead.data, allProducts, allBrands, allModels])
+  }, [fromLead.data, allProducts])
 
   useEffect(() => {
     if (quotationCustomer.data && !customerId) {

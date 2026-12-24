@@ -29,7 +29,7 @@ import { defaultGstMode, formatCurrency, gstModeParts, type GstMode } from "@/li
 // CustomerAmcPage/AmcWarrantyListPage so every screen agrees (see the
 // single-source-of-truth note on this function's real definition).
 import { amcPlanSummary, pricePerYearOf } from "@/lib/amc-window"
-import { productSearchLabel } from "@/lib/productSearch"
+import { ProductPicker } from "@/components/shared/ItemPicker"
 
 /** Inline "Sell AMC" panel (ADM-12) — no modal primitive in this codebase
  * yet, so this follows the same inline-expand pattern EntityCrudTable uses
@@ -153,17 +153,15 @@ export function SellAmcPanel({ onClose, onSold }: { onClose: () => void; onSold:
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="space-y-1.5">
           <Label>{t("amc.sellAmc.roProduct")}</Label>
-          <select
-            {...form.register("productId")}
-            className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
-          >
-            <option value="">{t("common.notSet")}</option>
-            {(roProducts ?? []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {productSearchLabel(p)}
-              </option>
-            ))}
-          </select>
+          <ProductPicker
+            products={roProducts ?? []}
+            value={form.watch("productId")}
+            onChange={(id) => form.setValue("productId", id, { shouldValidate: true })}
+            placeholder={t("sales.items.selectProduct")}
+            inputClassName="h-10"
+            ariaInvalid={!!form.formState.errors.productId}
+            quickAdd={{ orgId, category: "ro" }}
+          />
           <p className="text-xs text-text-muted">{t("amc.sellAmc.roOnlyHint")}</p>
           {form.formState.errors.productId ? <p className="text-xs text-danger">{t(form.formState.errors.productId.message!)}</p> : null}
         </div>

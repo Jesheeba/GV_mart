@@ -43,3 +43,8 @@ Branch `feat/sales-kpi-cards` (from origin/main 5157d276), worktree `_local_only
 - Phases (stop for review after each): 1 cards (`features/customer-cards.md`, LIVE) → 2 data form (`features/customer-data-form.md`, LIVE) → 3 suggestions/opportunities/lead → 4 paid service → 5 shared metrics + dashboard → 6 reports.
 - Supersedes the 2026-12-09 customer-dashboard plan (worktree `customer-dashboard`, never built).
 - Data reality: 15,706 of 15,850 customers are 16 Oct legacy imports with no history, so most metrics start near zero until data is captured or imported.
+
+---
+
+# One product name + quick-add (2026-12-24, approved)
+- `features/product-one-name.md`. Built on branch feat/product-one-name; next: apply migration 20270304100000, then merge and deploy.

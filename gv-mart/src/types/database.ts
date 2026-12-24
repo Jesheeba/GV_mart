@@ -1388,8 +1388,8 @@ export type Database = {
           installation_charge?: number | null
           id?: string
           org_id: string
-          brand_id: string
-          model_id: string
+          brand_id?: string
+          model_id?: string
           name: string
           category: Database["public"]["Enums"]["brand_category"]
           price: number
@@ -8473,6 +8473,19 @@ export type Database = {
       tech_mark_delivery_picked_up: {
         Args: { p_ticket_id: string }
         Returns: string
+      }
+      quick_add_item: {
+        Args: {
+          p_item_type: Database["public"]["Enums"]["item_type"]
+          p_name: string
+          p_price: number
+          p_hsn_code?: string
+          p_category?: Database["public"]["Enums"]["brand_category"]
+          p_product_category_id?: string
+          p_warranty_months?: number
+          p_opening_stock?: number
+        }
+        Returns: Json
       }
       quick_add_lead_option: {
         Args: { p_list: string; p_label: string }

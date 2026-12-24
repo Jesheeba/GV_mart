@@ -4,7 +4,7 @@ import ta from "@/lib/i18n/ta.json"
 import { billBreakdown } from "@/lib/sale-calc"
 import { EMPTY_EXCHANGE, exchangeBillError, exchangeErrors, exchangePayload, exchangeValue, payableTotal, productBillSubtotal, type CartProductLine, type SaleCartState, type SaleExchange } from "./types"
 
-const ro: CartProductLine = { productId: "p", name: "RO", brandName: "B", modelName: "M", category: "ro", price: 10000, qty: 1, warranty: false, warrantyMonths: 12, installation: false }
+const ro: CartProductLine = { productId: "p", name: "RO", category: "ro", price: 10000, qty: 1, warranty: false, warrantyMonths: 12, installation: false }
 const ex = (o: Partial<SaleExchange> = {}): SaleExchange => ({ enabled: true, description: " Kent Grand ", serial: "", condition: "not_working", value: "2000", ...o })
 const cart = (o: Partial<SaleCartState> = {}): SaleCartState => ({ productLines: [ro], spareLines: [], amc: null, ...o })
 

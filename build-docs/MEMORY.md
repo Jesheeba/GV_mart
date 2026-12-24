@@ -451,3 +451,9 @@
 - D4: customer-app login code needs a new Authentication template. Feature is OFF and unused, so not urgent; the owner creates it in the Wasi dashboard, then we map it.
 - D5: invoice PDF template `gvm_invoice_pdf` (Header = Document) is created by the owner in the Wasi dashboard; Wasi's API drops header fields. invoice-share already points at that name.
 - Only the two dispatcher functions are redeployed; the webhooks keep their 13 Oct build (it already includes delivery-status handling; redeploying would ship unrelated bot changes).
+
+## Decisions (2026-12-24) — one product name + quick-add everywhere
+- Owner: one full product name, no separate Brand/Model; "+ Add" wherever a product or spare is chosen.
+- Add allowed for master, sales_admin, operation_admin; New Sale and Rent out master only because opening stock is created there.
+- brand_id/model_id stay (tickets, reports, segments read them) and are filled by a DB trigger from the name.
+- Approved rename of existing products turned out unnecessary (all 34 names are already complete).

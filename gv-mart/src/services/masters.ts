@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase"
-import type { Enums, Tables, TablesInsert, TablesUpdate } from "@/types/database"
+import type { Database, Enums, Tables, TablesInsert, TablesUpdate } from "@/types/database"
 
 // delete_product/delete_spare/delete_gift (20260923100000/100100) raise
 // "ITEM_IN_USE: <message>" when the item is referenced elsewhere — the real
@@ -109,6 +109,14 @@ export async function productHasReferences(id: string) {
   const { data, error } = await supabase.rpc("product_has_references", { p_id: id })
   if (error) throw error
   return data ?? false
+}
+
+export type QuickAddedItem = Pick<Tables<"products">, "id" | "name" | "price"> & Partial<Pick<Tables<"products">, "category" | "warranty_months">>
+/** "+ Add product / spare" from any office picker. One transaction: item, brand/model and opening stock. See 20270304100000_product_one_name.sql. */
+export async function quickAddItem(args: Database["public"]["Functions"]["quick_add_item"]["Args"]) {
+  const { data, error } = await supabase.rpc("quick_add_item", args)
+  if (error) throw error
+  return data as unknown as QuickAddedItem
 }
 
 // ── Spares ───────────────────────────────────────────────────────────────

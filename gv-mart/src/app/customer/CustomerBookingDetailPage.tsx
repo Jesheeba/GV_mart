@@ -22,7 +22,7 @@ import { qualifiesForGoogleReview, safeGoogleUrl } from "@/lib/reviewLink"
 import { formatDate, formatShortDate, formatTime } from "@/lib/formatDate"
 import { addressLocalityText } from "@/lib/address"
 import type { RouteInfo } from "@/app/customer/components/tracking/TrackingMap"
-import { productExtraParts } from "@/lib/productSearch"
+import { fullProductName } from "@/lib/productSearch"
 
 const STATUS_TONE: Record<string, StatusTone> = {
   open: "warning",
@@ -157,9 +157,8 @@ export function CustomerBookingDetailPage() {
         <div className="flex items-start justify-between px-1">
           <div>
             <p className="text-base font-semibold text-text">
-              {ticket.products?.name ?? ticket.unlisted_product_name ?? ticket.name_of_complaint ?? t("customerApp.bookings.generalService")}
+              {(ticket.products?.name ? fullProductName(ticket.products.name, ticket.brands?.name, ticket.models?.name) : null) ?? ticket.unlisted_product_name ?? ticket.name_of_complaint ?? t("customerApp.bookings.generalService")}
             </p>
-            <p className="text-xs text-text-muted">{productExtraParts(ticket.products?.name ?? ticket.unlisted_product_name ?? "", ticket.brands?.name, ticket.models?.name).join(" · ")}</p>
             <p className="text-xs text-text-muted">{t("customerApp.bookings.raised", { date: formatDate(ticket.created_at) })}</p>
           </div>
           <StatusDot tone={STATUS_TONE[ticket.status] ?? "neutral"} label={t(`customerApp.bookings.status.${ticket.status}`)} />

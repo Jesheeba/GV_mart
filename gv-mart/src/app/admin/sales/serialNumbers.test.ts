@@ -4,7 +4,7 @@ import ta from "@/lib/i18n/ta.json"
 import { cleanSerial, lineSerials, needsSerialQuestion, serialCount, serialProblems, serialsComplete, serialsPayload, type CartProductLine, type SaleCartState } from "./types"
 
 const line = (over: Partial<CartProductLine> = {}): CartProductLine => ({
-  productId: "p", name: "RO", brandName: "B", modelName: "M", category: "ro", price: 100, qty: 1,
+  productId: "p", name: "RO", category: "ro", price: 100, qty: 1,
   warranty: true, warrantyMonths: 12, installation: false, ...over,
 })
 const cart = (over: Partial<SaleCartState> = {}): SaleCartState => ({ productLines: [], spareLines: [], amc: null, ...over })
