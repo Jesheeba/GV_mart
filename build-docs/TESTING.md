@@ -6357,3 +6357,12 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
   - vitest: `sparesStepBlocked` / `installationsOverCap` (moved out of OnSiteVisitPage), `subtractQueuedSpares` (outbox bills for other visits), UI copy for held 0, retry button, chip a11y + 44px, named remove buttons, installation cap alerts, Inventory items held only by technicians. 2 old assertions changed because the design changed on purpose (chip no longer `disabled`/`aria-pressed`; held-0 lines use the new `overHeldNone*` keys).
   - Step files 7/7, 73/73 pass. Full suite `--no-file-parallelism`: 209 files passed / 2 skipped, 2561 passed / 17 skipped, 0 failed. `tsc -b` clean. i18n parity 0 missing.
 - Intern pass (2026-12-22): i18n en/ta parity 0 missing (new keys all Tamil); `database.ts` has `source_invoice_id`, `technicians_own_stock_only`, `installation_units_left`; `tsc -b` re-run before commit.
+
+## Technician stock A-F: SQL rehearsal 2026-12-24
+- Run: helpers + migrations 20270310-15 + one test per request (one transaction, ends in RAISE 'RESULTS'); snapshot before/after identical (orgs, users, hand-overs, returns, stock, movements; new notifications all unrelated cron types).
+- tech_stock_handover_accept 99/0, tech_stock_own_stock_switch 49/0, tech_stock_returns 82/0, tech_stock_ledger 62/0, tech_stock_suggest 25/0, delivery_handover 98/0, service_bill_stock_shortfall 17/0, tech_custom_spares 24/0, installation_incentive_credits 36/0.
+- Failures found + fixed:
+  - `installation_units_left` returned 0 for non-installation tickets (`greatest(0, null)` = 0); now returns null (no cap). App only reads it on installation tickets, so no user impact.
+  - delivery_handover test fixture booked every job at `now()` -> appointment overlap; staggered 2h apart (test bug).
+  - installation_incentive_credits expected wording that never existed; now matches the real refusal (test bug).
+- Superseded (marked, not run): spare_handover_completion_gaps, spare_handover_chain_post_migration, close_spare_handover_technician_rls_hole - they call the old 4-arg create_spare_handover removed by step A; tech_stock_handover_accept covers their checks.

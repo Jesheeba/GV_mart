@@ -1,3 +1,6 @@
+-- SUPERSEDED 2026-12-24 by 20270310100000 (step A): calls the old 4-arg create_spare_handover, which moved stock at create.
+-- Step A requires the admin signature at create and moves stock on accept; tech_stock_handover_accept.test.sql covers
+-- these checks for the new flow (RLS write blocks, other-technician visibility, sign gates). Kept for history; do not run.
 -- Rolled-back DB tests for 20261114100000_spare_handover_completion_gaps.sql.
 -- Run with the migration applied in the same transaction (the runner concatenates it in
 -- front of this file -- never concatenate them into one file). Throwaway __TEST_ org only.

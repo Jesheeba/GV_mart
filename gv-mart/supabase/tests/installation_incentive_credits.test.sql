@@ -149,7 +149,7 @@ begin
   end;
   perform pg_temp.as_pg();
   perform pg_temp.chk('no sale linked: 2 installed units refused (cap 1), no credit, nothing logged',
-    v_err like '%but the sale allows only 1%'
+    v_err like '%2 installed unit(s)%but only 1 more can be logged%'
     and not exists (select 1 from installation_incentive_credits where ticket_id = v_t5)
     and not exists (select 1 from installations_logged where visit_id = v_vis5), coalesce(v_err, 'no error'));
   update appointments set status = 'completed' where ticket_id = v_t5;

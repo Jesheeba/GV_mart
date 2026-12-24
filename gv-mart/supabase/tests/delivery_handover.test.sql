@@ -58,7 +58,9 @@ begin
   begin
     insert into public.service_tickets (org_id, customer_id, product_id, type, status, name_of_complaint, invoice_id, includes_delivery)
       values (p_org, p_cust, p_product, p_type::public.ticket_type, 'assigned', '__TEST_ delivery', p_inv, true) returning id into v;
-    insert into public.appointments (org_id, ticket_id, technician_id, scheduled_at, status) values (p_org, v, p_tech, now(), 'scheduled');
+    insert into public.appointments (org_id, ticket_id, technician_id, scheduled_at, status) values (p_org, v, p_tech,
+      -- staggered back 2 hours per earlier job in the org: now() is fixed in the transaction and appointments may not overlap per technician
+      now() - interval '2 hours' * (select count(*) from public.appointments a where a.org_id = p_org), 'scheduled');
     return v;
   end $f$;
   create or replace function pg_temp.held(p_tech uuid, p_id uuid) returns integer language sql as $f$
@@ -259,7 +261,7 @@ begin
   perform pg_temp.chk('AC3 accepted delivery closes', v_r not like 'ERR:%' and (pg_temp.j(v_r)->>'ok')::boolean, v_r);
   -- a non-delivery job is not affected
   insert into service_tickets (org_id, customer_id, type, status, name_of_complaint, invoice_id) values (v_org, v_cust, 'paid', 'assigned', '__TEST_ paid', v_inv3) returning id into v_tk8;
-  insert into appointments (org_id, ticket_id, technician_id, scheduled_at, status) values (v_org, v_tk8, v_t1, now(), 'in_progress');
+  insert into appointments (org_id, ticket_id, technician_id, scheduled_at, status) values (v_org, v_tk8, v_t1, now() - interval '2 hours' * (select count(*) from appointments a where a.org_id = v_org), 'in_progress');
   insert into service_visits (org_id, ticket_id, technician_id, timer_start) values (v_org, v_tk8, v_t1, now() - interval '20 minutes') returning id into v_v;
   v_r := pg_temp.try(v_tp1, format('public.verify_visit_otp(%L, %L, %L, false)', v_org, v_v, ''));
   perform pg_temp.chk('AC3 non-delivery job closes as before', v_r not like 'ERR:%' and (pg_temp.j(v_r)->>'ok')::boolean, v_r);

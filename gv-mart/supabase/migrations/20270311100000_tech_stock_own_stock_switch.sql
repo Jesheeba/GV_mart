@@ -133,7 +133,8 @@ begin
                    or exists (select 1 from public.service_visits v where v.ticket_id = p_ticket_id and v.technician_id = v_tech)))) then
     raise exception 'installation_units_left: ticket not found';
   end if;
-  return greatest(0, public._installation_units_left(p_ticket_id));
+  -- null = not an installation ticket (no cap); greatest(0, null) would wrongly give 0
+  return (select case when x is null then null else greatest(0, x) end from public._installation_units_left(p_ticket_id) as x);
 end;
 $$;
 revoke all on function public.installation_units_left(uuid) from public, anon;
