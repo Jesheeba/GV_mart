@@ -4,6 +4,7 @@ import * as insights from "@/services/reportsInsights"
 import * as salesMgmt from "@/services/salesManagement"
 import * as salesKpi from "@/services/salesKpi"
 import * as serviceMgmt from "@/services/serviceManagement"
+import * as customerDash from "@/services/customerDashboard"
 import type { CreateExpenseInput, DateRange } from "@/services/reports"
 
 export function useExpensesList(orgId: string | undefined, range: DateRange) {
@@ -216,3 +217,30 @@ export function useCustomerTotals(orgId: string | undefined, range: DateRange) {
     enabled: !!orgId,
   })
 }
+
+// ── Customer Dashboard (build-docs/features/customer-dashboard.md; master only) ──
+export function useCustomerDashboard(enabled: boolean, range: DateRange) {
+  return useQuery({
+    queryKey: ["reports", "customerDashboard", range],
+    queryFn: () => customerDash.getCustomerDashboard(range),
+    enabled,
+  })
+}
+
+/** One page of a box's customers; `metric` null = dialog closed (no query). */
+export function useDashboardCustomers(metric: customerDash.MetricKey | null, range: DateRange, page: number) {
+  return useQuery({
+    queryKey: ["reports", "customerDashboard", "list", metric, range, page],
+    queryFn: () => customerDash.listDashboardCustomers(metric!, range, page),
+    enabled: !!metric,
+  })
+}
+
+export function useDashboardReferrals(open: boolean, range: DateRange, page: number) {
+  return useQuery({
+    queryKey: ["reports", "customerDashboard", "referrals", range, page],
+    queryFn: () => customerDash.listReferrals(range, page),
+    enabled: open,
+  })
+}
+

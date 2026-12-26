@@ -9705,6 +9705,10 @@ export type Database = {
       }
       request_customer_water_test: { Args: { p_customer_id: string }; Returns: string }
       set_google_review_requested: { Args: { p_customer_id: string; p_requested: boolean }; Returns: undefined }
+      // Customer Dashboard (20270318100000)
+      report_customer_dashboard: { Args: { p_from: string; p_to: string }; Returns: Json }
+      report_customer_dashboard_list: { Args: { p_metric: string; p_from: string; p_to: string; p_limit?: number; p_offset?: number }; Returns: Json }
+      report_customer_referrals: { Args: { p_from: string; p_to: string; p_limit?: number; p_offset?: number }; Returns: Json }
       // Paid service schedule (20270317100000)
       get_customer_paid_service: { Args: { p_customer_id: string }; Returns: Json }
       // Customer interest + opportunities (20270316100000)

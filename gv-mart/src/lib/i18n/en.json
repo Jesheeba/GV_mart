@@ -6671,7 +6671,8 @@
       "coverage": "Coverage",
       "insights": "Sales Insights",
       "monthlyExpenses": "Monthly Expenses",
-      "referralBonus": "Referral Bonus"
+      "referralBonus": "Referral Bonus",
+      "customerDashboard": "Customer Dashboard"
     },
     "serviceOverview": {
       "sections": {
@@ -7243,7 +7244,56 @@
         "voided": "Voided"
       }
     },
-    "staff": "Staff"
+    "staff": "Staff",
+    "customerDashboard": {
+      "boxes": {
+        "total": "Total Customers",
+        "new": "New Customers",
+        "active": "Active Customers",
+        "inactive": "Inactive Customers",
+        "repeat": "Repeat Customers",
+        "reactivated": "Reactivated Customers",
+        "retention": "Customer Retention Rate",
+        "existingRevenue": "Existing Customer Revenue",
+        "newRevenue": "New Customer Revenue",
+        "rating": "Average Customer Rating",
+        "serviceDue": "Customers with Service Due",
+        "amcRenewalDue": "AMC Renewal Due",
+        "crossSell": "Cross-Sell & Upgrade Opportunities",
+        "escalation": "Unresolved Customer Escalations",
+        "referrals": "Referral Customer List",
+        "rewards": "Rewards"
+      },
+      "repeatRate": "Repeat rate {{pct}} of {{n}} transacting",
+      "retentionSub": "{{retained}} of {{start}} active at the start still active",
+      "customersN": "{{n}} customers",
+      "ratingsN": "{{n}} ratings",
+      "serviceDueSub": "Paid or AMC service overdue or due within {{days}} days",
+      "referralsSub": "Customers referred in this period",
+      "pointsValue": "{{n}} pts",
+      "rewardsSub": "{{redeemed}} pts redeemed · {{n}} customers (referral points)",
+      "asOf": "Figures as of {{date}} (the period has not ended yet).",
+      "openList": "Open the customers behind {{name}}",
+      "footnote": "Active = a bill or completed service in the last 12 months (Settings). Revenue is net of GST, as in the sales reports. Legacy imported customers are never counted as New. \"–\" = nothing to divide by.",
+      "emptyList": "No customers.",
+      "pageOf": "Page {{page}} of {{pages}} · {{count}} customers",
+      "prevPage": "Previous page",
+      "nextPage": "Next page",
+      "referrals": {
+        "referrer": "Referrer",
+        "customer": "Referred customer",
+        "date": "Date",
+        "status": "Status",
+        "kind": {
+          "customer": "customer",
+          "staff": "staff"
+        },
+        "statuses": {
+          "converted": "Bought",
+          "pending": "Not bought yet"
+        }
+      }
+    }
   },
   "accounts": {
     "title": "Accounts",

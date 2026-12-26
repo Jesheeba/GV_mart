@@ -7957,6 +7957,11 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Regression: full vitest **2132 passed / 17 skipped** (i18n parity + keysComplete included); `tsc -p tsconfig.app.json` clean; oxlint shows nothing on changed files; `vite build` OK.
 - Not yet run: browser E2E as the test technician (a live login writes a login-session row, so it needs owner OK under the no-DB-write rule). Real-iPhone check (AC1/3/4) needs a technician.
 
+## customer-dashboard — Customer Management Phase 5 (2026-12-26)
+- **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-26_customer_dashboard.rehearsal.sql`, ends in a RAISE): written, NOT YET RUN. It covers per-customer keys (New, AC11 reactivated + repeat, legacy, retained, inactive, cancelled bill, service due, test / archived excluded, AC10), dashboard counts, revenue (new + existing = `_report_invoice_base` net), rating average, points, AC2 for every key, paging, Working Dashboard match (fixture + real org), referral list, last year, future cut, access (sales_admin, anon, other org) and input refusals, plus real-org timings.
+- Rollback exercise and residue check written, not run.
+- **App:** `customerDashboard.test.ts` 48/48 (key list = SQL, what each call sends, paging order, "–" on zero, en + ta labels, 16 boxes). tsc clean; oxlint clean; full suite 2955 pass / 0 fail / 17 skipped.
+
 ## paid-service-schedule — Customer Management Phase 4 (2026-12-26)
 - **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-26_paid_service_schedule.rehearsal.sql`, ends in a RAISE): **63/63 pass** on live 2026-12-26 (rolled back). It covers AC7, AC8 (no backlog, missed stays overdue), AC9 (AMC hides, AMC end and cancellation restart), completion moves the due (open / delivery tickets don't), warranty / voided / other-product warranty, want No / Yes / unanswered, staff first due (range, cleared by a purchase date, old 8-argument call), interval 6 and month end, test / removed / archived excluded, card window 0 / 7, AC2 card count = list, access (anon, technician, other org, helper not callable), the interval column grant, and real-org timings.
 - Failure found and fixed: the first run stopped at the AMC-cancel step. The `amc_contracts_cancel_reason_required` check needs a cancel_reason, so this was a test bug; the test now sets one. Re-run: 63/63.

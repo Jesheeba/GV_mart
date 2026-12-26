@@ -122,6 +122,11 @@
 - Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
 - Migration 20270224100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Applied live 2026-12-21 (renumbered from 20270223100000 after a parallel-session version clash); merged to main.
 
+## feat(customer-dashboard): shared customer metrics + Customer Dashboard (Customer Management Phase 5, 2026-12-26; migration 20270318100000 NOT applied, branch only)
+- Reports → Customer Dashboard (master only): 14 KPI boxes + Referral Customer List + Rewards for Day / Week / Month / Year / Custom, compared with the same period last year. Every box opens its customers (paginated) → profile.
+- One shared SQL place, `_customer_metrics`: per-customer metric keys, revenue, rating, points. Base = the Working Dashboard's card facts, so Total / Inactive / AMC Renewal Due match the cards. Revenue = the sales reports' net revenue (`_report_invoice_base`).
+- Migration 20270318100000: new read-only functions only, plus rollback. Filters and export are left for Phase 6.
+
 ## feat(paid-service-schedule): paid service schedule + Paid Service Due card (Customer Management Phase 4, 2026-12-26; migration 20270317100000 APPLIED LIVE 2026-12-26, merged to main)
 - Each owned unit with want service = Yes and no AMC / warranty cover gets a next paid service, calculated live (`_paid_service_units`): last completed service (or purchase date, or a staff first due) + N months, never earlier than the day the schedule started; a missed due stays overdue once.
 - Customers page: card 8 "Paid Service Due" (overdue + next 7 days, window in Settings → Customer profile). Customer Data: Existing products shows each unit's paid service (date + Overdue / Due soon, or AMC / warranty / not wanted / needs first due) and Book service (existing New Complaint page); the unit dialog asks for a first due when there is no purchase date. Masters → Product categories: "Paid service every (months)", default 3.
