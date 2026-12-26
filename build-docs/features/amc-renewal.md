@@ -26,9 +26,10 @@ Track each expiring AMC to a clear result: renewed, still being followed up, or 
 | Remarks / reason | amc_renewals |
 
 ### State machine
-- `pending -> follow_up` Follow-up saved: reason + next date required; task due date moves, original due date kept
+- `pending -> follow_up` any call result other than renewed or declined; see [amc-call-outcomes](amc-call-outcomes.md). Next date set; original due date kept
 - `follow_up -> follow_up` each further call is logged
 - `pending | follow_up | declined -> renewed` any new contract for the same customer + product, from any sale path; task closes, reminders stop
+- `declined -> follow_up` customer changes their mind: Reopen, with a next date
 - `pending | follow_up -> declined` customer refused: reason required; task closes; contract stays in "Expired - Not Renewed"
 - Online steps (`link opened`, `payment started`, `dropped off`) are kept on `amc_renewals` and do not change this status: see [amc-online-renewal](amc-online-renewal.md)
 - `renewed -> follow_up` the new contract is cancelled before the old one's expiry + 30 days: task reopens

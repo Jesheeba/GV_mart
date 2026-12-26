@@ -7,7 +7,7 @@ Every AMC or warranty visit promised at sale stays on record with its original d
 ### Data model
 `service_commitments`, one row per promised visit
 - `id, org_id, contract_id` or `warranty_id` (exactly one), `visit_no`; unique per contract and per warranty
-- `covered_by_commitment_id` null: a warranty visit served by the AMC visit of the same product (decision D7)
+- `covered_by_commitment_id` null: a warranty visit served by the AMC visit of the same product (D7). Paired when both are for the same customer and product and fall within 15 days; one job, completing it completes both rows; both show "AMC + Warranty". Two warranties on one product are two units: only one pairs, the other keeps its own visit
 - `original_due_date date not null`: never changes (trigger refuses, every role)
 - `current_due_date date`: moves on reschedule
 - `ticket_id` null, `on delete set null`: the job currently serving it

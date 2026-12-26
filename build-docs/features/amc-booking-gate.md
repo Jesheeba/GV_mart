@@ -12,7 +12,7 @@ A customer can ask for the service with one tap, but nothing is booked until sta
 - `confirmed -> waiting`: visit rescheduled without a technician, or the job is passed back
 
 ### Interfaces
-- `approve_service_visit(p_commitment_id, p_date, p_from, p_to, p_technician_id)`: ops or the call handler. Moves the appointment and assigns through the existing `assign_ticket_technician` checks (busy, leave). A date other than the promised one needs a reason.
+- `approve_service_visit(p_commitment_id, p_date, p_from, p_to, p_technician_id)`: ops or the sales person holding the task. Technician may be left on Automatic: the existing engine picks a free one for that time. The operations manager can change it later. Moves the appointment and assigns through the existing `assign_ticket_technician` checks (busy, leave). A date other than the promised one needs a reason.
 - `mark_visit_call_ready(p_commitment_id)`: service role only.
 - `reject_booking_request(p_commitment_id, p_note)`.
 - Webhook: "Book now" joins the exact-label matching in `wa-visit-reply.ts`. Accepted only from a phone that got the service message in the last 14 days. Customer gets one reply: "Thanks, our team will call you to confirm."

@@ -26,8 +26,12 @@ Renewal rule 1 (7 days before) and rule 3 (every Monday) overlap. Resolved: Mond
 - `run_amc_automation_now()` for master, safe to press repeatedly.
 
 ### Assignment
-- Renewal: Settings "AMC renewals handled by" -> if empty, the staff member who sold the AMC (active, not a technician) -> else unassigned + alert.
-- Service, before approval: Settings "Service calls handled by" -> if empty, unassigned + alert.
+- Service calls and renewals: round robin over active sales persons (`sales_admin`) who are not paused (`profiles.receives_new_leads`, the existing pause switch).
+  - Same idea as `_lead_rr_pick`: whoever got a call longest ago is next. Own table `amc_call_rotation`, so AMC calls do not change whose turn it is for leads. Same per-organisation lock.
+  - One customer with several items due in the same week goes to one person, so the customer gets one call.
+  - A task keeps its person through call-backs and carry-over. Reassigning by hand does not move the rotation.
+  - Person paused or deactivated: their open AMC calls are shared out again on the next run.
+  - Nobody available: unassigned + alert to the operations manager.
 - Service, after approval: the technician chosen by the office; follows later reassignment.
 
 ### Daily carry-over (AMC and warranty tasks only)
@@ -54,8 +58,6 @@ Renewal rule 1 (7 days before) and rule 3 (every Monday) overlap. Resolved: Mond
 | Renewal WhatsApp, days before expiry | 7, 3, 1 | up to 5 values, 0-60 |
 | Service message, days before visit | 3 | 0-14 |
 | Escalate after days overdue | 2 | 1-30 |
-| AMC renewals handled by | empty | active office staff |
-| Service calls handled by | empty | active office staff |
 | Renewal started but not paid, minutes until follow-up | 30 | 10-1440 |
 
 ## Impact map
@@ -74,7 +76,8 @@ Renewal rule 1 (7 days before) and rule 3 (every Monday) overlap. Resolved: Mond
 - Sunday or non-working due date: visits already move to a working day; renewal tasks keep the date and simply show next day.
 
 ## Acceptance criteria
-- AC1: contract expiring in 7 days gets exactly one task, assigned per the rule.
+- AC1: contract expiring in 7 days gets exactly one task, assigned by round robin.
+- AC9: with 2 sales persons and 6 customers due, each gets 3; one paused person gets none; lead rotation is unchanged.
 - AC2: Monday batch covers Monday to Sunday; a missed Monday is caught up on the next run.
 - AC3: running weekly + daily + manual together creates no duplicates.
 - AC4: unassigned task alerts every active operation admin once.

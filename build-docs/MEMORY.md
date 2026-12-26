@@ -551,8 +551,9 @@
 - Owner: New Sale takes a sale date; staff 30 days back, master within the current financial year; the bill carries that date and the entry time is kept.
 - Old sales (2020 onwards) do not go through New Sale (stock, GST bills, WhatsApp); Excel import proposed, open.
 
-## Open (2026-12-26) — AMC working module
-- Plan written, waiting for owner approval and answers D1-D9 (PLAN.md section 6, revision 2 with the owner's change requests). No code or database change yet.
+## Decisions (2026-12-26) — AMC working module
+- Decisions: PLAN.md section 6. Sales persons call, round robin (own rotation table, not the lead one); all call results in features/amc-call-outcomes.md; AMC page = master + operation_admin; one visit counts for AMC and warranty on the same product; Mohanraj and Marimuthu are real.
+- Consent guard: a customer's STOP is enforced only in `sendMessage` (`_shared/wa-consent.ts`). A new event key is treated as non-job until it is added to the JOB list there.
 - Found: no automatic WhatsApp message checks STOP. `runAmcReminders` also does not skip renewed or cancelled contracts, and runs inside quiet hours. Fixed in feature whatsapp-consent-guard.
 - Found: both live AMC contracts have 0 visit tickets (deleted in the 2026-12-19 clean-up).
 - Found: a product sold with AMC and warranty gets both visit schedules, often on the same day. Decision D7.

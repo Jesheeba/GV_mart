@@ -1,4 +1,4 @@
-# PLAN — AMC Working Module (2026-12-26, revision 2, WAITING FOR APPROVAL)
+# PLAN — AMC Working Module (2026-12-26, revision 3, owner answers recorded)
 
 Branch `feat/amc-working-module` (from main 218e4c8b), worktree `_local_only/worktrees/amc-working-module`.
 Revision 2 adds the owner's change requests: carry-over, warranty visits, Book now + approval, online renewal, row actions, customer lookup. Files, endpoints, jobs and tests: [AMC_CHANGE_MAP.md](AMC_CHANGE_MAP.md).
@@ -43,16 +43,14 @@ Release 1 = 0. Release 2 = 1-5. Release 3 = 6 and 7a. Release 4 = 7b, when a gat
 - **AMC and warranty on one product give two visits on the same day** (Mohanraj and Marimuthu: both schedules have 1 March 2027). See D7.
 - **"Not Renewed" never ends.** "Customer declined" with a reason closes it (D2).
 
-## 6. Decisions needed (recommendation first)
-- **D1 Renewal owner:** one person in Settings, else the seller, else Operations Head alerted.
-- **D2 "Customer declined"** as a final result.
-- **D3 One task per visit:** office call first, then the technician's job. Replaces the first plan's version.
-- **D4 Renewal messages** 7, 3, 1 days before.
-- **D5 Mohanraj, Marimuthu:** real (restore AMC and warranty visits) or test?
-- **D6 AMC page:** master + Operations Head.
-- **D7 AMC and warranty on one product:** one visit counts for both. Alt: two separate visits.
-- **D8 Service calls handled by:** who is the default person?
-- **D9 Payment gateway:** which company, and who opens the account?
+## 6. Owner decisions (2026-12-26)
+- **D1 / D8 Calls:** sales persons make the service and renewal calls, shared by round robin. No named person in Settings.
+- **D2 Customer says no:** can be closed with a reason, and every other result is available too: call back, another day, another person and more. Full lists in [amc-call-outcomes](features/amc-call-outcomes.md).
+- **D5** Mohanraj and Marimuthu are real: restore their AMC and warranty visits.
+- **D6 AMC page:** master and operations manager (`operation_admin`).
+- **D7 AMC and warranty on one product:** one visit counts for both, and it is marked as covering both.
+- Not objected to, taken as agreed: D3 one task per visit, D4 renewal messages 7, 3, 1 days before.
+- Open: **D9** payment gateway (release 4 only).
 
 ## 7. Needed from the owner
 - Awareness video link(s). `video_library` is empty.

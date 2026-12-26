@@ -5,10 +5,10 @@ Paths under `gv-mart/`. Final migration numbers are set at apply time; live max 
 ## Migrations (each with rollback, SQL test, rehearsal)
 | Order | Name | Contents |
 |---|---|---|
-| 1 | `wa_consent_guard` | outbox status `skipped_opted_out` |
+| - | consent guard | none needed |
 | 2 | `service_commitments` | ledger, delay log, triggers, backfill, reschedule / job / history RPCs, delete guard |
 | 3 | `amc_renewals` | renewal link, table, list / follow-up / renew RPCs |
-| 4 | `amc_automation` | `tasks.agreed_due_date`, unique indexes, run log, settings, tick, guard, cron |
+| 4 | `amc_automation` | `tasks.agreed_due_date`, unique indexes, run log, settings, call rotation, tick, guard, cron |
 | 5 | `service_booking_gate` | booking columns, approve / reject / call-ready RPCs, auto-assign re-issue |
 | 6 | `amc_renew_links` | link tokens, drop-off marks |
 | 7 | `amc_renewal_payments` | orders, webhook function, payment method (after the gateway decision) |
@@ -38,7 +38,7 @@ Paths under `gv-mart/`. Final migration numbers are set at apply time; live max 
 - New in `src/app/admin/amc/`: `AmcRenewalTab`, `ServiceTrackingTab`, `CustomerServiceHistory`, `RenewAmcDialog`, `ApproveVisitDialog`
 - New in `src/app/admin/tasks/`: `AmcRenewalTaskPanel`, `ServiceCommitmentTaskPanel`
 - New: `src/lib/serviceVariance.ts`, `src/app/public/RenewAmcPage.tsx`, `src/services/publicRenewal.ts`
-- Functions: `_shared/whatsapp.ts`, new `_shared/wa-message-class.ts`, `_shared/wa-visit-reply.ts`, `_shared/wasi-webhook.handler.ts`, `wa-scheduled-tasks/index.ts`
+- Functions: `_shared/whatsapp.ts`, new `_shared/wa-consent.ts`, `_shared/wa-visit-reply.ts`, `_shared/wasi-webhook.handler.ts`, `wa-scheduled-tasks/index.ts`
 
 ## Edge-case test plan
 Run in SQL (rolled back) unless marked UI, FN (function unit test) or PHONE (test phone).
@@ -69,6 +69,10 @@ Run in SQL (rolled back) unless marked UI, FN (function unit test) or PHONE (tes
 - X5 expired with pending visits: still listed and serviceable. X6 renewed early: old visits stay, new start = old expiry
 - X7 AMC + warranty on one product: one task, both ledgers completed (if D7 is approved). X8 voided warranty: visits cancelled
 - X9 plan prices, old invoices and reports identical before and after migration (totals compared)
+
+**Calls and round robin**
+- R1 even share; R2 paused or inactive person skipped, open calls shared again; R3 two runs at once never give one call to two people; R4 lead rotation unchanged
+- R5 every call result: right date, status and required fields; R6 third no-answer alerts; R7 declined then reopened; R8 AMC + warranty: one job completes both, only one pairs when there are two warranties
 
 **Consent and access**
 - C1-C6 = consent guard AC1-AC6. C7 anon, customer and other-organisation access refused on every new table and RPC

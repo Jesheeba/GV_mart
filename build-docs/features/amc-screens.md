@@ -29,11 +29,11 @@ Every button shows a count. The Month button is added beside the 8 agreed ones.
 Customer AMC profile: name and plan, start, expiry, committed, completed `X / Y`, overdue, upcoming. A customer with several AMCs gets a contract picker, newest first.
 Ledger columns: Service (1st, 2nd, 3rd, 4th ...), Due Date (original), Actual Date, Status, Early / Late, Reason. Example: due 10/6, done 12/6, "2 days late"; done 8/6, "2 days early". A rescheduled visit expands to show each move.
 - **Green** Completed. **Red** Pending, date passed. **Blue** Upcoming. Cancelled is grey. The word is always shown with the colour.
-- AMC and warranty visits are separate groups under the customer. The present contract page (`/admin/amc/:id`) uses the same component.
+- AMC and warranty visits are separate groups under the customer. A visit that counts for both carries the mark "AMC + Warranty" in both groups. The present contract page (`/admin/amc/:id`) uses the same component.
 
 ### My Tasks (task detail panel, same pattern as `WaterFollowupTaskPanel`)
-- Renewal: the 10 fields + Call, WhatsApp, Follow-up, Renew AMC. Follow-up asks: call back later (reason + next date) or customer declined (reason).
-- Service: visit, customer, due dates, variance + Approve / Confirm, Call, WhatsApp, Open job, "Could not do it" (pending reason + next appointment date, both required).
+- Renewal: the 10 fields + Call, WhatsApp, Follow-up, Renew AMC. Call result: the renewal list in [amc-call-outcomes](amc-call-outcomes.md).
+- Service: visit, customer, due dates, variance + Approve / Confirm, Call, WhatsApp, Open job. Before approval, call result: the service list in [amc-call-outcomes](amc-call-outcomes.md). After approval, "Could not do it" (pending reason + next appointment date, both required).
 
 Call = `tel:` link. WhatsApp = opens a chat from the staff member's own phone (existing pattern); automatic messages are feature 6.
 
