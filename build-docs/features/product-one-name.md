@@ -1,4 +1,4 @@
-# One product name + quick-add in every picker (2026-12-24) — APPROVED + built 2026-12-24, migration NOT applied
+# One product name + quick-add in every picker (2026-12-24) — APPROVED + built 2026-12-24, migration LIVE 2026-12-26
 
 ## Purpose
 - Staff see and enter one full product name (product name + model + brand) instead of three fields.

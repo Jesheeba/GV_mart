@@ -96,4 +96,4 @@ Branch `feat/sales-kpi-cards` (from origin/main 5157d276), worktree `_local_only
 ---
 
 # One product name + quick-add (2026-12-24, approved)
-- `features/product-one-name.md`. Built on branch feat/product-one-name; next: apply migration 20270304100000, then merge and deploy.
+- `features/product-one-name.md`. Built; migration 20270304100000 LIVE 2026-12-26, merged to main.

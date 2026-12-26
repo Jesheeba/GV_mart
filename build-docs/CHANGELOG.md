@@ -1,7 +1,7 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
-## feat(product-one-name): one full product name, and "+ Add" in every product/spare picker (2026-12-24, migration NOT applied)
+## feat(product-one-name): one full product name, and "+ Add" in every product/spare picker (2026-12-24, migration LIVE 2026-12-26)
 - Brand and Model boxes removed from every form; products show as one name (name + model + brand, nothing repeated) in the admin, technician and customer apps.
 - "+ Add product" / "+ Add spare" in New Sale, Quotations, Purchase, Bill entry, New Complaint, ticket editor, Convert to sale, Sell AMC, Rent out, spare hand-over, Suppliers and the Masters panels. The new item is selected at once.
 - Who: master, sales_admin, operation_admin; New Sale and Rent out are master only (they also ask opening stock).
