@@ -1,6 +1,6 @@
 # Sale date on New Sale (2026-12-26)
 
-Status: BUILT on feat/sale-date, tested on a local database. Migration 20270318100000 NOT applied live, screens NOT merged. Order: database first, then screens (an old database ignores the date and bills today).
+Status: SHIPPED 2026-12-26. Migration 20270318100000 applied live, then screens merged to main. Rollback order: screens first, then database (an old database ignores the date and bills today).
 
 ## Purpose
 - A sale made yesterday (or up to a few weeks ago) but not billed yet must be entered with its real date, so warranty, AMC visits and service reminders run from that date.

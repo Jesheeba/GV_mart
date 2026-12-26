@@ -19069,9 +19069,10 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
   - Live counts equal the rehearsal's.
 - Merged origin/main (docs-only conflicts, both sides kept). tsc clean; full suite 2346 pass / 17 skipped.
 
-## sale-date (2026-12-26, migration 20270318100000, NOT applied live)
+## sale-date (2026-12-26, migration 20270318100000)
 - Database: throwaway local PostgreSQL built from the repo migrations (15 of 516 older files do not replay there, none of them sale code; both re-issued functions match the live md5). Live was only read.
 - supabase/tests/sale_date.test.sql: 23/23 (AC1-AC6, limits, delivery, grants). Rollback restores both functions to the live md5 and grants.
 - 19 existing sale / AMC / warranty suites, same result before and after the migration: 13 all pass; payment_modes, no_gst_bill and amc_visits have failures that are also there without the change (local database); gst_inclusive_toggle, invoice_numbers and referral_sources cannot run there.
 - src/lib/saleDate.test.ts 4/4. Browser (saving blocked): default today, yesterday, future, last year and cleared date behave as designed.
+- Live apply 2026-12-26: 18 bills unchanged (same checksum), function bodies match the file, anon has no access.
 - Not tested: an actual save from the screen with the new database function; create_sale_with_referrer with a date (it passes the cart through unchanged).

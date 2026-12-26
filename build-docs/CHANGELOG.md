@@ -1,8 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
-## feat(sale-date): choose the sale date on New Sale (2026-12-26, NOT live yet)
+## feat(sale-date): choose the sale date on New Sale (2026-12-26)
 - Sale date box on the first step (default today). Bills, bill lines, warranty, AMC and the customer's product run from it. Staff 30 days back, master to 1 April, no future dates; checked on the server too.
-- Migration 20270318100000 (create_sale, _sale_create_line_invoice, invoices.entered_at). Apply before merging the screens. Doc: features/sale-date.md.
+- Migration 20270318100000 (create_sale, _sale_create_line_invoice, invoices.entered_at). Applied live 2026-12-26. Doc: features/sale-date.md.
 
 ## feat(product-form): Category comes first (2026-12-26)
 - Field order is now Category, Product name (full name: product / brand / model), Selling price, in Masters → Products and every "+ Add product" box. No DB change.
