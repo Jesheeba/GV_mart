@@ -96,8 +96,8 @@ function QuickAddItemDialog({
     },
   ]
   const fields: CrudFieldDef[] = [
-    { key: "name", label: t(isProduct ? "masters.products.name" : "masters.spares.name"), type: "text", required: true, placeholder: isProduct ? t("masters.products.namePlaceholder") : undefined },
     ...(isProduct ? productFields : []),
+    { key: "name", label: t(isProduct ? "masters.products.name" : "masters.spares.name"), type: "text", required: true, placeholder: isProduct ? t("masters.products.namePlaceholder") : undefined },
     { key: "price", label: t("masters.products.price"), type: "number", step: "0.01", required: true, min: 1 },
     { key: "hsn_code", label: t("masters.products.hsn"), type: "text", pattern: "\\d{4,8}", patternMessage: t("masters.errors.hsnInvalid") },
     ...(isProduct ? [{ key: "warranty_months", label: t("masters.products.warrantyMonths"), type: "number" as const, min: 1, placeholder: "12", ...wholeNumber }] : []),
