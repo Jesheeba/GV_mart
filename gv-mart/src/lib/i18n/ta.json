@@ -1300,7 +1300,7 @@
       "name": "பொருள் பெயர்",
       "brand": "பிராண்ட்",
       "model": "மாடல்",
-      "productCategory": "வகை",
+      "productCategory": "பொருள் வகை",
       "productCategoryPlaceholder": "வகையைத் தேர்ந்தெடுக்கவும், அல்லது புதியதைச் சேர்க்க தட்டச்சு செய்யவும்",
       "productCategoryPlaceholderReadOnly": "வகையைத் தேர்ந்தெடுக்கவும்",
       "addNewCategory": "+ புதிய வகையைச் சேர்: \"{{value}}\"",
@@ -2775,7 +2775,7 @@
       "noOwnedEquipment": "வாடிக்கையாளரின் வரலாற்றில் பொருட்கள் இல்லை. புதியதைச் சேர்க்க 'புதியது' தேர்ந்தெடுக்கவும்.",
       "brand": "பிராண்ட்",
       "model": "மாடல்",
-      "product": "பொருள்",
+      "product": "பொருள்/பிராண்ட்/மாடல்",
       "productSearchPlaceholder": "பொருள், மாடல் அல்லது பிராண்டைத் தேடுங்கள்…",
       "notInInventoryPopup": {
         "title": "தயாரிப்பு இருப்பில் இல்லை",
