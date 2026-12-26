@@ -4,6 +4,9 @@
 - STOP / STOP ALL are now checked in `sendMessage`, for every sender and retry.
 - AMC renewal reminders skip cancelled and already renewed contracts and go out only 8 am - 9 pm.
 
+## feat(service-filter-chips): status and type buttons on the Service page (2026-12-26)
+- Row 1: All, Open (was Unassigned), Assigned (new), Pending, Completed, Cancelled, Overdue. Row 2: Paid, Warranty, AMC, Rent, Rework. Missing product and Repeat complaint buttons removed. No DB change.
+
 ## feat(quote-builder-editor): one page to build and edit quotations, with the print layout (2026-12-26, no migration)
 - New and Edit share one page with a live preview of the printed sheet. Per quote: price, specs, quantity-only items, inclusions, exclusions, terms, advance; each block can be hidden without losing its text.
 - Quick Add for product, specification, additional item, inclusion, exclusion, clause. Only master can also save to the catalogue.
@@ -147,6 +150,21 @@
 - 6 cards on top: Total sales (target bar + % achieved), Product (units), Spare (invoices), AMC (AMC sold), Collected (green), Outstanding (red); With/Without GST toggle; change lines vs Compare With.
 - Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
 - Migration 20270224100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Applied live 2026-12-21 (renumbered from 20270223100000 after a parallel-session version clash); merged to main.
+
+## feat(customer-reports): approved customer reports + common filters / export (Customer Management Phase 6, 2026-12-26; migration 20270325100000 LIVE 2026-12-26)
+- Reports → Customer Reports (master only), with five sections:
+  - Base & growth: Report 1 table and the new-customers-by-month chart.
+  - Retention & loyalty: Report 2 table, inactivity analysis, and the inactive list with editable reason and follow-up.
+  - Value segments: 3C.
+  - Segmentation & intelligence: 4A ownership, 4B water, 4C matrix, 4D completeness.
+  - Customer experience: 6B ratings and 6D reasons, which can be recorded on ratings of 3★ or fewer.
+- Every number opens its customers (count = list). Tables sort on every column; columns can be shown, hidden and re-arranged. CSV and print export use the current filters and are logged.
+- Area / Product / Customer type / Source / Status filters on the Customer Dashboard and on every report. There is no Branch filter, because the app has none.
+- Migration 20270325100000:
+  - 5 columns: 2 settings, 2 customers, 1 ratings.
+  - `_customer_metrics` re-issued with `churned`, last activity and purchase count; 3 dashboard RPCs re-issued with optional `p_filters`.
+  - 6 read RPCs and 3 audited writes, plus a rollback.
+- Settings → Customer profile: value ranges (4 thresholds) and upgrade age (default 5 years).
 
 ## feat(customer-dashboard): shared customer metrics + Customer Dashboard (Customer Management Phase 5, 2026-12-26; migration 20270322100000 LIVE 2026-12-26)
 - Reports → Customer Dashboard (master only): 14 KPI boxes + Referral Customer List + Rewards for Day / Week / Month / Year / Custom, compared with the same period last year. Every box opens its customers (paginated) → profile.

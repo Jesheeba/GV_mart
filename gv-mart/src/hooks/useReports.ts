@@ -5,6 +5,8 @@ import * as salesMgmt from "@/services/salesManagement"
 import * as salesKpi from "@/services/salesKpi"
 import * as serviceMgmt from "@/services/serviceManagement"
 import * as customerDash from "@/services/customerDashboard"
+import * as customerRep from "@/services/customerReports"
+import type { CustomerFilters } from "@/services/customerReports"
 import type { CreateExpenseInput, DateRange } from "@/services/reports"
 
 export function useExpensesList(orgId: string | undefined, range: DateRange) {
@@ -219,28 +221,65 @@ export function useCustomerTotals(orgId: string | undefined, range: DateRange) {
 }
 
 // ── Customer Dashboard (build-docs/features/customer-dashboard.md; master only) ──
-export function useCustomerDashboard(enabled: boolean, range: DateRange) {
+export function useCustomerDashboard(enabled: boolean, range: DateRange, filters: CustomerFilters = {}) {
   return useQuery({
-    queryKey: ["reports", "customerDashboard", range],
-    queryFn: () => customerDash.getCustomerDashboard(range),
+    queryKey: ["reports", "customerDashboard", range, filters],
+    queryFn: () => customerDash.getCustomerDashboard(range, filters),
     enabled,
   })
 }
 
 /** One page of a box's customers; `metric` null = dialog closed (no query). */
-export function useDashboardCustomers(metric: customerDash.MetricKey | null, range: DateRange, page: number) {
+export function useDashboardCustomers(metric: customerDash.MetricKey | null, range: DateRange, page: number, filters: CustomerFilters = {}) {
   return useQuery({
-    queryKey: ["reports", "customerDashboard", "list", metric, range, page],
-    queryFn: () => customerDash.listDashboardCustomers(metric!, range, page),
+    queryKey: ["reports", "customerDashboard", "list", metric, range, page, filters],
+    queryFn: () => customerDash.listDashboardCustomers(metric!, range, page, filters),
     enabled: !!metric,
   })
 }
 
-export function useDashboardReferrals(open: boolean, range: DateRange, page: number) {
+export function useDashboardReferrals(open: boolean, range: DateRange, page: number, filters: CustomerFilters = {}) {
   return useQuery({
-    queryKey: ["reports", "customerDashboard", "referrals", range, page],
-    queryFn: () => customerDash.listReferrals(range, page),
+    queryKey: ["reports", "customerDashboard", "referrals", range, page, filters],
+    queryFn: () => customerDash.listReferrals(range, page, filters),
     enabled: open,
+  })
+}
+
+// Customer reports (Phase 6) ------------------------------------------------------------------------------------------
+export function useCustomerReports(enabled: boolean, range: DateRange, filters: CustomerFilters) {
+  return useQuery({
+    queryKey: ["reports", "customerReports", range, filters],
+    queryFn: () => customerRep.getCustomerReports(range, filters),
+    enabled,
+  })
+}
+
+export function useNewByMonth(year: number, filters: CustomerFilters) {
+  return useQuery({ queryKey: ["reports", "customerReports", "newByMonth", year, filters], queryFn: () => customerRep.getNewByMonth(year, filters) })
+}
+
+/** One page of the customers holding all `keys`; null = dialog closed. */
+export function useReportCustomers(keys: string[] | null, range: DateRange, filters: CustomerFilters, page: number) {
+  return useQuery({
+    queryKey: ["reports", "customerReports", "list", keys, range, filters, page],
+    queryFn: () => customerRep.listReportCustomers(keys!, range, filters, page),
+    enabled: !!keys,
+  })
+}
+
+export function useInactiveCustomers(range: DateRange, filters: CustomerFilters, sort: customerRep.InactiveSort, desc: boolean, page: number) {
+  return useQuery({
+    queryKey: ["reports", "customerReports", "inactive", range, filters, sort, desc, page],
+    queryFn: () => customerRep.listInactive(range, filters, sort, desc, page),
+  })
+}
+
+export function useFeedbackList(by: { stars?: number; reason?: customerRep.Reason | "none" } | null, range: DateRange, filters: CustomerFilters, page: number) {
+  return useQuery({
+    queryKey: ["reports", "customerReports", "feedback", by, range, filters, page],
+    queryFn: () => customerRep.listFeedback(range, filters, by!, page),
+    enabled: !!by,
   })
 }
 

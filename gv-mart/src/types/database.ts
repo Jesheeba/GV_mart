@@ -880,6 +880,8 @@ export type Database = {
           // Customer Data form (20270227100000).
           external_water_source: Database["public"]["Enums"]["water_source_type"] | null
           water_problems_reviewed_at: string | null
+          inactivity_reason: string | null
+          next_follow_up_date: string | null
           google_review_requested_at: string | null
           google_review_requested_by: string | null
           created_at: string
@@ -918,6 +920,8 @@ export type Database = {
           water_recommended_solution?: string | null
           external_water_source?: Database["public"]["Enums"]["water_source_type"] | null
           water_problems_reviewed_at?: string | null
+          inactivity_reason?: string | null
+          next_follow_up_date?: string | null
           google_review_requested_at?: string | null
           google_review_requested_by?: string | null
           created_at?: string
@@ -956,6 +960,8 @@ export type Database = {
           water_recommended_solution?: string | null
           external_water_source?: Database["public"]["Enums"]["water_source_type"] | null
           water_problems_reviewed_at?: string | null
+          inactivity_reason?: string | null
+          next_follow_up_date?: string | null
           google_review_requested_at?: string | null
           google_review_requested_by?: string | null
           created_at?: string
@@ -5129,6 +5135,7 @@ export type Database = {
           stars: number
           review: string | null
           google_review_clicked: boolean
+          dissatisfaction_reason: string | null
           created_at: string
           updated_at: string
         }
@@ -5139,6 +5146,7 @@ export type Database = {
           stars: number
           review?: string | null
           google_review_clicked?: boolean
+          dissatisfaction_reason?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -5149,6 +5157,7 @@ export type Database = {
           stars?: number
           review?: string | null
           google_review_clicked?: boolean
+          dissatisfaction_reason?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -7612,6 +7621,8 @@ export type Database = {
           suggest_scale_remover_hardness_ppm: number
           suggest_ro_tds_ppm: number
           paid_service_due_window_days: number
+          customer_value_bands: number[]
+          upgrade_eligible_years: number
           rework_window_days: number
           rework_penalty_free_count: number | null
           rework_penalty_amount: number | null
@@ -7718,6 +7729,8 @@ export type Database = {
           suggest_scale_remover_hardness_ppm?: number
           suggest_ro_tds_ppm?: number
           paid_service_due_window_days?: number
+          customer_value_bands?: number[]
+          upgrade_eligible_years?: number
           amc_assign_window_days?: number
           amc_backdate_max_days?: number
           referral_point_value?: number
@@ -7820,6 +7833,8 @@ export type Database = {
           suggest_scale_remover_hardness_ppm?: number
           suggest_ro_tds_ppm?: number
           paid_service_due_window_days?: number
+          customer_value_bands?: number[]
+          upgrade_eligible_years?: number
           amc_assign_window_days?: number
           amc_backdate_max_days?: number
           referral_point_value?: number
@@ -9783,10 +9798,28 @@ export type Database = {
       }
       request_customer_water_test: { Args: { p_customer_id: string }; Returns: string }
       set_google_review_requested: { Args: { p_customer_id: string; p_requested: boolean }; Returns: undefined }
-      // Customer Dashboard (20270322100000)
-      report_customer_dashboard: { Args: { p_from: string; p_to: string }; Returns: Json }
-      report_customer_dashboard_list: { Args: { p_metric: string; p_from: string; p_to: string; p_limit?: number; p_offset?: number }; Returns: Json }
-      report_customer_referrals: { Args: { p_from: string; p_to: string; p_limit?: number; p_offset?: number }; Returns: Json }
+      // Customer Dashboard (20270322100000; p_filters + filter_options since 20270325100000)
+      report_customer_dashboard: { Args: { p_from: string; p_to: string; p_filters?: Json }; Returns: Json }
+      report_customer_dashboard_list: { Args: { p_metric: string; p_from: string; p_to: string; p_limit?: number; p_offset?: number; p_filters?: Json }; Returns: Json }
+      report_customer_referrals: { Args: { p_from: string; p_to: string; p_limit?: number; p_offset?: number; p_filters?: Json }; Returns: Json }
+      // Customer reports (20270325100000)
+      report_customer_reports: { Args: { p_from: string; p_to: string; p_filters?: Json }; Returns: Json }
+      report_customer_reports_list: { Args: { p_keys: string[]; p_from: string; p_to: string; p_filters?: Json; p_limit?: number; p_offset?: number }; Returns: Json }
+      report_customer_new_by_month: { Args: { p_year: number; p_filters?: Json }; Returns: Json }
+      report_customer_inactive_list: {
+        Args: { p_from: string; p_to: string; p_filters?: Json; p_sort?: string; p_desc?: boolean; p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
+      report_customer_feedback_list: {
+        Args: { p_from: string; p_to: string; p_filters?: Json; p_stars?: number; p_reason?: string; p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
+      set_customer_inactivity: { Args: { p_customer_id: string; p_reason: string; p_next_follow_up: string | null }; Returns: undefined }
+      set_rating_dissatisfaction_reason: { Args: { p_rating_id: string; p_reason: string | null }; Returns: undefined }
+      log_customer_report_export: {
+        Args: { p_report: string; p_format: string; p_from: string; p_to: string; p_filters: Json; p_rows: number }
+        Returns: undefined
+      }
       // Paid service schedule (20270317100000)
       get_customer_paid_service: { Args: { p_customer_id: string }; Returns: Json }
       // Customer interest + opportunities (20270316100000)

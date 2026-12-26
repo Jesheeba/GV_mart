@@ -1,5 +1,8 @@
 # MEMORY — build-docs project memory
 
+## Decisions 2026-12-26 (service-filter-chips)
+- Service page: "Open" = no technician yet, "Assigned" = technician given and not finished, Pending = both together. URL key for Open stays `unassigned`.
+
 ## Decisions 2026-12-22 (delivery hand-over, step F)
 - Units = every unit of the delivery ticket's sale (`coalesce(source_invoice_id, invoice_id)`): each active warranty + one row per unit sold without warranty. The sale does not store which lines were ticked for delivery, so the office form starts with all ticked and unticks what is not going.
 - Serial rules applied inline (not via `set_warranty_serial`): it lets only master / sales_admin change serials and operation_admin hands over. Empty -> filled, same -> confirmed, different -> master only, never one on another active warranty; audit_log row per change. Serial required for warranty units.
@@ -501,6 +504,19 @@
 - Move to Lead = master/sales_admin (existing lead-insert rule). Lead source `customer_data` (system row, also created on use). Leads go through the normal insert, so auto-assign / first follow-up / is_test / automation all run.
 - `move_lead_to_customer` sets `app.lead_moved_to_customer` so the delete trigger marks the opportunity Won (owner Section 0 answer 11); other deletes re-open it.
 - No FK on owner_id / created_by; lead_id FK has no action and the delete trigger clears it (avoids audited cascade updates during an org purge).
+
+### Phase 6 decisions (Customer reports, 2026-12-26)
+- One shared place: `_customer_report_keys` = `_customer_metrics` + every report bucket as a key. Each number is a key count and its list pages that key (AC2 by construction). Segment cells combine keys (`seg:area:X` + `active`).
+- The reports live in a separate "Customer Reports" tab (master only) next to the Customer Dashboard, with 5 sections. 3A/3B/5/6A/6C are not built (AC12).
+- Filters: Area (primary address) / Product (owned category) / Customer type (primary address type) / Source / Status (active at the as-of date). No Branch (decision 13). The dashboard got the same filters (optional `p_filters`); with a filter set, its revenue total = the filtered customers' revenue only.
+- Value bands: exactly 4 thresholds that fall from first to last (DB check), so 5 ranges with no gap or overlap; each range includes its lower bound. "No purchase yet" is a 6th row so the bands sum to Total. The spec's ranges are configurable; a fixed count of ranges was chosen to keep "no gaps / overlaps" provable.
+- Upgrade eligible = an active unit installed or bought more than `settings.upgrade_eligible_years` ago (default 5) [ASSUMED, spec].
+- Active Units = unit count (not customers), so it has no list; every other ownership cell counts customers.
+- Purchase frequency / year = bills ÷ transacting customers × 365 ÷ days [ASSUMED].
+- Inactivity reason (free text ≤200) + next follow-up date are plain columns on customers, edited only from the report through an audited master RPC. They do not create a task (no new automation; a possible follow-up).
+- Dissatisfaction reason = 5 fixed values on `ratings`; only for ≤3★; recorded by the master from the 6D list. "Reason not recorded" is shown as its own row.
+- Export = CSV + browser print (decision 14), logged as audit_log `EXPORT` before the download. The inactive-list CSV holds the whole list (one call, ≤20,000 rows).
+- Column re-ordering was added to the shared `useColumnPrefs`/`ColumnPicker` (optional; other reports unchanged).
 
 ### Phase 5 decisions (Customer Dashboard, 2026-12-26)
 - One shared place: `_customer_metrics(org, from, to)` gives per-customer metric keys; the dashboard counts them and the list pages them (AC2). Base = `_customer_card_facts` at the as-of date (period end cut at today), so the dashboard matches the Working Dashboard.

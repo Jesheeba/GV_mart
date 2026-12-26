@@ -5,12 +5,13 @@ import { istDayEndIso, istDayStartIso } from "@/lib/ist"
 import type { DateRange, PeriodValue } from "@/services/reports"
 
 /**
- * Service page primary filters, in display order. The chips OVERLAP on
- * purpose: Overdue and Unassigned are subsets of Pending; All is every ticket
+ * Service page status filters, in display order. "unassigned" is shown to staff as "Open" (owner 2026-12-26);
+ * the key stays so old ?filter= links work. The chips OVERLAP on purpose: Pending = Open + Assigned, and
+ * Overdue is a subset of Pending; All is every ticket
  * (added 2026-12-19 so a time period can show everything raised in it). One predicate per
  * filter feeds both the chip count and the list, so they cannot disagree.
  */
-export const PRIMARY_FILTERS = ["all", "overdue", "unassigned", "pending", "cancelled", "completed"] as const
+export const PRIMARY_FILTERS = ["all", "unassigned", "assigned", "pending", "completed", "cancelled", "overdue"] as const
 export type PrimaryFilter = (typeof PRIMARY_FILTERS)[number]
 
 /** `?filter=` from a link (e.g. the Service Overview report) -> a known primary filter, or null for anything else. */
@@ -18,11 +19,20 @@ export function parsePrimaryFilter(raw: string | null | undefined): PrimaryFilte
   return (PRIMARY_FILTERS as readonly string[]).includes(raw ?? "") ? (raw as PrimaryFilter) : null
 }
 
+/** Service page type filters, in display order. Installation and delivery have no chip (they show under every status chip). */
+export const TYPE_FILTERS = ["paid", "warranty", "amc", "rental", "rework"] as const
+export type TypeFilter = (typeof TYPE_FILTERS)[number]
+
+/** `?type=` (or the older `?rework=1` report link) -> a known type filter, or null for all types. */
+export function parseTypeFilter(params: URLSearchParams): TypeFilter | null {
+  const raw = params.get("type")
+  if ((TYPE_FILTERS as readonly string[]).includes(raw ?? "")) return raw as TypeFilter
+  return params.get("rework") === "1" ? "rework" : null
+}
+
 export type FilterableTicket = {
   status: Enums<"ticket_status">
   sla_due_at: string | null
-  product_id: string | null
-  unlisted_product_name: string | null
   /** AMC visits (migration 20261022100000): only needed to tell "not yet due" visits apart; optional so other callers are unaffected. */
   contract_id?: string | null
   type?: Enums<"ticket_type"> | string | null
@@ -65,10 +75,6 @@ export function isUnassignedPending(r: FilterableTicket, now?: number, windowDay
   return isPending(r, now, windowDays) && (r.appointments.length === 0 || r.appointments.every((a) => !a.technician_id))
 }
 
-export function isMissingProduct(r: Pick<FilterableTicket, "product_id" | "unlisted_product_name">) {
-  return !r.product_id && !r.unlisted_product_name
-}
-
 export function matchesPrimaryFilter(r: FilterableTicket, filter: PrimaryFilter, now: number, windowDays: number = DEFAULT_AMC_ASSIGN_WINDOW_DAYS): boolean {
   switch (filter) {
     case "all":
@@ -77,6 +83,8 @@ export function matchesPrimaryFilter(r: FilterableTicket, filter: PrimaryFilter,
       return isTicketOverdue(r, now)
     case "unassigned":
       return isUnassignedPending(r, now, windowDays)
+    case "assigned":
+      return isPending(r, now, windowDays) && !isUnassignedPending(r, now, windowDays)
     case "pending":
       return isPending(r, now, windowDays)
     case "cancelled":
@@ -87,7 +95,7 @@ export function matchesPrimaryFilter(r: FilterableTicket, filter: PrimaryFilter,
 }
 
 export function countByPrimaryFilter(rows: FilterableTicket[], now: number, windowDays: number = DEFAULT_AMC_ASSIGN_WINDOW_DAYS): Record<PrimaryFilter, number> {
-  const counts = { all: 0, overdue: 0, unassigned: 0, pending: 0, cancelled: 0, completed: 0 }
+  const counts = { all: 0, unassigned: 0, assigned: 0, pending: 0, completed: 0, cancelled: 0, overdue: 0 }
   for (const f of PRIMARY_FILTERS) counts[f] = rows.filter((r) => matchesPrimaryFilter(r, f, now, windowDays)).length
   return counts
 }
@@ -96,10 +104,10 @@ export function filterTickets<T extends FilterableTicket>(
   rows: T[],
   filter: PrimaryFilter,
   now: number,
-  opts: { missingProductOnly?: boolean; windowDays?: number } = {}
+  opts: { type?: TypeFilter | null; windowDays?: number } = {}
 ): T[] {
   let out = rows.filter((r) => matchesPrimaryFilter(r, filter, now, opts.windowDays ?? DEFAULT_AMC_ASSIGN_WINDOW_DAYS))
-  if (opts.missingProductOnly) out = out.filter(isMissingProduct)
+  if (opts.type) out = out.filter((r) => r.type === opts.type)
   return out
 }
 
@@ -148,7 +156,7 @@ export function parsePeriodParams(params: URLSearchParams): PeriodValue | null {
 
 const PERIOD_KEYS = ["period", "date", "month", "year", "from", "to"]
 
-/** Copy of `params` with the period keys replaced; other keys (filter, rework) are kept. */
+/** Copy of `params` with the period keys replaced; other keys (filter, type) are kept. */
 export function withPeriodParams(params: URLSearchParams, period: PeriodValue | null): URLSearchParams {
   const next = new URLSearchParams(params)
   for (const k of PERIOD_KEYS) next.delete(k)
