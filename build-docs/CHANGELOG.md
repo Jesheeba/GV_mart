@@ -111,6 +111,11 @@
 - Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
 - Migration 20270224100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Applied live 2026-12-21 (renumbered from 20270223100000 after a parallel-session version clash); merged to main.
 
+## feat(paid-service-schedule): paid service schedule + Paid Service Due card (Customer Management Phase 4, 2026-12-26; migration 20270317100000 NOT applied, branch only)
+- Each owned unit with want service = Yes and no AMC / warranty cover gets a next paid service, calculated live (`_paid_service_units`): last completed service (or purchase date, or a staff first due) + N months, never earlier than the day the schedule started; a missed due stays overdue once.
+- Customers page: card 8 "Paid Service Due" (overdue + next 7 days, window in Settings → Customer profile). Customer Data: Existing products shows each unit's paid service (date + Overdue / Due soon, or AMC / warranty / not wanted / needs first due) and Book service (existing New Complaint page); the unit dialog asks for a first due when there is no purchase date. Masters → Product categories: "Paid service every (months)", default 3.
+- Migration 20270317100000 (additive; card keys / facts / save_customer_unit re-issued, md5-pinned) + rollback.
+
 ## feat(customer-opportunities): suggestions, customer interest, opportunities, Move to Lead (Customer Management Phase 3, 2026-12-21; migration 20270316100000 APPLIED LIVE 2026-12-26, merged to main)
 - Customer Data tab gains Section 5 "Customer interest": the rules engine suggests product categories from ticked problems, products owned, Section 3 needs and the latest water reading (hardness ≥ 1500 → Scale Remover not Softener; TDS ≥ 500 with no RO → Domestic RO; thresholds in Settings → Customer profile). Staff record Yes/No + mandatory reason (+ date for Yes, optional budget and model). "Add product" for anything not suggested.
 - A Yes is one open sales opportunity (GV price, budget, reason, date, owner, source). "Sales opportunities" block with product filter and **Move to Lead** (master/sales_admin): one lead even if pressed twice; an open lead for the same customer + product is linked instead. Lead won / lost / reopened / converted / deleted flows back to the opportunity.

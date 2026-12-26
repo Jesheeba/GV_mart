@@ -1320,6 +1320,7 @@ export type Database = {
           name: string
           is_default: boolean
           is_active: boolean
+          service_interval_months: number
           created_at: string
           updated_at: string
         }
@@ -1329,6 +1330,7 @@ export type Database = {
           name: string
           is_default?: boolean
           is_active?: boolean
+          service_interval_months?: number
           created_at?: string
           updated_at?: string
         }
@@ -1338,6 +1340,7 @@ export type Database = {
           name?: string
           is_default?: boolean
           is_active?: boolean
+          service_interval_months?: number
           created_at?: string
           updated_at?: string
         }
@@ -7535,6 +7538,7 @@ export type Database = {
           customer_required_fields: string[]
           suggest_scale_remover_hardness_ppm: number
           suggest_ro_tds_ppm: number
+          paid_service_due_window_days: number
           rework_window_days: number
           rework_penalty_free_count: number | null
           rework_penalty_amount: number | null
@@ -7640,6 +7644,7 @@ export type Database = {
           customer_required_fields?: string[]
           suggest_scale_remover_hardness_ppm?: number
           suggest_ro_tds_ppm?: number
+          paid_service_due_window_days?: number
           amc_assign_window_days?: number
           amc_backdate_max_days?: number
           referral_point_value?: number
@@ -7739,6 +7744,7 @@ export type Database = {
           customer_required_fields?: string[]
           suggest_scale_remover_hardness_ppm?: number
           suggest_ro_tds_ppm?: number
+          paid_service_due_window_days?: number
           amc_assign_window_days?: number
           amc_backdate_max_days?: number
           referral_point_value?: number
@@ -9677,6 +9683,7 @@ export type Database = {
           p_purchase_date: string | null
           p_purchased_from: string | null
           p_want_service: boolean | null
+          p_first_service_due?: string | null
         }
         Returns: string
       }
@@ -9698,6 +9705,8 @@ export type Database = {
       }
       request_customer_water_test: { Args: { p_customer_id: string }; Returns: string }
       set_google_review_requested: { Args: { p_customer_id: string; p_requested: boolean }; Returns: undefined }
+      // Paid service schedule (20270317100000)
+      get_customer_paid_service: { Args: { p_customer_id: string }; Returns: Json }
       // Customer interest + opportunities (20270316100000)
       get_customer_interest: { Args: { p_customer_id: string }; Returns: Json }
       save_customer_interest: {

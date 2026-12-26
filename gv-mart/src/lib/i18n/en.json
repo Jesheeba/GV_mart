@@ -612,7 +612,8 @@
       "pincodePlaceholder": "PIN code",
       "hasWarranty": "Has warranty",
       "clearFilters": "Clear filters",
-      "apartment": "Apartment"
+      "apartment": "Apartment",
+      "paidServiceDue": "Paid Service Due"
     },
     "empty": {
       "title": "No customers found",
@@ -1047,8 +1048,11 @@
         "errors": {
           "budget": "Enter a budget from 0 to 10,00,00,000.",
           "datePast": "The expected date cannot be in the past.",
-          "purchaseDate": "Purchase date must be between 1990 and today."
-        }
+          "purchaseDate": "Purchase date must be between 1990 and today.",
+          "firstServiceDue": "First service due must be between today and 2 years ahead."
+        },
+        "firstServiceDue": "First paid service due",
+        "firstServiceDueHint": "There is no purchase date, so enter when the first paid service is due. After that, each completed service sets the next one."
       },
       "tests": {
         "title": "Water tests",
@@ -1168,7 +1172,21 @@
       "existing": {
         "title": "Existing products",
         "empty": "No products recorded yet.",
-        "product": "Product"
+        "product": "Product",
+        "paidService": "Paid service",
+        "paidServiceError": "Couldn't load the paid service schedule.",
+        "bookService": "Book service",
+        "paidStatus": {
+          "off": "Not wanted",
+          "amc": "Covered by AMC",
+          "warranty": "Under warranty",
+          "needs_first_due": "Needs first due date",
+          "due": "Due"
+        },
+        "tone": {
+          "overdue": "Overdue",
+          "soon": "Due soon"
+        }
       }
     }
   },
@@ -1338,8 +1356,10 @@
         "blank": "Enter a category name.",
         "tooLong": "Category name can be at most 60 characters.",
         "duplicate": "This category already exists.",
-        "switchedOff": "\"{{name}}\" already exists but is switched off. Turn it on under Manage brands, models & categories."
-      }
+        "switchedOff": "\"{{name}}\" already exists but is switched off. Turn it on under Manage brands, models & categories.",
+        "interval": "Enter 1 to 24 months."
+      },
+      "serviceInterval": "Paid service every (months)"
     },
     "spares": {
       "name": "Spare name",
@@ -2068,7 +2088,8 @@
       "dayOfMonthRange": "Must be between 1 and 31",
       "hardnessRange": "Enter 1 to 10000 ppm",
       "tdsRange": "Enter 1 to 50000 ppm",
-      "deliveryPayMax": "Must be 100000 or less"
+      "deliveryPayMax": "Must be 100000 or less",
+      "paidWindowRange": "Enter 0 to 60 days"
     },
     "customerRequiredFieldsHint": "A customer missing any ticked field shows in the Incomplete Profile card.",
     "customerRequiredFields": {
@@ -2086,7 +2107,9 @@
     },
     "suggestHardness": "Scale Remover from hardness (ppm)",
     "suggestTds": "Suggest RO from TDS (ppm)",
-    "suggestHint": "Customer interest suggestions: at or above this hardness, Scale Remover is suggested instead of Softener; at or above this TDS, RO is suggested when the customer has none."
+    "suggestHint": "Customer interest suggestions: at or above this hardness, Scale Remover is suggested instead of Softener; at or above this TDS, RO is suggested when the customer has none.",
+    "paidServiceWindow": "Paid Service Due window (days)",
+    "paidServiceWindowHint": "The Paid Service Due card shows overdue paid services plus those due within this many days."
   },
   "paymentSettings": {
     "title": "UPI Payment Settings",

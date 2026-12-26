@@ -61,7 +61,7 @@ export function CustomerDataPanel({ customerId, orgId, recommendedSolution }: { 
       <ProductsSection customerId={customerId} orgId={orgId} data={data} />
       <WaterTestsSection customerId={customerId} orgId={orgId} data={data} />
       <InterestBlocks customerId={customerId} data={data} />
-      <ExistingProductsBlock data={data} />
+      <ExistingProductsBlock customerId={customerId} data={data} />
       <FollowUpBlock key={recommendedSolution ?? ""} customerId={customerId} recommendedSolution={recommendedSolution} />
       <GoogleReviewRequested customerId={customerId} review={data.google_review} />
     </div>

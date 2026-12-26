@@ -8,14 +8,14 @@ import { Label } from "@/components/ui/label"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
-import { useRemoveUnit, useSaveProductAnswer, useSaveUnit } from "@/hooks/useCustomerData"
+import { useCustomerPaidService, useRemoveUnit, useSaveProductAnswer, useSaveUnit } from "@/hooks/useCustomerData"
 import { productCategoriesHooks } from "@/hooks/useMasters"
 import { getIstNow } from "@/lib/ist"
 import { formatDate } from "@/lib/formatDate"
 import { formatCurrency } from "@/lib/sale-calc"
 import { FIELD_W, NO_SPINNER } from "@/lib/fieldWidth"
 import { cn } from "@/lib/utils"
-import { productNeedError, purchaseDateError } from "@/lib/validation/customerData"
+import { firstServiceDueError, productNeedError, purchaseDateError } from "@/lib/validation/customerData"
 import { variantOptions, type CustomerData, type PurchasedFrom } from "@/services/customerData"
 import { DataSection, YesNo } from "./shared"
 import { TEXTAREA_CLASS, errorText, numOrNull } from "./helpers"
@@ -277,9 +277,14 @@ function UnitDialog({ customerId, category, unit, onClose }: { customerId: strin
   const [from, setFrom] = useState<PurchasedFrom | "">(unit?.purchased_from ?? "")
   const [wantService, setWantService] = useState<"yes" | "no" | "">(unit?.want_service == null ? "" : unit.want_service ? "yes" : "no")
   const dateError = locked ? null : purchaseDateError(purchaseDate || null, today)
+  // Paid service: with no purchase date the schedule needs a first due date from staff (paid-service-schedule.md).
+  const paid = useCustomerPaidService(customerId)
+  const [firstDue, setFirstDue] = useState(() => paid.data?.units.find((u) => u.unit_id === unit?.id)?.first_service_due ?? "")
+  const askFirstDue = !locked && wantService === "yes" && !purchaseDate
+  const firstDueError = askFirstDue ? firstServiceDueError(firstDue || null, today) : null
 
   const submit = async () => {
-    if (dateError) return
+    if (dateError || firstDueError) return
     await save.mutateAsync({
       unitId: unit?.id ?? null,
       categoryId: category.id,
@@ -288,6 +293,7 @@ function UnitDialog({ customerId, category, unit, onClose }: { customerId: strin
       purchaseDate: purchaseDate || null,
       purchasedFrom: from || null,
       wantService: wantService === "" ? null : wantService === "yes",
+      firstServiceDue: askFirstDue ? firstDue || null : null,
     })
     onClose()
   }
@@ -340,6 +346,20 @@ function UnitDialog({ customerId, category, unit, onClose }: { customerId: strin
           ]}
           onChange={setWantService}
         />
+        {askFirstDue ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="cdf-unit-first-due">{t("customers.data.products.firstServiceDue")}</Label>
+            <DatePicker id="cdf-unit-first-due" value={firstDue} min={today} aria-invalid={!!firstDueError} onChange={setFirstDue} />
+            <p className="text-xs text-text-muted">
+              {t("customers.data.products.firstServiceDueHint")}
+            </p>
+            {firstDueError ? (
+              <p role="alert" className="text-xs text-danger">
+                {t(firstDueError)}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         {save.isError ? (
           <p role="alert" className="text-xs text-danger">
             {errorText(save.error)}
@@ -349,7 +369,7 @@ function UnitDialog({ customerId, category, unit, onClose }: { customerId: strin
           <Button variant="ghost" size="sm" onClick={onClose} disabled={save.isPending}>
             {t("common.cancel")}
           </Button>
-          <Button size="sm" onClick={submit} disabled={!!dateError || save.isPending}>
+          <Button size="sm" onClick={submit} disabled={!!dateError || !!firstDueError || save.isPending}>
             {save.isPending ? <Loader2 className="size-3.5 animate-spin" /> : t("common.save")}
           </Button>
         </div>

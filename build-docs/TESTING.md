@@ -7947,6 +7947,11 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Regression: full vitest **2132 passed / 17 skipped** (i18n parity + keysComplete included); `tsc -p tsconfig.app.json` clean; oxlint shows nothing on changed files; `vite build` OK.
 - Not yet run: browser E2E as the test technician (a live login writes a login-session row, so it needs owner OK under the no-DB-write rule). Real-iPhone check (AC1/3/4) needs a technician.
 
+## paid-service-schedule — Customer Management Phase 4 (2026-12-26)
+- **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-26_paid_service_schedule.rehearsal.sql`, ends in a RAISE): written, **NOT YET RUN** (the live run needs the owner's go-ahead in this session). It covers AC7, AC8 (no backlog, missed stays overdue), AC9 (AMC hides, AMC end and cancellation restart), completion moves the due (open / delivery tickets don't), warranty / voided / other-product warranty, want No / Yes / unanswered, staff first due (range, cleared by a purchase date, old 8-argument call), interval 6 and month end, test / removed / archived excluded, card window 0 / 7, AC2 card count = list, access (anon, technician, other org, helper not callable), the interval column grant, and real-org timings.
+- Rollback exercise and residue check written, not run.
+- **App:** `paidService.test.ts` 26/26 (what the unit save sends, first-due range, due tone, window range, card key, en + ta labels). `customerCards.test.ts` now reads the latest `_customer_card_keys` definition (it moved to 20270317100000), plus an AC1 check for 11 cards. tsc clean; full suite 2888 pass / 0 fail / 17 skipped.
+
 ## customer-opportunities — Customer Management Phase 3 (2026-12-21)
 - **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-21_customer_opportunities.rehearsal.sql`): live DB, one transaction ending in a RAISE. **81/81 pass.** Covers:
   - AC3 (sediment → Jumbo + MGF; owned Jumbo dropped; "has it" counts as owned), AC4 (unknown → both, 800 → Softener, 1500 → Scale Remover, 1499, configurable threshold, explicit need kept)

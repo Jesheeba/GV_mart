@@ -24,9 +24,16 @@ export function ProductCategoriesTab() {
     if (!check.ok) throw new Error(t(`masters.productCategories.errors.${check.error}`))
     return check.name
   }
+  // Paid service schedule interval (paid-service-schedule.md; DB: product_categories_service_interval_chk)
+  const validInterval = (raw: string | undefined) => {
+    const n = Number(raw)
+    if (!Number.isInteger(n) || n < 1 || n > 24) throw new Error(t("masters.productCategories.errors.interval"))
+    return n
+  }
 
   const fields: CrudFieldDef[] = [
     { key: "name", label: t("masters.productCategories.name"), type: "text", required: true },
+    { key: "service_interval_months", label: t("masters.productCategories.serviceInterval"), type: "number", required: true, defaultValue: "3" },
     {
       key: "is_active",
       label: t("masters.productCategories.active"),
@@ -50,7 +57,7 @@ export function ProductCategoriesTab() {
       isMutating={createMut.isPending || updateMut.isPending}
       addLabel={t("masters.productCategories.add")}
       emptyMessage={t("masters.productCategories.empty")}
-      toFormValues={(r) => ({ name: r.name, is_active: String(r.is_active) })}
+      toFormValues={(r) => ({ name: r.name, service_interval_months: String(r.service_interval_months), is_active: String(r.is_active) })}
       columns={[
         {
           key: "name",
@@ -62,6 +69,7 @@ export function ProductCategoriesTab() {
             </span>
           ),
         },
+        { key: "service_interval_months", header: t("masters.productCategories.serviceInterval"), render: (r) => r.service_interval_months },
         { key: "is_active", header: t("masters.productCategories.active"), render: (r) => (r.is_active ? t("masters.active") : t("masters.inactive")) },
         {
           key: "used",
@@ -69,8 +77,8 @@ export function ProductCategoriesTab() {
           render: (r) => (products ?? []).filter((p) => p.product_category_id === r.id).length,
         },
       ]}
-      onCreate={(v) => createMut.mutateAsync({ org_id: orgId!, name: validName(v.name), is_active: v.is_active !== "false" })}
-      onUpdate={(id, v) => updateMut.mutateAsync({ id, patch: { name: validName(v.name, id), is_active: v.is_active !== "false" } })}
+      onCreate={(v) => createMut.mutateAsync({ org_id: orgId!, name: validName(v.name), service_interval_months: validInterval(v.service_interval_months), is_active: v.is_active !== "false" })}
+      onUpdate={(id, v) => updateMut.mutateAsync({ id, patch: { name: validName(v.name, id), service_interval_months: validInterval(v.service_interval_months), is_active: v.is_active !== "false" } })}
       onDelete={(id) => deleteMut.mutateAsync(id)}
       checkCanDelete={async (id) => {
         const row = (rows ?? []).find((r) => r.id === id)

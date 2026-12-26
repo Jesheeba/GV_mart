@@ -6,7 +6,7 @@ Status: migration 20270223100000 APPLIED LIVE 2026-12-21; merged to main.
 ## Purpose
 Admin → Customers quick cards become the staff "working dashboard". Each card is an actionable customer list. Today the counts and lists disagree: test and archived customers are handled differently, and "Has AMC" counts expired contracts. The lists also collect IDs in the browser, which breaks once a set is about 15k customers (the URL gets too long for `.in("id", …)`).
 
-## Cards (Phase 1: 10 cards; Paid Service Due arrives in Phase 4)
+## Cards (Phase 1: 10 cards; Phase 4 adds Paid Service Due, so 11)
 Base set: the org's customers with `is_test = false`, `archived_at is null`, and created on or before the as-of date. As-of = today in IST.
 
 | Key | Label | Rule |
@@ -18,6 +18,7 @@ Base set: the org's customers with `is_test = false`, `archived_at is null`, and
 | appInstalled | App Installed | `source = 'customer_app'` OR `primary_profile_id` set (has an app login) |
 | incompleteProfile | Incomplete Profile | `needs_review = true` (existing logic; Phase 2 adds required fields) |
 | pinned / notPinned | Location Pinned | any address with lat + lng. A Pinned / Not pinned toggle sits on the card. |
+| paidServiceDue | Paid Service Due | a unit's paid service is overdue or due within `settings.paid_service_due_window_days` (default 7). Rules: `features/paid-service-schedule.md` (20270317100000) |
 | amcExpired | AMC Expired | an AMC for product P ended before today, and no AMC for P covers today or later |
 | amcEligible | AMC Eligible | owns product P (invoice product line not on a rent invoice and not cancelled, a non-voided warranty, or an active installed product) and has never had a non-cancelled AMC for P |
 | googleReview | Google Reviews Received | ≥1 current (not moved-out) family member with `google_review_stars` set |

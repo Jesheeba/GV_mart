@@ -38,9 +38,13 @@ vi.mock("@/lib/supabase", () => ({
 
 import { CUSTOMER_CARDS, getCustomerCardCounts, listCustomers } from "@/services/customers"
 
-const migration = Object.values(
-  import.meta.glob("../../supabase/migrations/20270223100000_customer_cards.sql", { query: "?raw", import: "default", eager: true })
-)[0] as string
+// The allow-list is re-issued as cards are added (Paid Service Due: 20270317100000), so read its latest definition.
+const migration = Object.entries(
+  import.meta.glob("../../supabase/migrations/2027*.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>
+)
+  .filter(([, sql]) => /function public\._customer_card_keys\(\)/.test(sql))
+  .sort(([a], [b]) => a.localeCompare(b))
+  .at(-1)![1]
 
 beforeEach(() => {
   calls.length = 0
@@ -62,6 +66,11 @@ describe("AC1: the card set", () => {
     expect(filters.total).toBe("Total Customers")
     expect(filters.inactive).toBe("Inactive Customers")
     expect(en.customers.statsLine).not.toMatch(/dormant|hasAmc/)
+  })
+
+  it("AC1 by the end of Phase 4: 11 cards (Location covers pinned + notPinned), incl. Paid Service Due", () => {
+    expect(CUSTOMER_CARDS.filter((k) => k !== "notPinned")).toHaveLength(11)
+    expect(CUSTOMER_CARDS).toContain("paidServiceDue")
   })
 })
 

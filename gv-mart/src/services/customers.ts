@@ -50,6 +50,7 @@ export const CUSTOMER_CARDS = [
   "incompleteProfile",
   "pinned",
   "notPinned",
+  "paidServiceDue",
   "amcExpired",
   "amcEligible",
   "googleReview",

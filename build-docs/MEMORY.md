@@ -502,6 +502,16 @@
 - `move_lead_to_customer` sets `app.lead_moved_to_customer` so the delete trigger marks the opportunity Won (owner Section 0 answer 11); other deletes re-open it.
 - No FK on owner_id / created_by; lead_id FK has no action and the delete trigger clears it (avoids audited cascade updates during an org purge).
 
+### Phase 4 decisions (paid service schedule, 2026-12-26)
+- The due is calculated live (`_paid_service_units`), not stored in a `paid_service_dues` table as Section 0 proposed. Every Part D rule is a time event or a change elsewhere, so a stored table would need 4 triggers plus a cron. Owner to confirm at review.
+- No unit link on service tickets: a completed ticket matches the unit by customer + product (or category when the unit has no product), consistent with "one AMC covers every unit of its product".
+- Service history = completed paid / warranty / amc / installation / rework tickets. Delivery and rental don't count.
+- No backlog: the due is never before the day want service became Yes (`paid_service_from`, trigger) or the day after AMC / warranty cover ended. After that it is fixed, so a missed service stays overdue once.
+- Any active non-voided warranty = free service [ASSUMED]; all 3 live warranties have visits.
+- Card window = 7 days in settings [ASSUMED]. Interval per category (default 3), not per product, as approved in Section 0.
+- Paid Service Due itself is the "service opportunity"; no service / AMC rows are written to customer_opportunities (would duplicate). AMC prospects = the AMC Eligible card.
+- The WhatsApp `paid_service_due` reminder (another session, RO only) keeps its own rule; aligning it is a later item (no new sending in this spec).
+
 ## Decisions (2026-12-21) — New Sale quick-create product
 - Quick-create asks for opening stock, because a product with 0 stock can't be sold (UI + create_sale block it).
 - Master only, so no DB change. Allowing sales_admin later needs a SECURITY DEFINER RPC (that would also make the product insert + stock atomic).

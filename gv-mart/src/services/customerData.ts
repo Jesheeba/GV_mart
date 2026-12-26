@@ -176,6 +176,8 @@ export async function saveUnit(args: {
   purchaseDate: string | null
   purchasedFrom: PurchasedFrom | null
   wantService: boolean | null
+  /** Only kept by the server for want = Yes with no purchase date (paid-service-schedule.md). */
+  firstServiceDue?: string | null
 }) {
   const { data, error } = await supabase.rpc("save_customer_unit", {
     p_customer_id: args.customerId,
@@ -186,6 +188,7 @@ export async function saveUnit(args: {
     p_purchase_date: args.purchaseDate,
     p_purchased_from: args.purchasedFrom,
     p_want_service: args.wantService,
+    p_first_service_due: args.wantService === true && !args.purchaseDate ? (args.firstServiceDue ?? null) : null,
   })
   if (error) throw error
   return data as string

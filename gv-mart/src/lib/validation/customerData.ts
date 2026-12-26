@@ -71,6 +71,14 @@ export function purchaseDateError(date: string | null, todayIst: string): string
   return date < "1990-01-01" || date > todayIst ? "customers.data.products.errors.purchaseDate" : null
 }
 
+/** Staff first paid-service due (purchase date unknown): today to 2 years ahead (DB: save_customer_unit). */
+export function firstServiceDueError(date: string | null, todayIst: string): string | null {
+  if (!date) return null
+  const max = new Date(`${todayIst}T00:00:00Z`)
+  max.setUTCDate(max.getUTCDate() + 730)
+  return date < todayIst || date > max.toISOString().slice(0, 10) ? "customers.data.products.errors.firstServiceDue" : null
+}
+
 /** Settings → required profile fields (DB: settings_customer_required_fields_chk). Order = display order. */
 export const CUSTOMER_REQUIRED_FIELD_KEYS = [
   "mobile",

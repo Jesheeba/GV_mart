@@ -38,13 +38,13 @@ export async function listProductCategories(orgId: string) {
   if (error) throw error
   return data
 }
-export async function createProductCategory(row: { org_id: string; name: string; is_active?: boolean }) {
+export async function createProductCategory(row: { org_id: string; name: string; is_active?: boolean; service_interval_months?: number }) {
   const { data, error } = await supabase.from("product_categories").insert(row).select().single()
   if (error) throw error
   return data
 }
-// Only name / is_active: the DB grants nothing else (is_default is seed-only).
-export async function updateProductCategory(id: string, patch: { name?: string; is_active?: boolean }) {
+// Only name / is_active / service_interval_months: the DB grants nothing else (is_default is seed-only).
+export async function updateProductCategory(id: string, patch: { name?: string; is_active?: boolean; service_interval_months?: number }) {
   const { data, error } = await supabase.from("product_categories").update(patch).eq("id", id).select().single()
   if (error) throw error
   return data

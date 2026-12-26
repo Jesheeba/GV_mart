@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import * as api from "@/services/customerData"
 import * as interestApi from "@/services/customerInterest"
+import { getCustomerPaidService } from "@/services/paidService"
 
 const dataKey = (customerId: string | undefined) => ["customers", "data", customerId] as const
 
@@ -44,6 +45,15 @@ export function useSaveProductAnswer(customerId: string) {
 
 export function useSaveUnit(customerId: string) {
   return useDataMutation(customerId, (args: Omit<Parameters<typeof api.saveUnit>[0], "customerId">) => api.saveUnit({ ...args, customerId }))
+}
+
+/** Units' paid-service status; under the data key, so every Customer Data save refreshes it. */
+export function useCustomerPaidService(customerId: string | undefined) {
+  return useQuery({
+    queryKey: [...dataKey(customerId), "paidService"],
+    queryFn: () => getCustomerPaidService(customerId!),
+    enabled: !!customerId,
+  })
 }
 
 export function useRemoveUnit(customerId: string) {

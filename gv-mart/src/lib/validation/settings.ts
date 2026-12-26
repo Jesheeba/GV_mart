@@ -44,6 +44,7 @@ export const settingsSchema = z
     // Customer interest suggestions (20270316100000): hardness from this -> Scale Remover instead of Softener; TDS from this -> RO
     suggest_scale_remover_hardness_ppm: z.coerce.number().int("settings.errors.wholeNumber").min(1, "settings.errors.hardnessRange").max(10000, "settings.errors.hardnessRange"),
     suggest_ro_tds_ppm: z.coerce.number().int("settings.errors.wholeNumber").min(1, "settings.errors.tdsRange").max(50000, "settings.errors.tdsRange"),
+    paid_service_due_window_days: z.coerce.number().int("settings.errors.wholeNumber").min(0, "settings.errors.paidWindowRange").max(60, "settings.errors.paidWindowRange"),
     referral_point_value: z.coerce.number().min(50, "settings.errors.referralMin"),
     review_link_min_stars: z.coerce.number().min(1).max(5, "settings.errors.starsRange"),
     google_review_url: z.string().trim().url("settings.errors.urlInvalid").optional().or(z.literal("")),

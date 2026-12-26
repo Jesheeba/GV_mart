@@ -30,6 +30,7 @@ const CARD_CHIPS = [
   "appInstalled",
   "incompleteProfile",
   "pinned",
+  "paidServiceDue",
   "amcExpired",
   "amcEligible",
   "googleReview",
