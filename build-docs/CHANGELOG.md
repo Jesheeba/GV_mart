@@ -1,5 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## feat(quote-line-pricing): price per quote, quote-only items, frozen names (2026-12-26, migration NOT applied)
+- Server side of the quotation builder: a price can differ from the catalogue on one quote; price cuts + discount share the discount limit; items outside the catalogue allowed until conversion; storage for specs, quantity-only items, inclusions, exclusions, terms, advance.
+- Convert to Sale is switched off with a note while a quote has such an item. Quotation lines can be written only through the two quotation functions.
+- Screens to edit all this come with quote-builder-editor.
+
 ## feat(split-amc-warranty): AMC and Warranty are separate sidebar pages (2026-12-26)
 - "AMC & Warranty" replaced by "AMC" (/admin/amc: plans, Sell AMC, contracts) and "Warranty" (/admin/warranty: list, serial add/edit). Both master only, as before.
 - Android: `technician-test` build 6 published 2026-12-26 (checksum, signature and packed app checked). Production build 7 (identical files) published the same day on the owner's go; next build on either channel = 9.

@@ -1,8 +1,7 @@
-import { productSearchLabel } from "@/lib/productSearch"
 import { supabase } from "@/lib/supabase"
 import { fetchAllPages } from "@/lib/fetchAllPages"
 import { istDayStartIso, istDayEndIso } from "@/lib/ist"
-import type { Enums, Tables } from "@/types/database"
+import type { Enums, Json, Tables } from "@/types/database"
 import type { DateRange } from "./reports"
 
 export type QuotationRow = Tables<"quotations">
@@ -40,46 +39,41 @@ export type QuotationDetail = QuotationRow & {
   leads: { name: string } | null
   // itemCode: a camelCase alias of quotation_items.item_code (20261104110000), stamped by a BEFORE INSERT
   // trigger at line-creation time — read straight off the row, not looked up from the live catalog.
+  // itemName: the name as quoted (quote-line-pricing), so a catalogue rename never changes an old quote.
   quotation_items: (QuotationItemRow & { itemName: string; itemCode: string | null })[]
-}
-
-async function itemNameLookup(orgId: string, items: { item_type: Enums<"item_type">; item_id: string }[]) {
-  const productIds = [...new Set(items.filter((i) => i.item_type === "product").map((i) => i.item_id))]
-  const spareIds = [...new Set(items.filter((i) => i.item_type === "spare").map((i) => i.item_id))]
-  const [productsRes, sparesRes] = await Promise.all([
-    productIds.length
-      ? supabase.from("products").select("id,name,brands(name),models(name)").eq("org_id", orgId).in("id", productIds)
-      : Promise.resolve({ data: [], error: null }),
-    spareIds.length ? supabase.from("spares").select("id,name").eq("org_id", orgId).in("id", spareIds) : Promise.resolve({ data: [], error: null }),
-  ])
-  if (productsRes.error) throw productsRes.error
-  if (sparesRes.error) throw sparesRes.error
-
-  const names = new Map<string, string>()
-  for (const p of productsRes.data ?? []) {
-    const row = p as { id: string; name: string; brands: { name: string } | null; models: { name: string } | null }
-    names.set(row.id, productSearchLabel(row))
-  }
-  for (const s of sparesRes.data ?? []) names.set((s as { id: string; name: string }).id, (s as { name: string }).name)
-  return names
 }
 
 export async function getQuotation(orgId: string, id: string): Promise<QuotationDetail> {
   const { data, error } = await supabase
     .from("quotations")
     .select("*, customers(name,mobile), leads(name), quotation_items(*)")
+    .eq("org_id", orgId)
     .eq("id", id)
+    .order("sort_order", { referencedTable: "quotation_items" })
     .single()
   if (error) throw error
 
-  const names = await itemNameLookup(orgId, data.quotation_items)
   return {
     ...data,
-    quotation_items: data.quotation_items.map((it) => ({ ...it, itemName: names.get(it.item_id) ?? "—", itemCode: it.item_code ?? null })),
+    quotation_items: data.quotation_items.map((it) => ({ ...it, itemName: it.name, itemCode: it.item_code ?? null })),
   } as QuotationDetail
 }
 
-export type QuotationCartItem = { itemType: Enums<"item_type">; itemId: string; qty: number }
+/** quote-line-pricing: a field left out keeps what is stored (or the catalogue's value on a new line).
+ *  itemId null = quote-only item: needs name + price when new, `id` when it is already on the quote. */
+export type QuotationCartItem = {
+  itemType: Enums<"item_type">
+  itemId: string | null
+  qty: number
+  id?: string
+  name?: string
+  price?: number
+  details?: Json
+}
+
+// JSON drops the undefined keys, which is exactly "keep the stored value".
+const toRpcItems = (items: QuotationCartItem[]) =>
+  items.map((i) => ({ item_type: i.itemType, item_id: i.itemId, qty: i.qty, id: i.id, name: i.name, price: i.price, details: i.details })) as Json
 
 export async function createQuotation(
   orgId: string,
@@ -93,18 +87,21 @@ export async function createQuotation(
   noGst = false,
   /** quotation-edit-discount: ₹ off the subtotal (capped like a sale's discount); reason required when > 0. */
   discountAmount = 0,
-  discountReason: string | null = null
+  discountReason: string | null = null,
+  /** quote-line-pricing: inclusions, exclusions, terms, advance, show switches. */
+  content: Json | null = null
 ): Promise<string> {
   const { data, error } = await supabase.rpc("create_quotation", {
     p_org_id: orgId,
     p_customer_id: customerId,
     p_valid_until: validUntil,
-    p_items: items.map((i) => ({ item_type: i.itemType, item_id: i.itemId, qty: i.qty })),
+    p_items: toRpcItems(items),
     p_lead_id: leadId,
     p_gst_inclusive: gstInclusive,
     p_no_gst: noGst,
     p_discount_amount: discountAmount,
     p_discount_reason: discountReason,
+    p_content: content,
   })
   if (error) throw error
   return data as string
@@ -125,14 +122,17 @@ export async function updateQuotation(input: {
   discountReason: string | null
   validUntil: string | null
   reason: string
+  /** Left out = keep the stored content. */
+  content?: Json
 }) {
   const { error } = await supabase.rpc("update_quotation", {
     p_quotation_id: input.id,
-    p_items: input.items.map((i) => ({ item_type: i.itemType, item_id: i.itemId, qty: i.qty })),
+    p_items: toRpcItems(input.items),
     p_discount_amount: input.discountAmount,
     p_discount_reason: input.discountReason,
     p_valid_until: input.validUntil,
     p_reason: input.reason,
+    p_content: input.content ?? null,
   })
   if (error) throw error
 }

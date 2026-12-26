@@ -1,5 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
+## quote-line-pricing (2026-12-26)
+- `supabase/tests/quote_line_pricing.test.sql`: 43/43 PASS in local PGlite (real Postgres, hand-built small schema; `create_sale` is a stub there). Also checked: backfill incl. a converted quote, rollback restores the old functions byte for byte, re-apply, md5 guard stops a second apply.
+- NOT run against the live schema: needs the owner to name a rehearsal. That run is what tests the real `create_sale`, triggers and lead functions.
+- `services/quotations.test.ts` +3 (untouched fields left out, override + quote-only sent, stored names and order). `wa-event-context.test.ts` fixtures now use the stored name.
+- Full suite 2906 pass / 17 skipped, `tsc -b` clean. Not checked in a browser (needs the migration).
+- Old `invoice_quotation_item_code_snapshot.test.sql` inserts lines without `name`; add it before re-running that file.
+
 ## split-amc-warranty (2026-12-26)
 - `nav.test.ts`: AC1 order/paths/labels, AC2 roles (master only) for both items.
 - Full suite 2862 pass / 17 skipped; `tsc -b` and build clean. Built app in Chromium, live data read, writes blocked: AC1-AC5 pass with the master login, technician sent back to /technician (AC2), 0 page errors.

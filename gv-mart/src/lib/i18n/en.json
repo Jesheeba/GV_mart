@@ -2538,6 +2538,7 @@
     "addButton": "New Quotation",
     "search": "Search customer...",
     "convertButton": "Convert to Sale",
+    "quoteOnlyNote": "This quotation has items that are not in the catalogue. Match them to a catalogue item before converting to a sale.",
     "markLostButton": "Mark Lost",
     "confirmLost": "Confirm lost",
     "lostReasonLabel": "Lost reason",
