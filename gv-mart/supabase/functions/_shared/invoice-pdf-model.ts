@@ -106,3 +106,11 @@ export function wrapText(s: string, maxChars: number): string[] {
   if (cur) out.push(cur)
   return out.length ? out : [""]
 }
+
+/** Same rule as src/lib/productSearch.ts fullProductName (Edge Functions can't import src/): name, model, brand on one line, nothing repeated, no import placeholder. */
+export function fullProductName(name: string, brand?: string | null, model?: string | null): string {
+  let full = name
+  for (const part of [model, brand])
+    if (part && part !== "—" && !/\(spreadsheet import\)\s*$/i.test(part) && !full.toLowerCase().includes(part.toLowerCase())) full += ` ${part}`
+  return full
+}
