@@ -11,6 +11,8 @@ import { isTicketOverdue } from "@/lib/ticketOverdue"
 import { isUndefinedColumnError } from "@/lib/supabaseErrors"
 import type { DayVisitInput, RouteTrailPoint } from "@/lib/routeColor"
 import type { Enums, Tables } from "@/types/database"
+import { subtractQueuedSpares, type OwnStockSpare, type QueuedBillPayload } from "@/lib/ownStock"
+import { stockItemKey, stockItemNames, type StockItemName } from "./inventory"
 import type { DateRange } from "./reports"
 
 export type AttendanceRow = Tables<"attendance">
@@ -189,7 +191,7 @@ async function sendOrQueue(
   payload: Record<string, unknown>,
   call: () => PromiseLike<{ error: { message: string; code?: string } | null }>,
   errorKey: (message: string) => string = breakErrorKey
-) {
+): Promise<"sent" | "queued"> {
   if (navigator.onLine) {
     let error: { message: string; code?: string } | null = null
     try {
@@ -197,10 +199,11 @@ async function sendOrQueue(
     } catch (e) {
       error = { message: e instanceof Error ? e.message : String(e) }
     }
-    if (!error) return
+    if (!error) return "sent"
     if (!isNetworkError(error)) throw new Error(errorKey(error.message))
   }
   await enqueue(kind, payload)
+  return "queued"
 }
 
 // ── F7 "Problem?" (build-docs/features/tech-onsite-problems.md) ─────────────
@@ -351,72 +354,256 @@ export async function respondToShiftEndPrompt(decision: "continue" | "check_out"
 
 // ── TECH-02 Spare receipt ────────────────────────────────────────────────
 
-export async function getTodayHandover(technicianId: string, date: string) {
+export type HandoverLine = SpareHandoverItemRow & { item: StockItemName | null }
+export type HandoverWithLines = SpareHandoverRow & { spare_handover_items: HandoverLine[] }
+
+/** Joins product / spare / gift names onto every line (item_id has no FK to embed). */
+export async function withItemNames<T extends { spare_handover_items: SpareHandoverItemRow[] }>(
+  handovers: T[]
+): Promise<(Omit<T, "spare_handover_items"> & { spare_handover_items: HandoverLine[] })[]> {
+  const names = await stockItemNames(handovers.flatMap((h) => h.spare_handover_items))
+  return handovers.map((h) => ({
+    ...h,
+    spare_handover_items: h.spare_handover_items.map((i) => ({ ...i, item: names.get(stockItemKey(i)) ?? null })),
+  }))
+}
+
+/** Every hand-over still waiting for this technician to accept, any date (was: today's only, which broke on two a day). */
+export async function listPendingHandovers(technicianId: string): Promise<HandoverWithLines[]> {
   const { data, error } = await supabase
     .from("spare_handovers")
-    .select("*, spare_handover_items(*, spares(name, sku))")
+    .select("*, spare_handover_items(*)")
     .eq("technician_id", technicianId)
-    .eq("date", date)
-    .maybeSingle()
+    .eq("status", "pending")
+    .order("date")
+    .order("created_at")
   if (error) throw error
-  return data
+  return withItemNames(data ?? [])
 }
 
-export async function queueConfirmHandover(handoverId: string, techSignUrl: string, adminSignUrl: string) {
-  await enqueue("spare_handover.confirm", { handoverId, techSignUrl, adminSignUrl })
+const ACCEPT_ERRORS: [string, string][] = [
+  ["has not signed", "technician.spareHandover.blockOfficeNotSigned"],
+  ["cancelled by the office", "technician.spareHandover.acceptCancelled"],
+  ["cannot be more", "technician.spareHandover.blockQty"],
+  ["signature is required", "technician.errors.signatureRequired"],
+]
+
+/** Online: straight to accept_spare_handover so a refusal shows at once. Offline: queued ("queued": nothing has moved
+ * yet); the server ignores a repeat. */
+export async function acceptHandover(input: { handoverId: string; techSignUrl: string; lines: { itemId: string; receivedQty: number }[] }) {
+  return sendOrQueue(
+    "spare_handover.accept",
+    input,
+    () =>
+      supabase.rpc("accept_spare_handover", {
+        p_handover_id: input.handoverId,
+        p_tech_sign_url: input.techSignUrl,
+        p_lines: input.lines.map((l) => ({ item_id: l.itemId, received_qty: l.receivedQty })),
+      }),
+    (message) => ACCEPT_ERRORS.find(([m]) => message.includes(m))?.[1] ?? "technician.spareHandover.acceptFailed"
+  )
 }
 
-/** Requirement 2 (dispute flagging, 2026-11-14 gap fix) — technician says the physical
- * quantity received on a hand-over line differs from what the block says was given.
- * Queued offline like confirmHandover above: the RPC itself (report_spare_handover_
- * discrepancy) also inserts a staff notification, so this must reach the server exactly
- * once the device is back online, same reasoning as every other outbox job here. */
-export async function queueReportHandoverDiscrepancy(input: { orgId: string; itemId: string; receivedQty: number; note: string | null }) {
-  await enqueue("spare_handover.report_discrepancy", input)
+/** Hand-overs whose accept is waiting in the outbox (not stuck: a stuck one is shown in the stuck-jobs panel and can be
+ * accepted again online, which gives the server's real answer). */
+export async function queuedHandoverAcceptIds(): Promise<Set<string>> {
+  const jobs = await db.outbox.where("kind").equals("spare_handover.accept").toArray()
+  return new Set(
+    jobs.flatMap((j) => {
+      const id = (j.payload as { handoverId?: unknown } | null)?.handoverId
+      return j.status !== "stuck" && typeof id === "string" ? [id] : []
+    })
+  )
 }
 
-export type MyStockItem = Tables<"technician_stock_levels"> & { spares: { name: string; sku: string | null } | null }
+export type MyStockItem = Tables<"technician_stock_levels"> & { item: StockItemName | null }
 
-/** Requirement 3 (2026-11-14 gap fix) — "My spares": the technician's own current
- * held balance per spare, straight from technician_stock_levels (RLS already scopes this
- * to `technician_id = current_technician_id()`). Read-only, no offline queue needed.
- *
- * `item_id` is polymorphic (product | spare — no real FK, same as `inventory.item_id`),
- * so it can't be embedded via PostgREST's `spares(...)` relationship syntax (confirmed
- * live elsewhere: PGRST200 "no relationship found"). Same fix techniciansAdmin.ts's
- * spareNameLookup already uses: fetch spare names separately and join client-side. */
+/** Online: fetch and keep the answer on the phone. Offline, or the fetch fails: the last kept answer (the server
+ * re-checks everything). Same read-through cache as getMySpareBalances, under its own key. */
+async function readThrough<T>(key: string, fetch: () => Promise<T>): Promise<T> {
+  if (navigator.onLine) {
+    try {
+      const data = await fetch()
+      await db.myStockCache.put({ technicianId: key, data, updatedAt: Date.now() })
+      return data
+    } catch (err) {
+      const cached = await db.myStockCache.get(key)
+      if (cached) return cached.data as T
+      throw err
+    }
+  }
+  const cached = await db.myStockCache.get(key)
+  if (cached) return cached.data as T
+  throw new Error("my_stock_unavailable_offline")
+}
+
+/** "My stock": the technician's own balance of every item type (RLS: technician_stock_levels_select_own); offline the
+ * last known balances, so a return can still be queued. */
 export async function getMyStock(technicianId: string): Promise<MyStockItem[]> {
-  const { data, error } = await supabase
-    .from("technician_stock_levels")
-    .select("*")
-    .eq("technician_id", technicianId)
-    .eq("item_type", "spare")
-    .gt("stock_qty", 0)
-    .order("updated_at", { ascending: false })
-  if (error) throw error
-  const rows = data ?? []
-  if (rows.length === 0) return []
-
-  const itemIds = [...new Set(rows.map((r) => r.item_id))]
-  const { data: spares, error: spareError } = await supabase.from("spares").select("id, name, sku").in("id", itemIds)
-  if (spareError) throw spareError
-  const spareById = new Map((spares ?? []).map((s) => [s.id, { name: s.name, sku: s.sku }]))
-
-  return rows.map((row) => ({ ...row, spares: spareById.get(row.item_id) ?? null }))
+  return readThrough(`${technicianId}:stock`, async () => {
+    const { data, error } = await supabase
+      .from("technician_stock_levels")
+      .select("*")
+      .eq("technician_id", technicianId)
+      .gt("stock_qty", 0)
+      .order("updated_at", { ascending: false })
+    if (error) throw error
+    const rows = data ?? []
+    const names = await stockItemNames(rows)
+    return rows.map((row) => ({ ...row, item: names.get(stockItemKey(row)) ?? null }))
+  })
 }
 
-/** Past handovers (any date, not just today) — feeds SpareHandoverHistoryPage's
- * "find and print a past receipt" list. Plain read, not offline-queued like
- * confirm above (nothing to sync back). */
-export async function listMyHandovers(technicianId: string) {
+export type MyStockMovement = {
+  moved_at: string
+  item_type: Enums<"item_type">
+  item_id: string
+  item_name: string
+  /** handed_over | used | returned | damaged */
+  kind: "handed_over" | "used" | "returned" | "damaged"
+  /** Change to his stock: + in, - out. */
+  qty: number
+  ref_id: string | null
+}
+
+/** Technician stock 1.4: his own stock movements for the last 30 days (my_stock_ledger; he cannot read
+ * inventory_movements). Cached on the phone like My stock, so it still shows offline. */
+export async function getMyStockLedger(technicianId: string): Promise<MyStockMovement[]> {
+  return readThrough(`${technicianId}:ledger`, async () => {
+    const { data, error } = await supabase.rpc("my_stock_ledger", {})
+    if (error) throw error
+    return (data ?? []) as MyStockMovement[]
+  })
+}
+
+/** Job spare picker's "My stock" (technician stock 1.2): his spare balances with price / SKU / standard time, cached for
+ * offline use like getSettings (last known balances; the server re-checks every bill), minus the spares of bills for
+ * OTHER visits still waiting in the outbox. A bill mid-sync can be counted twice for a moment (never too generous). */
+export async function getMySpareStock(technicianId: string, currentVisitId?: string | null): Promise<OwnStockSpare[]> {
+  const rows = await getMySpareBalances(technicianId)
+  const queued = await db.outbox
+    .filter((j) => j.kind === "service_invoice.create" && (j.payload as { visitId?: unknown } | null)?.visitId !== (currentVisitId ?? undefined))
+    .toArray()
+  return subtractQueuedSpares(rows, queued.map((j) => j.payload as QueuedBillPayload))
+}
+
+async function getMySpareBalances(technicianId: string): Promise<OwnStockSpare[]> {
+  if (navigator.onLine) {
+    const { data, error } = await supabase
+      .from("technician_stock_levels")
+      .select("item_id,stock_qty")
+      .eq("technician_id", technicianId)
+      .eq("item_type", "spare")
+      .gt("stock_qty", 0)
+    const ids = (data ?? []).map((r) => r.item_id)
+    const spares = !error && ids.length
+      ? await supabase.from("spares").select("id,name,sku,price,standard_time_minutes").in("id", ids)
+      : { data: [], error: null }
+    if (!error && !spares.error) {
+      const byId = new Map((spares.data ?? []).map((s) => [s.id, s]))
+      const rows = (data ?? []).flatMap((r): OwnStockSpare[] => {
+        const s = byId.get(r.item_id)
+        return s ? [{ spareId: s.id, name: s.name, sku: s.sku, price: Number(s.price), standardTimeMinutes: s.standard_time_minutes, held: r.stock_qty }] : []
+      })
+      rows.sort((a, b) => a.name.localeCompare(b.name))
+      await db.myStockCache.put({ technicianId, data: rows, updatedAt: Date.now() })
+      return rows
+    }
+  }
+  const cached = await db.myStockCache.get(technicianId)
+  if (cached) return cached.data as OwnStockSpare[]
+  throw new Error("my_stock_unavailable_offline")
+}
+
+// ── Technician stock 1.3: returns ───────────────────────────────────────────────────────────────────────────────────
+
+/** One return line in request_spare_return's own shape (stored as-is in the outbox). */
+export type ReturnRequestItem = {
+  item_type: Enums<"item_type">
+  item_id: string
+  qty: number
+  reason: "unused" | "damaged"
+  note: string | null
+  photo_url: string | null
+}
+
+const RETURN_REQUEST_ERRORS: [string, string][] = [
+  ["cannot return", "technician.returnStock.block.overHeld"],
+  ["needs a photo or a note", "technician.returnStock.block.damaged"],
+  ["listed twice", "technician.returnStock.block.duplicate"],
+  ["photo is too large", "technician.returnStock.photoTooLarge"],
+  ["photo must be taken in the app", "technician.returnStock.photoInvalid"],
+  ["signature is required", "technician.errors.signatureRequired"],
+  ["signature must be drawn in the app", "technician.errors.signatureRequired"],
+]
+
+/** Online: straight to request_spare_return so a refusal shows at once. Offline: queued with a phone-made request id,
+ * so a replay of a request that already landed is answered with the same return, never a second one. */
+export async function requestReturn(input: { items: ReturnRequestItem[]; techSignUrl: string }) {
+  const payload = { requestId: crypto.randomUUID(), items: input.items, techSignUrl: input.techSignUrl }
+  return sendOrQueue(
+    "spare_return.request",
+    payload,
+    () => supabase.rpc("request_spare_return", { p_request_id: payload.requestId, p_items: payload.items, p_tech_sign_url: payload.techSignUrl }),
+    (message) => RETURN_REQUEST_ERRORS.find(([m]) => message.includes(m))?.[1] ?? "technician.returnStock.failed"
+  )
+}
+
+export type MyReturn = Tables<"spare_returns"> & { spare_return_items: (Tables<"spare_return_items"> & { item: StockItemName | null })[] }
+
+/** His own return requests and office entries, newest first (RLS: spare_returns_select_own). Every open request is
+ * read (they hold his stock back), plus the 30 newest of any status. Damage photos are not downloaded (he took them).
+ * Offline: the last known list, so "can return" still counts his open requests. */
+export async function listMyReturns(technicianId: string): Promise<MyReturn[]> {
+  return readThrough(`${technicianId}:returns`, async () => {
+    const query = () =>
+      supabase
+        .from("spare_returns")
+        .select("*, spare_return_items(id,org_id,return_id,spare_id,item_type,item_id,qty_returned,reason,note,qty_received,created_at)")
+        .eq("technician_id", technicianId)
+        .order("created_at", { ascending: false })
+    const [open, recent] = await Promise.all([query().eq("status", "requested"), query().limit(30)])
+    if (open.error) throw open.error
+    if (recent.error) throw recent.error
+    const byId = new Map([...(recent.data ?? []), ...(open.data ?? [])].map((r) => [r.id, r]))
+    const rows = [...byId.values()].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0))
+    const names = await stockItemNames(rows.flatMap((r) => r.spare_return_items))
+    return rows.map((r) => ({
+      ...r,
+      spare_return_items: r.spare_return_items.map((i) => ({ ...i, photo_url: null, item: names.get(stockItemKey(i)) ?? null })),
+    }))
+  })
+}
+
+/** Return requests in the outbox: those still waiting to send (so the form never offers the same stock twice
+ * offline) and how many are stuck (refused or failed too often; shown so a request never vanishes quietly). */
+export async function queuedReturnRequests(): Promise<{ queued: ReturnRequestItem[][]; stuck: number }> {
+  const jobs = await db.outbox.where("kind").equals("spare_return.request").toArray()
+  return {
+    queued: jobs.flatMap((j) => (j.status !== "stuck" ? [((j.payload as { items?: ReturnRequestItem[] }).items ?? [])] : [])),
+    stuck: jobs.filter((j) => j.status === "stuck").length,
+  }
+}
+
+/** Per item ("type:id"): held minus open requests on the server minus requests waiting in the outbox (never below 0). */
+export function returnableQty(stock: { item_type: string; item_id: string; stock_qty: number }[], returns: MyReturn[], queued: ReturnRequestItem[][]) {
+  const free = new Map(stock.map((s) => [`${s.item_type}:${s.item_id}`, s.stock_qty]))
+  const take = (key: string, qty: number) => free.has(key) && free.set(key, Math.max(0, free.get(key)! - qty))
+  for (const r of returns) if (r.status === "requested") for (const i of r.spare_return_items) take(`${i.item_type}:${i.item_id}`, i.qty_returned)
+  for (const items of queued) for (const i of items) take(`${i.item_type}:${i.item_id}`, i.qty)
+  return free
+}
+
+/** Past hand-overs (any date, any status) — SpareHandoverHistoryPage's find-and-print list. */
+export async function listMyHandovers(technicianId: string): Promise<HandoverWithLines[]> {
   const { data, error } = await supabase
     .from("spare_handovers")
-    .select("*, spare_handover_items(*, spares(name, sku))")
+    .select("*, spare_handover_items(*)")
     .eq("technician_id", technicianId)
     .order("date", { ascending: false })
     .limit(50)
   if (error) throw error
-  return data
+  return withItemNames(data ?? [])
 }
 
 // ── TECH-03 Home / Today's jobs ──────────────────────────────────────────
@@ -553,6 +740,9 @@ export async function getTodaysJobCounts(orgId: string, technicianId: string): P
 // ── TECH-06 Job detail / history ─────────────────────────────────────────
 
 export type JobDetail = ServiceTicketRow & {
+  /** Technician stock 1.2: installation units still allowed on this ticket (installation_units_left RPC), fetched and
+   * cached with the job for offline use; null / absent = no cap known (the server still enforces it). */
+  installation_units_left?: number | null
   customers: {
     id: string
     name: string
@@ -635,19 +825,61 @@ const JOB_DETAIL_CUSTOMER_COLUMNS_WITH_WATER = "id,name,mobile,water_source,wate
 const JOB_DETAIL_REST =
   "addresses(*), products(name, warranty_months, category), brands(name), models(name), appointments(id, scheduled_at, mode, status, technician_id, next_day_priority, appointment_availability_calls(id, reason, confirmed_date, confirmed_from, confirmed_to, note, created_at)), service_visits(id, timer_start, timer_end, extra_minutes, service_charge, before_image_url, after_image_url, arrival_selfie_url, evidence_photo_urls, service_spares_used(qty, spares(standard_time_minutes)), ratings(google_review_clicked), leads(id))"
 
-/** sale-delivery: a delivery job hides its route/arrival button until the office pick-up is recorded (unless a visit already started). */
+/** sale-delivery: a delivery job hides its route/arrival button until the products are accepted (delivery hand-over,
+ * step F; accepted offline = queued accept counts) unless a visit already started. */
 export function deliveryPickUpPending(
   ticket: { includes_delivery?: boolean | null; delivery_picked_up_at?: string | null },
-  hasOpenVisit: boolean
+  hasOpenVisit: boolean,
+  acceptQueued = false
 ): boolean {
-  return !!ticket.includes_delivery && !ticket.delivery_picked_up_at && !hasOpenVisit
+  return !!ticket.includes_delivery && !ticket.delivery_picked_up_at && !hasOpenVisit && !acceptQueued
 }
 
-/** sale-delivery (20270122100100): the assigned technician records the office pick-up; the first press wins. */
-export async function markDeliveryPickedUp(ticketId: string): Promise<string> {
-  const { data, error } = await supabase.rpc("tech_mark_delivery_picked_up", { p_ticket_id: ticketId })
-  if (error) throw error
-  return data
+// ── Delivery hand-over (step F, 20270315100000) ──────────────────────────
+export type MyDeliveryHandover = Tables<"delivery_handovers"> & {
+  delivery_handover_units: (Tables<"delivery_handover_units"> & { products: { name: string } | null })[]
+}
+
+/** The office's open hand-over for this job (pending or accepted), cached on the phone for offline accept. */
+export async function getMyDeliveryHandover(ticketId: string): Promise<MyDeliveryHandover | null> {
+  return readThrough(`delivery_handover:${ticketId}`, async () => {
+    const { data, error } = await supabase
+      .from("delivery_handovers")
+      .select("*, delivery_handover_units(*, products(name))")
+      .eq("ticket_id", ticketId)
+      .in("status", ["pending", "accepted"])
+      .maybeSingle()
+    if (error) throw error
+    return (data as unknown as MyDeliveryHandover | null) ?? null
+  })
+}
+
+const DELIVERY_ACCEPT_ERRORS: [string, string][] = [
+  ["cancelled by the office", "technician.delivery.acceptCancelled"],
+  ["no longer assigned", "technician.delivery.acceptNotYours"],
+  ["you hold only", "technician.delivery.acceptNotHeld"],
+  ["signature", "technician.errors.signatureRequired"],
+]
+
+/** Online: straight to accept_delivery_handover so a refusal shows at once. Offline: queued; the server ignores a repeat. */
+export async function acceptDeliveryHandover(input: { handoverId: string; ticketId: string; techSignUrl: string }) {
+  return sendOrQueue(
+    "delivery_handover.accept",
+    input,
+    () => supabase.rpc("accept_delivery_handover", { p_handover_id: input.handoverId, p_tech_sign_url: input.techSignUrl }),
+    (message) => DELIVERY_ACCEPT_ERRORS.find(([m]) => message.includes(m))?.[1] ?? "technician.delivery.acceptFailed"
+  )
+}
+
+/** Tickets whose delivery accept is waiting in the outbox (a stuck one is not counted: he can accept again online). */
+export async function queuedDeliveryAcceptTicketIds(): Promise<Set<string>> {
+  const jobs = await db.outbox.where("kind").equals("delivery_handover.accept").toArray()
+  return new Set(
+    jobs.flatMap((j) => {
+      const id = (j.payload as { ticketId?: unknown } | null)?.ticketId
+      return j.status !== "stuck" && typeof id === "string" ? [id] : []
+    })
+  )
 }
 
 export async function getJobDetail(ticketId: string): Promise<JobDetail> {
@@ -671,6 +903,11 @@ export async function getJobDetail(ticketId: string): Promise<JobDetail> {
     }
     if (!error && data) {
       const row = data as unknown as JobDetail
+      if (row.type === "installation" && row.product_id) {
+        // Not fatal: before 20270311100000 is live (or on a blip) the picker simply shows no cap.
+        const left = await supabase.rpc("installation_units_left", { p_ticket_id: ticketId })
+        row.installation_units_left = left.error ? null : left.data
+      }
       await db.jobDetailCache.put({ ticketId, data: row, updatedAt: Date.now() })
       return row
     }

@@ -2,14 +2,14 @@ import { useEffect, useState } from "react"
 import { fullProductName } from "@/lib/productSearch"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
-import { ArrowLeft, CalendarClock, ChevronRight, CheckCircle2, Loader2, MapPin, Navigation, Package, Phone, Route } from "lucide-react"
+import { ArrowLeft, CalendarClock, ChevronRight, CheckCircle2, MapPin, Navigation, Phone, Route } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { FullPageError, FullPageLoader } from "@/components/shared/FullPageLoader"
 import { AddressPinPreview } from "@/components/shared/AddressPinDialog"
 import { JobTypeBadge, OverrunBadge, PriorityBadge } from "./components/JobBadges"
-import { useCustomerHistory, useJobDetail, useLogCall, useMarkDeliveryPickedUp, useMyTechnician, useTechnicianSettings } from "@/hooks/useTechnician"
+import { useCustomerHistory, useJobDetail, useLogCall, useMyTechnician, useQueuedDeliveryAccept, useTechnicianSettings } from "@/hooks/useTechnician"
 import { filterDueOrOverdueParts, useDueParts } from "@/hooks/useDueParts"
 import { useProfile } from "@/hooks/useProfile"
 import { computeJobOverrun } from "@/lib/job-overrun"
@@ -17,6 +17,7 @@ import { WaterHouseholdSummary, waterValuesFromCustomer } from "@/components/sha
 import { cn } from "@/lib/utils"
 import { computeTicketAllowedDuration, deliveryPickUpPending, findOpenVisit, isChargeableTicketType, isTicketClosed, openAppointmentOf } from "@/services/technician"
 import { PassJobButton } from "./components/PassJobButton"
+import { AcceptDeliveryCard } from "./components/AcceptDeliveryCard"
 import { ProblemButton } from "./components/ProblemButton"
 import { formatDate, formatDateTime } from "@/lib/formatDate"
 import { addressLocalityText } from "@/lib/address"
@@ -46,7 +47,8 @@ export function JobDetailPage() {
   const history = useCustomerHistory(jobDetail.data?.customer_id, jobDetail.data?.product_id, ticketId)
   const technician = useMyTechnician()
   const logCall = useLogCall()
-  const markPickedUp = useMarkDeliveryPickedUp(ticketId)
+  // Delivery hand-over (step F): an accept waiting in the outbox already opens the route (it syncs before the visit).
+  const deliveryAccept = useQueuedDeliveryAccept(jobDetail.data?.includes_delivery ? ticketId : undefined)
   // Product Lifecycle & Automated Service Reminder System — same hook/query
   // key the home list's chip and SpareSelectStep's warning list use, so all
   // three surfaces always agree on which parts are due for this customer.
@@ -317,35 +319,16 @@ export function JobDetailPage() {
         </Card>
       ) : (
         <>
-          {/* sale-delivery (2026-12-01, owner): a delivery job starts at the office — the technician confirms the pick-up
-              before the route/arrival flow is offered. */}
+          {/* sale-delivery (2026-12-01, owner) + delivery hand-over (step F): a delivery job starts at the office — the
+              technician accepts the units the office handed over before the route/arrival flow is offered. */}
           {ticket.includes_delivery ? (
-            <Card className="gap-2 border-accent/40 px-4">
-              <div className="flex items-center gap-2">
-                <Package className="size-4 text-accent" />
-                <p className="text-sm font-semibold text-text">{t("technician.delivery.title")}</p>
-              </div>
-              {ticket.delivery_description ? <p className="whitespace-pre-line text-sm text-text">{ticket.delivery_description}</p> : null}
-              {ticket.delivery_picked_up_at ? (
-                <p className="flex items-center gap-1.5 text-sm text-success">
-                  <CheckCircle2 className="size-4" />
-                  {t("technician.delivery.pickedUpAt", { time: formatDateTime(ticket.delivery_picked_up_at) })}
-                </p>
-              ) : (
-                <>
-                  <p className="text-xs text-text-muted">{t("technician.delivery.pickUpFirst")}</p>
-                  <Button type="button" onClick={() => markPickedUp.mutate()} disabled={markPickedUp.isPending}>
-                    {markPickedUp.isPending ? <Loader2 className="size-4 animate-spin" /> : <Package className="size-4" />}
-                    {t("technician.delivery.markPickedUp")}
-                  </Button>
-                  {markPickedUp.isError ? (
-                    <p role="alert" className="text-xs text-danger">
-                      {(markPickedUp.error as Error).message || t("common.actionFailed")}
-                    </p>
-                  ) : null}
-                </>
-              )}
-            </Card>
+            <AcceptDeliveryCard
+              ticketId={ticket.id}
+              description={ticket.delivery_description}
+              pickedUpAt={ticket.delivery_picked_up_at}
+              queued={deliveryAccept.queued}
+              onQueued={() => void deliveryAccept.refresh()}
+            />
           ) : null}
 
           {/* Task 4 — arrival confirmation is mandatory. If no visit has been
@@ -355,7 +338,7 @@ export function JobDetailPage() {
               doesn't promise a checklist screen it can't actually open yet.
               Once a visit exists (arrival already confirmed), split back
               into a plain "Navigate" (map) and "Start Visit" (checklist). */}
-          {deliveryPickUpPending(ticket, !!openVisit) ? null : openVisit ? (
+          {deliveryPickUpPending(ticket, !!openVisit, deliveryAccept.queued) ? null : openVisit ? (
             <>
               <Button type="button" variant="outline" onClick={() => navigate(`/technician/map?ticketId=${ticketId}`)}>
                 <Navigation className="size-4" />

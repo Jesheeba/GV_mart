@@ -7,6 +7,46 @@
 - Who: master, sales_admin, operation_admin; New Sale and Rent out are master only (they also ask opening stock).
 - Migration 20270304100000: brand/model trigger + `quick_add_item`; must be live before this UI. Doc: features/product-one-name.md.
 
+## feat(delivery-handover) step F: delivery hand-over + delivery pay (2026-12-22, NOT live)
+- Migration 20270315100000 + rollback + `supabase/tests/delivery_handover.test.sql` (NOT applied, SQL test not run). Pins (live md5): verify_visit_otp c757f681, admin_override_visit_completion 6a74fba1, tech_mark_delivery_picked_up 4a724346, set_warranty_serial c1e57756 (read only); step D my_stock_ledger prosrc 7491294a. Apply after A..E, before the app.
+- `delivery_handovers` + `delivery_handover_units`; `create_delivery_handover`, `accept_delivery_handover` (idempotent), `cancel_delivery_handover`, `delivery_handover_choices`, `deliveries_due`; reassign / cancel triggers; close gates (OTP, override, completion trigger); `tech_mark_delivery_picked_up` refuses; D5 `settings.delivery_job_pay` -> pending installation credit; ledgers count the two delivery reasons.
+- Fix round: reassignment void moves no stock (no false recount alert, no sold unit counted back); `_release_unstarted_jobs` re-issued to keep an accepted delivery on breaks / check-out; D5 notice to ops + master; panel shows legacy pick-ups, locks set serials for non-master, labelled signature group; Deliveries tab links unassigned rows to the ticket; accept card shows server-accepted state; Settings 'Technician pay' subheading; labels for 'delivered' ledger kind, outbox kind, 2 notification types, 3 refusals.
+- App: admin ticket detail "Delivery hand-over" card + Technician stock "Deliveries due" tab (units, serials, source, office signature, cancel pending); technician job "Accept products" with signature replaces "Picked up from office" (offline queued, outbox op `delivery_handover.accept`), route stays hidden until accepted; Settings "Delivery-only job pay (₹)"; credits list labels delivery pay; OTP / override show handover_missing. en + ta, types, vitest.
+
+
+## feat(technician-stock) step E: suggested quantities (2026-12-22, NOT live)
+- Migration 20270314100000 + rollback + `supabase/tests/tech_stock_suggest.test.sql` (NOT applied, SQL test not run). New function only, no pin. Apply after A..D, before the app.
+- `suggest_handover_qty(technician_id)`: ops staff; per active spare, his last-30-days use (service_use_van + service_use_shortfall) minus his balance minus qty on his pending hand-overs (`on_the_way`), > 0 only, biggest first.
+- App: hand-over form "Suggest" button (needs a technician; picker locked while loading) adds editable spare lines, keeps lines already filled, locks the item lines while loading, shows "Suggested Q: used X, holds Y, Z waiting" (linked to the qty box) under suggested lines and a plain status (added N / already on the form / nothing to suggest / error). en + ta, types, vitest.
+
+## feat(technician-stock) step D: disputes, ledger, cleanups (2026-12-22, NOT live)
+- Migration 20270313100000 + rollback + `supabase/tests/tech_stock_ledger.test.sql` (NOT applied, SQL test not run). Pin: refresh_operational_alerts live md5 67958225. Apply after A + B + C, before the app; roll back app first.
+- `resolve_handover_dispute(item_id, note)`: ops staff close a line accepted short (`resolved_at/by/note`); no stock moves.
+- `technician_spare_ledger`: every item type, + `item_type`, `qty_damaged` (part of returned). `my_stock_ledger(from, to)`: technician's own movements (handed over / used / returned / damaged), default last 30 days.
+- `technician_stock_levels_write_ops` dropped: balances change only through the definer RPCs.
+- 24h hand-over alert: "Hand-over waiting for technician", technician named, to operation_admin + master.
+- App: "Close difference" + note on the short line (admin hand-over list; closed lines show date + note, Stock log flag clears); ledger Item (with type) + Damaged columns; technician My Stock shows "My stock movements (last 30 days)" (cached offline). Inventory technician-only rows (step B) confirmed for product / gift with tests. i18n en + ta, types.
+- Fix round: dispute close refused for old hand-overs that moved the full qty (office takes the part back with a return; UI shows the hint); 24h alert says "waiting for office signature" for old unsigned ones; my_stock_ledger max 366 calendar days; own error keys notFound / legacyFullMove; stale refusals close the form with a toast; note form focus/Escape; movements list wraps names, shows item type, Retry. SQL test 62 checks, NOT run.
+
+## feat(technician-stock) step C: returns requested by the technician + all item types (2026-12-22, NOT live)
+- Migration 20270312100000 + rollback + `supabase/tests/tech_stock_returns.test.sql` (82 checks; NOT applied, SQL test not run). Pins: create_spare_return live md5 9de755e8; create_spare_handover step A prosrc md5 3b467d28. Apply after steps A + B, before the app; roll back app first.
+- D4: create_spare_handover accepts product / spare / gift; admin item type picker shows all three.
+- New `request_spare_return` (idempotent on a phone-made request id), `receive_spare_return` (office signature, received qty per line, row lock), `reject_spare_return` (reason). `create_spare_return` re-issued SECURITY DEFINER: any item type + reason, same stock rule. Unused -> warehouse (`return_unused`); damaged -> written off (`return_damaged`) + alert to operation_admin + master; request alert `return_requested` to both.
+- Ops direct-write policies on return tables dropped. Ledger "Returned" counts the new reasons.
+- App: technician Return screen (item, qty, Unused / Damaged, note + photo, signature; offline outbox op `spare_return.request`) and his returns list with status on My Stock; admin Returns tab: incoming requests (receive with signature + qty / reject with reason), direct entry (any item, reason, note), history with status + source. i18n en + ta, types.
+- Fix round: open requests unpaged; no photo download in lists; offline cache for My Stock / My Returns; photo shown in a dialog, server accepts only `data:image/` photo + signatures; gift/product delete guards see technician stock + hand-over/return lines; received returns dated the IST receive day; stuck return op named in the sync panel; hand-over form warns on product/gift lines (double-count open question for owner); rollback folds qty_received and keeps step C ledger view.
+
+## feat(technician-stock) step B: own-stock switch, one alert per bill, installation cap per sale (2026-12-22, NOT live)
+- Migration 20270311100000 + rollback + `supabase/tests/tech_stock_own_stock_switch.test.sql` (NOT applied, SQL tests not run). `create_service_invoice` re-issued (live md5 d6917f7b pinned). Apply migration before the app; roll back app first.
+- `settings.technicians_own_stock_only` (default OFF, master-only). OFF: same stock order, one `spare_not_own_stock` alert per bill to operation_admin + master. ON: refuses spares he does not hold and typed spares.
+- Installation cap per sale: `service_tickets.source_invoice_id` (insert trigger, no FK), `installation_units_left`, advisory lock per sale.
+- App: Settings switch, "My stock" first in the job spare picker (offline cache, queued bills subtracted, retry), installation cap UI, Inventory Warehouse / With technicians / Total. Old SQL tests updated for the alert + cap change. i18n en + ta.
+
+## feat(technician-stock) step A: hand-over accept, stock moves when the technician accepts (2026-12-22, NOT live)
+- Migration 20270310100000 + rollback + `supabase/tests/tech_stock_handover_accept.test.sql` (NOT applied, SQL test not run). Pinned live md5s in the header.
+- Office signs at create (`create_spare_handover` + `p_admin_sign_url`); new `accept_spare_handover` (technician signs, received qty per line, idempotent replay) and `cancel_spare_handover`; warehouse-short / received-short alerts to operation_admin + master.
+- Spares only for now (products/gifts refused until they can leave technician stock). Ops direct-write policies on hand-over tables dropped; `admin_sign_spare_handover` definer, pending + unsigned only.
+- App: technician accept screen (offline via outbox, "waiting to send" marker), history "N of M received", home badge, admin create/sign/cancel with plain errors, print sheet "Received" column, Stock-tab log lists accepted only. `ReportDiscrepancyDialog` removed; old queued confirm/report ops still replay. i18n en + ta.
 ## feat(technician-unsent-work-report): office is alerted when a phone can't send visit work (2026-12-22, LIVE)
 - Phone reports stuck visit/bill jobs (or ones failing 30+ min) at most every 15 min; staff get "Work not reaching the office: <technician>" with ticket, customer and the bill figures (service Rs, spares x qty, spares not in inventory, payment).
 - Migration 20270302100000 (new function `report_technician_unsent_work`) + rollback; applied live 2026-12-22 (md5 a12f0359, authenticated + service_role, no anon). Doc: features/technician-unsent-work-report.md.

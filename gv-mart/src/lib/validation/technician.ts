@@ -20,25 +20,40 @@ export const attendanceSchema = z.object({
 })
 export type AttendanceInput = z.infer<typeof attendanceSchema>
 
-// TECH-02 Spare receipt
-export const spareHandoverSignSchema = z.object({
-  techSignDataUrl: z.string().min(1, "technician.errors.signatureRequired"),
-})
-export type SpareHandoverSignInput = z.infer<typeof spareHandoverSignSchema>
+// TECH-02 Spare receipt (technician stock 1.1): Accept stays disabled, with one plain reason, until the hand-over can go.
+// The server (accept_spare_handover) enforces the same rules; this only saves the round trip.
+export type HandoverAcceptLine = { id: string; given: number; received: number | null }
 
-// Requirement 2 dispute flagging (2026-11-14 gap fix) — report_spare_handover_discrepancy
-// itself refuses a received_qty equal to qty_given server-side too; this just gives the
-// technician the same feedback before the round trip.
-export const spareHandoverDiscrepancySchema = (qtyGiven: number) =>
-  z.object({
-    receivedQty: z.coerce
-      .number()
-      .int()
-      .min(0, "technician.spareHandover.receivedQtyRequired")
-      .refine((v) => v !== qtyGiven, "technician.spareHandover.receivedQtyMatches"),
-    note: z.string().trim().max(500).optional(),
-  })
-export type SpareHandoverDiscrepancyInput = z.infer<ReturnType<typeof spareHandoverDiscrepancySchema>>
+export function handoverAcceptBlock(input: { adminSigned: boolean; techSign: string | null; lines: HandoverAcceptLine[] }): string | null {
+  if (!input.adminSigned) return "technician.spareHandover.blockOfficeNotSigned"
+  if (input.lines.length === 0) return "technician.spareHandover.noItems"
+  if (input.lines.some((l) => l.received == null || !Number.isInteger(l.received) || l.received < 0 || l.received > l.given)) {
+    return "technician.spareHandover.blockQty"
+  }
+  if (!input.techSign) return "technician.errors.signatureRequired"
+  return null
+}
+
+// Technician stock 1.3 — stock return lines (technician request and office direct entry). Same rules as
+// request_spare_return / create_spare_return: a Damaged line needs a photo OR a note; per item, Unused + Damaged
+// together may not exceed what is free to return (`available`: held minus open requests). The server re-checks all.
+export type ReturnReasonChoice = "unused" | "damaged"
+export type ReturnDraftLine = { itemKey: string; qty: number; reason: ReturnReasonChoice | ""; note: string; photo: string | null }
+
+export function returnLinesBlock(input: { lines: ReturnDraftLine[]; available: ReadonlyMap<string, number>; sign?: string | null; signRequired: boolean }): string | null {
+  const { lines } = input
+  if (lines.length === 0 || lines.some((l) => !l.itemKey)) return "technician.returnStock.block.item"
+  if (lines.some((l) => !Number.isInteger(l.qty) || l.qty < 1)) return "technician.returnStock.block.qty"
+  if (lines.some((l) => !l.reason)) return "technician.returnStock.block.reason"
+  if (lines.some((l) => l.reason === "damaged" && !l.note.trim() && !l.photo)) return "technician.returnStock.block.damaged"
+  if (new Set(lines.map((l) => `${l.itemKey}|${l.reason}`)).size !== lines.length) return "technician.returnStock.block.duplicate"
+  const asked = new Map<string, number>()
+  for (const l of lines) asked.set(l.itemKey, (asked.get(l.itemKey) ?? 0) + l.qty)
+  if ([...asked].some(([key, qty]) => qty > (input.available.get(key) ?? 0))) return "technician.returnStock.block.overHeld"
+  if (lines.some((l) => l.note.trim().length > 1000)) return "technician.returnStock.block.noteTooLong"
+  if (input.signRequired && !input.sign) return "technician.errors.signatureRequired"
+  return null
+}
 
 // TECH-07 step 6 — Charges / discount
 export const chargesStepSchema = z.object({

@@ -3,9 +3,11 @@ import { fetchAllPages } from "@/lib/fetchAllPages"
 import { computeAllowedDurationMinutes, sumItemStandardMinutes } from "@/lib/job-allowance"
 import type { DayJobInput, DayVisitInput, RouteTrailPoint } from "@/lib/routeColor"
 import { getIstNow, istDayStartIso, istDayEndIso } from "@/lib/ist"
-import type { Tables, TablesInsert } from "@/types/database"
+import type { Database, Enums, Tables, TablesInsert } from "@/types/database"
 import type { DateRange } from "./reports"
 import { addressLine } from "@/lib/address"
+import { productSearchLabel } from "@/lib/productSearch"
+import { stockItemKey, stockItemNames, type StockItemName } from "./inventory"
 
 // New file — the admin-side counterpart to src/services/technician.ts
 // (owned by the mobile technician app, not touched here). Phase 10 scope:
@@ -855,37 +857,50 @@ export type SpareHandoverListItem = SpareHandoverRow & {
   // RECEIVING technician's own profiles(full_name) embed above: both are FKs into
   // `profiles`, so PostgREST needs the explicit FK name to pick the right one.
   given_by_profile: { full_name: string } | null
-  spare_handover_items: (SpareHandoverItemRow & { spares: { name: string; sku: string | null } | null })[]
+  spare_handover_items: (SpareHandoverItemRow & { item: StockItemName | null })[]
 }
 
 export async function listSpareHandovers(orgId: string): Promise<SpareHandoverListItem[]> {
   const { data, error } = await supabase
     .from("spare_handovers")
-    .select(
-      "*, technicians(id, profiles(full_name)), given_by_profile:profiles!spare_handovers_given_by_fkey(full_name), spare_handover_items(*, spares(name, sku))"
-    )
+    .select("*, technicians(id, profiles(full_name)), given_by_profile:profiles!spare_handovers_given_by_fkey(full_name), spare_handover_items(*)")
     .eq("org_id", orgId)
     .order("date", { ascending: false })
+    .order("created_at", { ascending: false })
     .limit(100)
   if (error) throw error
-  return (data ?? []) as unknown as SpareHandoverListItem[]
+  const rows = (data ?? []) as unknown as (Omit<SpareHandoverListItem, "spare_handover_items"> & { spare_handover_items: SpareHandoverItemRow[] })[]
+  const names = await stockItemNames(rows.flatMap((h) => h.spare_handover_items))
+  return rows.map((h) => ({ ...h, spare_handover_items: h.spare_handover_items.map((i) => ({ ...i, item: names.get(stockItemKey(i)) ?? null })) }))
 }
 
-export type SpareOption = { id: string; name: string; sku: string | null; price: number }
+export type HandoverItemType = "spare" | "product" | "gift"
+export type HandoverItemOption = { id: string; name: string; warehouseQty: number }
 
-export async function listSparesForHandover(orgId: string): Promise<SpareOption[]> {
-  // Task 6 (2026-07-30): don't hand over a discontinued spare — see
-  // 20260730170000_product_spare_mapping_and_active_flags.sql.
-  const { data, error } = await supabase.from("spares").select("id, name, sku, price").eq("org_id", orgId).eq("is_active", true).order("name")
-  if (error) throw error
-  return data ?? []
+/** Active products, spares and gifts with their warehouse count, for the hand-over item picker (D4: any item). */
+export async function listHandoverItemOptions(orgId: string): Promise<Record<HandoverItemType, HandoverItemOption[]>> {
+  const [products, spares, gifts, stock] = await Promise.all([
+    supabase.from("products").select("id, name, brands(name), models(name)").eq("org_id", orgId).eq("is_active", true).order("name"),
+    supabase.from("spares").select("id, name, sku").eq("org_id", orgId).eq("is_active", true).order("name"),
+    supabase.from("gifts").select("id, name").eq("org_id", orgId).eq("is_active", true).order("name"),
+    supabase.from("inventory").select("item_type, item_id, stock_qty").eq("org_id", orgId).eq("location", "warehouse"),
+  ])
+  for (const res of [products, spares, gifts, stock]) if (res.error) throw res.error
+  const qty = new Map((stock.data ?? []).map((r) => [stockItemKey(r), r.stock_qty]))
+  const opt = (item_type: HandoverItemType, id: string, name: string) => ({ id, name, warehouseQty: qty.get(stockItemKey({ item_type, item_id: id })) ?? 0 })
+  return {
+    product: (products.data ?? []).map((p) => opt("product", p.id, productSearchLabel(p))),
+    spare: (spares.data ?? []).map((s) => opt("spare", s.id, s.sku ? `${s.name} (${s.sku})` : s.name)),
+    gift: (gifts.data ?? []).map((g) => opt("gift", g.id, g.name)),
+  }
 }
 
 export type CreateSpareHandoverInput = {
   orgId: string
   technicianId: string
   date: string
-  items: { spareId: string; qtyGiven: number }[]
+  items: { itemType: HandoverItemType; itemId: string; qty: number }[]
+  adminSignUrl: string
 }
 
 export async function createSpareHandover(input: CreateSpareHandoverInput) {
@@ -893,10 +908,16 @@ export async function createSpareHandover(input: CreateSpareHandoverInput) {
     p_org_id: input.orgId,
     p_technician_id: input.technicianId,
     p_date: input.date,
-    p_items: input.items.map((i) => ({ spare_id: i.spareId, qty_given: i.qtyGiven })),
+    p_items: input.items.map((i) => ({ item_type: i.itemType, item_id: i.itemId, qty: i.qty })),
+    p_admin_sign_url: input.adminSignUrl,
   })
   if (error) throw error
   return data as string
+}
+
+export async function cancelSpareHandover(handoverId: string) {
+  const { error } = await rpc("cancel_spare_handover", { p_handover_id: handoverId })
+  if (error) throw error
 }
 
 export async function adminSignSpareHandover(handoverId: string, adminSignUrl: string) {
@@ -905,6 +926,65 @@ export async function adminSignSpareHandover(handoverId: string, adminSignUrl: s
     p_admin_sign_url: adminSignUrl,
   })
   if (error) throw error
+}
+
+/** Technician stock 1.4: ops staff close a line the technician accepted short (moves no stock). */
+export async function resolveHandoverDispute(input: { itemId: string; note: string }) {
+  const { error } = await rpc("resolve_handover_dispute", { p_item_id: input.itemId, p_note: input.note })
+  if (error) throw error
+}
+
+export type HandoverSuggestion = Database["public"]["Functions"]["suggest_handover_qty"]["Returns"][number]
+
+/** Technician stock 1.5: per active spare, his last-30-days use minus what he holds (> 0 only), biggest first. */
+export async function suggestHandoverQty(technicianId: string): Promise<HandoverSuggestion[]> {
+  const { data, error } = await supabase.rpc("suggest_handover_qty", { p_technician_id: technicianId })
+  if (error) throw error
+  return data ?? []
+}
+
+/**
+ * Adds the suggested spares to the hand-over draft: lines the office already filled stay as they are (a spare already
+ * on the form keeps its typed qty), blank lines go, each other suggestion becomes an editable spare line.
+ */
+export function mergeSuggestedLines<L extends { itemType: string; itemId: string; qty: number }>(
+  lines: L[],
+  suggestions: Pick<HandoverSuggestion, "spare_id" | "suggested_qty">[]
+): { lines: (L | { itemType: "spare"; itemId: string; qty: number })[]; added: number } {
+  const filled = lines.filter((l) => l.itemId)
+  const onForm = new Set(filled.filter((l) => l.itemType === "spare").map((l) => l.itemId))
+  const extra = suggestions
+    .filter((s) => s.suggested_qty > 0 && !onForm.has(s.spare_id))
+    .map((s) => ({ itemType: "spare" as const, itemId: s.spare_id, qty: s.suggested_qty }))
+  return { lines: [...filled, ...extra], added: extra.length }
+}
+
+/** A line accepted short and not closed yet (closed lines keep their figures but are no longer flagged). */
+export const isOpenDifference = (i: Pick<SpareHandoverItemRow, "received_qty" | "qty_given" | "resolved_at">) =>
+  i.received_qty != null && i.received_qty < i.qty_given && !i.resolved_at
+
+// Server refusals (create / cancel / admin sign / dispute close) -> plain i18n keys; the raw text has function names and ids.
+const HANDOVER_ERRORS: readonly [string, string][] = [
+  ["already closed", "technicians.spares.disputeErrors.alreadyClosed"],
+  ["no difference to close", "technicians.spares.disputeErrors.noDifference"],
+  ["a note is required", "technicians.spares.disputeErrors.noteRequired"],
+  ["note is too long", "technicians.spares.disputeErrors.noteTooLong"],
+  ["can see suggestions", "technicians.spares.suggest.notAllowed"],
+  ["only master or operation_admin", "technicians.spares.disputeErrors.notAllowed"],
+  ["older hand-over moved the full quantity", "technicians.spares.disputeErrors.legacyFullMove"],
+  ["hand-over line", "technicians.spares.disputeErrors.notFound"],
+  ["signature is required", "technicians.spares.errors.signRequired"],
+  ["only spares", "technicians.spares.errors.sparesOnly"],
+  ["not an active", "technicians.spares.errors.itemInactive"],
+  ["technician not found", "technicians.spares.errors.technicianNotFound"],
+  ["already accepted", "technicians.spares.errors.alreadyAccepted"],
+  ["already signed", "technicians.spares.errors.notWaiting"],
+  ["is already", "technicians.spares.errors.notWaiting"],
+  ["not found", "technicians.spares.errors.notWaiting"],
+]
+export function handoverErrorKey(error: unknown): string {
+  const message = error instanceof Error ? error.message : typeof (error as { message?: unknown })?.message === "string" ? (error as { message: string }).message : ""
+  return HANDOVER_ERRORS.find(([m]) => message.includes(m))?.[1] ?? "technicians.spares.errors.saveFailed"
 }
 
 export type SpareHandoverItemInsert = TablesInsert<"spare_handover_items">
@@ -928,22 +1008,6 @@ export type TechnicianStockLevelItem = TechnicianStockLevelRow & {
   spares: { name: string; sku: string | null; min_stock: number | null } | null
 }
 
-/** `technician_stock_levels.item_id` is polymorphic (product | spare, same
- * as `inventory.item_id` — see catalog_inventory.sql's own comment: "Postgres
- * has no cross-table FK, so referential integrity for item_id is enforced in
- * the services/ layer"), so it can't be embedded via PostgREST's `spares(...)`
- * relationship syntax — confirmed live: that returns a PGRST200 "no
- * relationship found" 400. Same fix inventory.ts's nameLookup already uses:
- * fetch spare names separately and join client-side. Every caller here
- * currently only ever writes item_type='spare' rows (handover/return are
- * spares-only), so a plain spares-by-id lookup covers it. */
-async function spareNameLookup(orgId: string, itemIds: string[]) {
-  if (itemIds.length === 0) return new Map<string, { name: string; sku: string | null }>()
-  const { data, error } = await supabase.from("spares").select("id,name,sku").eq("org_id", orgId).in("id", itemIds)
-  if (error) throw error
-  return new Map((data ?? []).map((s) => [s.id, { name: s.name, sku: s.sku }]))
-}
-
 /** Every technician's current van balance, org-wide — the "who holds what"
  * view (Group 5). Also looks up the warehouse `inventory` row for the same
  * spare for its `min_stock`, reused as the low-stock threshold so a
@@ -960,70 +1024,127 @@ export async function listAllTechnicianStock(orgId: string): Promise<TechnicianS
   if (error) throw error
   const rows = (data ?? []) as unknown as (TechnicianStockLevelRow & { technicians: TechnicianStockLevelItem["technicians"] })[]
 
-  const itemIds = [...new Set(rows.map((r) => r.item_id))]
-  const [spareNames, { data: warehouseRows, error: whError }] = await Promise.all([
-    spareNameLookup(orgId, itemIds),
-    supabase.from("inventory").select("item_id, min_stock").eq("org_id", orgId).eq("item_type", "spare").eq("location", "warehouse"),
+  // Hand-overs carry any item type since technician stock 1.1, so names come from products / spares / gifts.
+  const [names, { data: warehouseRows, error: whError }] = await Promise.all([
+    stockItemNames(rows),
+    supabase.from("inventory").select("item_type, item_id, min_stock").eq("org_id", orgId).eq("location", "warehouse"),
   ])
   if (whError) throw whError
-  const minStockByItem = new Map((warehouseRows ?? []).map((r) => [r.item_id, r.min_stock]))
+  const minStockByItem = new Map((warehouseRows ?? []).map((r) => [stockItemKey(r), r.min_stock]))
 
   return rows.map((row) => {
-    const info = spareNames.get(row.item_id)
-    return { ...row, spares: info ? { ...info, min_stock: minStockByItem.get(row.item_id) ?? null } : null }
+    const info = names.get(stockItemKey(row))
+    return { ...row, spares: info ? { ...info, min_stock: minStockByItem.get(stockItemKey(row)) ?? null } : null }
   })
 }
 
-/** One technician's current holdings — feeds the Return form's item picker,
- * constrained to spares they actually hold (per your "technician-item-picker"
- * spec) rather than handover's any-spare dropdown. */
+/** One technician's current holdings, any item type (technician stock 1.3) — feeds the direct-entry Return form. */
 export async function listTechnicianStock(orgId: string, technicianId: string): Promise<TechnicianStockLevelItem[]> {
   const { data, error } = await supabase
     .from("technician_stock_levels")
     .select("*, technicians(id, profiles(full_name))")
     .eq("org_id", orgId)
     .eq("technician_id", technicianId)
-    .eq("item_type", "spare")
     .gt("stock_qty", 0)
     .order("updated_at", { ascending: false })
   if (error) throw error
   const rows = (data ?? []) as unknown as (TechnicianStockLevelRow & { technicians: TechnicianStockLevelItem["technicians"] })[]
-  const spareNames = await spareNameLookup(orgId, [...new Set(rows.map((r) => r.item_id))])
-  return rows.map((row) => ({ ...row, spares: spareNames.get(row.item_id) ? { ...spareNames.get(row.item_id)!, min_stock: null } : null }))
+  const names = await stockItemNames(rows)
+  return rows.map((row) => {
+    const info = names.get(stockItemKey(row))
+    return { ...row, spares: info ? { ...info, min_stock: null } : null }
+  })
 }
 
 export type SpareReturnListItem = SpareReturnRow & {
   technicians: { id: string; profiles: { full_name: string } | null } | null
-  spare_return_items: (SpareReturnItemRow & { spares: { name: string; sku: string | null } | null })[]
+  spare_return_items: (SpareReturnItemRow & { item: StockItemName | null })[]
 }
 
+// Return line columns without photo_url (a damage photo is an inline image, up to 3 MB each).
+const RETURN_ITEM_COLUMNS = "id,org_id,return_id,spare_id,item_type,item_id,qty_returned,reason,note,qty_received,created_at"
+
+/** Every open request (any age, with its damage photo: the office judges it before receiving) plus the 100 newest
+ * returns of any status for the history (no photos), newest first. Open requests are fetched on their own so an old
+ * one never drops off the list while it still holds the technician's stock back. */
 export async function listSpareReturns(orgId: string): Promise<SpareReturnListItem[]> {
-  const { data, error } = await supabase
-    .from("spare_returns")
-    .select("*, technicians(id, profiles(full_name)), spare_return_items(*, spares(name, sku))")
-    .eq("org_id", orgId)
-    .order("date", { ascending: false })
-    .limit(100)
-  if (error) throw error
-  return (data ?? []) as unknown as SpareReturnListItem[]
+  const query = (itemColumns: string) =>
+    supabase
+      .from("spare_returns")
+      .select(`*, technicians(id, profiles(full_name)), spare_return_items(${itemColumns})`)
+      .eq("org_id", orgId)
+      .order("created_at", { ascending: false })
+  const [open, recent] = await Promise.all([query(`${RETURN_ITEM_COLUMNS},photo_url`).eq("status", "requested"), query(RETURN_ITEM_COLUMNS).limit(100)])
+  if (open.error) throw open.error
+  if (recent.error) throw recent.error
+  type Row = Omit<SpareReturnListItem, "spare_return_items"> & { spare_return_items: (Omit<SpareReturnItemRow, "photo_url"> & { photo_url?: string | null })[] }
+  const byId = new Map<string, Row>()
+  for (const r of (recent.data ?? []) as unknown as Row[]) byId.set(r.id, r)
+  for (const r of (open.data ?? []) as unknown as Row[]) byId.set(r.id, r) // the open copy carries the photos
+  const rows = [...byId.values()].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0))
+  const names = await stockItemNames(rows.flatMap((r) => r.spare_return_items))
+  return rows.map((r) => ({
+    ...r,
+    spare_return_items: r.spare_return_items.map((i) => ({ ...i, photo_url: i.photo_url ?? null, item: names.get(stockItemKey(i)) ?? null })),
+  }))
 }
+
+export type ReturnReason = "unused" | "damaged"
 
 export type CreateSpareReturnInput = {
   orgId: string
   technicianId: string
   date: string
-  items: { spareId: string; qtyReturned: number }[]
+  items: { itemType: HandoverItemType; itemId: string; qty: number; reason: ReturnReason; note: string | null }[]
 }
 
+/** Staff direct entry: stock moves at once (no technician request). */
 export async function createSpareReturn(input: CreateSpareReturnInput) {
   const { data, error } = await rpc("create_spare_return", {
     p_org_id: input.orgId,
     p_technician_id: input.technicianId,
     p_date: input.date,
-    p_items: input.items.map((i) => ({ spare_id: i.spareId, qty_returned: i.qtyReturned })),
+    p_items: input.items.map((i) => ({ item_type: i.itemType, item_id: i.itemId, qty: i.qty, reason: i.reason, note: i.note })),
   })
   if (error) throw error
   return data as string
+}
+
+/** Office receives a technician's request: per line what actually came back (0..asked). */
+export async function receiveSpareReturn(input: { returnId: string; staffSignUrl: string; lines: { lineId: string; qtyReceived: number }[] }) {
+  const { error } = await rpc("receive_spare_return", {
+    p_return_id: input.returnId,
+    p_staff_sign_url: input.staffSignUrl,
+    p_lines: input.lines.map((l) => ({ item_id: l.lineId, qty_received: l.qtyReceived })),
+  })
+  if (error) throw error
+}
+
+export async function rejectSpareReturn(input: { returnId: string; reason: string }) {
+  const { error } = await rpc("reject_spare_return", { p_return_id: input.returnId, p_reason: input.reason })
+  if (error) throw error
+}
+
+// Server refusals for returns -> plain i18n keys.
+const RETURN_ERRORS: readonly [string, string][] = [
+  ["signature is required", "technicians.spares.errors.signRequired"],
+  ["cannot return", "technicians.spares.returnErrors.overHeld"],
+  ["holds only", "technicians.spares.returnErrors.heldChanged"],
+  ["needs a photo or a note", "technicians.spares.returnErrors.damagedNote"],
+  ["listed twice", "technicians.spares.returnErrors.duplicate"],
+  ["reason is required", "technicians.spares.returnErrors.rejectReason"],
+  ["reject the request instead", "technicians.spares.returnErrors.nothingReceived"],
+  ["was rejected", "technicians.spares.returnErrors.notWaiting"],
+  ["already received", "technicians.spares.returnErrors.notWaiting"],
+  // "receive_spare_return: return <id> not found" only; create_spare_return's "technician not found" is its own case.
+  ["_spare_return: return ", "technicians.spares.returnErrors.notWaiting"],
+  ["technician not found", "technicians.spares.errors.technicianNotFound"],
+  ["must be drawn in the app", "technicians.spares.errors.signRequired"],
+  ["is not a product, spare or gift", "technicians.spares.errors.itemInactive"],
+]
+export function returnErrorKey(error: unknown): string {
+  const message = error instanceof Error ? error.message : typeof (error as { message?: unknown })?.message === "string" ? (error as { message: string }).message : ""
+  return RETURN_ERRORS.find(([m]) => message.includes(m))?.[1] ?? "technicians.spares.errors.saveFailed"
 }
 
 /** Daily handover/return log (Group 5) — the two flows merged into one
@@ -1036,7 +1157,8 @@ export type StockLogEntry =
   | { kind: "return"; id: string; date: string; technicianName: string; givenByName: null; disputed: false; items: { name: string; qty: number }[] }
 
 export function buildStockLog(handovers: SpareHandoverListItem[], returns: SpareReturnListItem[]): StockLogEntry[] {
-  const handoverEntries: StockLogEntry[] = handovers.map((h) => ({
+  // Only an accepted hand-over moved stock (step 1.1: stock moves on accept); pending and cancelled ones are left out.
+  const handoverEntries: StockLogEntry[] = handovers.filter((h) => h.status === "confirmed").map((h) => ({
     kind: "handover",
     id: h.id,
     date: h.date,
@@ -1044,17 +1166,18 @@ export function buildStockLog(handovers: SpareHandoverListItem[], returns: Spare
     // Requirement 2 (2026-11-14 gap fix): who gave it, and whether the technician flagged
     // any line's received quantity as different from what this row says was given.
     givenByName: h.given_by_profile?.full_name ?? null,
-    disputed: h.spare_handover_items.some((i) => i.received_qty != null),
-    items: h.spare_handover_items.map((i) => ({ name: i.spares?.name ?? "?", qty: i.qty_given })),
+    disputed: h.spare_handover_items.some(isOpenDifference),
+    items: h.spare_handover_items.map((i) => ({ name: i.item?.name ?? "?", qty: i.received_qty ?? i.qty_given })),
   }))
-  const returnEntries: StockLogEntry[] = returns.map((r) => ({
+  // Only a received return moved stock; requested / rejected ones are left out.
+  const returnEntries: StockLogEntry[] = returns.filter((r) => r.status === "received").map((r) => ({
     kind: "return",
     id: r.id,
     date: r.date,
     technicianName: r.technicians?.profiles?.full_name ?? "—",
     givenByName: null,
     disputed: false,
-    items: r.spare_return_items.map((i) => ({ name: i.spares?.name ?? "?", qty: i.qty_returned })),
+    items: r.spare_return_items.flatMap((i) => ((i.qty_received ?? i.qty_returned) > 0 ? [{ name: i.item?.name ?? "?", qty: i.qty_received ?? i.qty_returned }] : [])),
   }))
   return [...handoverEntries, ...returnEntries].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
 }
@@ -1075,8 +1198,13 @@ export type TechnicianSpareLedgerRow = {
   spare_sku: string | null
   qty_handed_over: number
   qty_used: number
+  /** Unused + damaged (handed over - used - returned = balance). */
   qty_returned: number
   balance: number
+  /** Technician stock 1.4: the view covers every item type; spare_id / spare_name hold the item's id / name. */
+  item_type: Enums<"item_type">
+  /** Part of qty_returned that was damaged and written off (D3). */
+  qty_damaged: number
 }
 
 export async function listTechnicianSpareLedger(orgId: string): Promise<TechnicianSpareLedgerRow[]> {

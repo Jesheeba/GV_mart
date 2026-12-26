@@ -1,3 +1,6 @@
+-- SUPERSEDED 2026-12-24 by 20270310100000 (step A): calls the old 4-arg create_spare_handover, which moved stock at create.
+-- Step A requires the admin signature at create and moves stock on accept; tech_stock_handover_accept.test.sql covers
+-- these checks for the new flow (RLS write blocks, other-technician visibility, sign gates). Kept for history; do not run.
 -- Rolled-back DB tests for 20261114100000_spare_handover_completion_gaps.sql.
 -- Run with the migration applied in the same transaction (the runner concatenates it in
 -- front of this file -- never concatenate them into one file). Throwaway __TEST_ org only.
@@ -155,21 +158,27 @@ begin
   );
   perform pg_temp.as_pg();
 
+  -- 20270311100000: one 'spare_not_own_stock' alert per bill for operation_admin AND master, ref = ticket (was a
+  -- per-line operation_admin-only 'spare_use_shortfall' with ref = visit).
   select count(*) into v_notif_count from public.notifications
-    where org_id = v_org and role = 'operation_admin' and type = 'spare_use_shortfall' and ref_id = v_visit;
-  perform pg_temp.chk('staff notified of the service-use shortfall', v_notif_count = 1, v_notif_count::text);
+    where org_id = v_org and type = 'spare_not_own_stock' and ref_id = v_tk;
+  perform pg_temp.chk('staff notified of the service-use shortfall (one per role: operation_admin + master)', v_notif_count = 2
+    and exists (select 1 from public.notifications where org_id = v_org and type = 'spare_not_own_stock' and ref_id = v_tk and role = 'operation_admin')
+    and exists (select 1 from public.notifications where org_id = v_org and type = 'spare_not_own_stock' and ref_id = v_tk and role = 'master'),
+    v_notif_count::text);
 
-  -- read back the shortfall notification row itself (not just count(*)) and confirm its role.
+  -- read back the shortfall notification row itself (not just count(*)) and confirm its body names the line.
   v_notif_role := null;
   select role into v_notif_role from public.notifications
-    where org_id = v_org and type = 'spare_use_shortfall' and ref_id = v_visit;
-  perform pg_temp.chk('shortfall notification row read back with role = operation_admin', v_notif_role = 'operation_admin', coalesce(v_notif_role, '<null>'));
+    where org_id = v_org and type = 'spare_not_own_stock' and ref_id = v_tk and role = 'operation_admin'
+      and body like '%2 x % (taken from the warehouse)%';
+  perform pg_temp.chk('shortfall notification row read back with role = operation_admin, naming the warehouse line', v_notif_role = 'operation_admin', coalesce(v_notif_role, '<null>'));
 
   -- sales_admin cannot read this notification either (RLS silently returns zero rows).
   perform pg_temp.as_user(v_sales);
   v_notif_role := null;
   select role into v_notif_role from public.notifications
-    where org_id = v_org and type = 'spare_use_shortfall' and ref_id = v_visit;
+    where org_id = v_org and type = 'spare_not_own_stock' and ref_id = v_tk;
   get diagnostics v_rows = row_count;
   perform pg_temp.chk('sales_admin sees zero rows for the shortfall notification (RLS)', v_rows = 0, v_rows::text);
   perform pg_temp.as_pg();

@@ -184,11 +184,11 @@ export function useRespondToShiftEndPrompt() {
 
 // ── TECH-02 Spare receipt ────────────────────────────────────────────────
 
-export function useTodayHandover(technicianId: string | undefined) {
-  const date = todayIso()
+/** Every hand-over waiting for this technician, any date. */
+export function usePendingHandovers(technicianId: string | undefined) {
   return useQuery({
-    queryKey: ["spareHandovers", "today", technicianId, date],
-    queryFn: () => tech.getTodayHandover(technicianId!, date),
+    queryKey: ["spareHandovers", "pending", technicianId],
+    queryFn: () => tech.listPendingHandovers(technicianId!),
     enabled: !!technicianId,
   })
 }
@@ -201,23 +201,40 @@ export function useMyHandovers(technicianId: string | undefined) {
   })
 }
 
-export function useConfirmHandover() {
+/**
+ * Hand-over ids with an accept still in the outbox, polled like the outbox badge (IndexedDB, works offline). When one
+ * leaves the outbox (sent), the pending list and stock are refetched so the screen matches the server.
+ */
+export function useQueuedHandoverAccepts() {
   const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ handoverId, techSignUrl, adminSignUrl }: { handoverId: string; techSignUrl: string; adminSignUrl: string }) =>
-      tech.queueConfirmHandover(handoverId, techSignUrl, adminSignUrl),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["spareHandovers", "today"] }),
-  })
+  const [ids, setIds] = useState<Set<string>>(() => new Set())
+  const prev = useRef<Set<string>>(new Set())
+  const refresh = useCallback(async () => {
+    const next = await tech.queuedHandoverAcceptIds()
+    const old = prev.current
+    prev.current = next
+    if ([...old].some((id) => !next.has(id))) {
+      qc.invalidateQueries({ queryKey: ["spareHandovers"] })
+      qc.invalidateQueries({ queryKey: ["technicianStock"] })
+    }
+    if (old.size !== next.size || [...next].some((id) => !old.has(id))) setIds(next)
+  }, [qc])
+  useEffect(() => {
+    void refresh()
+    const handle = setInterval(() => void refresh(), 3000)
+    return () => clearInterval(handle)
+  }, [refresh])
+  return { ids, refresh }
 }
 
-/** Requirement 2 (dispute flagging, 2026-11-14 gap fix). */
-export function useReportHandoverDiscrepancy() {
+export function useAcceptHandover() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (input: { orgId: string; itemId: string; receivedQty: number; note: string | null }) => tech.queueReportHandoverDiscrepancy(input),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["spareHandovers", "today"] })
-      qc.invalidateQueries({ queryKey: ["spareHandovers", "mine"] })
+    mutationFn: tech.acceptHandover,
+    // Settled, not success: after a refusal (e.g. the office cancelled it) the stale card drops out of the list.
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["spareHandovers"] })
+      qc.invalidateQueries({ queryKey: ["technicianStock"] })
     },
   })
 }
@@ -227,6 +244,66 @@ export function useMyStock(technicianId: string | undefined) {
   return useQuery({
     queryKey: ["technicianStock", "mine", technicianId],
     queryFn: () => tech.getMyStock(technicianId!),
+    enabled: !!technicianId,
+  })
+}
+
+/** Technician stock 1.4: his own stock movements (last 30 days). */
+export function useMyStockLedger(technicianId: string | undefined) {
+  return useQuery({
+    queryKey: ["technicianStock", "ledger", technicianId],
+    queryFn: () => tech.getMyStockLedger(technicianId!),
+    enabled: !!technicianId,
+  })
+}
+
+/** Technician stock 1.3: his return requests (any status) + those still waiting in the outbox, polled like the
+ * hand-over accepts so the screen refreshes when a queued request is sent. */
+export function useMyReturns(technicianId: string | undefined) {
+  return useQuery({
+    queryKey: ["spareReturns", "mine", technicianId],
+    queryFn: () => tech.listMyReturns(technicianId!),
+    enabled: !!technicianId,
+  })
+}
+
+export function useQueuedReturnRequests() {
+  const qc = useQueryClient()
+  const [queued, setQueued] = useState<tech.ReturnRequestItem[][]>([])
+  const [stuck, setStuck] = useState(0)
+  const prevCount = useRef(0)
+  const refresh = useCallback(async () => {
+    const next = await tech.queuedReturnRequests()
+    if (next.queued.length < prevCount.current) {
+      qc.invalidateQueries({ queryKey: ["spareReturns"] })
+      qc.invalidateQueries({ queryKey: ["technicianStock"] })
+    }
+    if (next.queued.length !== prevCount.current) setQueued(next.queued)
+    prevCount.current = next.queued.length
+    setStuck(next.stuck)
+  }, [qc])
+  useEffect(() => {
+    void refresh()
+    const handle = setInterval(() => void refresh(), 3000)
+    return () => clearInterval(handle)
+  }, [refresh])
+  return { queued, stuck, refresh }
+}
+
+export function useRequestReturn() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: tech.requestReturn,
+    onSettled: () => qc.invalidateQueries({ queryKey: ["spareReturns"] }),
+  })
+}
+
+/** Technician stock 1.2: his spare balances for the job spare picker (offline: last cached), minus bills for other
+ * visits still in the outbox. */
+export function useMySpareStock(technicianId: string | undefined, visitId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["technicianStock", "mySpares", technicianId, visitId ?? null],
+    queryFn: () => tech.getMySpareStock(technicianId!, visitId),
     enabled: !!technicianId,
   })
 }
@@ -263,11 +340,48 @@ export function useTodaysJobCounts(orgId: string | undefined, technicianId: stri
 
 // ── TECH-04/05/06 ─────────────────────────────────────────────────────────
 
-export function useMarkDeliveryPickedUp(ticketId: string | undefined) {
+/** Delivery hand-over (step F): the office's hand-over for this job, cached for offline accept. */
+export function useMyDeliveryHandover(ticketId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["deliveryHandover", "mine", ticketId],
+    queryFn: () => tech.getMyDeliveryHandover(ticketId!),
+    enabled: !!ticketId && enabled,
+  })
+}
+
+/** Whether this job's accept is waiting in the outbox (checked every 3s, like the spare hand-over accept). */
+export function useQueuedDeliveryAccept(ticketId: string | undefined) {
+  const qc = useQueryClient()
+  const [queued, setQueued] = useState(false)
+  const prev = useRef(false)
+  const refresh = useCallback(async () => {
+    const next = !!ticketId && (await tech.queuedDeliveryAcceptTicketIds()).has(ticketId)
+    // just synced: read the server's answer (accepted, or refused and back to the button)
+    if (prev.current && !next) {
+      qc.invalidateQueries({ queryKey: ["deliveryHandover", "mine", ticketId] })
+      qc.invalidateQueries({ queryKey: ["jobDetail", ticketId] })
+    }
+    prev.current = next
+    setQueued(next)
+  }, [qc, ticketId])
+  useEffect(() => {
+    void refresh()
+    const handle = setInterval(() => void refresh(), 3000)
+    return () => clearInterval(handle)
+  }, [refresh])
+  return { queued, refresh }
+}
+
+export function useAcceptDeliveryHandover(ticketId: string | undefined) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: () => tech.markDeliveryPickedUp(ticketId!),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["jobDetail", ticketId] }),
+    mutationFn: tech.acceptDeliveryHandover,
+    // Settled: after a refusal (e.g. the office cancelled it) the card re-reads the hand-over.
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["deliveryHandover", "mine", ticketId] })
+      qc.invalidateQueries({ queryKey: ["jobDetail", ticketId] })
+      qc.invalidateQueries({ queryKey: ["technicianStock"] })
+    },
   })
 }
 
@@ -622,6 +736,7 @@ export function useCreateServiceInvoice() {
   return useMutation({
     mutationFn: tech.queueCreateServiceInvoice,
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["technicianStock", "mySpares"] })
       qc.invalidateQueries({ queryKey: ["jobs", "today"] })
       qc.invalidateQueries({ queryKey: ["history"] })
     },

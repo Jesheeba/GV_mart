@@ -164,6 +164,37 @@ async function runJob(job: OutboxJob): Promise<void> {
       if (error) throw error
       return
     }
+    case "spare_handover.accept": {
+      const { error } = await supabase.rpc("accept_spare_handover", {
+        p_handover_id: p.handoverId as string,
+        p_tech_sign_url: p.techSignUrl as string,
+        p_lines: (p.lines as { itemId: string; receivedQty: number }[]).map((l) => ({ item_id: l.itemId, received_qty: l.receivedQty })),
+      })
+      if (error) throw error
+      return
+    }
+    // Technician stock 1.3: items are stored in the RPC's own shape; a replay of a request that landed returns it again.
+    case "spare_return.request": {
+      const { error } = await supabase.rpc("request_spare_return", {
+        p_request_id: p.requestId as string,
+        p_items: p.items as Json,
+        p_tech_sign_url: p.techSignUrl as string,
+      })
+      if (error) throw error
+      return
+    }
+    // Delivery hand-over (step F): a replay of an accept that landed returns the same result; a hand-over the office
+    // voided meanwhile fails with "cancelled by the office" (shown on the stuck job).
+    case "delivery_handover.accept": {
+      const { error } = await supabase.rpc("accept_delivery_handover", {
+        p_handover_id: p.handoverId as string,
+        p_tech_sign_url: p.techSignUrl as string,
+      })
+      if (error) throw error
+      return
+    }
+    // Old app versions: confirm_spare_handover now accepts the hand-over with the quantities given (the phone-sent admin
+    // signature is ignored); report_spare_handover_discrepancy still works while the hand-over is pending.
     case "spare_handover.report_discrepancy": {
       const { error } = await supabase.rpc("report_spare_handover_discrepancy", {
         p_org_id: p.orgId as string,

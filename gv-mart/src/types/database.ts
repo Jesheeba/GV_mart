@@ -2600,6 +2600,17 @@ export type Database = {
           date: string
           created_at: string
           updated_at: string
+          // 20270312100000 (technician stock 1.3): returns requested by the technician, received / rejected by the office
+          status: "requested" | "received" | "rejected"
+          requested_by_technician: boolean
+          request_key: string | null
+          received_by: string | null
+          received_at: string | null
+          rejected_by: string | null
+          rejected_at: string | null
+          rejected_reason: string | null
+          tech_sign_url: string | null
+          staff_sign_url: string | null
         }
         Insert: {
           id?: string
@@ -2608,6 +2619,16 @@ export type Database = {
           date?: string
           created_at?: string
           updated_at?: string
+          status?: "requested" | "received" | "rejected"
+          requested_by_technician?: boolean
+          request_key?: string | null
+          received_by?: string | null
+          received_at?: string | null
+          rejected_by?: string | null
+          rejected_at?: string | null
+          rejected_reason?: string | null
+          tech_sign_url?: string | null
+          staff_sign_url?: string | null
         }
         Update: {
           id?: string
@@ -2616,6 +2637,16 @@ export type Database = {
           date?: string
           created_at?: string
           updated_at?: string
+          status?: "requested" | "received" | "rejected"
+          requested_by_technician?: boolean
+          request_key?: string | null
+          received_by?: string | null
+          received_at?: string | null
+          rejected_by?: string | null
+          rejected_at?: string | null
+          rejected_reason?: string | null
+          tech_sign_url?: string | null
+          staff_sign_url?: string | null
         }
         Relationships: [
           {
@@ -2693,24 +2724,42 @@ export type Database = {
           id: string
           org_id: string
           return_id: string
-          spare_id: string
+          spare_id: string | null
+          item_type: Database["public"]["Enums"]["item_type"]
+          item_id: string
           qty_returned: number
+          reason: "unused" | "damaged"
+          note: string | null
+          photo_url: string | null
+          qty_received: number | null
           created_at: string
         }
         Insert: {
           id?: string
           org_id: string
           return_id: string
-          spare_id: string
+          spare_id?: string | null
+          item_type?: Database["public"]["Enums"]["item_type"]
+          item_id?: string
           qty_returned: number
+          reason?: "unused" | "damaged"
+          note?: string | null
+          photo_url?: string | null
+          qty_received?: number | null
           created_at?: string
         }
         Update: {
           id?: string
           org_id?: string
           return_id?: string
-          spare_id?: string
+          spare_id?: string | null
+          item_type?: Database["public"]["Enums"]["item_type"]
+          item_id?: string
           qty_returned?: number
+          reason?: "unused" | "damaged"
+          note?: string | null
+          photo_url?: string | null
+          qty_received?: number | null
           created_at?: string
         }
         Relationships: [
@@ -4121,6 +4170,8 @@ export type Database = {
           sla_due_at: string | null
           assigned_at: string | null
           invoice_id: string | null
+          /** 20270311100000: the invoice the ticket was created from (billing overwrites invoice_id, not this). No FK. */
+          source_invoice_id: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
           cancelled_by: string | null
@@ -4175,6 +4226,7 @@ export type Database = {
           sla_due_at?: string | null
           assigned_at?: string | null
           invoice_id?: string | null
+          source_invoice_id?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
@@ -4229,6 +4281,7 @@ export type Database = {
           sla_due_at?: string | null
           assigned_at?: string | null
           invoice_id?: string | null
+          source_invoice_id?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
@@ -5838,6 +5891,9 @@ export type Database = {
           tech_sign_url: string | null
           status: string
           given_by: string | null
+          accepted_at: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           created_at: string
           updated_at: string
         }
@@ -5850,6 +5906,9 @@ export type Database = {
           tech_sign_url?: string | null
           status?: string
           given_by?: string | null
+          accepted_at?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -5862,6 +5921,9 @@ export type Database = {
           tech_sign_url?: string | null
           status?: string
           given_by?: string | null
+          accepted_at?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -5887,6 +5949,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "spare_handovers_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       spare_handover_items: {
@@ -5894,11 +5963,16 @@ export type Database = {
           id: string
           org_id: string
           handover_id: string
-          spare_id: string
+          spare_id: string | null
+          item_type: Database["public"]["Enums"]["item_type"]
+          item_id: string
           qty_given: number
           qty_returned: number
           received_qty: number | null
           dispute_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          resolved_note: string | null
           created_at: string
           updated_at: string
         }
@@ -5906,11 +5980,16 @@ export type Database = {
           id?: string
           org_id: string
           handover_id: string
-          spare_id: string
+          spare_id?: string | null
+          item_type?: Database["public"]["Enums"]["item_type"]
+          item_id?: string
           qty_given?: number
           qty_returned?: number
           received_qty?: number | null
           dispute_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolved_note?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -5918,11 +5997,16 @@ export type Database = {
           id?: string
           org_id?: string
           handover_id?: string
-          spare_id?: string
+          spare_id?: string | null
+          item_type?: Database["public"]["Enums"]["item_type"]
+          item_id?: string
           qty_given?: number
           qty_returned?: number
           received_qty?: number | null
           dispute_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolved_note?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -7321,6 +7405,81 @@ export type Database = {
         }
         Relationships: []
       }
+      // 20270315100000 (delivery hand-over, step F): written only by the definer RPCs
+      delivery_handovers: {
+        Row: {
+          id: string
+          org_id: string
+          ticket_id: string
+          technician_id: string
+          source: "warehouse" | "technician_stock"
+          status: "pending" | "accepted" | "voided"
+          given_by: string | null
+          given_at: string
+          staff_sign_url: string
+          tech_sign_url: string | null
+          accepted_at: string | null
+          voided_at: string | null
+          voided_by: string | null
+          void_reason: "reassigned" | "ticket_cancelled" | "office_cancelled" | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: { [key: string]: never }
+        Update: { [key: string]: never }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_handovers_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "service_tickets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_handovers_technician_id_fkey"
+            columns: ["technician_id"]
+            isOneToOne: false
+            referencedRelation: "technicians"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_handovers_given_by_fkey"
+            columns: ["given_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      delivery_handover_units: {
+        Row: {
+          id: string
+          org_id: string
+          handover_id: string
+          warranty_id: string | null
+          product_id: string
+          serial: string | null
+          created_at: string
+        }
+        Insert: { [key: string]: never }
+        Update: { [key: string]: never }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_handover_units_handover_id_fkey"
+            columns: ["handover_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_handovers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_handover_units_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       settings: {
         Row: {
           /** old-unit exchange 20270131100000 */
@@ -7368,6 +7527,10 @@ export type Database = {
           prices_include_gst: boolean
           customer_referral_points: number
           customer_referral_points_enabled: boolean
+          /** tech-stock step 1.2 (20270311100000): technicians bill only from own stock; master-only */
+          technicians_own_stock_only: boolean
+          /** delivery hand-over D5 (20270315100000): Rs per delivery-only job, 0 = off; master-only */
+          delivery_job_pay: number
           customer_inactive_months: number
           customer_required_fields: string[]
           rework_window_days: number
@@ -7483,6 +7646,9 @@ export type Database = {
           prices_include_gst?: boolean
           customer_referral_points?: number
           customer_referral_points_enabled?: boolean
+          /** tech-stock step 1.2 (20270311100000): technicians bill only from own stock; master-only */
+          technicians_own_stock_only?: boolean
+          delivery_job_pay?: number
           rework_window_days?: number
           rework_penalty_free_count?: number | null
           rework_penalty_amount?: number | null
@@ -7577,6 +7743,9 @@ export type Database = {
           prices_include_gst?: boolean
           customer_referral_points?: number
           customer_referral_points_enabled?: boolean
+          /** tech-stock step 1.2 (20270311100000): technicians bill only from own stock; master-only */
+          technicians_own_stock_only?: boolean
+          delivery_job_pay?: number
           rework_window_days?: number
           rework_penalty_free_count?: number | null
           rework_penalty_amount?: number | null
@@ -8413,6 +8582,8 @@ export type Database = {
           qty_used: number
           qty_returned: number
           balance: number
+          item_type: Database["public"]["Enums"]["item_type"]
+          qty_damaged: number
         }
         Relationships: []
       }
@@ -9729,9 +9900,106 @@ export type Database = {
         Args: { p_org_id: string; p_from_mobile: string; p_body: string }
         Returns: string
       }
+      // 20270315100000 (delivery hand-over, step F)
+      create_delivery_handover: {
+        Args: { p_ticket_id: string; p_units: Json; p_staff_sign_url: string; p_source: string }
+        Returns: Json
+      }
+      accept_delivery_handover: {
+        Args: { p_handover_id: string; p_tech_sign_url: string }
+        Returns: Json
+      }
+      cancel_delivery_handover: {
+        Args: { p_handover_id: string }
+        Returns: Json
+      }
+      delivery_handover_choices: {
+        Args: { p_ticket_id: string }
+        Returns: {
+          warranty_id: string | null
+          product_id: string
+          product_name: string
+          serial_no: string | null
+          held_by_technician: number
+        }[]
+      }
+      deliveries_due: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ticket_id: string
+          ticket_no: number | null
+          customer_name: string | null
+          scheduled_at: string
+          technician_id: string | null
+          technician_name: string | null
+          handover_id: string | null
+          handover_status: string | null
+        }[]
+      }
+      // 20270310100000: office signs at create, nothing moves until the technician accepts.
       create_spare_handover: {
+        Args: { p_org_id: string; p_technician_id: string; p_date: string; p_items: Json; p_admin_sign_url: string }
+        Returns: string
+      }
+      accept_spare_handover: {
+        Args: { p_handover_id: string; p_tech_sign_url: string; p_lines: Json }
+        Returns: Json
+      }
+      cancel_spare_handover: {
+        Args: { p_handover_id: string }
+        Returns: undefined
+      }
+      // 20270313100000 (technician stock 1.4): dispute close + my stock movements
+      resolve_handover_dispute: {
+        Args: { p_item_id: string; p_note: string }
+        Returns: Json
+      }
+      my_stock_ledger: {
+        Args: { p_from?: string | null; p_to?: string | null }
+        Returns: {
+          moved_at: string
+          item_type: Database["public"]["Enums"]["item_type"]
+          item_id: string
+          item_name: string
+          kind: string
+          qty: number
+          ref_id: string | null
+        }[]
+      }
+      // 20270314100000 (technician stock 1.5): suggested hand-over quantities
+      suggest_handover_qty: {
+        Args: { p_technician_id: string }
+        Returns: {
+          spare_id: string
+          spare_name: string
+          spare_sku: string | null
+          used_30d: number
+          balance: number
+          on_the_way: number
+          suggested_qty: number
+        }[]
+      }
+      // 20270312100000 (technician stock 1.3): returns
+      request_spare_return: {
+        Args: { p_request_id: string; p_items: Json; p_tech_sign_url: string }
+        Returns: Json
+      }
+      receive_spare_return: {
+        Args: { p_return_id: string; p_staff_sign_url: string; p_lines: Json }
+        Returns: Json
+      }
+      reject_spare_return: {
+        Args: { p_return_id: string; p_reason: string }
+        Returns: undefined
+      }
+      create_spare_return: {
         Args: { p_org_id: string; p_technician_id: string; p_date: string; p_items: Json }
         Returns: string
+      }
+      /** tech-stock step 1.2 (20270311100000): units still allowed on an installation ticket; null = no cap */
+      installation_units_left: {
+        Args: { p_ticket_id: string }
+        Returns: number | null
       }
       report_spare_handover_discrepancy: {
         Args: { p_org_id: string; p_item_id: string; p_received_qty: number; p_note: string | null }

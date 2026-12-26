@@ -61,11 +61,18 @@ begin
     (select stock_qty from inventory where org_id = v_org and item_id = v_sp and location = 'warehouse') = 4
     and (select count(*) from inventory_movements where org_id = v_org) = 1
     and not exists (select 1 from inventory i join spares s on s.id = i.item_id where s.added_by_technician is not null and s.org_id = v_org));
-  select count(*) into v_n from notifications where org_id = v_org and type = 'custom_spare_billed';
-  perform pg_temp.chk('AC5 one master notification naming count, amount and customer',
-    v_n = 1 and exists (select 1 from notifications where org_id = v_org and type = 'custom_spare_billed' and role = 'operation_admin' and ref_id = v_tk
-                         and body like '%billed 2 spare(s) not in inventory for Rs 900.00 to __TEST_ cs cust%'),
-    (select string_agg(body, ' | ') from notifications where org_id = v_org and type = 'custom_spare_billed'));
+  -- 20270311100000: the per-bill operation_admin-only custom-spare alert became ONE 'spare_not_own_stock' alert per
+  -- bill for operation_admin AND master, listing every line not from his own stock (here the warehouse catalogue spare
+  -- and both typed spares).
+  select count(*) into v_n from notifications where org_id = v_org and type = 'spare_not_own_stock';
+  perform pg_temp.chk('AC5 one notification per role (operation_admin + master) naming the typed lines, prices and customer',
+    v_n = 2
+    and (select count(*) from notifications where org_id = v_org and type = 'spare_not_own_stock' and ref_id = v_tk
+           and role in ('operation_admin', 'master')
+           and body like '%to __TEST_ cs cust%'
+           and body like '%2 x Pressure switch 24V at Rs 450.00 (not in inventory)%'
+           and body like '%1 x Goodwill clip at Rs 0.00 (not in inventory)%') = 2,
+    (select string_agg(body, ' | ') from notifications where org_id = v_org and type = 'spare_not_own_stock'));
   perform pg_temp.chk('AC5 master can read the line names through the invoice (RLS: spares_select_org)',
     (select count(*) from invoice_items ii join spares s on s.id = ii.item_id where ii.invoice_id = v_inv and s.added_by_technician is not null) = 2);
 
@@ -86,13 +93,13 @@ begin
     values (v_org, v_c, v_addr, 'paid', 'assigned', 'RO', '__TEST_ cs job 3') returning id into v_tk;
   insert into appointments (org_id, ticket_id, technician_id, scheduled_at, status) values (v_org, v_tk, v_t, now() + interval '6 hours', 'in_progress');
   insert into service_visits (org_id, ticket_id, technician_id, timer_start) values (v_org, v_tk, v_t, now() - interval '5 minutes') returning id into v_v;
-  select count(*) into v_n from notifications where org_id = v_org and type = 'custom_spare_billed';
+  select count(*) into v_n from notifications where org_id = v_org and type = 'spare_not_own_stock';
   perform pg_temp.as_user(v_p);
   v_res := public.create_service_invoice(v_org, v_v, 400, 0, '[]'::jsonb, 'cash', null, null, true, null, '[]'::jsonb, null, true);
   perform pg_temp.as_pg();
   perform pg_temp.chk('AC7 old 13-arg call still bills (400) and adds no notification',
     (select total = 400 from invoices where id = (v_res ->> 'invoice_id')::uuid)
-    and (select count(*) from notifications where org_id = v_org and type = 'custom_spare_billed') = v_n, v_res::text);
+    and (select count(*) from notifications where org_id = v_org and type = 'spare_not_own_stock') = v_n, v_res::text);
   perform pg_temp.as_user(v_p);
   v_res := public.create_service_invoice(v_org, v_v, 400, 0, '[]'::jsonb, 'cash', null, null, true, null, '[]'::jsonb, null, true, null, '[{"name":"Replay","qty":1,"price":5}]'::jsonb);
   perform pg_temp.as_pg();
