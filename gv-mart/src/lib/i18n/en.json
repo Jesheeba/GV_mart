@@ -329,7 +329,8 @@
     "quotations": "Quotations",
     "leads": "Leads",
     "service": "Service",
-    "amcWarranty": "AMC & Warranty",
+    "amc": "AMC",
+    "warranty": "Warranty",
     "rentals": "Rentals",
     "technicians": "Technicians",
     "leaveRequests": "Leave requests",
@@ -3029,10 +3030,6 @@
       "for": "{{product}} for {{customer}}",
       "scan": "Scan serial",
       "clear": "Remove serial"
-    },
-    "tabs": {
-      "amc": "AMC",
-      "warranty": "Warranty"
     },
     "list": {
       "stats": "{{active}} active contracts · {{dueSoon}} due in {{days}} days · {{atRisk}} renewal at risk",

@@ -54,6 +54,14 @@ describe("admin sidebar visibility per role", () => {
   })
 })
 
+describe("split-amc-warranty: separate AMC and Warranty sidebar items", () => {
+  it("AMC keeps its old key and path; Warranty sits right after it in the same section", () => {
+    const i = ADMIN_NAV.findIndex((n) => n.key === "amc")
+    expect(ADMIN_NAV[i]).toMatchObject({ path: "/admin/amc", labelKey: "nav.amc", group: "salesPipeline" })
+    expect(ADMIN_NAV[i + 1]).toMatchObject({ key: "warranty", path: "/admin/warranty", labelKey: "nav.warranty", group: "salesPipeline" })
+  })
+})
+
 // This snapshot is the exact {key, roles} set from origin/main's nav.ts as of
 // the 2026-10-28 release merge (origin/main @ f81c18d) — every
 // group/label/ordering change since then left `roles` untouched. If a
@@ -77,6 +85,9 @@ describe("admin sidebar visibility per role", () => {
 // Updated 2026-11-30 (owner request): "complaints" (Overdue SLA / Repeat
 // Complaints page) removed for every role; /admin/complaints now redirects
 // to /admin/service (see router.tsx).
+//
+// Updated 2026-12-26 (owner request): "AMC & Warranty" split into "amc" and
+// "warranty"; both master-only, as the combined page was.
 const ORIGIN_MAIN_ROLES: Record<string, UserRole[]> = {
   customerOutstanding: ["master"],
   dashboard: ["master", "operation_admin", "sales_admin"],
@@ -87,6 +98,7 @@ const ORIGIN_MAIN_ROLES: Record<string, UserRole[]> = {
   leads: ["master", "sales_admin"],
   service: ["master", "operation_admin"],
   amc: ["master"],
+  warranty: ["master"],
   rentals: ["master", "sales_admin"],
   technicians: ["master", "operation_admin"],
   leaveRequests: ["master", "operation_admin"],

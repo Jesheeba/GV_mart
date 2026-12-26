@@ -18,7 +18,7 @@ export function DashboardPage() {
 
   // Operational alerts (SLA breach / stuck handovers) have no scheduler to
   // run on (no pg_cron in this environment) — computed on page load instead,
-  // same "mutate once per org" pattern as AmcWarrantyListPage.tsx's
+  // same "mutate once per org" pattern as AmcListPage.tsx's
   // refresh_amc_statuses call. The dashboard is the first page every staff
   // role lands on, so this is where that once-per-visit scan runs.
   useEffect(() => {

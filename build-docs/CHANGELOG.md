@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## feat(split-amc-warranty): AMC and Warranty are separate sidebar pages (2026-12-26)
+- "AMC & Warranty" replaced by "AMC" (/admin/amc: plans, Sell AMC, contracts) and "Warranty" (/admin/warranty: list, serial add/edit). Both master only, as before.
+- /admin/amc and its nav key are unchanged, so old links and sidebar pins still work. No database change. Doc: features/split-amc-warranty.md.
 
 ## feat(product-form): no Product line box; "Price" is now "Selling price" (2026-12-26)
 - Product line removed from Masters → Products and "+ Add product". `products.category` is still saved, because AMC, technician skill matching and reports read it: `productLineFor` takes it from the name / product category words, else a known brand, else water (RO). Editing a product never changes its line.

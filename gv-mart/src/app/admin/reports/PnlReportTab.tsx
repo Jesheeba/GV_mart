@@ -36,7 +36,7 @@ type ExpenseCol = (typeof EXPENSE_COLS)[number]
 const EXPENSE_DEFAULT_COLS: ExpenseCol[] = ["amount", "bar"]
 
 // Expense bar color rank: biggest category = ink, smallest = the muted
-// tan-grey swatch already established in AmcWarrantyListPage.tsx (tier-0
+// tan-grey swatch already established in AmcListPage.tsx (tier-0
 // swatch, #C9C4BA) for a "third neutral tone" beyond ink/accent, everything
 // in between = accent.
 function barColor(index: number, count: number) {

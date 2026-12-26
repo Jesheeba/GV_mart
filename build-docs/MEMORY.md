@@ -533,3 +533,6 @@
 
 ## Decisions (2026-12-26) — product form
 - Owner: remove Product line, call Price "Selling price". The line is still stored and filled in automatically; existing products keep theirs.
+
+## Decision 2026-12-26 (split-amc-warranty)
+- Owner chose to split the sidebar "AMC & Warranty" page into two items (not a customer, Reports or Service tab). Roles unchanged: master only.
