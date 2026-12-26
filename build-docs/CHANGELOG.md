@@ -2,6 +2,7 @@
 
 ## feat(split-amc-warranty): AMC and Warranty are separate sidebar pages (2026-12-26)
 - "AMC & Warranty" replaced by "AMC" (/admin/amc: plans, Sell AMC, contracts) and "Warranty" (/admin/warranty: list, serial add/edit). Both master only, as before.
+- Android: `technician-test` build 6 published 2026-12-26 (checksum, signature and packed app checked). Production build 7 (identical files) published the same day on the owner's go; next build on either channel = 8.
 - /admin/amc and its nav key are unchanged, so old links and sidebar pins still work. No database change. Doc: features/split-amc-warranty.md.
 
 ## feat(product-form): no Product line box; "Price" is now "Selling price" (2026-12-26)
