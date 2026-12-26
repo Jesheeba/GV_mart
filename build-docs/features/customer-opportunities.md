@@ -76,4 +76,4 @@ Turn the Customer Data form (Phase 2) into sales leads. The system suggests prod
 - Existing lead flows unchanged (rehearsal runs update_lead_status, reopen_lead, delete_lead, move_lead_to_customer on unlinked leads).
 
 ## Status
-- Built on branch `feat/customer-management`; DB not applied.
+- SHIPPED 2026-12-26: migration 20270316100000 APPLIED LIVE on owner "go apply" (renumbered from 20270301100000; guarded single transaction, rehearsal re-run 81/81 on the day). Postcheck: 2 tables with RLS, 3 RPCs for authenticated, 0 anon, both leads triggers, move_lead_to_customer md5 89ff0a36 (flag line present), lead source in all 8 orgs, settings 1500/500, real org 3 suggestions. Merged to main.

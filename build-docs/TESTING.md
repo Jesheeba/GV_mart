@@ -7959,6 +7959,7 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Failures found and fixed: (1) the org-cascade check used a plain `delete from organizations`, which audit_log's append-only guard refuses for any org with audit rows. That was a test bug; the check now uses `purge_test_organisation` (the real path). No logic change.
 - **Rollback exercise:** migration + rollback in one transaction. move_lead_to_customer md5 restored (9fb6d30f…), tables, functions, triggers and settings columns gone; the lead source row stays only where a lead uses it. **Residue check:** none.
 - **App:** `customerInterest.test.ts` 42/42 (AC5 validation, what save/move send, GV price, pending suggestions, filter, settings ranges, en+ta labels). tsc clean; oxlint clean; full suite 2491 pass / 0 fail / 17 skipped. After merging main (eb41d3e4, incl. 20270228100000): tsc clean, 2507 pass / 0 fail / 17 skipped.
+- 2026-12-26 before apply: merged main 0e2e5421, tsc clean, 2861 pass / 0 fail; rehearsal re-run as 20270316100000: 81/81, residue clean.
 - Real org: get_customer_interest 3 ms; engine over all 15,850 customers 3.3 s (per-customer use only).
 
 ## customer-data-form — Customer Management Phase 2 (2026-12-21)

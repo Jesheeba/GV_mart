@@ -105,7 +105,7 @@
 - Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
 - Migration 20270224100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Applied live 2026-12-21 (renumbered from 20270223100000 after a parallel-session version clash); merged to main.
 
-## feat(customer-opportunities): suggestions, customer interest, opportunities, Move to Lead (Customer Management Phase 3, 2026-12-21, DB NOT APPLIED)
+## feat(customer-opportunities): suggestions, customer interest, opportunities, Move to Lead (Customer Management Phase 3, 2026-12-21; migration 20270316100000 APPLIED LIVE 2026-12-26, merged to main)
 - Customer Data tab gains Section 5 "Customer interest": the rules engine suggests product categories from ticked problems, products owned, Section 3 needs and the latest water reading (hardness ≥ 1500 → Scale Remover not Softener; TDS ≥ 500 with no RO → Domestic RO; thresholds in Settings → Customer profile). Staff record Yes/No + mandatory reason (+ date for Yes, optional budget and model). "Add product" for anything not suggested.
 - A Yes is one open sales opportunity (GV price, budget, reason, date, owner, source). "Sales opportunities" block with product filter and **Move to Lead** (master/sales_admin): one lead even if pressed twice; an open lead for the same customer + product is linked instead. Lead won / lost / reopened / converted / deleted flows back to the opportunity.
 - "Existing products" block: the customer's active units as a flat list.
