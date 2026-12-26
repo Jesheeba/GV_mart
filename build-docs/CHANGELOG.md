@@ -5,6 +5,9 @@
 - Convert to Sale is switched off with a note while a quote has such an item. Quotation lines can be written only through the two quotation functions.
 - Screens to edit all this come with quote-builder-editor.
 
+## feat(product-form): Category comes first (2026-12-26)
+- Field order is now Category, Product name (full name: product / brand / model), Selling price, in Masters → Products and every "+ Add product" box. No DB change.
+
 ## feat(split-amc-warranty): AMC and Warranty are separate sidebar pages (2026-12-26)
 - "AMC & Warranty" replaced by "AMC" (/admin/amc: plans, Sell AMC, contracts) and "Warranty" (/admin/warranty: list, serial add/edit). Both master only, as before.
 - Android: `technician-test` build 6 published 2026-12-26 (checksum, signature and packed app checked). Production build 7 (identical files) published the same day on the owner's go; next build on either channel = 9.
@@ -24,7 +27,7 @@
 ## feat(product-one-name): one full product name, and "+ Add" in every product/spare picker (2026-12-24, migration LIVE 2026-12-26)
 - Brand and Model boxes removed from every form; products show as one name (name + model + brand, nothing repeated) in the admin, technician and customer apps.
 - "+ Add product" / "+ Add spare" in New Sale, Quotations, Purchase, Bill entry, New Complaint, ticket editor, Convert to sale, Sell AMC, Rent out, spare hand-over, Suppliers and the Masters panels. The new item is selected at once.
-- 2026-12-26: labels "Product Category" (New Complaint, Masters, Add product) and "Product/Brand/Model" (New Complaint, ticket editor), English + Tamil. "Selling price" on the invoice and quotation screens (print sheet keeps "Rate") and in the invoice PDF, which now also prints the one-line product name (was placeholder brand · model · name); `invoice-share` v4 deployed 2026-12-26. Same labels in Rentals (Rent out, list) and in the Sales / Service report category columns and CSV.
+- 2026-12-26: labels "Product Category" (New Complaint, Masters, Add product) and "Product/Brand/Model" (New Complaint, ticket editor), English + Tamil. "Selling price" on the invoice and quotation screens (print sheets too, was "Rate") and in the invoice PDF, which now also prints the one-line product name (was placeholder brand · model · name); `invoice-share` v4 deployed 2026-12-26. Same labels in Rentals (Rent out, list) and in the Sales / Service report category columns and CSV.
 - 2026-12-26: "+ Add" moved into the picker's own list (always in view), so existing items and adding are in one place.
 - Who: master, sales_admin, operation_admin; New Sale and Rent out are master only (they also ask opening stock).
 - Migration 20270304100000: brand/model trigger + `quick_add_item`; must be live before this UI. Doc: features/product-one-name.md.

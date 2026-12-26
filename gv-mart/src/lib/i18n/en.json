@@ -2480,7 +2480,6 @@
       "dateLabel": "Date",
       "sno": "S.No",
       "description": "Description",
-      "rate": "Rate",
       "value": "Value",
       "netAmount": "Net Amount",
       "billedTo": "Billed to",
