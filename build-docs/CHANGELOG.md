@@ -7,7 +7,7 @@
 ## feat(product-form): no Product line box; "Price" is now "Selling price" (2026-12-26)
 - Product line removed from Masters → Products and "+ Add product". `products.category` is still saved, because AMC, technician skill matching and reports read it: `productLineFor` takes it from the name / product category words, else a known brand, else water (RO). Editing a product never changes its line.
 - "Selling price" (en + ta) for products and spares. No DB change.
-- Android build 6 on both channels, includes "+ Add" inside the picker list.
+- Android build 8 on both channels, includes "+ Add" inside the picker list.
 
 ## fix(ota): Android update bundle no longer contains earlier bundles (2026-12-26)
 - `scripts/ota-publish.mjs` leaves `ota/` out of the zip: 1.8 MB instead of 40 MB (each release used to pack all earlier ones).

@@ -7,6 +7,7 @@
 - Windows: run vitest from an upper-case `C:\` path. From `c:\` mocks are not applied and 60 tests in 6 files (offline, ota, wa-milestone) fail falsely.
 
 ## product-form tidy (2026-12-26)
+- Full suite 2876 pass / 17 skipped, `tsc -b` clean. Packed app opened (live data read, saves blocked): Masters form and quick-add form have no Product line, show Selling price, send the right line; technician + master logins OK, 0 page errors. Not checked on a real phone.
 - `quickAddItem.test.ts` +14 (`productLineFor`: words, product category, brand, whole words only, default RO).
 
 ## product-one-name (2026-12-24)
