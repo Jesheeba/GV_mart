@@ -26,7 +26,7 @@ Branch `feat/quotation-builder` (from origin/main 8f99c29f), worktree `_local_on
 3. [quote-builder-editor](features/quote-builder-editor.md): one full-page editor for New and Edit.
 4. [quote-print](features/quote-print.md): PDF/print layout.
 
-## 5. Decisions (owner 2026-12-26: approved with the recommendations; Q4 solar still unanswered)
+## 5. Decisions (owner 2026-12-26: approved with the recommendations; Q4: solar is only an example, nothing to build)
 - **Q1 Does a lowered price count towards the discount limit?** Yes: price cuts + discount together stay within the limit. Otherwise anyone can skip the limit by typing a lower price. At a 10% limit, ₹2,000 off is allowed on items of ₹20,000 or more. Alt: price cuts are free, limit covers only the discount.
 - **Q2 Quote-only items (typed, not in the catalogue).** Allowed on the quote; before converting to a sale each one must be matched to a catalogue item or added. Reason: a bill line needs a real item for stock, warranty and serial numbers. Alt: Quick Add always creates a catalogue item (today's behaviour).
 - **Q3 Who can save changes back to the catalogue** (price, specs, clauses)? Master only, as product editing is today. Alt: sales admin too (needs a new server function).
