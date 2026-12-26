@@ -5,15 +5,15 @@ STOP / STOP ALL are recorded but no automatic message checks them. Must be fixed
 
 ## Architecture
 - One check in `sendMessage` (`_shared/whatsapp.ts`), before the v1 / v2 split, so every sender and retry passes through it.
-- Message class by event key, one table in code: `job` (booking, assigned, completed, invoice, visit date), `non_job` (renewal, rating, paid service, video, segments), `always` (replies to a customer's own message, STOP / START confirmation, login codes). An unknown key counts as `non_job`.
-- STOP blocks `non_job`; STOP ALL blocks `job` too. Uses the existing `_automation_is_opted_out`; also `customers.marketing_opt_out` for `non_job`.
-- Blocked: outbox row `skipped_opted_out`, not retried.
-- Check fails (database error): `non_job` waits for the next run, `job` is sent.
+- Message class by event key (`_shared/wa-consent.ts`): `job` (booking, assigned, completed, invoice, visit date, missed warranty visit), `non_job` (renewal, rating, paid service, video, segments), `always` (replies to a customer's own message, STOP / START confirmation, login codes, supplier messages). An unknown key counts as `non_job`.
+- STOP blocks `non_job`; STOP ALL blocks `job` too. Uses the existing `_automation_is_opted_out`. Segments already check `customers.marketing_opt_out` when they are built.
+- Blocked: outbox row `failed` with `blocked: customer_opted_out` and `retried_at` set, the same way test mode records a blocked message. Shown in Failed Sends, never retried. No migration needed.
+- Check fails (database error): `non_job` is not sent and not recorded, so the next run tries again; `job` is sent.
 - `runAmcReminders`: skip cancelled and already renewed contracts; moved to the 8 am - 9 pm group.
 
 ## Impact map
-- Functions using `sendMessage`: wa-milestone-dispatch, wa-scheduled-tasks, wasi-webhook, invoice-share, and wa-dispatch-now / wa-otp-dispatch if they bundle it. All redeployed together.
-- Outbox status: one new value; check constraint, Failed Sends screen and status counts.
+- Functions using `sendMessage`: wa-milestone-dispatch, wa-scheduled-tasks, wasi-webhook, whatsapp-webhook, invoice-share, wa-dispatch-now, wa-otp-dispatch. Redeploy wa-milestone-dispatch, wa-dispatch-now, wa-scheduled-tasks and invoice-share; the others send only messages that are always allowed.
+- Outbox: no new status, no schema change.
 - Supplier messages are not customer messages: never blocked.
 
 ## Acceptance criteria

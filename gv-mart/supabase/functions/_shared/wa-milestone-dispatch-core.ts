@@ -340,7 +340,7 @@ async function runLegacyMilestoneDispatch(
       continue
     }
 
-    await sendMessage(admin, {
+    const sent = await sendMessage(admin, {
       orgId,
       to: row.to_mobile,
       customerId: row.customer_id,
@@ -351,6 +351,7 @@ async function runLegacyMilestoneDispatch(
       refId: row.ref_id,
       retryCount: row.retry_count + 1,
     })
+    if (sent.deferred) continue // the STOP check failed: leave the row for the next run
     dispatched++
 
     // Same bookkeeping shape as runFailedSendRetries: the real outcome

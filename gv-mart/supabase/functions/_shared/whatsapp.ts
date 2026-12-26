@@ -21,6 +21,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2"
 import type { Reply } from "./whatsapp-journeys.ts"
 import { buildWasiErrorDetail } from "./wasi-error-detail.ts"
 import { evaluateTestMode, logBlockedSend } from "./wa-test-mode.ts"
+import { evaluateConsent } from "./wa-consent.ts"
 import { DISPATCH_V2_OFF, parseDispatchV2Scope, v2Active, v2AppliesTo, type DispatchV2Scope } from "./wa-dispatch-scope.ts"
 import { executeSend, last10, type CoreSendInput, type SendDeps } from "./wa-send-core.ts"
 import { redactWasiText } from "./wasi-error-detail.ts"
@@ -111,6 +112,9 @@ export type SendMessageResult = {
   /** v2 only: the row's final status ('sent' | 'pending' | 'failed' | 'skipped_no_template') and its error text. */
   status?: string
   error?: string | null
+  /** The STOP check could not be made and this message may wait: nothing was sent or recorded. Leave the source row as it
+   * was, so the next run tries again. */
+  deferred?: boolean
 }
 
 export type RenderedTemplate = { found: true; body: string } | { found: false }
@@ -418,7 +422,48 @@ async function sendMessageV2(admin: SupabaseClient, input: SendMessageInput): Pr
   return { outboxId: r.outboxId, waMessageId: r.waMessageId, dispatched: r.dispatched, status: r.status, error: r.error }
 }
 
+/** A message the customer has opted out of: recorded once, marked so that no retry pass picks it up. */
+async function recordOptedOut(admin: SupabaseClient, input: SendMessageInput): Promise<SendMessageResult> {
+  const error = "blocked: customer_opted_out"
+  const patch = { status: "failed", error, retried_at: new Date().toISOString(), retry_count: input.retryCount ?? 0 }
+  if (input.outboxId) {
+    const { error: updateError } = await admin.from("whatsapp_outbox").update(patch).eq("id", input.outboxId)
+    if (updateError) throw updateError
+    return { outboxId: input.outboxId, waMessageId: null, dispatched: false, status: "failed", error }
+  }
+  const { data, error: insertError } = await admin
+    .from("whatsapp_outbox")
+    .insert({
+      ...patch,
+      org_id: input.orgId,
+      direction: "outbound",
+      to_mobile: input.to,
+      customer_id: input.customerId,
+      template: input.template,
+      type: input.type ?? "text",
+      payload: { body: input.body },
+      ref_type: input.refType ?? null,
+      ref_id: input.refId ?? null,
+      wa_message_id: null,
+    })
+    .select("id")
+    .single()
+  if (insertError) throw insertError
+  return { outboxId: data.id, waMessageId: null, dispatched: false, status: "failed", error }
+}
+
 export async function sendMessage(admin: SupabaseClient, input: SendMessageInput): Promise<SendMessageResult> {
+  // STOP / STOP ALL, before the v1/v2 split so both paths, and every retry, pass through it.
+  const consent = await evaluateConsent(admin, input.orgId, input.to, input.template)
+  if (consent === "opted_out") return recordOptedOut(admin, input)
+  if (consent === "unknown") {
+    // the dispatcher has already claimed its row: give the claim back
+    if (input.outboxId) {
+      const { error } = await admin.from("whatsapp_outbox").update({ claimed_at: null }).eq("id", input.outboxId)
+      if (error) console.error("whatsapp.ts: could not release a deferred row", input.outboxId, error.message)
+    }
+    return { outboxId: input.outboxId ?? "", waMessageId: null, dispatched: false, status: "pending", error: null, deferred: true }
+  }
   if (await isDispatchV2For(admin, input.orgId, input.to)) return sendMessageV2(admin, input)
   return sendMessageLegacy(admin, input)
 }

@@ -1,5 +1,9 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## 2026-12-26 — whatsapp-consent-guard (not deployed)
+- STOP / STOP ALL are now checked in `sendMessage`, for every sender and retry.
+- AMC renewal reminders skip cancelled and already renewed contracts and go out only 8 am - 9 pm.
+
 ## feat(sale-date): choose the sale date on New Sale (2026-12-26)
 - Sale date box on the first step (default today). Bills, bill lines, warranty, AMC and the customer's product run from it. Staff 30 days back, master to 1 April, no future dates; checked on the server too.
 - Migration 20270318100000 (create_sale, _sale_create_line_invoice, invoices.entered_at). Applied live 2026-12-26. Doc: features/sale-date.md.

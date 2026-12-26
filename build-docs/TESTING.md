@@ -1,5 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
+## whatsapp-consent-guard (2026-12-26)
+- `whatsapp.v2-routing.test.ts` (both send paths): AC1 STOP blocks reminders, ratings, paid service, segments and unknown keys, keeps job messages; AC2 STOP ALL; AC3 no opt-out; AC4 retry of an old row; AC5 login codes, bot replies and supplier messages always go; failed check defers reminders and still sends job messages.
+- `wa-visit-reminders.test.ts`: renewed-contract rule (AC6).
+- Full suite 2949 passed, 17 skipped. `deno check` on 6 functions: 2 errors, both in whatsapp-answer-layer.ts and present before this change.
+- Live, read-only: opt-out lookup gives the same key for 10-digit, 91 and +91 numbers.
+- Not covered by a test: the cancelled-contract filter and the 8 am - 9 pm move inside `wa-scheduled-tasks/index.ts` (type-checked only). Test phone check (STOP, then START) still to do after deploy.
+
 ## split-amc-warranty (2026-12-26)
 - `nav.test.ts`: AC1 order/paths/labels, AC2 roles (master only) for both items.
 - Full suite 2862 pass / 17 skipped; `tsc -b` and build clean. Built app in Chromium, live data read, writes blocked: AC1-AC5 pass with the master login, technician sent back to /technician (AC2), 0 page errors.

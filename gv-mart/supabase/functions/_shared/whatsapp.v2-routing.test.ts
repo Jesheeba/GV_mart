@@ -8,7 +8,7 @@ const ORG = "org-1"
 type Row = Record<string, unknown>
 
 /** A tiny chainable stand-in for the supabase-js query builder, covering exactly the shapes whatsapp.ts uses. */
-function fakeAdmin(cfg: { v2: boolean; scope?: "numbers" | "org"; numbers?: string[]; testMode?: boolean; allowed?: string[]; lastInbound?: string | null; templates?: Row[]; mapping?: Row | null; creds?: boolean }) {
+function fakeAdmin(cfg: { v2: boolean; scope?: "numbers" | "org"; numbers?: string[]; testMode?: boolean; allowed?: string[]; lastInbound?: string | null; templates?: Row[]; mapping?: Row | null; creds?: boolean; optOut?: "stop" | "stop_all" | "error" }) {
   const outbox = new Map<string, Row>()
   const ops: { op: string; table: string; detail?: unknown }[] = []
   let seq = 0
@@ -43,7 +43,13 @@ function fakeAdmin(cfg: { v2: boolean; scope?: "numbers" | "org"; numbers?: stri
     })
     return b
   }
-  return { admin: { from } as never, outbox, ops }
+  // stands in for public._automation_is_opted_out: STOP covers non_job, STOP ALL covers both classes
+  const rpc = (_fn: string, args: { p_class: string }) => ({
+    abortSignal: async () => cfg.optOut === "error"
+      ? { data: null, error: { message: "db down" } }
+      : { data: cfg.optOut === "stop_all" || (cfg.optOut === "stop" && args.p_class === "non_job"), error: null },
+  })
+  return { admin: { from, rpc } as never, outbox, ops }
 }
 
 const fetchMock = vi.fn()
@@ -227,5 +233,57 @@ describe("per-number scope (wa_dispatch_v2_scope / wa_dispatch_v2_numbers)", () 
       }),
     } as never
     expect(await isDispatchV2Enabled(old, ORG)).toBe(false)
+  })
+})
+
+describe.each([["legacy", false], ["v2", true]] as const)("STOP / STOP ALL is enforced (%s path)", (_name, v2) => {
+  const send = (template: string, optOut?: "stop" | "stop_all" | "error", extra: object = {}) => {
+    env.WASI_API_BASE_URL = "https://wasi.test"
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ id: "m1", meta_message_id: FAKE_WAMID }), { status: 201 }))
+    const f = fakeAdmin({ v2, optOut, lastInbound: new Date().toISOString() })
+    return sendMessage(f.admin, { ...input, template, ...extra }).then((r) => ({ r, ...f }))
+  }
+
+  it.each(["amc_reminder_7", "feedback_request", "paid_service_due", "segment.abc", "some_future_key"])("AC1 STOP blocks %s", async (template) => {
+    const { r, outbox } = await send(template, "stop")
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(r.dispatched).toBe(false)
+    const row = [...outbox.values()][0]
+    expect(row).toMatchObject({ status: "failed", error: "blocked: customer_opted_out" })
+    expect(row.retried_at).toBeTruthy() // no retry pass picks it up
+  })
+  it.each(["milestone.booked", "milestone.invoice", "visit_confirm.amc", "invoice.share"])("AC1 STOP keeps the job message %s", async (template) => {
+    await send(template, "stop")
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+  it("AC2 STOP ALL blocks job messages too", async () => {
+    await send("milestone.booked", "stop_all")
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+  it.each(["wa.opt_out.stop_all", "wa.menu.menu_shown", "customer_link_otp", "po.quote_request"])("AC2/AC5 STOP ALL never blocks %s", async (template) => {
+    await send(template, "stop_all")
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+  it("AC3 no opt-out on record: sent", async () => {
+    await send("amc_reminder_7")
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+  it("AC4 a retry of an old row is checked, and updates that row", async () => {
+    const { r, ops } = await send("segment.abc", "stop", { outboxId: "old-row", retryCount: 1 })
+    expect(r.outboxId).toBe("old-row")
+    expect(ops.filter((o) => o.op === "insert" && o.table === "whatsapp_outbox")).toHaveLength(0)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+  it("check fails: a reminder waits with nothing recorded, a job message still goes", async () => {
+    const { r, outbox } = await send("amc_reminder_7", "error")
+    expect(r).toMatchObject({ deferred: true, dispatched: false })
+    expect(outbox.size).toBe(0)
+    expect(fetchMock).not.toHaveBeenCalled()
+    await send("milestone.booked", "error")
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+  it("check fails on a claimed row: the claim is released, so the next run sends it", async () => {
+    const { ops } = await send("segment.abc", "error", { outboxId: "old-row" })
+    expect(ops).toContainEqual({ op: "update", table: "whatsapp_outbox", detail: { id: "old-row", claimed_at: null } })
   })
 })

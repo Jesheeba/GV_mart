@@ -66,6 +66,14 @@ export function paidServiceDueToday(input: {
   return daysOut === PAID_SERVICE_NOTICE_DAYS || daysOut === PAID_SERVICE_NOTICE_DAYS - 1 ? due : null
 }
 
+type AmcCover = { id: string; customer_id: string; product_id: string; expiry_date: string }
+
+/** A contract needs no renewal reminder once the customer has a later one (not cancelled) for the same product. */
+export function isAmcRenewed(contract: AmcCover, liveContracts: AmcCover[]): boolean {
+  return liveContracts.some((c) => c.id !== contract.id && c.customer_id === contract.customer_id
+    && c.product_id === contract.product_id && c.expiry_date > contract.expiry_date)
+}
+
 export const MISSED_VISIT_GRACE_DAYS = 3
 /** Only look this far back, so switching the job on never sends for old history. */
 export const MISSED_VISIT_LOOKBACK_DAYS = 10

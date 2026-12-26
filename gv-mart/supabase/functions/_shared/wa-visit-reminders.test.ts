@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { addDays, addMonths, isMissedWarrantyVisit, isRoCategory, isScheduledVisitTitle, istDate, paidServiceDueToday, visitNumberFromTitle } from "./wa-visit-reminders"
+import { addDays, addMonths, isAmcRenewed, isMissedWarrantyVisit, isRoCategory, isScheduledVisitTitle, istDate, paidServiceDueToday, visitNumberFromTitle } from "./wa-visit-reminders"
 
 describe("scheduled visit titles (AC1/AC2, same test as the SQL trigger)", () => {
   it("recognises the titles our scheduling functions write", () => {
@@ -96,5 +96,18 @@ describe("missed warranty visit (AC4, owner D4)", () => {
     expect(isMissedWarrantyVisit({ ...base, visitDate: "2026-12-10" })).toBe(false)
     expect(isMissedWarrantyVisit({ ...base, visitDate: "2026-12-11" })).toBe(true)
     expect(isMissedWarrantyVisit({ ...base, status: "cancelled", cancelledAt: "2026-12-01T06:00:00Z" })).toBe(false)
+  })
+})
+
+describe("isAmcRenewed (consent guard AC6: no reminder once renewed)", () => {
+  const old = { id: "a", customer_id: "c", product_id: "p", expiry_date: "2027-12-01" }
+  const next = { id: "b", customer_id: "c", product_id: "p", expiry_date: "2028-12-01" }
+  it("a later contract for the same customer and product counts as renewed", () => {
+    expect(isAmcRenewed(old, [old, next])).toBe(true)
+  })
+  it("itself, an earlier one, another product or another customer does not", () => {
+    expect(isAmcRenewed(old, [old])).toBe(false)
+    expect(isAmcRenewed(next, [old, next])).toBe(false)
+    expect(isAmcRenewed(old, [{ ...next, product_id: "x" }, { ...next, customer_id: "x" }])).toBe(false)
   })
 })

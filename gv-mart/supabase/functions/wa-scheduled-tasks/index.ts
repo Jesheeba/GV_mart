@@ -27,7 +27,7 @@ import { MAX_SEND_ATTEMPTS, MILESTONE_REF_TYPES, notifyGaveUpOnSend } from "../_
 import { customerLanguageAndName } from "../_shared/wa-event-context.ts"
 import { amcReminderVars, formatIstDate, ticketMsgRef } from "../_shared/wa-event-format.ts"
 import {
-  addDays, addMonths, isMissedWarrantyVisit, isScheduledVisitTitle, istDate, istDateOf, MISSED_VISIT_GRACE_DAYS,
+  addDays, addMonths, isAmcRenewed, isMissedWarrantyVisit, isScheduledVisitTitle, istDate, istDateOf, MISSED_VISIT_GRACE_DAYS,
   MISSED_VISIT_LOOKBACK_DAYS, PAID_SERVICE_INTERVAL_MONTHS, paidServiceDueToday, visitNumberFromTitle,
 } from "../_shared/wa-visit-reminders.ts"
 import { mapWasiTemplateList } from "../_shared/wasi-templates.ts"
@@ -75,16 +75,32 @@ async function runAmcReminders(admin: SupabaseClient, orgId: string, errors: str
     const template = `amc_reminder_${days}`
     const { data: contracts, error } = await admin
       .from("amc_contracts")
-      .select("id, customer_id, expiry_date, customers(name, mobile), products(name)")
+      .select("id, customer_id, product_id, expiry_date, customers(name, mobile), products(name)")
       .eq("org_id", orgId)
       .eq("expiry_date", targetDate)
-      .neq("status", "expired")
+      .is("cancelled_at", null)
     if (error) {
       console.error("wa-scheduled-tasks: amc_contracts query failed", error)
       errors.push(`[${orgId}] amc_contracts query failed: ${error.message}`)
       continue
     }
-    for (const contract of contracts ?? []) {
+    if (!contracts?.length) continue
+    const { data: live, error: liveError } = await admin
+      .from("amc_contracts")
+      .select("id, customer_id, product_id, expiry_date")
+      .eq("org_id", orgId)
+      .is("cancelled_at", null)
+      .gt("expiry_date", targetDate)
+      .in("customer_id", contracts.map((c) => c.customer_id))
+    if (liveError) {
+      errors.push(`[${orgId}] amc renewal check failed: ${liveError.message}`)
+      continue // unknown whether they renewed: send nothing, the next run tries again
+    }
+    for (const contract of contracts) {
+      if (isAmcRenewed(contract, live ?? [])) {
+        skipped++
+        continue
+      }
       const customer = contract.customers as unknown as { name: string; mobile: string | null } | null
       const product = contract.products as unknown as { name: string } | null
       if (!customer?.mobile) continue
@@ -527,7 +543,7 @@ async function runLegacyFailedSendRetries(admin: SupabaseClient, orgId: string, 
       continue
     }
     const body = (row.payload as { body?: string } | null)?.body ?? ""
-    await sendMessage(admin, {
+    const resent = await sendMessage(admin, {
       orgId,
       to: row.to_mobile,
       customerId: row.customer_id,
@@ -538,6 +554,7 @@ async function runLegacyFailedSendRetries(admin: SupabaseClient, orgId: string, 
       refId: row.ref_id,
       retryCount: row.retry_count + 1,
     })
+    if (resent.deferred) continue // the STOP check failed: leave the row for the next run
     // The retry is logged as its own new row by sendMessage (consistent
     // with every other send in this codebase never overwriting history) —
     // mark the original failed row so it stops showing up in the Failed
@@ -694,14 +711,15 @@ Deno.serve(async (req) => {
     const visitConfirmations = customerHours ? await runVisitConfirmations(admin, org.id, errors) : held
     const missedWarrantyVisits = customerHours ? await runMissedWarrantyVisits(admin, org.id, errors) : held
     const paidServiceDue = customerHours ? await runPaidServiceDue(admin, org.id, errors) : held
-    const customerJobs = { feedback, visitConfirmations, missedWarrantyVisits, paidServiceDue }
+    // Renewal reminders too: in the once-a-day slot they could leave in the middle of the night.
+    const amc = customerHours ? await runAmcReminders(admin, org.id, errors) : held
+    const customerJobs = { amc, feedback, visitConfirmations, missedWarrantyVisits, paidServiceDue }
     if (!(await shouldRunJob(admin, org.id, "scheduled_tasks"))) {
       results.push({ orgId: org.id, skipped: true, ...customerJobs })
       continue
     }
     const templateSync = await runWasiTemplateSync(admin, org.id, errors)
     const dispatchAlerts = await runDispatchAlerts(admin, org.id, errors)
-    const amc = await runAmcReminders(admin, org.id, errors)
     const retries = await runFailedSendRetries(admin, org.id, errors)
     const monthlyRfq = await runMonthlyQuoteRequests(admin, org.id, errors)
     const resolvedQuotes = await runResolveQuoteRequests(admin, org.id, errors)
@@ -711,7 +729,7 @@ Deno.serve(async (req) => {
     const huddleReminder = await runHuddleReminder(admin, org.id, errors)
     const tierPromotions = await runTierPromotionCheck(admin, org.id, errors)
     await markJobRan(admin, org.id, "scheduled_tasks")
-    results.push({ orgId: org.id, templateSync, dispatchAlerts, amc, ...customerJobs, retries, monthlyRfq, resolvedQuotes, rentalBilling, overdueReminders, recurringTasks, huddleReminder, tierPromotions })
+    results.push({ orgId: org.id, templateSync, dispatchAlerts, ...customerJobs, retries, monthlyRfq, resolvedQuotes, rentalBilling, overdueReminders, recurringTasks, huddleReminder, tierPromotions })
   }
 
   await recordHeartbeat(admin, "wa_scheduled_tasks", errors.length > 0 ? "error" : "ok", errors.join("; "))
