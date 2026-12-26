@@ -291,6 +291,9 @@ export function InvoicePage() {
           <div className="text-right">
             <p className="text-sm font-semibold text-text">{t("sales.invoice.invoiceNo", { id: invoiceNo })}</p>
             <p className="text-xs text-text-muted">{formatDate(invoice.created_at)}</p>
+            {invoice.entered_at && formatDate(invoice.entered_at) !== formatDate(invoice.created_at) ? (
+              <p className="text-xs text-text-muted">{t("sales.saleDate.entered", { date: formatDate(invoice.entered_at) })}</p>
+            ) : null}
             <p className="text-xs text-text-muted">{t(`sales.invoice.type.${invoice.type}`)}</p>
           </div>
         </div>

@@ -4,7 +4,7 @@
 - `supabase/tests/quote_line_pricing.test.sql`: 44/44 PASS in local PGlite (real Postgres) after replaying the repo's migrations, so with the real `create_sale`, triggers and lead functions. 503 of 514 migrations replayed; the 11 that did not (customer link code, service bill, technician stock, water quality) don't touch quotations or sales. The md5 pins match the repo bodies. Rollback restores the old functions.
 - Regression there: `quotation_edit_discount` 20/20, `exact_rupee_discount` 7/7, `no_gst_bill` 20/21 (the failure is old: it expects p_no_gst to be the last argument). `invoice_quotation_item_code_snapshot` and `gst_inclusive_toggle` stop early with or without this change (outdated setup).
 - 3 old checks updated, same rule: direct line edit is now stopped by permissions before the lock trigger, so the trigger is tested as table owner; the two rounding checks call `_check_quotation_pricing`, which replaced `_check_quotation_discount`.
-- NOT run against the live schema: needs the owner to name a rehearsal. It would catch live functions that differ from the repo.
+- Live rehearsal 2026-12-26 (rolled back, residue checked separately): 44/44; rollback restores the exact functions and rows; `quotation_edit_discount` 19/20 (the failure assumes no real quote has a discount; one from 27 Nov has 250). Then applied in one transaction + registered: 6 quotes / 7 lines unchanged, totals match, helpers closed to staff and anon.
 - Browser (Chromium, local app, faked backend, no live data): 9/9. Quoted name/price on screen and print, saved order, Convert off + note with a quote-only item, edit popup keeps line ids and leaves untouched fields out. Not checked: Tamil, phone width.
 - `services/quotations.test.ts` +3 (untouched fields left out, override + quote-only sent, stored names and order). `wa-event-context.test.ts` fixtures now use the stored name.
 - Full suite 2906 pass / 17 skipped, `tsc -b` clean.
@@ -19077,3 +19077,11 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
   - 4 functions present. anon has no EXECUTE; the helpers are closed to authenticated users; the RPCs are open to them. `customer_filter_counts` is kept.
   - Live counts equal the rehearsal's.
 - Merged origin/main (docs-only conflicts, both sides kept). tsc clean; full suite 2346 pass / 17 skipped.
+
+## sale-date (2026-12-26, migration 20270318100000)
+- Database: throwaway local PostgreSQL built from the repo migrations (15 of 516 older files do not replay there, none of them sale code; both re-issued functions match the live md5). Live was only read.
+- supabase/tests/sale_date.test.sql: 23/23 (AC1-AC6, limits, delivery, grants). Rollback restores both functions to the live md5 and grants.
+- 19 existing sale / AMC / warranty suites, same result before and after the migration: 13 all pass; payment_modes, no_gst_bill and amc_visits have failures that are also there without the change (local database); gst_inclusive_toggle, invoice_numbers and referral_sources cannot run there.
+- src/lib/saleDate.test.ts 4/4. Browser (saving blocked): default today, yesterday, future, last year and cleared date behave as designed.
+- Live apply 2026-12-26: 18 bills unchanged (same checksum), function bodies match the file, anon has no access.
+- Not tested: an actual save from the screen with the new database function; create_sale_with_referrer with a date (it passes the cart through unchanged).

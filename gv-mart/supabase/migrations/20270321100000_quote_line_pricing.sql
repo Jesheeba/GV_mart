@@ -1,5 +1,5 @@
 -- quote-line-pricing (2026-12-26). Spec: build-docs/features/quote-line-pricing.md
--- NOT APPLIED. Order: this migration first, then the app, then the wa edge functions (wa-event-context reads quotation_items.name).
+-- APPLIED LIVE 2026-12-26. Order: this migration first, then the app, then the wa edge functions (wa-event-context reads quotation_items.name).
 -- create_sale is NOT touched: it bills quotation_items.price, and its status update hits the convert guard below.
 --
 -- 1. quotation_items: name + catalog_price snapshots, details, sort_order; item_id may be null (quote-only item).

@@ -1,21 +1,24 @@
 # Sale date on New Sale (2026-12-26)
 
-Status: PLAN, waiting for owner approval. Nothing built.
+Status: SHIPPED 2026-12-26. Migration 20270318100000 applied live, then screens merged to main. Rollback order: screens first, then database (an old database ignores the date and bills today).
 
 ## Purpose
 - A sale made yesterday (or up to a few weeks ago) but not billed yet must be entered with its real date, so warranty, AMC visits and service reminders run from that date.
 - Today every sale is dated the moment it is saved. Only "Sell AMC" has a start date.
 
-## Owner decisions needed
-- D1 how far back sales staff may go. Recommended: 30 days; master any date in the current financial year.
-- D2 bill date. Recommended: the bill carries the chosen date.
-- D3 old sales 2020 onwards: separate Excel import (see below), not New Sale.
+## Owner decisions (2026-12-26)
+- D1: sales staff up to 30 days back; master any date in the current financial year (from 1 April).
+- D2: the bill carries the chosen date; the real entry time is saved too.
+- D3 OPEN: old sales 2020 onwards by Excel import (see below), not New Sale. Waiting for a sample file.
 
-## Architecture (proposed)
+## Architecture
 - New Sale: "Sale date" field, default today, no future dates. Shown again on Review when it is not today.
 - `create_sale` reads `p_cart.sale_date` (IST date; absent = today, so older app builds keep working) and re-checks the limit on the server.
 - `_sale_create_line_invoice` gets `p_created_at timestamptz default now()`. The date must be set on insert: the invoice number trigger and the customer's product unit both read it then.
-- New `invoices.entered_at timestamptz default now()`: when it was really typed in (audit).
+- `invoice_items.created_at` gets the same date: several reports count by the line's date.
+- New `invoices.entered_at timestamptz default now()`: when it was really typed in; null on older bills. The bill page shows "Entered on" when it differs (not printed).
+- All bills of one sale share one exact time, because sale cancellation groups them by it.
+- Limits live in `src/lib/saleDate.ts` (screen) and `create_sale` (server).
 - Sale date replaces today in: the three bills, warranty start/expiry/visits, AMC start/expiry/visits.
 - Still from today: delivery date, installation assignment, payment follow-up date, cheque follow-up.
 
@@ -24,13 +27,13 @@ Status: PLAN, waiting for owner approval. Nothing built.
 - Warranty visits: the loop makes a ticket for every visit and auto-assigns it. Visits already past must be skipped, as AMC does.
 - AMC: `_schedule_amc_visits` puts visit 1 on the start date and skips past dates. A sale dated yesterday therefore skips visit 1 (recorded in `visits_skipped`).
 - Reports, sales targets: the sale counts on the chosen date, so an earlier day or month can change after it was read.
-- Staff incentives count bills by month of `created_at`. A sale dated into a month whose salary is already posted would not be paid; warn or refuse (settle during build).
+- Technician incentives count bills the technician sold himself; New Sale is used by master / sales admin only, so posted salaries are not affected by those. Referral bonuses go by a qualifying date read from bills, so a referred customer's back-dated bill can fall in an earlier month.
 - WhatsApp: purchase and AMC messages are still queued on save.
 - Stock: goes down on save, as now.
 - Paid service schedule, customer units: purchase date follows the bill date, no change needed.
 
 ## Edge cases
-- Future date, date beyond the limit, previous financial year: refused by the server with a clear message.
+- Future date, date beyond the limit, previous financial year: refused by the server with a clear message. In April this means a March sale cannot be entered, not even by the master.
 - Quotation or lead newer than the sale date: allowed.
 - Page left open over midnight: an untouched date means today at save time.
 

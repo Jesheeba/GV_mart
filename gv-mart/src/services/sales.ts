@@ -40,6 +40,8 @@ export type SaleCart = {
   customerGstNo?: string | null
   /** payment-followup: required by create_sale when a bill is left more than ₹1 unpaid. yyyy-mm-dd. */
   paymentFollowupDate?: string | null
+  /** sale-date: yyyy-mm-dd the sale was made (IST); null = today. Bills, warranty and AMC run from it; create_sale checks the limits. */
+  saleDate?: string | null
   /** service-to-sale: the open lead this sale comes from (Won + finder credit; a replacement lead also links its ticket). */
   leadId?: string | null
   /** old-unit exchange: taken off the product bill after GST (create_sale checks + caps it). */
@@ -99,6 +101,7 @@ export async function createSale(
       customer_gst_no: cart.customerGstNo || null,
       payment_followup_date: cart.paymentFollowupDate || null,
       lead_id: cart.leadId || null,
+      sale_date: cart.saleDate || null,
       exchange: cart.exchange ?? null,
     },
     p_quotation_id: quotationId ?? null,

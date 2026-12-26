@@ -1,5 +1,5 @@
 # Quote line pricing + data model (feature 1 of quotation-builder)
-Status: BUILT 2026-12-26 on feat/quotation-builder. Migration `20270321100000_quote_line_pricing` NOT applied. The app must not be merged before it is applied.
+Status: BUILT 2026-12-26 on feat/quotation-builder. Migration `20270321100000_quote_line_pricing` APPLIED LIVE 2026-12-26 (renumbered from 20270318100000, which sale_date took).
 
 ## Purpose
 Let staff change a price on one quote, add items that are not in the catalogue, and keep what was quoted fixed even if the catalogue changes later.
