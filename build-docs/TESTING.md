@@ -7994,6 +7994,7 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - **Rollback exercise** (migration + rollback, rolled back): 6 Phase 5 md5s restored, Phase 5 signatures + grants back, new functions 0, new columns 0.
 - **Residue:** no test orgs, users or customers; version not registered; live max 20270323100000.
 - **App:** `customerReports.test.ts` (SQL name parity, call args, export logging, sums, column order, settings schema, AC12) + `customerDashboard.test.ts` (filters arg). tsc clean; oxlint clean; full vitest 3073 pass / 0 fail.
+- **Merged tree** (with origin/main incl. quote templates): tsc clean; full vitest 3096 pass / 0 fail.
 
 ## customer-dashboard — Customer Management Phase 5 (2026-12-26)
 - **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-26_customer_dashboard.rehearsal.sql`, ends in a RAISE): **40/40 pass** on live 2026-12-26 (rolled back). It covers per-customer keys (New, AC11 reactivated + repeat, legacy, retained, inactive, cancelled bill, service due, test / archived excluded, AC10), dashboard counts, revenue (new + existing = `_report_invoice_base` net), rating average, points, AC2 for every key, paging, Working Dashboard match (fixture + real org), referral list, last year, future cut, access (sales_admin, anon, other org) and input refusals, plus real-org timings.
