@@ -22,6 +22,9 @@ begin execute 'reset role'; perform set_config('request.jwt.claims', '', true); 
 create function pg_temp.fails(p_sql text, p_state text) returns boolean language plpgsql as $f$
 begin execute p_sql; return false; exception when others then return sqlstate = p_state; end $f$;
 
+-- live revokes PUBLIC execute by default, and these run as the test users too
+grant execute on function pg_temp.chk(text, boolean, text), pg_temp.as_user(uuid), pg_temp.as_pg(), pg_temp.fails(text, text) to public;
+
 do $t$
 declare
   v_org uuid; v_org2 uuid; v_master uuid; v_sales uuid; v_ops uuid; v_tech uuid; v_cust uuid; v_off uuid;
