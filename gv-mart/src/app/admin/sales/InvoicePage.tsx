@@ -207,7 +207,7 @@ export function InvoicePage() {
               <th className={CELL}>{t("sales.invoice.sno")}</th>
               <th className={CELL}>{t("sales.invoice.description")}</th>
               <th className={CELL}>{t("sales.invoice.qty")}</th>
-              <th className={CELL}>{t("sales.invoice.rate")}</th>
+              <th className={CELL}>{t("sales.invoice.price")}</th>
               <th className={CELL}>{t("sales.invoice.value")}</th>
             </tr>
           </thead>
