@@ -1,6 +1,6 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
-## 2026-12-26 — whatsapp-consent-guard (not deployed)
+## 2026-12-26 — whatsapp-consent-guard (LIVE 2026-12-26: wa-milestone-dispatch v20, wa-dispatch-now v18, wa-scheduled-tasks v33, invoice-share v5; not on main yet)
 - STOP / STOP ALL are now checked in `sendMessage`, for every sender and retry.
 - AMC renewal reminders skip cancelled and already renewed contracts and go out only 8 am - 9 pm.
 
