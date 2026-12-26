@@ -2701,7 +2701,7 @@
       "brand": "பிராண்ட்",
       "model": "மாடல்",
       "product": "பொருள்",
-      "productSearchPlaceholder": "பொருளின் பெயர் அல்லது மாடலைத் தேடுங்கள்…",
+      "productSearchPlaceholder": "பொருள், மாடல் அல்லது பிராண்டைத் தேடுங்கள்…",
       "notInInventoryPopup": {
         "title": "தயாரிப்பு இருப்பில் இல்லை",
         "label": "தயாரிப்பு பெயர்",
