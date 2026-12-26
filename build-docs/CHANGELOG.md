@@ -822,3 +822,6 @@
 - Map/Attendance denied text now points to the card (old text was Android-only).
 - New: `lib/offline/locationPermission.ts`, `hooks/useLocationPermission.ts` (shared store), `technician/components/LocationPermissionCard.tsx`. No DB change.
 - Branch `feat/location-permission-flow`, worktree `_local_only/worktrees/location-permission-flow`.
+
+## 2026-12-26 Technician stock A-F LIVE
+- 6 migrations applied + verified (14 new functions, no anon EXECUTE, old 4-arg create_spare_handover gone); main c1bd8b9f deployed.
