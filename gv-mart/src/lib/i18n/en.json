@@ -1301,7 +1301,7 @@
       "name": "Product name",
       "brand": "Brand",
       "model": "Model",
-      "productCategory": "Category",
+      "productCategory": "Product Category",
       "productCategoryPlaceholder": "Pick a category, or type to add a new one",
       "productCategoryPlaceholderReadOnly": "Pick a category",
       "addNewCategory": "+ Add New Category: \"{{value}}\"",
@@ -2776,7 +2776,7 @@
       "noOwnedEquipment": "No products in the customer's history. Select 'New' to add one.",
       "brand": "Brand",
       "model": "Model",
-      "product": "Product",
+      "product": "Product/Brand/Model",
       "productSearchPlaceholder": "Search product, model or brand…",
       "notInInventoryPopup": {
         "title": "Product not in inventory",
