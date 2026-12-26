@@ -31,7 +31,8 @@ Renewal rule 1 (7 days before) and rule 3 (every Monday) overlap. Resolved: Mond
   - One customer with several items due in the same week goes to one person, so the customer gets one call.
   - A task keeps its person through call-backs and carry-over. Reassigning by hand does not move the rotation.
   - Person paused or deactivated: their open AMC calls are shared out again on the next run.
-  - Nobody available: unassigned + alert to the operations manager.
+  - Test accounts are left out (a test mark on the profile; today only technicians and customers have one).
+  - No real sales person available: the call goes to the operations manager (`operation_admin`); if there is none, unassigned + alert to master.
 - Service, after approval: the technician chosen by the office; follows later reassignment.
 
 ### Daily carry-over (AMC and warranty tasks only)
@@ -77,7 +78,7 @@ Renewal rule 1 (7 days before) and rule 3 (every Monday) overlap. Resolved: Mond
 
 ## Acceptance criteria
 - AC1: contract expiring in 7 days gets exactly one task, assigned by round robin.
-- AC9: with 2 sales persons and 6 customers due, each gets 3; one paused person gets none; lead rotation is unchanged.
+- AC9: with 2 sales persons and 6 customers due, each gets 3; one paused person and test accounts get none; lead rotation is unchanged; with no sales person the operations manager gets all 6.
 - AC2: Monday batch covers Monday to Sunday; a missed Monday is caught up on the next run.
 - AC3: running weekly + daily + manual together creates no duplicates.
 - AC4: unassigned task alerts every active operation admin once.
