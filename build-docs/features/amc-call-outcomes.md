@@ -43,4 +43,4 @@ Reasons for no: price too high, unhappy with the service, uses another company, 
 - AC2: after any result the task is closed, or has a person and a date today or later.
 - AC3: three no-answers in a row alert once; a call that gets through resets the count.
 - AC4: declined can be reopened; "Do not contact" stops renewal messages at once.
-- AC5: only the task's person, operations manager or master can save a result.
+- AC5: only the task's person, operations manager or master can save a result. The master can do so on every task without being assigned to it.

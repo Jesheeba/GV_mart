@@ -45,7 +45,8 @@ Release 1 = 0. Release 2 = 1-5. Release 3 = 6 and 7a. Release 4 = 7b, when a gat
 
 ## 6. Owner decisions (2026-12-26)
 - **D1 / D8 Calls:** sales persons make the service and renewal calls, shared by round robin. No named person in Settings.
-  - "jeshee" and "test sales" are test accounts (owner). Until a real sales person exists, calls go to the operations manager; test accounts are never in the rotation.
+  - All sales persons today are test accounts (owner). They stay in the rotation while the system is being tested; at go-live they get the test mark and drop out.
+  - Master can do everything in AMC: save any call result, approve, assign, renew and close on any task, whoever it belongs to, without taking it over first. With no sales person available, calls go to the master.
 - **D2 Customer says no:** can be closed with a reason, and every other result is available too: call back, another day, another person and more. Full lists in [amc-call-outcomes](features/amc-call-outcomes.md).
 - **D5** Mohanraj and Marimuthu are real: restore their AMC and warranty visits.
 - **D6 AMC page:** master and operations manager (`operation_admin`).
