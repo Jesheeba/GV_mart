@@ -38,7 +38,7 @@ describe("service-time-filter filterRaisedInRange", () => {
 
   it("AC3 chip counts on period rows equal each chip's list length (incl. All)", () => {
     const NOW = Date.parse("2026-12-19T10:00:00Z")
-    const base: FilterableTicket = { status: "open", sla_due_at: "2026-12-18T00:00:00Z", product_id: "p", unlisted_product_name: null, appointments: [] }
+    const base: FilterableTicket = { status: "open", sla_due_at: "2026-12-18T00:00:00Z", appointments: [] }
     const rows = [
       { ...base, created_at: "2026-12-19T04:00:00Z" },
       { ...base, status: "completed" as const, created_at: "2026-12-19T05:00:00Z" },

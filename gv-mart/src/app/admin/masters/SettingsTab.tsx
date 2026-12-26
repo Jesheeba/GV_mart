@@ -18,6 +18,7 @@ import { settingsSchema, type SettingsFormInput, type SettingsOutput } from "@/l
 import { cn } from "@/lib/utils"
 import { AppointmentSlotsCard } from "./AppointmentSlotsCard"
 import { AutoAssignLeadsCard } from "./AutoAssignLeadsCard"
+import { QuoteDefaultsCard } from "./QuoteDefaultsCard"
 import { AccountsOutstandingSettingsCard } from "./AccountsOutstandingSettingsCard"
 import { FIELD_W } from "@/lib/fieldWidth"
 import { CUSTOMER_REQUIRED_FIELD_KEYS, DEFAULT_CUSTOMER_REQUIRED_FIELDS, type CustomerRequiredField } from "@/lib/validation/customerData"
@@ -424,6 +425,8 @@ export function SettingsTab() {
       <AutoAssignLeadsCard />
       <AccountsOutstandingSettingsCard />
       <AppointmentSlotsCard />
+      {/* Hidden until migration 20270323100000 is on the database. */}
+      {"quote_advance_type" in settings ? <QuoteDefaultsCard settings={settings} /> : null}
 
       <Card className="gap-4">
         <h3 className="px-1 text-sm font-semibold text-text">{t("settings.groups.amcReferral")}</h3>

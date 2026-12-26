@@ -1,5 +1,18 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## feat(service-filter-chips): status and type buttons on the Service page (2026-12-26)
+- Row 1: All, Open (was Unassigned), Assigned (new), Pending, Completed, Cancelled, Overdue. Row 2: Paid, Warranty, AMC, Rent, Rework. Missing product and Repeat complaint buttons removed. No DB change.
+
+## feat(quote-builder-editor): one page to build and edit quotations, with the print layout (2026-12-26, no migration)
+- New and Edit share one page with a live preview of the printed sheet. Per quote: price, specs, quantity-only items, inclusions, exclusions, terms, advance; each block can be hidden without losing its text.
+- Quick Add for product, specification, additional item, inclusion, exclusion, clause. Only master can also save to the catalogue.
+- Quote-only items must be matched to a product before Convert to Sale. New Sale shows the agreed advance; it is never filled in automatically.
+- The Edit popup is removed. Lead-only quotes now print the lead's name and mobile.
+
+## feat(quote-templates): quotation details per product, saved terms, default advance (2026-12-26, migration 20270323100000 LIVE)
+- Masters > Products: "Quotation details" (specifications, included, not included, terms, advance). Masters > Settings: "Quotations" (default advance, saved terms). Master only.
+- Used by quote-builder-editor.
+
 ## feat(quote-line-pricing): price per quote, quote-only items, frozen names (2026-12-26, migration 20270321100000 LIVE)
 - Server side of the quotation builder: a price can differ from the catalogue on one quote; price cuts + discount share the discount limit; items outside the catalogue allowed until conversion; storage for specs, quantity-only items, inclusions, exclusions, terms, advance.
 - Convert to Sale is switched off with a note while a quote has such an item. Quotation lines can be written only through the two quotation functions.
