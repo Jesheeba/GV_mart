@@ -192,6 +192,13 @@ export const productTdsRecommendationsHooks = entityHooks("product_tds_recommend
   remove: masters.deleteProductTdsRecommendation,
 })
 
+export const quoteClausesHooks = entityHooks("quote_clauses", {
+  list: masters.listQuoteClauses,
+  create: masters.createQuoteClause,
+  update: masters.updateQuoteClause,
+  remove: masters.deleteQuoteClause,
+})
+
 export const sopStepTemplatesHooks = entityHooks("sop_step_templates", {
   list: masters.listSopStepTemplates,
   create: masters.createSopStepTemplate,

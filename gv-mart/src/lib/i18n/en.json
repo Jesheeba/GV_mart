@@ -2540,6 +2540,53 @@
       }
     }
   },
+  "quoteTemplate": {
+    "title": "Quotation details",
+    "hint": "Filled in when this product is added to a quotation. The description comes from the product itself. Quotations already made do not change.",
+    "specs": "Specifications",
+    "specPlaceholder": "e.g. FRP tank 50 L",
+    "qty": "Qty",
+    "inclusions": "Included",
+    "exclusions": "Not included",
+    "clauses": "Terms for this product",
+    "clausesHint": "Used instead of the general term of the same type, for this product only.",
+    "kind": "Type",
+    "kinds": {
+      "payment": "Payment",
+      "delivery": "Delivery",
+      "warranty": "Warranty",
+      "other": "Other"
+    },
+    "clauseTitle": "Title",
+    "clauseBody": "Text",
+    "addRow": "Add row",
+    "addClause": "Add term",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "remove": "Remove",
+    "advance": "Advance payment",
+    "percent": "Percent of the total",
+    "amount": "Fixed amount",
+    "useDefault": "Same as in Settings",
+    "noAdvance": "No advance",
+    "unsaved": "Your changes are not saved.",
+    "discard": "Close without saving",
+    "settingsTitle": "Quotations",
+    "saveAdvance": "Save advance",
+    "saved": "Saved",
+    "savedClauses": "Saved terms",
+    "savedClausesHint": "Write {{advance}} or {{balance}} in the text to print the amount.",
+    "needsAdvance": "A term on every quotation prints the advance, but no advance is set above.",
+    "onEveryQuote": "on every new quotation",
+    "addToEveryQuote": "Add to every new quotation",
+    "clausesEmpty": "No saved terms yet.",
+    "errors": {
+      "specText": "Type the text for each specification that has a quantity.",
+      "qty": "A quantity must be more than 0.",
+      "clause": "Each term needs a type, a title and text.",
+      "advance": "Enter an advance above 0, at most 100 for a percentage."
+    }
+  },
   "quotations": {
     "title": "Quotations",
     "subtitle": "Quotes created for customers, and how many convert to sales.",

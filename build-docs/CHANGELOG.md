@@ -1,5 +1,9 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## feat(quote-templates): quotation details per product, saved terms, default advance (2026-12-26, migration 20270323100000 NOT applied)
+- Masters > Products: "Quotation details" (specifications, included, not included, terms, advance). Masters > Settings: "Quotations" (default advance, saved terms). Master only.
+- Hidden until the migration is applied. Used on quotations once quote-builder-editor is built.
+
 ## feat(quote-line-pricing): price per quote, quote-only items, frozen names (2026-12-26, migration 20270321100000 LIVE)
 - Server side of the quotation builder: a price can differ from the catalogue on one quote; price cuts + discount share the discount limit; items outside the catalogue allowed until conversion; storage for specs, quantity-only items, inclusions, exclusions, terms, advance.
 - Convert to Sale is switched off with a note while a quote has such an item. Quotation lines can be written only through the two quotation functions.

@@ -389,6 +389,27 @@ export async function deleteSopStepTemplate(id: string) {
   if (error) throw error
 }
 
+// ── Saved quotation clauses (quote-templates) — staff read, master writes ──
+export async function listQuoteClauses(orgId: string) {
+  const { data, error } = await supabase.from("quote_clauses").select("*").eq("org_id", orgId).order("sort_order")
+  if (error) throw error
+  return data
+}
+export async function createQuoteClause(row: TablesInsert<"quote_clauses">) {
+  const { data, error } = await supabase.from("quote_clauses").insert(row).select().single()
+  if (error) throw error
+  return data
+}
+export async function updateQuoteClause(id: string, patch: TablesUpdate<"quote_clauses">) {
+  const { data, error } = await supabase.from("quote_clauses").update(patch).eq("id", id).select().single()
+  if (error) throw error
+  return data
+}
+export async function deleteQuoteClause(id: string) {
+  const { error } = await supabase.from("quote_clauses").delete().eq("id", id)
+  if (error) throw error
+}
+
 // ── AMC plans ────────────────────────────────────────────────────────────
 export async function listAmcPlans(orgId: string): Promise<AmcPlanRow[]> {
   const { data, error } = await supabase.from("amc_plans").select("*").eq("org_id", orgId).order("years")
