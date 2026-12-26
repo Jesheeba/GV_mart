@@ -1,11 +1,11 @@
 {
   "channel": "production",
-  "version": "2026-12-26-b7",
-  "buildNumber": 7,
-  "url": "https://gv-mart.vercel.app/ota/production/bundle-7.zip",
-  "checksum": "1e65a29b3bb0784d63e0b8f5dd69cd72f047c687981a49f53032d9f5206bec4d",
+  "version": "2026-12-26-b8",
+  "buildNumber": 8,
+  "url": "https://gv-mart.vercel.app/ota/production/bundle-8.zip",
+  "checksum": "fa79b9aaa622fb82c674c293874602475cd34341e4d98be4687462b9764df8db",
   "minNativeBuild": 5,
   "frozen": false,
-  "publishedAt": "2026-12-26T06:55:32.677Z",
-  "signature": "px3aI7cJX2OQLcqJkO0x8sT03U4fREwY4XZ+fY8Ac7Q+vhKOfN9fALrjH2y+HZzV6ZfEKxS46W9o3UwWUj0cAw=="
+  "publishedAt": "2026-12-26T07:03:50.642Z",
+  "signature": "NeijTFJEy2U0zycUPuEG7lF8OhHVSGYEaumxmUiVgfW9XlKUzahVxxhfSopnlI2b0Rs7UGIx0DvQE1FIB0/lAg=="
 }
