@@ -550,3 +550,8 @@
 ## Decisions (2026-12-26) — sale date
 - Owner: New Sale takes a sale date; staff 30 days back, master within the current financial year; the bill carries that date and the entry time is kept.
 - Old sales (2020 onwards) do not go through New Sale (stock, GST bills, WhatsApp); Excel import proposed, open.
+
+## Open (2026-12-26) — AMC working module
+- Plan written, waiting for owner approval and answers D1-D6 (PLAN.md section 7). No code or database change yet.
+- Found: `runAmcReminders` ignores STOP, does not skip renewed or cancelled contracts, and runs inside quiet hours. Fixed in feature amc-whatsapp.
+- Found: both live AMC contracts have 0 visit tickets (deleted in the 2026-12-19 clean-up).
