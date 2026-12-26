@@ -1,5 +1,5 @@
 -- quote-templates (2026-12-26). Spec: build-docs/features/quote-templates.md
--- NOT APPLIED YET. Needs 20270321100000_quote_line_pricing (uses _clean_quote_content).
+-- APPLIED LIVE 2026-12-26. Needs 20270321100000_quote_line_pricing (uses _clean_quote_content).
 -- Additive only. The app hides its new screens until these columns exist, so app and migration can go in any order.
 --
 -- 1. products.quote_template: spec rows, inclusions, exclusions, clauses, advance copied onto a quote. Cleaned by a trigger.

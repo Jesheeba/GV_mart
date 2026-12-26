@@ -7,11 +7,15 @@ import { Input } from "@/components/ui/input"
 export type DraftRow = { text: string; qty: string }
 
 /** Short rows of text, optionally with a quantity (never a price): specs, inclusions, exclusions. Holds no state. */
-export function QuoteRowsEditor({ title, rows, onChange, withQty = false, placeholder }: {
+export function QuoteRowsEditor({ title, rows, onChange, withQty = false, newQty = "", hideTitle, placeholder }: {
   title: string
   rows: DraftRow[]
   onChange: (rows: DraftRow[]) => void
   withQty?: boolean
+  /** Quantity a new row starts with. */
+  newQty?: string
+  /** The caller shows the heading itself. */
+  hideTitle?: boolean
   placeholder?: string
 }) {
   const { t } = useTranslation()
@@ -25,7 +29,7 @@ export function QuoteRowsEditor({ title, rows, onChange, withQty = false, placeh
   const label = (key: string, i: number) => `${t(key)}: ${rows[i].text || `${title} ${i + 1}`}`
   return (
     <section aria-labelledby={id} className="space-y-1.5">
-      <h3 id={id} className="px-0.5 text-xs font-semibold text-text-muted">{title}</h3>
+      <h3 id={id} className={hideTitle ? "sr-only" : "px-0.5 text-xs font-semibold text-text-muted"}>{title}</h3>
       {rows.length ? (
         <ul className="space-y-1">
           {rows.map((r, i) => (
@@ -41,7 +45,7 @@ export function QuoteRowsEditor({ title, rows, onChange, withQty = false, placeh
           ))}
         </ul>
       ) : null}
-      <Button size="sm" variant="outline" aria-label={`${t("quoteTemplate.addRow")}: ${title}`} disabled={rows.length >= 40} onClick={() => onChange([...rows, { text: "", qty: "" }])}>
+      <Button size="sm" variant="outline" aria-label={`${t("quoteTemplate.addRow")}: ${title}`} disabled={rows.length >= 40} onClick={() => onChange([...rows, { text: "", qty: newQty }])}>
         <Plus className="size-3.5" />
         {t("quoteTemplate.addRow")}
       </Button>

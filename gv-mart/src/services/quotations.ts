@@ -36,7 +36,7 @@ export async function listQuotations(orgId: string, dateRange?: DateRange, opts:
 
 export type QuotationDetail = QuotationRow & {
   customers: { name: string; mobile: string } | null
-  leads: { name: string } | null
+  leads: { name: string; mobile: string | null } | null
   // itemCode: a camelCase alias of quotation_items.item_code (20261104110000), stamped by a BEFORE INSERT
   // trigger at line-creation time — read straight off the row, not looked up from the live catalog.
   // itemName: the name as quoted (quote-line-pricing), so a catalogue rename never changes an old quote.
@@ -46,7 +46,7 @@ export type QuotationDetail = QuotationRow & {
 export async function getQuotation(orgId: string, id: string): Promise<QuotationDetail> {
   const { data, error } = await supabase
     .from("quotations")
-    .select("*, customers(name,mobile), leads(name), quotation_items(*)")
+    .select("*, customers(name,mobile), leads(name,mobile), quotation_items(*)")
     .eq("org_id", orgId)
     .eq("id", id)
     .order("sort_order", { referencedTable: "quotation_items" })

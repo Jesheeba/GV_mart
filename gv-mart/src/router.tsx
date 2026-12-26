@@ -193,6 +193,7 @@ export const router = createBrowserRouter([
                       { index: true, element: <QuotationsListPage /> },
                       { path: "new", element: <QuotationFormPage /> },
                       { path: ":id", element: <QuotationDetailPage /> },
+                      { path: ":id/edit", element: <QuotationFormPage /> },
                     ],
                   },
                   { path: "my-day", element: <MyDayPage /> },

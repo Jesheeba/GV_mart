@@ -1,5 +1,5 @@
 # Quote print / PDF (feature 4 of quotation-builder)
-Status: APPROVED 2026-12-26, not built. Needs feature 3.
+Status: BUILT 2026-12-26, together with quote-builder-editor (the live preview is this sheet).
 
 ## Purpose
 The customer's copy. Uses the browser's print / Save as PDF, as today.
@@ -24,7 +24,7 @@ The customer's copy. Uses the browser's print / Save as PDF, as today.
 - `QuotationDetailPage` print block moves into the component. Invoice print and PDF: untouched.
 
 ## Edge cases
-- Old quotes (no content): print as today. Long quotes flow to page 2. Tamil prints (browser fonts).
+- Old quotes (no content): same content as before in the new layout, plus signature lines. Long quotes flow to page 2. Tamil prints (browser fonts).
 
 ## Acceptance criteria
 1. A hidden block prints neither text nor heading.

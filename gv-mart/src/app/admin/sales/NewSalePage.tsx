@@ -28,6 +28,7 @@ import { useTechnicians, useTicket } from "@/hooks/useService"
 import { useLead } from "@/hooks/useAutomation"
 import { useLocalDraft } from "@/hooks/useLocalDraft"
 import { discountPercentOf } from "@/lib/quotationDiscount"
+import { printParts, type QuoteContent } from "@/lib/quoteBuilder"
 import { discountNeedsApproval, isAmountPaidBlocked, isDiscountBlocked, paymentDetailsSchema, PAYMENT_METHOD_REQUIRED } from "@/lib/validation/sale"
 import { focusChoice } from "@/lib/utils"
 import { formatDate } from "@/lib/formatDate"
@@ -183,6 +184,8 @@ export function NewSalePage() {
   const quotationData = useQuotation(orgId, quotationId ?? undefined)
   const { data: allProducts } = productsHooks.useList(orgId)
   const { data: allSpares } = sparesHooks.useList(orgId)
+  const quotedPayable = quotationData.data ? billBreakdown(quotationData.data.total, 0, quotationData.data.no_gst || quotationData.data.gst_inclusive === null ? 0 : Number(settings?.gst_rate ?? 0), !!quotationData.data.gst_inclusive).total : 0
+  const quotedAdvance = quotationData.data ? printParts([], (quotationData.data.content ?? {}) as QuoteContent, quotedPayable, String).advance?.amount : undefined
   const quotationCustomer = useCustomer(quotationData.data?.customer_id ?? undefined)
   // Launched from Customer Detail's "New Sale" button (?customerId=...) —
   // same preselect-only behavior as the quotation path above, just without
@@ -734,6 +737,12 @@ export function NewSalePage() {
                   className="w-40"
                 />
                 <p className="text-xs text-text-muted">{t("sales.payment.payableNote", { amount: formatCurrency(computedPayable) })}</p>
+                {/* Never filled in by itself: an advance that was only agreed must not be recorded as received. */}
+                {quotedAdvance ? (
+                  <Button type="button" size="xs" variant="outline" onClick={() => { setAmountPaidTouched(true); setAmountPaidInput(String(quotedAdvance)) }}>
+                    {t("quotations.builder.advanceAgreed", { amount: formatCurrency(quotedAdvance) })}
+                  </Button>
+                ) : null}
                 {amountDue > 0.01 ? (
                   <p className="rounded-xl bg-warning/10 px-3.5 py-2.5 text-sm text-warning">
                     {amountPaid <= 0
