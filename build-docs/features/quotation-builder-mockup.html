@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Quotation builder mockup</title>
+<meta name="claude:search" content="A clickable mockup of a quotation editor with a live print preview beside it. You change a price, switch specifications, inclusions, exclusions, advance and terms on or off, quick-add custom rows, and see the printed quotation update. Warm grey app screen with orange accents and a white paper sheet. Also: quote builder prototype, CPQ editor.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#14130f);--sf:light-dark(#fff,#1e1c17);--alt:light-dark(#f7f5f1,#262319);--bd:light-dark(#dcd6cb,#443f2c);--ink:light-dark(#1a1a1a,#f4f1ec);--mut:light-dark(#62625b,#b0aa99);--ac:#f5612c;--act:light-dark(#b83507,#ff8a5e);--soft:light-dark(#fde7dd,#43261a);--bad:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:20px max(16px,3vw) 12px}
+h1{font-size:28px;line-height:1.1;margin:0}h2{font-size:17px;margin:0}
+small,.mut{font-size:13px;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:0 max(16px,3vw) 48px;align-items:start;max-width:1500px;margin:auto}
+#ed{display:grid;gap:14px}
+section{background:var(--sf);border-radius:20px;padding:16px;display:grid;gap:12px}
+section section{background:var(--alt);border-radius:14px;padding:12px;gap:8px}
+.r{display:flex;gap:8px;align-items:center}.r>.g{flex:1}.sb{justify-content:space-between;flex-wrap:wrap}
+input,select,textarea,button{font:inherit;color:inherit}
+input:not([type=checkbox]),select,textarea{font-size:16px;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--sf)}
+textarea{min-height:66px;resize:vertical;display:block}
+input.q{width:76px;flex:none}label.f{display:grid;gap:4px;font-size:13px;font-weight:600}
+button{min-height:44px;padding:6px 16px;border:1px solid var(--bd);border-radius:22px;background:var(--sf);cursor:pointer;font-weight:600;font-size:14px}
+button.p{background:var(--ac);border-color:var(--ac);color:#1a1a1a}button.l{border:0;background:none;color:var(--act);padding:6px 8px}
+button.x{width:44px;padding:0;flex:none;border:0;background:none;color:var(--bad);font-size:20px}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.sw{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-size:13px;cursor:pointer}
+.sw input{appearance:none;width:42px;height:24px;border-radius:12px;background:var(--mut);position:relative;margin:0;cursor:pointer}
+.sw input::after{content:"";position:absolute;inset:3px auto auto 3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.sw input:checked{background:var(--ac)}.sw input:checked::after{left:21px}
+.tag{background:var(--soft);color:var(--act);border-radius:12px;padding:2px 10px;font-size:13px;font-weight:600}
+.g3{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:8px;align-items:end}
+.bar{height:10px;border-radius:5px;background:var(--bd);overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+.bad{color:var(--bad);font-weight:600}
+#tabs{display:none}#pv{position:sticky;top:12px}
+#paper{background:#fff;color:#111;padding:28px;font:13px/1.45 Arial,sans-serif;box-shadow:0 2px 14px #0003;overflow-x:auto;max-height:calc(100vh - 60px);overflow-y:auto}
+#paper h3{text-align:center;margin:0;font-size:20px}#paper h4{margin:14px 0 4px;font-size:14px}#paper p{margin:0}
+#paper table{width:100%;border-collapse:collapse;margin-top:10px}#paper td,#paper th{border:1px solid #444;padding:6px;vertical-align:top;text-align:left}
+#paper .n{text-align:right;white-space:nowrap}#paper ul{margin:2px 0;padding-left:18px}#paper .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#paper .top{display:flex;justify-content:space-between;gap:16px;margin-top:10px}
+#paper .sig{display:flex;justify-content:space-between;margin-top:46px}
+dialog{border:0;border-radius:20px;background:var(--sf);color:var(--ink);padding:20px;width:min(440px,92vw)}dialog::backdrop{background:#0008}
+dialog form{display:grid;gap:12px}
+@media(max-width:940px){main{grid-template-columns:minmax(0,1fr)}#tabs{display:flex}#pv{position:static}#paper{max-height:none}body.pre #ed,body:not(.pre) #pv{display:none}#tabs [aria-pressed=true]{background:var(--ink);color:var(--bg)}}
+@media(max-width:480px){#paper{padding:14px;font-size:13px}#paper td,#paper th{padding:4px}}
+</style></head><body>
+<header><div><h1>New quotation</h1><small>Mockup with sample data. Nothing is saved.</small></div>
+<div class="r" id="tabs"><button id="tE" aria-pressed="true">Edit</button><button id="tP" aria-pressed="false">Print preview</button></div></header>
+<main><div id="ed"></div><div id="pv"><div id="paper" tabindex="0" aria-label="Print preview"></div></div></main>
+<dialog id="qa" aria-labelledby="qaT"><form method="dialog"><h2 id="qaT">Quick Add</h2>
+<label class="f">What are you adding?<select id="qk"><option value="product">Product</option><option value="specs">Specification</option><option value="extras">Additional item (quantity only)</option><option value="incl">Inclusion</option><option value="excl">Exclusion</option><option value="terms">Terms clause</option></select></label>
+<label class="f">Name or text<input id="qt" autocomplete="off"></label>
+<label class="f" id="qbW">Clause text<textarea id="qb"></textarea></label>
+<label class="f" id="qlW">For which product<select id="ql"></select></label>
+<label class="f" id="qpW">Price (₹)<input id="qp" type="number" min="1" inputmode="decimal"></label>
+<label class="f" id="qcW">Keep it<select id="qc"><option value="">On this quote only</option><option value="1">Also save to catalogue</option></select></label>
+<p id="qe" class="bad" role="alert" style="margin:0"></p>
+<div class="r sb"><button type="button" id="qx">Cancel</button><button class="p" id="qok" type="button">Add</button></div></form></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),
+R=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2}),N=v=>Math.max(0,Number(v)||0),LIMIT=10,GST=18;
+const CAT=[
+{name:'RO Water Softener 50 L',price:48000,desc:'Automatic softener for whole-house hard water treatment.',specs:[{t:'FRP vessel, 50 L resin',q:1},{t:'Automatic multiport valve',q:1},{t:'Brine tank with float',q:1},{t:'Pre-filter housing, 20 inch',q:1},{t:'Inlet and outlet ball valves',q:2},{t:'Capacity: 2,000 L per hour',q:''}]},
+{name:'3 kW Solar System',price:185000,desc:'On-grid rooftop system.',specs:[{t:'Solar panels, 540 W',q:6},{t:'On-grid inverter, 3 kW',q:1},{t:'Mounting structure, set',q:1},{t:'DC and AC wiring, set',q:1},{t:'Distribution box',q:2},{t:'Earthing kit',q:3},{t:'Lightning arrester',q:1}]}];
+const line=(c,custom)=>({name:c.name,cat:custom?null:c.price,price:c.price,qty:1,desc:c.desc||'',specs:structuredClone(c.specs||[]),extras:[],sd:!!c.desc,ss:true});
+let S={lines:[{...line(CAT[0]),price:46000,extras:[{t:'Regeneration salt, 25 kg bag',q:2},{t:'Spare 20 inch filter cartridge',q:1}]}],
+incl:['Installation and testing','Transport within the city'],excl:['Civil and plumbing changes','Electrical point near the unit'],
+terms:[{t:'Payment',b:'{advance} with the order. Balance {balance} on installation.'},{t:'Delivery',b:'Within 3 days of receiving the advance.'},{t:'Warranty',b:'12 months from the date of installation.'}],
+show:{incl:true,excl:true,terms:true,adv:true},adv:{k:'percent',v:40},disc:0};
+const at=p=>p.split('.').reduce((o,k)=>o[k],S),put=(p,v)=>{const a=p.split('.'),k=a.pop();(a.length?at(a.join('.')):S)[k]=v};
+const calc=()=>{const sub=S.lines.reduce((s,l)=>s+N(l.price)*N(l.qty),0),base=S.lines.reduce((s,l)=>s+N(l.cat??l.price)*N(l.qty),0),
+cut=S.lines.reduce((s,l)=>s+Math.max(0,N(l.cat??l.price)-N(l.price))*N(l.qty),0)+N(S.disc),total=Math.max(0,sub-N(S.disc)),
+adv=!S.show.adv?0:Math.round(S.adv.k==='percent'?total*N(S.adv.v)/100:N(S.adv.v));return{sub,cut,max:base*LIMIT/100,total,gst:total-total/(1+GST/100),adv,bal:total-adv}};
+const sw=(p,l)=>`<label class="sw"><input type="checkbox" id="s-${p.replaceAll('.','-')}" data-p="${p}" data-s ${at(p)?'checked':''}>${l}</label>`;
+const inp=(p,l,x='')=>`<input id="i-${p.replaceAll('.','-')}" data-p="${p}" aria-label="${l}" value="${E(at(p))}" ${x}>`;
+const num='type="number" min="0" inputmode="decimal"';
+const del=p=>`<button class="x" data-del="${p}" aria-label="Remove">×</button>`;
+const rows=(p,qty,l)=>at(p).map((x,i)=>`<div class="r"><div class="g">${qty?inp(`${p}.${i}.t`,l):inp(`${p}.${i}`,l)}</div>${qty?inp(`${p}.${i}.q`,'Quantity',num+' class="q" placeholder="Qty"'):''}${del(`${p}.${i}`)}</div>`).join('')+`<div><button class="l" data-add="${p}">+ Add row</button></div>`;
+const price=(l,i)=>l.cat==null?'<span class="tag">This quote only</span> <small>Match it to a catalogue item before converting to a sale.</small>':N(l.price)===l.cat?`<small>Catalogue price ${R(l.cat)}</small>`:`<small>Catalogue ${R(l.cat)}. <b>${R(Math.abs(l.cat-N(l.price)))} ${N(l.price)<l.cat?'lower':'higher'}</b> on this quote only.</small><button class="l" data-reset="${i}">Reset</button><button class="l" data-save="${i}">Save to catalogue</button>`;
+const limit=c=>`<div class="r sb"><small>Price cuts and discount</small><small class="${c.cut>c.max?'bad':''}">${R(c.cut)} of ${R(c.max)} allowed (${LIMIT}%)</small></div><div class="bar"><i style="width:${Math.min(100,c.max?c.cut/c.max*100:0)}%"></i></div>${c.cut>c.max?'<small class="bad">Over the limit. Raise the price or lower the discount.</small>':''}`;
+const advT=c=>c.adv>c.total?'<span class="bad">The advance is more than the total.</span>':`Advance <b>${R(c.adv)}</b>, balance <b>${R(c.bal)}</b>`;
+const list=(k,t)=>`<section><div class="r sb"><h2>${t}</h2>${sw('show.'+k,'Show on quote')}</div>${S.show[k]?rows(k,0,t):'<small>Hidden. The text is kept.</small>'}</section>`;
+function edit(){const c=calc();$('ed').innerHTML=`
+<section><div class="r sb"><h2>Customer</h2><small>Valid until 10 Jan 2027</small></div><div>Sample Customer <span class="mut">98765 55555</span></div></section>
+<section><div class="r sb"><h2>Items</h2><button class="p" data-qa>+ Quick Add</button></div>
+<select id="pick" aria-label="Add a product from the catalogue"><option value="">Add from catalogue…</option>${CAT.map((p,i)=>`<option value="${i}">${E(p.name)} (${R(p.price)})</option>`).join('')}</select>
+${S.lines.map((l,i)=>`<section><div class="r"><div class="g">${inp(`lines.${i}.name`,'Product name')}</div>${del('lines.'+i)}</div>
+<div class="g3"><label class="f">Qty${inp(`lines.${i}.qty`,'Quantity','type="number" min="1" inputmode="numeric"')}</label><label class="f">Price on this quote (₹)${inp(`lines.${i}.price`,'Price',num)}</label></div>
+<div id="pr${i}">${price(l,i)}</div>
+<div class="r sb"><b>Description</b>${sw(`lines.${i}.sd`,'Show')}</div>${l.sd?`<textarea id="d${i}" data-p="lines.${i}.desc" aria-label="Description">${E(l.desc)}</textarea>`:''}
+<div class="r sb"><b>Specifications</b>${sw(`lines.${i}.ss`,'Show')}</div>${l.ss?rows(`lines.${i}.specs`,1,'Specification'):''}
+<div><b>Additional items</b> <small>Quantity only. Included in the product price.</small></div>${rows(`lines.${i}.extras`,1,'Additional item')}</section>`).join('')||'<small>No items yet. Add one from the catalogue or use Quick Add.</small>'}
+<label class="f">Discount (₹)${inp('disc','Discount',num)}</label><div id="lim">${limit(c)}</div></section>
+${list('incl','Inclusions')}${list('excl','Exclusions')}
+<section><div class="r sb"><h2>Advance payment</h2>${sw('show.adv','Ask for advance')}</div>${S.show.adv?`<div class="r"><select id="advk" data-p="adv.k" aria-label="Advance type"><option value="percent" ${S.adv.k==='percent'?'selected':''}>Percent of total</option><option value="amount" ${S.adv.k==='amount'?'selected':''}>Fixed amount (₹)</option></select>${inp('adv.v','Advance value',num)}</div><div id="advt">${advT(c)}</div>`:''}</section>
+<section><div class="r sb"><h2>Terms and conditions</h2>${sw('show.terms','Show on quote')}</div>${S.show.terms?S.terms.map((t,i)=>`<section><div class="r"><div class="g">${inp(`terms.${i}.t`,'Clause title')}</div>${del('terms.'+i)}</div><textarea id="t${i}" data-p="terms.${i}.b" aria-label="Clause text">${E(t.b)}</textarea></section>`).join('')+'<small>{advance} and {balance} print the amounts above.</small><div id="tw"></div><div><button class="l" data-add="terms">+ Add clause</button></div>':'<small>Hidden. The text is kept.</small>'}</section>`;live()}
+function live(){const c=calc();$('lim').innerHTML=limit(c);if($('advt'))$('advt').innerHTML=advT(c);
+S.lines.forEach((l,i)=>{const h=price(l,i),e=$('pr'+i);if(e&&e.dataset.h!==h){e.innerHTML=h;e.dataset.h=h}});
+if($('tw'))$('tw').innerHTML=!S.show.adv&&S.terms.some(t=>/\{(advance|balance)\}/.test(t.b))?'<small class="bad">A clause mentions the advance, but no advance is set. Edit the clause or switch the advance on.</small>':'';
+const ul=a=>`<ul>${a.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`,has=k=>S.show[k]&&S[k].some(x=>x.trim());let n=0;
+$('paper').innerHTML=`<h3>Your Company Name</h3><p style="text-align:center">Address, phone, GSTIN<br><b>QUOTATION</b></p>
+<div class="top"><div><b>To:</b> Sample Customer<br>98765 55555</div><div>No: SAMPLE01<br>Date: 26 Dec 2026<br>Valid until: 10 Jan 2027</div></div>
+<table><thead><tr><th>No.</th><th>Description</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Value</th></tr></thead><tbody>
+${S.lines.map(l=>`<tr><td>${++n}</td><td><b>${E(l.name)}</b>${l.sd&&l.desc?`<p>${E(l.desc)}</p>`:''}${l.ss&&l.specs.some(s=>s.t)?ul(l.specs.filter(s=>s.t).map(s=>s.t+(s.q?` (${s.q} no.)`:''))):''}</td><td class="n">${E(l.qty)}</td><td class="n">${R(l.price)}</td><td class="n">${R(N(l.price)*N(l.qty))}</td></tr>`+l.extras.filter(x=>x.t).map(x=>`<tr><td></td><td>${E(x.t)}</td><td class="n">${E(x.q)}</td><td></td><td></td></tr>`).join('')).join('')}
+${N(S.disc)?`<tr><td colspan="4" class="n">Subtotal</td><td class="n">${R(c.sub)}</td></tr><tr><td colspan="4" class="n">Discount</td><td class="n">-${R(S.disc)}</td></tr>`:''}
+<tr><td colspan="4" class="n"><b>Net amount</b></td><td class="n"><b>${R(c.total)}</b></td></tr><tr><td colspan="4" class="n">GST included (${GST}%)</td><td class="n">${R(c.gst)}</td></tr>
+${c.adv?`<tr><td colspan="4" class="n"><b>Advance payable</b></td><td class="n"><b>${R(c.adv)}</b></td></tr><tr><td colspan="4" class="n">Balance</td><td class="n">${R(c.bal)}</td></tr>`:''}</tbody></table>
+${has('incl')||has('excl')?`<div class="two">${[['incl','Inclusions'],['excl','Exclusions']].map(([k,t])=>has(k)?`<div><h4>${t}</h4>${ul(S[k].filter(x=>x.trim()))}</div>`:'').join('')}</div>`:''}
+${S.show.terms&&S.terms.some(t=>t.b)?`<h4>Terms and conditions</h4><ol style="margin:0;padding-left:18px">${S.terms.filter(t=>t.b).map(t=>`<li><b>${E(t.t)}:</b> ${E(t.b.replaceAll('{advance}',R(c.adv)).replaceAll('{balance}',R(c.bal)))}</li>`).join('')}</ol>`:''}
+<div class="sig"><span>Customer signature</span><span>Authorised signatory</span></div>`}
+$('ed').addEventListener('input',e=>{const p=e.target.dataset.p;if(!p||'s'in e.target.dataset)return;put(p,e.target.value);live()});
+$('ed').addEventListener('change',e=>{const t=e.target;if('s'in t.dataset){put(t.dataset.p,t.checked);edit();$(t.id)?.focus()}
+if(t.id==='pick'&&t.value!==''){const c=CAT[t.value],l=S.lines.find(x=>x.name===c.name);l?l.qty=N(l.qty)+1:S.lines.push(line(c));edit()}});
+$('ed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.del){const a=d.del.split('.'),i=a.pop();at(a.join('.')).splice(i,1);edit()}
+if(d.add){at(d.add).push(d.add==='terms'?{t:'',b:''}:/specs|extras/.test(d.add)?{t:'',q:d.add.includes('extras')?1:''}:'');const n=at(d.add).length-1;edit();$(`i-${d.add.replaceAll('.','-')}-${n}${/specs|extras|terms/.test(d.add)?'-t':''}`)?.focus()}
+if(d.reset){S.lines[d.reset].price=S.lines[d.reset].cat;edit()}
+if(d.save){const l=S.lines[d.save],c=CAT.find(c=>c.price===l.cat&&c.name===l.name);l.cat=N(l.price);if(c)c.price=l.cat;edit()}
+if('qa'in d){$('ql').innerHTML=S.lines.map((l,i)=>`<option value="${i}">${E(l.name)}</option>`).join('');$('qe').textContent='';kind();$('qa').showModal();$('qt').focus()}});
+function kind(){const k=$('qk').value;$('qbW').hidden=k!=='terms';$('qlW').hidden=!/specs|extras/.test(k);$('qpW').hidden=$('qcW').hidden=k!=='product';for(const i of['qbW','qlW','qpW','qcW'])$(i).style.display=$(i).hidden?'none':''}
+$('qk').onchange=kind;$('qx').onclick=()=>$('qa').close();
+$('qa').querySelector('form').onsubmit=e=>{e.preventDefault();$('qok').click()};
+$('qok').onclick=()=>{const k=$('qk').value,t=$('qt').value.trim(),err=m=>$('qe').textContent=m;if(!t)return err('Type a name or text.');
+if(k==='product'){const p=N($('qp').value);if(p<1)return err('Enter a price of at least ₹1.');const c={name:t,price:p},keep=$('qc').value;if(keep)CAT.push(c);S.lines.push(line(c,!keep))}
+else if(k==='terms'){if(!$('qb').value.trim())return err('Type the clause text.');S.terms.push({t,b:$('qb').value.trim()});S.show.terms=true}
+else if(/specs|extras/.test(k)){const l=S.lines[$('ql').value];if(!l)return err('Add a product first.');l[k].push({t,q:k==='extras'?1:''});if(k==='specs')l.ss=true}
+else{S[k].push(t);S.show[k]=true}
+$('qt').value=$('qb').value=$('qp').value='';$('qa').close();edit()};
+const tab=p=>{document.body.classList.toggle('pre',p);$('tE').setAttribute('aria-pressed',!p);$('tP').setAttribute('aria-pressed',p)};$('tE').onclick=()=>tab(false);$('tP').onclick=()=>tab(true);
+const h=window.claude?.hot;h?.snapshot?.(()=>({S}));const start=d=>{if(d?.S)S=d.S;edit()};h?.ready?h.ready(start):start(h?.data??{});
+}
+</script></body></html>

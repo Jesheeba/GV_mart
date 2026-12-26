@@ -78,8 +78,8 @@ describe("resolveEventContext — new ref_type branches (Phase B)", () => {
 
   it("quotation: resolves quotation_number, amount, and first line item's product name", async () => {
     const admin = fakeAdmin(
-      { quotations: { "quote-1": { id: "quote-1", total: 4500 } }, products: { "prod-9": { name: "RO Purifier AXB" } } },
-      { quotation_items: [{ quotation_id: "quote-1", item_type: "product", item_id: "prod-9", created_at: "2026-01-01" }] }
+      { quotations: { "quote-1": { id: "quote-1", total: 4500 } } },
+      { quotation_items: [{ quotation_id: "quote-1", name: "RO Purifier AXB" }] }
     )
     const ctx = await resolveEventContext(admin, baseRow({ ref_type: "quotation", ref_id: "quote-1" }))
     expect(ctx.vars.amount).toBe("Rs 4,500")
@@ -224,7 +224,7 @@ describe("whatsapp-stage-messages-fix: every customer stage fills its approved t
     {
       appointments: [{ ticket_id: "tk-1", scheduled_at: "2026-12-19T04:30:00Z", technician_id: "tech-1" }],
       invoice_items: [{ invoice_id: "inv-1", item_type: "product", item_id: "prod-1" }],
-      quotation_items: [{ quotation_id: "q-1", item_type: "product", item_id: "prod-1" }],
+      quotation_items: [{ quotation_id: "q-1", name: "RO Purifier" }],
     }
   )
   const stages: [string, string, Partial<PendingRow>][] = [

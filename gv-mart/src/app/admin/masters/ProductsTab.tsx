@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { ClipboardList, Image as ImageIcon, Link2, Settings2, Sparkles, Timer, ToggleLeft, Wrench } from "lucide-react"
+import { ClipboardList, FileText, Image as ImageIcon, Link2, Settings2, Sparkles, Timer, ToggleLeft, Wrench } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { EntityCrudTable, type CrudFieldDef } from "@/components/shared/EntityCrudTable"
@@ -19,6 +19,7 @@ import { ProductCtaOverridesPanel } from "./ProductCtaOverridesPanel"
 import { ProductFeaturesAndRelatedPanel } from "./ProductFeaturesAndRelatedPanel"
 import { ProductLifecyclePanel } from "./ProductLifecyclePanel"
 import { ProductMediaPanel } from "./ProductMediaPanel"
+import { ProductQuotePanel } from "./ProductQuotePanel"
 import { ProductSparesPanel } from "./ProductSparesPanel"
 
 type ProductWithRefs = {
@@ -45,6 +46,7 @@ type ProductWithRefs = {
   // 20260804090000_product_media_and_attributes.sql.
   custom_attributes: Json
   feature_bullets: string[]
+  quote_template: Json
   created_at: string
   updated_at: string
   brands: { name: string } | null
@@ -123,6 +125,9 @@ export function ProductsTab() {
 
   const [featuresProductId, setFeaturesProductId] = useState<string | null>(null)
   const featuresProduct = (rows ?? []).find((r) => r.id === featuresProductId) as ProductWithRefs | undefined
+
+  const [quoteProductId, setQuoteProductId] = useState<string | null>(null)
+  const quoteProduct = (rows ?? []).find((r) => r.id === quoteProductId) as ProductWithRefs | undefined
 
   const [ctaOverridesProductId, setCtaOverridesProductId] = useState<string | null>(null)
   const ctaOverridesProduct = (rows ?? []).find((r) => r.id === ctaOverridesProductId) as ProductWithRefs | undefined
@@ -341,6 +346,18 @@ export function ProductsTab() {
             ),
           },
           {
+            key: "quoteTemplate",
+            header: "",
+            className: "text-right",
+            // Hidden until migration 20270323100000 is on the database.
+            render: (r) =>
+              "quote_template" in r ? (
+                <Button size="icon-xs" variant="ghost" title={t("quoteTemplate.title")} aria-label={`${t("quoteTemplate.title")}: ${r.name}`} onClick={() => setQuoteProductId(r.id)}>
+                  <FileText className="size-3.5" />
+                </Button>
+              ) : null,
+          },
+          {
             key: "ctaOverrides",
             header: "",
             className: "text-right",
@@ -449,6 +466,16 @@ export function ProductsTab() {
           productName={productSearchLabel(featuresProduct)}
           featureBullets={featuresProduct.feature_bullets}
           onClose={() => setFeaturesProductId(null)}
+        />
+      ) : null}
+
+      {quoteProduct ? (
+        <ProductQuotePanel
+          key={quoteProduct.id}
+          productId={quoteProduct.id}
+          productName={productSearchLabel(quoteProduct)}
+          template={quoteProduct.quote_template}
+          onClose={() => setQuoteProductId(null)}
         />
       ) : null}
 

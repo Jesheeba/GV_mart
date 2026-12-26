@@ -2540,12 +2540,122 @@
       }
     }
   },
+  "quoteTemplate": {
+    "title": "Quotation details",
+    "hint": "Filled in when this product is added to a quotation. The description comes from the product itself. Quotations already made do not change.",
+    "specs": "Specifications",
+    "specPlaceholder": "e.g. FRP tank 50 L",
+    "qty": "Qty",
+    "inclusions": "Included",
+    "exclusions": "Not included",
+    "clauses": "Terms for this product",
+    "clausesHint": "Used instead of the general term of the same type, for this product only.",
+    "kind": "Type",
+    "kinds": {
+      "payment": "Payment",
+      "delivery": "Delivery",
+      "warranty": "Warranty",
+      "other": "Other"
+    },
+    "clauseTitle": "Title",
+    "clauseBody": "Text",
+    "addRow": "Add row",
+    "addClause": "Add term",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "remove": "Remove",
+    "advance": "Advance payment",
+    "percent": "Percent of the total",
+    "amount": "Fixed amount",
+    "useDefault": "Same as in Settings",
+    "noAdvance": "No advance",
+    "unsaved": "Your changes are not saved.",
+    "discard": "Close without saving",
+    "settingsTitle": "Quotations",
+    "saveAdvance": "Save advance",
+    "saved": "Saved",
+    "savedClauses": "Saved terms",
+    "savedClausesHint": "Write {{advance}} or {{balance}} in the text to print the amount.",
+    "needsAdvance": "A term on every quotation prints the advance, but no advance is set above.",
+    "onEveryQuote": "on every new quotation",
+    "addToEveryQuote": "Add to every new quotation",
+    "clausesEmpty": "No saved terms yet.",
+    "errors": {
+      "specText": "Type the text for each specification that has a quantity.",
+      "qty": "A quantity must be more than 0.",
+      "clause": "Each term needs a type, a title and text.",
+      "advance": "Enter an advance above 0, at most 100 for a percentage."
+    }
+  },
   "quotations": {
+    "builder": {
+      "preview": "Preview",
+      "show": "Show",
+      "hidden": "Not shown on the quotation. The text is kept.",
+      "itemName": "Item name",
+      "price": "Price on this quotation (₹)",
+      "catalogue": "Catalogue price {{price}}.",
+      "lower": "{{amount}} lower on this quotation only.",
+      "higher": "{{amount}} higher on this quotation only.",
+      "reset": "Use catalogue price",
+      "savePrice": "Save price to catalogue",
+      "savePriceAsk": "Change the catalogue price to {{price}} for everyone?",
+      "priceSaved": "Catalogue price saved",
+      "quoteOnly": "Only on this quotation. Match it to a catalogue item before converting to a sale.",
+      "match": "Match to a catalogue item",
+      "matchNow": "Match items",
+      "alreadyOnQuote": "That item is already on this quotation.",
+      "description": "Description",
+      "extras": "Additional items",
+      "extrasHint": "Quantity only. Included in the product's price.",
+      "noItems": "No items yet. Pick a product or spare, or use Quick Add.",
+      "limit": "Price cuts and discount: {{used}} of {{max}} allowed.",
+      "terms": "Terms and conditions",
+      "addSaved": "Add a saved term",
+      "advancePayable": "Advance payable",
+      "balance": "Balance",
+      "advanceLine": "Advance {{advance}}, balance {{balance}}",
+      "advanceConflict": "The products ask for different advances. The larger amount is used; you can change it.",
+      "advanceAgreed": "Advance agreed: {{amount}}. Tap to fill in.",
+      "customerSignature": "Customer signature",
+      "authorisedSignature": "Authorised signatory",
+      "draftRestored": "Your unfinished quotation was restored.",
+      "draftDiscard": "Start again",
+      "draftWarning": "This clears the unfinished quotation on this device. Saved quotations are not affected.",
+      "errorCustomer": "Choose a customer.",
+      "errorNoItems": "Add at least one item.",
+      "errorName": "Every item needs a name.",
+      "errorPrice": "Enter a price above 0 for {{name}}.",
+      "errorSpec": "Check the specifications of {{name}}: each row needs text, and a quantity must be more than 0.",
+      "errorExtra": "Each additional item of {{name}} needs a quantity above 0.",
+      "errorLimit": "Price cuts and discount together can be at most {{percent}}% ({{max}}).",
+      "errorAdvanceTooHigh": "The advance is more than the total.",
+      "errorNoAdvance": "A term mentions the advance, but no advance is set. Set an advance or change the term.",
+      "quick": {
+        "title": "Quick Add",
+        "kind": "What to add",
+        "kinds": {
+          "product": "Product",
+          "specs": "Specification",
+          "extras": "Additional item",
+          "inclusions": "Included",
+          "exclusions": "Not included",
+          "terms": "Term"
+        },
+        "line": "For which item",
+        "where": "Where to save",
+        "onlyHere": "This quotation only",
+        "alsoCatalog": "Also save to catalogue",
+        "errorText": "Type a name or text.",
+        "add": "Add"
+      }
+    },
     "title": "Quotations",
     "subtitle": "Quotes created for customers, and how many convert to sales.",
     "addButton": "New Quotation",
     "search": "Search customer...",
     "convertButton": "Convert to Sale",
+    "quoteOnlyNote": "This quotation has items that are not in the catalogue. Match them to a catalogue item before converting to a sale.",
     "markLostButton": "Mark Lost",
     "confirmLost": "Confirm lost",
     "lostReasonLabel": "Lost reason",
@@ -2572,9 +2682,6 @@
       "title": "Edit history",
       "discountChange": "discount {{from}} → {{to}}",
       "unknownEditor": "Staff"
-    },
-    "lines": {
-      "qtyFor": "Quantity for {{name}}"
     },
     "print": "Print",
     "shareWhatsapp": "Share on WhatsApp",
@@ -6679,7 +6786,8 @@
       "coverage": "Coverage",
       "insights": "Sales Insights",
       "monthlyExpenses": "Monthly Expenses",
-      "referralBonus": "Referral Bonus"
+      "referralBonus": "Referral Bonus",
+      "customerDashboard": "Customer Dashboard"
     },
     "serviceOverview": {
       "sections": {
@@ -7251,7 +7359,56 @@
         "voided": "Voided"
       }
     },
-    "staff": "Staff"
+    "staff": "Staff",
+    "customerDashboard": {
+      "boxes": {
+        "total": "Total Customers",
+        "new": "New Customers",
+        "active": "Active Customers",
+        "inactive": "Inactive Customers",
+        "repeat": "Repeat Customers",
+        "reactivated": "Reactivated Customers",
+        "retention": "Customer Retention Rate",
+        "existingRevenue": "Existing Customer Revenue",
+        "newRevenue": "New Customer Revenue",
+        "rating": "Average Customer Rating",
+        "serviceDue": "Customers with Service Due",
+        "amcRenewalDue": "AMC Renewal Due",
+        "crossSell": "Cross-Sell & Upgrade Opportunities",
+        "escalation": "Unresolved Customer Escalations",
+        "referrals": "Referral Customer List",
+        "rewards": "Rewards"
+      },
+      "repeatRate": "Repeat rate {{pct}} of {{n}} transacting",
+      "retentionSub": "{{retained}} of {{start}} active at the start still active",
+      "customersN": "{{n}} customers",
+      "ratingsN": "{{n}} ratings",
+      "serviceDueSub": "Paid or AMC service overdue or due within {{days}} days",
+      "referralsSub": "Customers referred in this period",
+      "pointsValue": "{{n}} pts",
+      "rewardsSub": "{{redeemed}} pts redeemed · {{n}} customers (referral points)",
+      "asOf": "Figures as of {{date}} (the period has not ended yet).",
+      "openList": "Open the customers behind {{name}}",
+      "footnote": "Active = a bill or completed service in the last 12 months (Settings). Revenue is net of GST, as in the sales reports. Legacy imported customers are never counted as New. \"–\" = nothing to divide by.",
+      "emptyList": "No customers.",
+      "pageOf": "Page {{page}} of {{pages}} · {{count}} customers",
+      "prevPage": "Previous page",
+      "nextPage": "Next page",
+      "referrals": {
+        "referrer": "Referrer",
+        "customer": "Referred customer",
+        "date": "Date",
+        "status": "Status",
+        "kind": {
+          "customer": "customer",
+          "staff": "staff"
+        },
+        "statuses": {
+          "converted": "Bought",
+          "pending": "Not bought yet"
+        }
+      }
+    }
   },
   "accounts": {
     "title": "Accounts",

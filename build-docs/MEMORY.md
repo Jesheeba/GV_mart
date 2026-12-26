@@ -502,6 +502,15 @@
 - `move_lead_to_customer` sets `app.lead_moved_to_customer` so the delete trigger marks the opportunity Won (owner Section 0 answer 11); other deletes re-open it.
 - No FK on owner_id / created_by; lead_id FK has no action and the delete trigger clears it (avoids audited cascade updates during an org purge).
 
+### Phase 5 decisions (Customer Dashboard, 2026-12-26)
+- One shared place: `_customer_metrics(org, from, to)` gives per-customer metric keys; the dashboard counts them and the list pages them (AC2). Base = `_customer_card_facts` at the as-of date (period end cut at today), so the dashboard matches the Working Dashboard.
+- New = first non-cancelled invoice (any type) in the period. Legacy imports are matched by notes starting "Legacy Optech" (Section 0 #1) and are never New.
+- Reactivated = existed before the period, inactive the day before it, activity in it, not New. Retention = active at start and still active ÷ active at start.
+- Existing revenue amount = all period net revenue − New; its list = customers with bills who are not New. So the amount also covers bills with no customer or archived customers (sales-report total).
+- Service Due = paid due (Phase 4 rule) or an active AMC with next_service_date within the same window. Cross-sell = sales opportunity open at the as-of date (open or moved to lead). Escalation = past SLA and unresolved, or a pending rework approval, at the as-of date.
+- Referral status [ASSUMED]: converted = the referred customer has a non-cancelled bill. Rewards = the referral_points ledger (0 rows live).
+- Master only: `_customer_dashboard_org` checks is_master(); the tab is hidden for others. Area / product / type / source / status filters and export are left for Phase 6 (spec build order).
+
 ### Phase 4 decisions (paid service schedule, 2026-12-26)
 - The due is calculated live (`_paid_service_units`), not stored in a `paid_service_dues` table as Section 0 proposed. Every Part D rule is a time event or a change elsewhere, so a stored table would need 4 triggers plus a cron. Owner to confirm at review.
 - No unit link on service tickets: a completed ticket matches the unit by customer + product (or category when the unit has no product), consistent with "one AMC covers every unit of its product".
@@ -546,6 +555,13 @@
 
 ## Decision 2026-12-26 (split-amc-warranty)
 - Owner chose to split the sidebar "AMC & Warranty" page into two items (not a customer, Reports or Service tab). Roles unchanged: master only.
+
+## Quotation builder (2026-12-26, owner approved)
+- Unit price is editable per quote. Replaces the 2026-11-27 D2 rule (no per-line price override).
+- Price cuts + discount together stay within `settings.discount_admin_max`.
+- Quote-only items allowed (`quotation_items.item_id` null); must be matched/added to the catalogue before converting to a sale.
+- Only master saves quote changes back to the catalogue.
+- Solar was only an example (owner 2026-12-26): no solar product line or GST rate needed.
 
 ## Decisions (2026-12-26) — sale date
 - Owner: New Sale takes a sale date; staff 30 days back, master within the current financial year; the bill carries that date and the entry time is kept.

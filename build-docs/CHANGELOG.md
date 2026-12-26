@@ -4,6 +4,21 @@
 - STOP / STOP ALL are now checked in `sendMessage`, for every sender and retry.
 - AMC renewal reminders skip cancelled and already renewed contracts and go out only 8 am - 9 pm.
 
+## feat(quote-builder-editor): one page to build and edit quotations, with the print layout (2026-12-26, no migration)
+- New and Edit share one page with a live preview of the printed sheet. Per quote: price, specs, quantity-only items, inclusions, exclusions, terms, advance; each block can be hidden without losing its text.
+- Quick Add for product, specification, additional item, inclusion, exclusion, clause. Only master can also save to the catalogue.
+- Quote-only items must be matched to a product before Convert to Sale. New Sale shows the agreed advance; it is never filled in automatically.
+- The Edit popup is removed. Lead-only quotes now print the lead's name and mobile.
+
+## feat(quote-templates): quotation details per product, saved terms, default advance (2026-12-26, migration 20270323100000 LIVE)
+- Masters > Products: "Quotation details" (specifications, included, not included, terms, advance). Masters > Settings: "Quotations" (default advance, saved terms). Master only.
+- Used by quote-builder-editor.
+
+## feat(quote-line-pricing): price per quote, quote-only items, frozen names (2026-12-26, migration 20270321100000 LIVE)
+- Server side of the quotation builder: a price can differ from the catalogue on one quote; price cuts + discount share the discount limit; items outside the catalogue allowed until conversion; storage for specs, quantity-only items, inclusions, exclusions, terms, advance.
+- Convert to Sale is switched off with a note while a quote has such an item. Quotation lines can be written only through the two quotation functions.
+- Screens to edit all this come with quote-builder-editor.
+
 ## feat(sale-date): choose the sale date on New Sale (2026-12-26)
 - Sale date box on the first step (default today). Bills, bill lines, warranty, AMC and the customer's product run from it. Staff 30 days back, master to 1 April, no future dates; checked on the server too.
 - Migration 20270318100000 (create_sale, _sale_create_line_invoice, invoices.entered_at). Applied live 2026-12-26. Doc: features/sale-date.md.
@@ -132,6 +147,11 @@
 - 6 cards on top: Total sales (target bar + % achieved), Product (units), Spare (invoices), AMC (AMC sold), Collected (green), Outstanding (red); With/Without GST toggle; change lines vs Compare With.
 - Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
 - Migration 20270224100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Applied live 2026-12-21 (renumbered from 20270223100000 after a parallel-session version clash); merged to main.
+
+## feat(customer-dashboard): shared customer metrics + Customer Dashboard (Customer Management Phase 5, 2026-12-26; migration 20270322100000 LIVE 2026-12-26)
+- Reports → Customer Dashboard (master only): 14 KPI boxes + Referral Customer List + Rewards for Day / Week / Month / Year / Custom, compared with the same period last year. Every box opens its customers (paginated) → profile.
+- One shared SQL place, `_customer_metrics`: per-customer metric keys, revenue, rating, points. Base = the Working Dashboard's card facts, so Total / Inactive / AMC Renewal Due match the cards. Revenue = the sales reports' net revenue (`_report_invoice_base`).
+- Migration 20270322100000: new read-only functions only, plus rollback. Filters and export are left for Phase 6.
 
 ## feat(paid-service-schedule): paid service schedule + Paid Service Due card (Customer Management Phase 4, 2026-12-26; migration 20270317100000 APPLIED LIVE 2026-12-26, merged to main)
 - Each owned unit with want service = Yes and no AMC / warranty cover gets a next paid service, calculated live (`_paid_service_units`): last completed service (or purchase date, or a staff first due) + N months, never earlier than the day the schedule started; a missed due stays overdue once.

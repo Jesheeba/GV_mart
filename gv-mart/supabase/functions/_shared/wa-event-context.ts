@@ -97,20 +97,16 @@ async function invoiceFirstItemName(admin: SupabaseClient, invoiceId: string): P
   return (row as { name?: string } | null)?.name ?? null
 }
 
-/** First quotation line item's name (product or spare) — same shape/reasoning as invoiceFirstItemName. */
+/** First quotation line's name as quoted (quotation_items.name, 20270321100000; also covers quote-only items). */
 async function quotationFirstItemName(admin: SupabaseClient, quotationId: string): Promise<string | null> {
   const { data: items } = await admin
     .from("quotation_items")
-    .select("item_type, item_id, created_at")
+    .select("name")
     .eq("quotation_id", quotationId)
-    .order("created_at", { ascending: true })
+    .order("sort_order", { ascending: true })
     .limit(1)
     .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS))
-  const item = (items as { item_type: string; item_id: string }[] | null)?.[0]
-  if (!item) return null
-  const table = item.item_type === "spare" ? "spares" : "products"
-  const { data: row } = await admin.from(table).select("name").eq("id", item.item_id).abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS)).maybeSingle()
-  return (row as { name?: string } | null)?.name ?? null
+  return (items as { name: string }[] | null)?.[0]?.name ?? null
 }
 
 /** A single invoice_item row's product/spare name, by its own id — used for a segment's STANDING

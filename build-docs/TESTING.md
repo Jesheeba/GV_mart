@@ -7,6 +7,28 @@
 - Live, read-only: opt-out lookup gives the same key for 10-digit, 91 and +91 numbers.
 - Not covered by a test: the cancelled-contract filter and the 8 am - 9 pm move inside `wa-scheduled-tasks/index.ts` (type-checked only). Test phone check (STOP, then START) still to do after deploy.
 
+## quote-builder-editor + quote-print (2026-12-26)
+- Unit: `quoteBuilder.test.ts`; full suite 2982 pass, 17 skipped. Type check and production build clean.
+- Browser with a fake backend: new quote 14/14 (incl. phone Edit/Preview), edit 10/10, New Sale from a quote and Tamil 2/2. A4 PDFs of 1 and 2 pages checked: header repeats, nothing cut off.
+- The editor's exact save requests run through the real SQL functions on a local Postgres: create, edit, match, convert all pass.
+- Not tested: saving a real quotation on the live site.
+
+## quote-templates (2026-12-26)
+- `supabase/tests/quote_templates.test.sql`: 25/25 in local PGlite (AC1 price on a spec refused, AC3 quote keeps its copy, AC4 only the master of that org writes). `quote_line_pricing` 44/44 before and after rollback; rollback restores the exact column list. Not rehearsed on live.
+- `lib/quoteTemplate.test.ts` 7/7 (AC1, AC2, advance rules).
+- Browser (faked backend): 12/12 for product panel and Settings card, incl. 360 px and unsaved-changes check; 2/2 that both stay hidden while the database lacks the columns. Not checked: Tamil on screen, a real save on live.
+- Full suite 2969 pass / 17 skipped, `tsc -b` and build clean.
+
+## quote-line-pricing (2026-12-26)
+- `supabase/tests/quote_line_pricing.test.sql`: 44/44 PASS in local PGlite (real Postgres) after replaying the repo's migrations, so with the real `create_sale`, triggers and lead functions. 503 of 514 migrations replayed; the 11 that did not (customer link code, service bill, technician stock, water quality) don't touch quotations or sales. The md5 pins match the repo bodies. Rollback restores the old functions.
+- Regression there: `quotation_edit_discount` 20/20, `exact_rupee_discount` 7/7, `no_gst_bill` 20/21 (the failure is old: it expects p_no_gst to be the last argument). `invoice_quotation_item_code_snapshot` and `gst_inclusive_toggle` stop early with or without this change (outdated setup).
+- SHIPPED 2026-12-26 (main b23eeb25). Live site, master login, saves blocked: all 6 real quotes open with items, Edit popup and New Sale from a quote open, 0 page errors, 0 failed reads. Deployed wa-scheduled-tasks v32, wa-milestone-dispatch v19, wa-dispatch-now v17 (only `wa-event-context.ts` differed from live; all answer 401 without credentials). `wasi-webhook` not redeployed (its live copy could not be fully compared; the old helper still works on the new schema). Not tested: a real save on live, a real WhatsApp quotation message.
+- 3 old checks updated, same rule: direct line edit is now stopped by permissions before the lock trigger, so the trigger is tested as table owner; the two rounding checks call `_check_quotation_pricing`, which replaced `_check_quotation_discount`.
+- Live rehearsal 2026-12-26 (rolled back, residue checked separately): 44/44; rollback restores the exact functions and rows; `quotation_edit_discount` 19/20 (the failure assumes no real quote has a discount; one from 27 Nov has 250). Then applied in one transaction + registered: 6 quotes / 7 lines unchanged, totals match, helpers closed to staff and anon.
+- Browser (Chromium, local app, faked backend, no live data): 9/9. Quoted name/price on screen and print, saved order, Convert off + note with a quote-only item, edit popup keeps line ids and leaves untouched fields out. Not checked: Tamil, phone width.
+- `services/quotations.test.ts` +3 (untouched fields left out, override + quote-only sent, stored names and order). `wa-event-context.test.ts` fixtures now use the stored name.
+- Full suite 2906 pass / 17 skipped, `tsc -b` clean.
+
 ## split-amc-warranty (2026-12-26)
 - `nav.test.ts`: AC1 order/paths/labels, AC2 roles (master only) for both items.
 - Full suite 2862 pass / 17 skipped; `tsc -b` and build clean. Built app in Chromium, live data read, writes blocked: AC1-AC5 pass with the master login, technician sent back to /technician (AC2), 0 page errors.
@@ -7963,6 +7985,20 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Failure found: type-check broke `reportsNotes.test.ts`, because the i18n files are string-only trees and the steps were arrays. Fix: steps became `step1..stepN` keys. The test was right, so it was not changed.
 - Regression: full vitest **2132 passed / 17 skipped** (i18n parity + keysComplete included); `tsc -p tsconfig.app.json` clean; oxlint shows nothing on changed files; `vite build` OK.
 - Not yet run: browser E2E as the test technician (a live login writes a login-session row, so it needs owner OK under the no-DB-write rule). Real-iPhone check (AC1/3/4) needs a technician.
+
+## customer-dashboard — Customer Management Phase 5 (2026-12-26)
+- **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-26_customer_dashboard.rehearsal.sql`, ends in a RAISE): **40/40 pass** on live 2026-12-26 (rolled back). It covers per-customer keys (New, AC11 reactivated + repeat, legacy, retained, inactive, cancelled bill, service due, test / archived excluded, AC10), dashboard counts, revenue (new + existing = `_report_invoice_base` net), rating average, points, AC2 for every key, paging, Working Dashboard match (fixture + real org), referral list, last year, future cut, access (sales_admin, anon, other org) and input refusals, plus real-org timings.
+- Failures found and fixed (all in the test fixture, none in the migration):
+  - A guard refuses plain updates of a customer's referrer, so the referrer is now set at insert.
+  - The cancelled bill was created inside an UPDATE's WHERE clause, which ran once per scanned row (many un-cancelled bills). A guard also refuses cancelling a bill directly, so it is now inserted already cancelled.
+  - The "test revenue left out" check compared against 9999. Archived customers' bills stay in the total, as in the sales reports, so it now checks the exact total (11577).
+- Real org: dashboard 696 ms, list page 619 ms. Total 15,850 / inactive 15,843 / AMC renewal 0 match the Working Dashboard. New 3, reactivated 3, revenue ₹64,519.50 (new ₹40,135.50).
+- **Rollback exercise** (migration + rollback in one transaction, rolled back): all 6 new functions gone, shared helpers intact.
+- **Residue:** no test orgs, customers, tickets, invoices or users left; live still at 20270317100000.
+- **Renumber + re-rehearsal (2026-12-26):** 20270318100000 was taken live by sale-date, so the migration became 20270322100000 (body unchanged). Re-rehearsed on top of sale-date + quote_line_pricing (20270321100000): **40/40 pass**; real-org dashboard 1,243 ms, list 623 ms, same counts.
+- **Apply (2026-12-26):** APPLY_OK. Postcheck: 6 functions, 3 RPCs granted to authenticated, helpers 0, anon 0, max version 20270322100000.
+- **Merged tree:** tsc clean; full vitest 2959 pass / 0 fail.
+- **App:** `customerDashboard.test.ts` 48/48 (key list = SQL, what each call sends, paging order, "–" on zero, en + ta labels, 16 boxes). tsc clean; oxlint clean; full suite 2955 pass / 0 fail / 17 skipped.
 
 ## paid-service-schedule — Customer Management Phase 4 (2026-12-26)
 - **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-26_paid_service_schedule.rehearsal.sql`, ends in a RAISE): **63/63 pass** on live 2026-12-26 (rolled back). It covers AC7, AC8 (no backlog, missed stays overdue), AC9 (AMC hides, AMC end and cancellation restart), completion moves the due (open / delivery tickets don't), warranty / voided / other-product warranty, want No / Yes / unanswered, staff first due (range, cleared by a purchase date, old 8-argument call), interval 6 and month end, test / removed / archived excluded, card window 0 / 7, AC2 card count = list, access (anon, technician, other org, helper not callable), the interval column grant, and real-org timings.

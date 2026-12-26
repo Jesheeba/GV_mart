@@ -1380,6 +1380,8 @@ export type Database = {
           // feature_bullets is a plain ordered array of strings.
           custom_attributes: Json
           feature_bullets: string[]
+          /** quote-templates 20270323100000 */
+          quote_template: Json
           // 20260806096000_add_product_description.sql — free-text,
           // admin-editable, shown to customers in Product Enquiry.
           description: string | null
@@ -1404,6 +1406,7 @@ export type Database = {
           is_active?: boolean
           custom_attributes?: Json
           feature_bullets?: string[]
+          quote_template?: Json
           description?: string | null
           created_at?: string
           updated_at?: string
@@ -1426,6 +1429,7 @@ export type Database = {
           is_active?: boolean
           custom_attributes?: Json
           feature_bullets?: string[]
+          quote_template?: Json
           description?: string | null
           created_at?: string
           updated_at?: string
@@ -3637,6 +3641,7 @@ export type Database = {
           // Hand-patched, 20270103100000_quotation_edit_discount: total is NET of discount_amount.
           discount_amount: number
           discount_reason: string | null
+          content: Json // 20270321100000_quote_line_pricing
           lost_reason: string | null
           lead_id: string | null
           created_at: string
@@ -3653,6 +3658,7 @@ export type Database = {
           no_gst?: boolean
           discount_amount?: number
           discount_reason?: string | null
+          content?: Json
           lost_reason?: string | null
           lead_id?: string | null
           created_at?: string
@@ -3669,6 +3675,7 @@ export type Database = {
           no_gst?: boolean
           discount_amount?: number
           discount_reason?: string | null
+          content?: Json
           lost_reason?: string | null
           lead_id?: string | null
           created_at?: string
@@ -3715,6 +3722,8 @@ export type Database = {
           new_valid_until: string | null
           items_before: Json
           items_after: Json
+          content_before: Json | null
+          content_after: Json | null
         }
         Insert: never
         Update: never
@@ -3726,7 +3735,11 @@ export type Database = {
           org_id: string
           quotation_id: string
           item_type: Database["public"]["Enums"]["item_type"]
-          item_id: string
+          item_id: string | null // null = quote-only item (20270321100000_quote_line_pricing)
+          name: string
+          catalog_price: number | null
+          sort_order: number
+          details: Json
           qty: number
           price: number
           // Hand-patched, see 20261104110000_invoice_quotation_item_code_snapshot.sql. Stamped by a BEFORE INSERT
@@ -3740,7 +3753,11 @@ export type Database = {
           org_id: string
           quotation_id: string
           item_type: Database["public"]["Enums"]["item_type"]
-          item_id: string
+          item_id?: string | null
+          name: string
+          catalog_price?: number | null
+          sort_order?: number
+          details?: Json
           qty: number
           price: number
           item_code?: string | null
@@ -3752,7 +3769,11 @@ export type Database = {
           org_id?: string
           quotation_id?: string
           item_type?: Database["public"]["Enums"]["item_type"]
-          item_id?: string
+          item_id?: string | null
+          name?: string
+          catalog_price?: number | null
+          sort_order?: number
+          details?: Json
           qty?: number
           price?: number
           item_code?: string | null
@@ -3810,6 +3831,53 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "gifts_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quote_clauses: {
+        Row: {
+          id: string
+          org_id: string
+          kind: string
+          title: string
+          body: string
+          is_default: boolean
+          is_active: boolean
+          sort_order: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          org_id: string
+          kind?: string
+          title: string
+          body: string
+          is_default?: boolean
+          is_active?: boolean
+          sort_order?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          org_id?: string
+          kind?: string
+          title?: string
+          body?: string
+          is_default?: boolean
+          is_active?: boolean
+          sort_order?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_clauses_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -7536,6 +7604,9 @@ export type Database = {
           technicians_own_stock_only: boolean
           /** delivery hand-over D5 (20270315100000): Rs per delivery-only job, 0 = off; master-only */
           delivery_job_pay: number
+          /** quote-templates 20270323100000: default advance, both null = none */
+          quote_advance_type: string | null
+          quote_advance_value: number | null
           customer_inactive_months: number
           customer_required_fields: string[]
           suggest_scale_remover_hardness_ppm: number
@@ -7660,6 +7731,8 @@ export type Database = {
           /** tech-stock step 1.2 (20270311100000): technicians bill only from own stock; master-only */
           technicians_own_stock_only?: boolean
           delivery_job_pay?: number
+          quote_advance_type?: string | null
+          quote_advance_value?: number | null
           rework_window_days?: number
           rework_penalty_free_count?: number | null
           rework_penalty_amount?: number | null
@@ -7760,6 +7833,8 @@ export type Database = {
           /** tech-stock step 1.2 (20270311100000): technicians bill only from own stock; master-only */
           technicians_own_stock_only?: boolean
           delivery_job_pay?: number
+          quote_advance_type?: string | null
+          quote_advance_value?: number | null
           rework_window_days?: number
           rework_penalty_free_count?: number | null
           rework_penalty_amount?: number | null
@@ -8868,6 +8943,7 @@ export type Database = {
           p_no_gst?: boolean | null
           p_discount_amount?: number
           p_discount_reason?: string | null
+          p_content?: Json | null
         }
         Returns: string
       }
@@ -9707,6 +9783,10 @@ export type Database = {
       }
       request_customer_water_test: { Args: { p_customer_id: string }; Returns: string }
       set_google_review_requested: { Args: { p_customer_id: string; p_requested: boolean }; Returns: undefined }
+      // Customer Dashboard (20270322100000)
+      report_customer_dashboard: { Args: { p_from: string; p_to: string }; Returns: Json }
+      report_customer_dashboard_list: { Args: { p_metric: string; p_from: string; p_to: string; p_limit?: number; p_offset?: number }; Returns: Json }
+      report_customer_referrals: { Args: { p_from: string; p_to: string; p_limit?: number; p_offset?: number }; Returns: Json }
       // Paid service schedule (20270317100000)
       get_customer_paid_service: { Args: { p_customer_id: string }; Returns: Json }
       // Customer interest + opportunities (20270316100000)
@@ -9903,6 +9983,7 @@ export type Database = {
           p_discount_reason: string | null
           p_valid_until: string | null
           p_reason: string
+          p_content?: Json | null
         }
         Returns: undefined
       }

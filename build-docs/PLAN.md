@@ -63,6 +63,47 @@ Release 1 = 0. Release 2 = 1-5. Release 3 = 6 and 7a. Release 4 = 7b, when a gat
 - Ledger triggers run on every job: rehearsed on all sale paths, completion, pass job, end of day.
 - Rollback: app first, then migrations in reverse; ledger exported first.
 
+# PLAN — Quotation builder (2026-12-26, APPROVED by owner)
+
+Status: all 4 features BUILT 2026-12-26.
+
+Branch `feat/quotation-builder` (from origin/main 8f99c29f), worktree `_local_only/worktrees/quotation-builder`. Clickable mockup: [quotation-builder-mockup.html](features/quotation-builder-mockup.html).
+
+## 1. Goal and scope
+- Sales staff build a detailed quotation: product with its spec list, price editable on the quote, quantity-only extra lines, inclusions, exclusions, terms, advance; any block can be switched off. It prints as a clean PDF.
+- Extends the existing Quotations module. No second quotation module.
+- **Out of scope:** recording an advance as money received (payments attach to invoices only), sending the PDF by WhatsApp (today's share is a text message), customer e-sign/accept, a Solar product line and per-product GST (see Q4), quote versions as separate PDFs.
+
+## 2. What exists today
+| Need | Today |
+|---|---|
+| Product/spare picker, "+ Add" (creates a catalogue item), ₹ discount with cap, GST choice, edit with reason + history, print, convert at quoted price | Built, reused |
+| Editing the unit price | Not possible. The server always takes the catalogue price |
+| Specs, qty-only lines, inclusions, exclusions, terms, advance, toggles, quote-only items | Missing |
+| Product name on a quote | Read live from the catalogue, so a rename changes old quotes |
+| Quote made from a lead without a customer | Prints a blank customer name (bug, fixed in feature 4) |
+
+## 3. Project memory respected or changed
+- **Changes** 2026-11-27 D2 ("discount in ₹, not a per-line price override"): the unit price becomes editable. Needs Q1.
+- Kept: open-only edits with a reason and history; convert bills the quoted price; discount cap `settings.discount_admin_max`; products written by master only; no live DB write until the owner names it; worktree only; migration first, then app.
+
+## 4. Features (build order)
+1. [quote-line-pricing](features/quote-line-pricing.md): DB + server rules. Name/catalogue-price snapshot, price override, quote-only items, convert guard.
+2. [quote-templates](features/quote-templates.md): product spec bundle and default clauses/advance in Masters.
+3. [quote-builder-editor](features/quote-builder-editor.md): one full-page editor for New and Edit.
+4. [quote-print](features/quote-print.md): PDF/print layout.
+
+## 5. Decisions (owner 2026-12-26: approved with the recommendations; Q4: solar is only an example, nothing to build)
+- **Q1 Does a lowered price count towards the discount limit?** Yes: price cuts + discount together stay within the limit. Otherwise anyone can skip the limit by typing a lower price. At a 10% limit, ₹2,000 off is allowed on items of ₹20,000 or more. Alt: price cuts are free, limit covers only the discount.
+- **Q2 Quote-only items (typed, not in the catalogue).** Allowed on the quote; before converting to a sale each one must be matched to a catalogue item or added. Reason: a bill line needs a real item for stock, warranty and serial numbers. Alt: Quick Add always creates a catalogue item (today's behaviour).
+- **Q3 Who can save changes back to the catalogue** (price, specs, clauses)? Master only, as product editing is today. Alt: sales admin too (needs a new server function).
+- **Q4 Is solar a real product for you, or only an example?** The app has product lines RO/AC/Inverter/Battery and one GST rate for everything. Solar would need its own line and probably a different GST rate (confirm with your accountant). Recommend a separate feature before the first solar quote.
+
+## 6. Main risks
+- `create_quotation` / `update_quotation` are re-issued: copy from the live definition and pin md5 at apply. `create_sale` is NOT touched.
+- An old browser tab must not wipe the new content: a field missing from the request means "keep what is stored".
+- The app stores no MRP, so it cannot warn when a raised price goes above a printed MRP.
+
 ---
 
 # PLAN — Technician stock + delivery hand-over (2026-12-21, APPROVED by owner)
@@ -156,7 +197,7 @@ Branch `feat/sales-kpi-cards` (from origin/main 5157d276), worktree `_local_only
 
 # Customer Management upgrade (2026-12-21, owner spec, Section 0 approved with defaults)
 - Goal: staff working cards, Customer Data form, suggestion engine → opportunities → Move to Lead, paid 3-month service schedule, management Customer Dashboard, approved reports (1, 2, 3C, 4A–D, 6B, 6D). Out of scope: Reports 3A/3B/5/6A/6C, new message sending, a rewards rules engine, branches.
-- Phases (stop for review after each): 1 cards (`features/customer-cards.md`, LIVE) → 2 data form (`features/customer-data-form.md`, LIVE) → 3 suggestions/opportunities/lead (`features/customer-opportunities.md`, LIVE) → 4 paid service (`features/paid-service-schedule.md`, LIVE) → 5 shared metrics + dashboard → 6 reports.
+- Phases (stop for review after each): 1 cards (`features/customer-cards.md`, LIVE) → 2 data form (`features/customer-data-form.md`, LIVE) → 3 suggestions/opportunities/lead (`features/customer-opportunities.md`, LIVE) → 4 paid service (`features/paid-service-schedule.md`, LIVE) → 5 shared metrics + dashboard (`features/customer-dashboard.md`, LIVE) → 6 reports.
 - Supersedes the 2026-12-09 customer-dashboard plan (worktree `customer-dashboard`, never built).
 - Data reality: 15,706 of 15,850 customers are 16 Oct legacy imports with no history, so most metrics start near zero until data is captured or imported.
 

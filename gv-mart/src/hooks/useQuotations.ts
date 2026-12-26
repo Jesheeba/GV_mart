@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import * as quotations from "@/services/quotations"
 import type { DateRange } from "@/services/reports"
+import type { Json } from "@/types/database"
 
 export function useQuotationsList(orgId: string | undefined, dateRange?: DateRange, opts: { excludeTest?: boolean } = {}) {
   return useQuery({
@@ -31,6 +32,7 @@ export function useCreateQuotation() {
       noGst?: boolean
       discountAmount?: number
       discountReason?: string | null
+      content?: Json | null
     }) =>
       quotations.createQuotation(
         input.orgId,
@@ -41,7 +43,8 @@ export function useCreateQuotation() {
         input.gstInclusive ?? null,
         input.noGst ?? false,
         input.discountAmount ?? 0,
-        input.discountReason ?? null
+        input.discountReason ?? null,
+        input.content ?? null
       ),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["quotations"] })

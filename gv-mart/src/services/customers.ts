@@ -181,7 +181,7 @@ export async function getCustomerListEnrichment(
   return map
 }
 
-async function customersByIds(ids: string[]) {
+export async function customersByIds(ids: string[]) {
   const { data, error } = await supabase
     .from("customers")
     .select("*, addresses(area,pincode,address_type,is_primary,lat,lng), member_count:customer_members(count)")

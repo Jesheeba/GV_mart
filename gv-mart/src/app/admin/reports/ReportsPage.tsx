@@ -11,9 +11,13 @@ import { CoverageReportTab } from "./CoverageReportTab"
 import { SalesInsightsReportTab } from "./SalesInsightsReportTab"
 import { MonthlyExpensesReportTab } from "./MonthlyExpensesReportTab"
 import { ReferralBonusReportTab } from "./ReferralBonusReportTab"
+import { CustomerDashboardTab } from "./CustomerDashboardTab"
+import { useProfile } from "@/hooks/useProfile"
 
 export function ReportsPage() {
   const { t } = useTranslation()
+  // Customer Dashboard is master only (Section 0 decision 16); the RPCs refuse anyone else too.
+  const isMaster = useProfile().data?.role === "master"
 
   return (
     <div className="space-y-4 pt-2">
@@ -28,6 +32,7 @@ export function ReportsPage() {
           <TabsTrigger value="performance">{t("reports.tabs.performance")}</TabsTrigger>
           <TabsTrigger value="feedback">{t("reports.tabs.feedback")}</TabsTrigger>
           <TabsTrigger value="topCustomers">{t("reports.tabs.topCustomers")}</TabsTrigger>
+          {isMaster ? <TabsTrigger value="customerDashboard">{t("reports.tabs.customerDashboard")}</TabsTrigger> : null}
           <TabsTrigger value="coverage">{t("reports.tabs.coverage")}</TabsTrigger>
           <TabsTrigger value="insights">{t("reports.tabs.insights")}</TabsTrigger>
           <TabsTrigger value="monthlyExpenses">{t("reports.tabs.monthlyExpenses")}</TabsTrigger>
@@ -57,6 +62,11 @@ export function ReportsPage() {
           <TabsContent value="topCustomers">
             <TopCustomersReportTab />
           </TabsContent>
+          {isMaster ? (
+            <TabsContent value="customerDashboard">
+              <CustomerDashboardTab />
+            </TabsContent>
+          ) : null}
           <TabsContent value="coverage">
             <CoverageReportTab />
           </TabsContent>
