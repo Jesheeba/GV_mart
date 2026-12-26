@@ -25,6 +25,7 @@ export function QuickAddItem({
   typed = "",
   open: openProp,
   onOpenChange,
+  hideButton,
   onAdded,
   className,
 }: {
@@ -35,6 +36,8 @@ export function QuickAddItem({
   /** Only when something besides the button also opens the form (the picker's "+ Add" option). */
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /** The caller has its own way in (the picker's list option), so only the form is rendered. */
+  hideButton?: boolean
   onAdded: (item: QuickAddedItem, openingStock: number) => void
   className?: string
 }) {
@@ -46,10 +49,10 @@ export function QuickAddItem({
   if (!allowed) return null
   return (
     <>
-      <Button type="button" size="xs" variant="ghost" className={cn("px-0 text-accent hover:bg-transparent hover:text-accent hover:underline", className)} onClick={() => setOpen(true)}>
+      {hideButton ? null : <Button type="button" size="xs" variant="ghost" className={cn("px-0 text-accent hover:bg-transparent hover:text-accent hover:underline", className)} onClick={() => setOpen(true)}>
         <Plus className="size-3.5" />
         {t(`common.quickAddItem.${itemType}`)}
-      </Button>
+      </Button>}
       {open ? <QuickAddItemDialog itemType={itemType} options={options} typed={typed} onClose={() => setOpen(false)} onAdded={onAdded} /> : null}
     </>
   )

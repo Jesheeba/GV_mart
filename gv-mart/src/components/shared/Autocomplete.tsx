@@ -29,6 +29,7 @@ export function Autocomplete<T>({
   onFocus,
   onCreate,
   createLabel,
+  createAlways,
   creating,
 }: {
   id?: string
@@ -70,6 +71,8 @@ export function Autocomplete<T>({
   onCreate?: () => void
   /** Text of the quick-add option, e.g. Add "Low flow". */
   createLabel?: ReactNode
+  /** Offer the quick-add option before anything is typed too (the full list is already open). */
+  createAlways?: boolean
   /** Quick-add in flight — option disabled to prevent double inserts. */
   creating?: boolean
 }) {
@@ -77,7 +80,7 @@ export function Autocomplete<T>({
   const [activeIndex, setActiveIndex] = useState(-1)
   const listboxId = useId()
   const showList = open && (openOnFocus || value.trim().length > 0)
-  const showCreate = !!onCreate && value.trim().length > 0
+  const showCreate = !!onCreate && (createAlways || value.trim().length > 0)
   const optionCount = suggestions.length + (showCreate ? 1 : 0)
   const activeOptionId = activeIndex >= 0 && activeIndex < optionCount ? `${listboxId}-option-${activeIndex}` : undefined
 
@@ -180,7 +183,7 @@ export function Autocomplete<T>({
                 </div>
               ) : (
                 <>
-                {suggestions.length === 0 && !showCreate ? <div className="px-3.5 py-2.5 text-sm text-text-muted">{emptyMessage}</div> : null}
+                {suggestions.length === 0 && (!showCreate || createAlways) ? <div className="px-3.5 py-2.5 text-sm text-text-muted">{emptyMessage}</div> : null}
                 {suggestions.map((item, index) => (
                   <button
                     key={getKey(item)}
@@ -208,7 +211,8 @@ export function Autocomplete<T>({
                     type="button"
                     disabled={creating}
                     className={cn(
-                      "flex w-full items-center gap-2 border-t border-border px-3.5 py-2.5 text-left text-sm font-medium text-accent hover:bg-surface-alt disabled:opacity-50",
+                      // sticky: stays in view under a long list
+                      "sticky bottom-0 flex w-full items-center gap-2 border-t border-border bg-surface px-3.5 py-2.5 text-left text-sm font-medium text-accent hover:bg-surface-alt disabled:text-text-muted",
                       activeIndex === suggestions.length && "bg-surface-alt"
                     )}
                     onMouseDown={(e) => e.preventDefault()}

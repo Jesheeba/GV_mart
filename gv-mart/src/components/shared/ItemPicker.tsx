@@ -21,7 +21,7 @@ type PickerProps<T> = {
   className?: string
   inputClassName?: string
   ariaInvalid?: boolean
-  /** Shows "+ Add product / spare" (only to people who may add one). The new item is selected unless `onAdded` takes it. */
+  /** Last option of the list is "+ Add product / spare" (only to people who may add one). The new item is selected unless `onAdded` takes it. */
   quickAdd?: QuickAddItemOptions & { onAdded?: (item: QuickAddedItem, openingStock: number) => void }
 }
 
@@ -71,8 +71,9 @@ function ItemPicker<T extends { id: string; name: string }>({
         placeholder={placeholder}
         ariaInvalid={ariaInvalid}
         emptyMessage={t("common.noData")}
-        onCreate={createText ? () => setAdding(true) : undefined}
-        createLabel={createText ? t("common.addNewOption", { value: createText }) : undefined}
+        onCreate={canAdd ? () => setAdding(true) : undefined}
+        createAlways
+        createLabel={createText ? t("common.addNewOption", { value: createText }) : t(`common.quickAddItem.${itemType}`)}
         getKey={(i) => i.id}
         getLabel={(i) => (
           <span>
@@ -88,6 +89,7 @@ function ItemPicker<T extends { id: string; name: string }>({
           options={quickAdd}
           typed={selected ? "" : query}
           open={adding}
+          hideButton
           onOpenChange={setAdding}
           onAdded={(item, openingStock) => {
             setQuery("")
