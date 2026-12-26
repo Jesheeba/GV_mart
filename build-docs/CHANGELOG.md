@@ -134,6 +134,21 @@
 - Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
 - Migration 20270224100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Applied live 2026-12-21 (renumbered from 20270223100000 after a parallel-session version clash); merged to main.
 
+## feat(customer-reports): approved customer reports + common filters / export (Customer Management Phase 6, 2026-12-26; migration 20270325100000 NOT applied, branch only)
+- Reports → Customer Reports (master only), with five sections:
+  - Base & growth: Report 1 table and the new-customers-by-month chart.
+  - Retention & loyalty: Report 2 table, inactivity analysis, and the inactive list with editable reason and follow-up.
+  - Value segments: 3C.
+  - Segmentation & intelligence: 4A ownership, 4B water, 4C matrix, 4D completeness.
+  - Customer experience: 6B ratings and 6D reasons, which can be recorded on ratings of 3★ or fewer.
+- Every number opens its customers (count = list). Tables sort on every column; columns can be shown, hidden and re-arranged. CSV and print export use the current filters and are logged.
+- Area / Product / Customer type / Source / Status filters on the Customer Dashboard and on every report. There is no Branch filter, because the app has none.
+- Migration 20270325100000:
+  - 5 columns: 2 settings, 2 customers, 1 ratings.
+  - `_customer_metrics` re-issued with `churned`, last activity and purchase count; 3 dashboard RPCs re-issued with optional `p_filters`.
+  - 6 read RPCs and 3 audited writes, plus a rollback.
+- Settings → Customer profile: value ranges (4 thresholds) and upgrade age (default 5 years).
+
 ## feat(customer-dashboard): shared customer metrics + Customer Dashboard (Customer Management Phase 5, 2026-12-26; migration 20270322100000 LIVE 2026-12-26)
 - Reports → Customer Dashboard (master only): 14 KPI boxes + Referral Customer List + Rewards for Day / Week / Month / Year / Custom, compared with the same period last year. Every box opens its customers (paginated) → profile.
 - One shared SQL place, `_customer_metrics`: per-customer metric keys, revenue, rating, points. Base = the Working Dashboard's card facts, so Total / Inactive / AMC Renewal Due match the cards. Revenue = the sales reports' net revenue (`_report_invoice_base`).

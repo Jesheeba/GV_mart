@@ -3,7 +3,8 @@ import en from "@/lib/i18n/en.json"
 import ta from "@/lib/i18n/ta.json"
 
 /**
- * Customer Dashboard (build-docs/features/customer-dashboard.md, 20270322100000_customer_dashboard.sql).
+ * Customer Dashboard (build-docs/features/customer-dashboard.md, 20270322100000_customer_dashboard.sql; filters + 'churned'
+ * key since 20270325100000_customer_reports.sql).
  * Every metric rule (New, Active, Repeat, Reactivated, Retention, revenue, rating, service due, cross-sell, escalations,
  * referrals, rewards, AC2 count = list, AC10, AC11, Working Dashboard match, master only) is tested in SQL (rehearsal).
  * These tests pin the app side: the key list matches SQL, what each call sends, paging, "–" on zero, and labels.
@@ -35,9 +36,12 @@ vi.mock("@/lib/supabase", () => ({
 
 import { DASHBOARD_PAGE_SIZE, METRIC_KEYS, getCustomerDashboard, listDashboardCustomers, listReferrals, ratio } from "@/services/customerDashboard"
 
-const migration = Object.values(
-  import.meta.glob("../../supabase/migrations/20270322100000_customer_dashboard.sql", { query: "?raw", import: "default", eager: true })
-)[0] as string
+// the latest definition of _customer_metric_keys across the migrations (it is re-issued as phases add keys)
+const migration = Object.entries(import.meta.glob("../../supabase/migrations/2027*.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>)
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([, sql]) => sql)
+  .filter((sql) => /function public\._customer_metric_keys\(\)/.test(sql))
+  .at(-1)!
 const RANGE = { from: "2026-12-01", to: "2026-12-31" }
 const lookup = (dict: unknown, key: string) => key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], dict)
 
@@ -55,17 +59,19 @@ describe("one shared place: the key list", () => {
 })
 
 describe("what each call sends", () => {
-  it("dashboard sends the period", async () => {
+  it("dashboard sends the period and the filters (none by default)", async () => {
     rpcResult = { data: { counts: {} }, error: null }
     await getCustomerDashboard(RANGE)
-    expect(calls[0]).toEqual({ kind: "rpc", method: "report_customer_dashboard", args: { p_from: "2026-12-01", p_to: "2026-12-31" } })
+    expect(calls[0]).toEqual({ kind: "rpc", method: "report_customer_dashboard", args: { p_from: "2026-12-01", p_to: "2026-12-31", p_filters: {} } })
+    await getCustomerDashboard(RANGE, { area: "Kattur", status: "inactive" })
+    expect(calls[1].args).toEqual({ p_from: "2026-12-01", p_to: "2026-12-31", p_filters: { area: "Kattur", status: "inactive" } })
   })
 
   it("AC2: a box list pages the same SQL rows and keeps their order", async () => {
     rpcResult = { data: { total: 45, ids: ["c3", "c1"] }, error: null }
     rowsResult = [{ id: "c1" }, { id: "c3" }]
     const res = await listDashboardCustomers("reactivated", RANGE, 3)
-    expect(calls[0].args).toEqual({ p_metric: "reactivated", p_from: "2026-12-01", p_to: "2026-12-31", p_limit: DASHBOARD_PAGE_SIZE, p_offset: 40 })
+    expect(calls[0].args).toEqual({ p_metric: "reactivated", p_from: "2026-12-01", p_to: "2026-12-31", p_limit: DASHBOARD_PAGE_SIZE, p_offset: 40, p_filters: {} })
     expect(res.count).toBe(45)
     expect(res.rows.map((r) => r.id)).toEqual(["c3", "c1"])
   })
@@ -79,7 +85,7 @@ describe("what each call sends", () => {
   it("referrals page", async () => {
     rpcResult = { data: { total: 1, rows: [{ customer_id: "c1" }] }, error: null }
     const res = await listReferrals(RANGE, 1)
-    expect(calls[0]).toEqual({ kind: "rpc", method: "report_customer_referrals", args: { p_from: "2026-12-01", p_to: "2026-12-31", p_limit: 20, p_offset: 0 } })
+    expect(calls[0]).toEqual({ kind: "rpc", method: "report_customer_referrals", args: { p_from: "2026-12-01", p_to: "2026-12-31", p_limit: 20, p_offset: 0, p_filters: {} } })
     expect(res.count).toBe(1)
   })
 

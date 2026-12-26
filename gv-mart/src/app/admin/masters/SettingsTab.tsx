@@ -61,6 +61,8 @@ function toFormValues(settings: NonNullable<ReturnType<typeof useSettings>["data
     suggest_scale_remover_hardness_ppm: settings.suggest_scale_remover_hardness_ppm ?? 1500,
     suggest_ro_tds_ppm: settings.suggest_ro_tds_ppm ?? 500,
     paid_service_due_window_days: settings.paid_service_due_window_days ?? 7,
+    customer_value_bands: (settings.customer_value_bands ?? [100000, 50000, 25000, 10000]).map(Number),
+    upgrade_eligible_years: settings.upgrade_eligible_years ?? 5,
     referral_point_value: Number(settings.referral_point_value),
     review_link_min_stars: Number(settings.review_link_min_stars),
     google_review_url: settings.google_review_url ?? "",
@@ -131,7 +133,14 @@ const FIELD_GROUPS = {
   ],
   booking: ["narrow_window_threshold_minutes"],
   rework: ["rework_window_days", "rework_penalty_free_count", "rework_penalty_amount"],
-  customerProfile: ["customer_required_fields", "suggest_scale_remover_hardness_ppm", "suggest_ro_tds_ppm", "paid_service_due_window_days"],
+  customerProfile: [
+    "customer_required_fields",
+    "suggest_scale_remover_hardness_ppm",
+    "suggest_ro_tds_ppm",
+    "paid_service_due_window_days",
+    "customer_value_bands",
+    "upgrade_eligible_years",
+  ],
   amcReferral: [
     "amc_book_window_days",
     "customer_inactive_months",
@@ -206,13 +215,15 @@ export function SettingsTab() {
     const merged: SettingsFormInput = { ...toFormValues(settings!), ...pick(getValues(), fieldKeys) }
     setSavingGroup(key)
     try {
-      const { technicians_own_stock_only, delivery_job_pay, ...rest } = settingsSchema.parse(merged)
+      const { technicians_own_stock_only, delivery_job_pay, customer_value_bands, upgrade_eligible_years, ...rest } = settingsSchema.parse(merged)
       // Technician stock 1.2 / delivery hand-over: never send a column the database does not have yet (app deployed
       // before 20270311100000 / 20270315100000, or after a rollback) - every card save would fail with an unknown-column error.
       await updateMut.mutateAsync({
         ...rest,
         ...("technicians_own_stock_only" in settings! ? { technicians_own_stock_only } : {}),
         ...("delivery_job_pay" in settings! ? { delivery_job_pay } : {}),
+        // customer reports (20270325100000): same guard
+        ...("customer_value_bands" in settings! ? { customer_value_bands, upgrade_eligible_years } : {}),
       })
       // keepDirtyValues again: saving the Travel card shouldn't revert a
       // still-unsaved edit sitting in the Inventory card two scrolls away.
@@ -471,6 +482,26 @@ export function SettingsTab() {
         <p className="px-1 text-xs text-text-muted">{t("settings.suggestHint")}</p>
         <div className="grid grid-cols-2 gap-3 px-1">{field("paid_service_due_window_days", t("settings.paidServiceWindow"), "number", "1")}</div>
         <p className="px-1 text-xs text-text-muted">{t("settings.paidServiceWindowHint")}</p>
+        <div className="grid grid-cols-2 gap-3 px-1">{field("upgrade_eligible_years", t("settings.upgradeEligibleYears"), "number", "1")}</div>
+        <fieldset className="space-y-1 px-1">
+          <legend className="text-sm text-text">{t("settings.valueBands")}</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <Input
+                key={i}
+                type="number"
+                step="1"
+                aria-label={t("settings.valueBandN", { n: i + 1 })}
+                aria-invalid={!!errors.customer_value_bands}
+                {...register(`customer_value_bands.${i}` as const, { onChange: () => setJustSavedGroup(null) })}
+              />
+            ))}
+          </div>
+          {errors.customer_value_bands ? (
+            <p className="text-xs text-danger">{t(errors.customer_value_bands.message ?? errors.customer_value_bands.root?.message ?? "settings.errors.bandsOrder")}</p>
+          ) : null}
+          <p className="text-xs text-text-muted">{t("settings.valueBandsHint")}</p>
+        </fieldset>
         <GroupSaveRow groupKey="customerProfile" />
       </Card>
 

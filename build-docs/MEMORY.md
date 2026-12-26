@@ -502,6 +502,19 @@
 - `move_lead_to_customer` sets `app.lead_moved_to_customer` so the delete trigger marks the opportunity Won (owner Section 0 answer 11); other deletes re-open it.
 - No FK on owner_id / created_by; lead_id FK has no action and the delete trigger clears it (avoids audited cascade updates during an org purge).
 
+### Phase 6 decisions (Customer reports, 2026-12-26)
+- One shared place: `_customer_report_keys` = `_customer_metrics` + every report bucket as a key. Each number is a key count and its list pages that key (AC2 by construction). Segment cells combine keys (`seg:area:X` + `active`).
+- The reports live in a separate "Customer Reports" tab (master only) next to the Customer Dashboard, with 5 sections. 3A/3B/5/6A/6C are not built (AC12).
+- Filters: Area (primary address) / Product (owned category) / Customer type (primary address type) / Source / Status (active at the as-of date). No Branch (decision 13). The dashboard got the same filters (optional `p_filters`); with a filter set, its revenue total = the filtered customers' revenue only.
+- Value bands: exactly 4 thresholds that fall from first to last (DB check), so 5 ranges with no gap or overlap; each range includes its lower bound. "No purchase yet" is a 6th row so the bands sum to Total. The spec's ranges are configurable; a fixed count of ranges was chosen to keep "no gaps / overlaps" provable.
+- Upgrade eligible = an active unit installed or bought more than `settings.upgrade_eligible_years` ago (default 5) [ASSUMED, spec].
+- Active Units = unit count (not customers), so it has no list; every other ownership cell counts customers.
+- Purchase frequency / year = bills ÷ transacting customers × 365 ÷ days [ASSUMED].
+- Inactivity reason (free text ≤200) + next follow-up date are plain columns on customers, edited only from the report through an audited master RPC. They do not create a task (no new automation; a possible follow-up).
+- Dissatisfaction reason = 5 fixed values on `ratings`; only for ≤3★; recorded by the master from the 6D list. "Reason not recorded" is shown as its own row.
+- Export = CSV + browser print (decision 14), logged as audit_log `EXPORT` before the download. The inactive-list CSV holds the whole list (one call, ≤20,000 rows).
+- Column re-ordering was added to the shared `useColumnPrefs`/`ColumnPicker` (optional; other reports unchanged).
+
 ### Phase 5 decisions (Customer Dashboard, 2026-12-26)
 - One shared place: `_customer_metrics(org, from, to)` gives per-customer metric keys; the dashboard counts them and the list pages them (AC2). Base = `_customer_card_facts` at the as-of date (period end cut at today), so the dashboard matches the Working Dashboard.
 - New = first non-cancelled invoice (any type) in the period. Legacy imports are matched by notes starting "Legacy Optech" (Section 0 #1) and are never New.

@@ -1,19 +1,19 @@
 import { useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { useCustomerDashboard, useDashboardCustomers, useDashboardReferrals } from "@/hooks/useReports"
 import { formatDate } from "@/lib/formatDate"
 import { cn } from "@/lib/utils"
 import { ratio, type CustomerDashboard, type MetricKey } from "@/services/customerDashboard"
+import type { CustomerFilters } from "@/services/customerReports"
 import { compareRange, defaultPeriodValue, periodToRange, rangeLabel, type CompareValue, type DateRange, type PeriodMode, type PeriodValue } from "@/services/reports"
 import { formatRupees } from "@/services/salesManagement"
 import { PeriodFilter } from "./PeriodFilter"
 import { CompareWithFilter } from "./CompareWithFilter"
 import { ChangeLine } from "./ChangeLine"
+import { CustomerFiltersBar, ExportButtons, ListState, Pager } from "./customerReportParts"
 
 const PERIOD_MODES: PeriodMode[] = ["day", "week", "month", "year", "range"]
 const pctText = (v: number | null) => (v == null ? "–" : `${v}%`)
@@ -78,7 +78,8 @@ const BOXES: Box[] = [
   { key: "escalation", list: "escalation", value: (d) => d.counts.escalation, lowerIsBetter: true },
 ]
 
-/** Reports → Customer Dashboard (spec Part E, master only): 14 KPI boxes + Referral list + Rewards; every box opens its customers. */
+/** Reports → Customer Dashboard (spec Part E, master only): 14 KPI boxes + Referral list + Rewards; every box opens its customers.
+ * Common filters + CSV / print export since Phase 6 (customer-reports.md). */
 export function CustomerDashboardTab() {
   const { t, i18n } = useTranslation()
   const k = (key: string, o?: Record<string, unknown>) => t(`reports.customerDashboard.${key}`, o)
@@ -87,8 +88,9 @@ export function CustomerDashboardTab() {
   const range = periodToRange(period)
   const [compare, setCompare] = useState<CompareValue>({ kind: "lastYear" })
   const compared = compareRange(period, compare)
-  const q = useCustomerDashboard(true, range)
-  const pq = useCustomerDashboard(!!compared, compared ?? range)
+  const [filters, setFilters] = useState<CustomerFilters>({})
+  const q = useCustomerDashboard(true, range, filters)
+  const pq = useCustomerDashboard(!!compared, compared ?? range, filters)
   const data = q.data
   const prev = compared ? pq.data : undefined
   const [open, setOpen] = useState<{ list: MetricKey; title: string } | null>(null)
@@ -114,6 +116,23 @@ export function CustomerDashboardTab() {
       <div className="space-y-3">
         <PeriodFilter value={period} onChange={setPeriod} modes={PERIOD_MODES} />
         <CompareWithFilter value={compare} onChange={setCompare} compared={compared} />
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <CustomerFiltersBar value={filters} onChange={setFilters} options={data?.filter_options} />
+          <ExportButtons
+            report="customerDashboard"
+            range={range}
+            filters={filters}
+            table={() => ({
+              headers: [k("exportBox"), k("exportValue"), k("exportCompared")],
+              rows: data
+                ? BOXES.map((box) => [k(`boxes.${box.key}`), box.value(data), prev ? box.value(prev) : null] as (string | number | null)[]).concat([
+                    [k("boxes.referrals"), data.counts.referred, prev ? prev.counts.referred : null],
+                    [k("boxes.rewards"), data.points.earned, prev ? prev.points.earned : null],
+                  ])
+                : [],
+            })}
+          />
+        </div>
         {data && data.as_of < range.to ? <p className="text-xs text-text-muted">{k("asOf", { date: formatDate(data.as_of) })}</p> : null}
       </div>
 
@@ -169,8 +188,8 @@ export function CustomerDashboardTab() {
         </>
       )}
 
-      <CustomerListDialog open={open} range={range} locale={locale} onClose={() => setOpen(null)} />
-      <ReferralsDialog open={referralsOpen} range={range} locale={locale} onClose={() => setReferralsOpen(false)} />
+      <CustomerListDialog open={open} range={range} filters={filters} locale={locale} onClose={() => setOpen(null)} />
+      <ReferralsDialog open={referralsOpen} range={range} filters={filters} locale={locale} onClose={() => setReferralsOpen(false)} />
     </div>
   )
 }
@@ -208,43 +227,15 @@ function KpiBox({ label, value, pct, sub, change, loading, onOpen, openLabel }: 
   )
 }
 
-function Pager({ page, count, pageSize, onPage }: { page: number; count: number; pageSize: number; onPage: (p: number) => void }) {
-  const { t } = useTranslation()
-  const pages = Math.max(1, Math.ceil(count / pageSize))
-  return (
-    <div className="flex items-center justify-between gap-2 text-xs text-text-muted">
-      <span>{t("reports.customerDashboard.pageOf", { page, pages, count })}</span>
-      <div className="flex gap-1">
-        <Button size="sm" variant="ghost" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label={t("reports.customerDashboard.prevPage")}>
-          <ChevronLeft className="size-4" />
-        </Button>
-        <Button size="sm" variant="ghost" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label={t("reports.customerDashboard.nextPage")}>
-          <ChevronRight className="size-4" />
-        </Button>
-      </div>
-    </div>
-  )
-}
-
-function ListState({ loading, error, empty, onRetry }: { loading: boolean; error: boolean; empty: boolean; onRetry: () => void }) {
-  const { t } = useTranslation()
-  if (loading) return <Loader2 className="mx-auto size-5 animate-spin text-text-muted" aria-label={t("common.loading")} />
-  if (error)
-    return (
-      <p role="alert" className="text-sm text-danger">
-        {t("reports.loadFailed")}{" "}
-        <button type="button" className="underline" onClick={onRetry}>
-          {t("common.retry")}
-        </button>
-      </p>
-    )
-  if (empty) return <p className="text-sm text-text-muted">{t("reports.customerDashboard.emptyList")}</p>
-  return null
-}
-
-function CustomerListDialog({ open, range, locale, onClose }: { open: { list: MetricKey; title: string } | null; range: DateRange; locale: string; onClose: () => void }) {
+function CustomerListDialog({ open, range, filters, locale, onClose }: {
+  open: { list: MetricKey; title: string } | null
+  range: DateRange
+  filters: CustomerFilters
+  locale: string
+  onClose: () => void
+}) {
   const [page, setPage] = useState(1)
-  const q = useDashboardCustomers(open?.list ?? null, range, page)
+  const q = useDashboardCustomers(open?.list ?? null, range, page, filters)
   const close = () => {
     setPage(1)
     onClose()
@@ -278,11 +269,11 @@ function CustomerListDialog({ open, range, locale, onClose }: { open: { list: Me
   )
 }
 
-function ReferralsDialog({ open, range, locale, onClose }: { open: boolean; range: DateRange; locale: string; onClose: () => void }) {
+function ReferralsDialog({ open, range, filters, locale, onClose }: { open: boolean; range: DateRange; filters: CustomerFilters; locale: string; onClose: () => void }) {
   const { t } = useTranslation()
   const k = (key: string) => t(`reports.customerDashboard.referrals.${key}`)
   const [page, setPage] = useState(1)
-  const q = useDashboardReferrals(open, range, page)
+  const q = useDashboardReferrals(open, range, page, filters)
   const close = () => {
     setPage(1)
     onClose()

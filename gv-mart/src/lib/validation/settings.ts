@@ -45,6 +45,12 @@ export const settingsSchema = z
     suggest_scale_remover_hardness_ppm: z.coerce.number().int("settings.errors.wholeNumber").min(1, "settings.errors.hardnessRange").max(10000, "settings.errors.hardnessRange"),
     suggest_ro_tds_ppm: z.coerce.number().int("settings.errors.wholeNumber").min(1, "settings.errors.tdsRange").max(50000, "settings.errors.tdsRange"),
     paid_service_due_window_days: z.coerce.number().int("settings.errors.wholeNumber").min(0, "settings.errors.paidWindowRange").max(60, "settings.errors.paidWindowRange"),
+    // Customer reports (20270325100000): 3C value ranges = 4 falling thresholds (5 ranges, no gap or overlap); 4A upgrade age
+    customer_value_bands: z
+      .array(z.coerce.number().positive("settings.errors.bandPositive").max(1000000000, "settings.errors.bandPositive"))
+      .length(4, "settings.errors.bandsOrder")
+      .refine((b) => b[0] > b[1] && b[1] > b[2] && b[2] > b[3], "settings.errors.bandsOrder"),
+    upgrade_eligible_years: z.coerce.number().int("settings.errors.wholeNumber").min(1, "settings.errors.upgradeYearsRange").max(30, "settings.errors.upgradeYearsRange"),
     referral_point_value: z.coerce.number().min(50, "settings.errors.referralMin"),
     review_link_min_stars: z.coerce.number().min(1).max(5, "settings.errors.starsRange"),
     google_review_url: z.string().trim().url("settings.errors.urlInvalid").optional().or(z.literal("")),

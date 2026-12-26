@@ -2089,7 +2089,10 @@
       "hardnessRange": "Enter 1 to 10000 ppm",
       "tdsRange": "Enter 1 to 50000 ppm",
       "deliveryPayMax": "Must be 100000 or less",
-      "paidWindowRange": "Enter 0 to 60 days"
+      "paidWindowRange": "Enter 0 to 60 days",
+      "bandPositive": "Enter an amount above 0",
+      "bandsOrder": "Enter four amounts, each smaller than the one before",
+      "upgradeYearsRange": "Enter 1 to 30 years"
     },
     "customerRequiredFieldsHint": "A customer missing any ticked field shows in the Incomplete Profile card.",
     "customerRequiredFields": {
@@ -2109,7 +2112,11 @@
     "suggestTds": "Suggest RO from TDS (ppm)",
     "suggestHint": "Customer interest suggestions: at or above this hardness, Scale Remover is suggested instead of Softener; at or above this TDS, RO is suggested when the customer has none.",
     "paidServiceWindow": "Paid Service Due window (days)",
-    "paidServiceWindowHint": "The Paid Service Due card shows overdue paid services plus those due within this many days."
+    "paidServiceWindowHint": "The Paid Service Due card shows overdue paid services plus those due within this many days.",
+    "upgradeEligibleYears": "Upgrade eligible after (years)",
+    "valueBands": "Customer value ranges (lifetime revenue, ₹)",
+    "valueBandN": "Threshold {{n}}",
+    "valueBandsHint": "Four falling amounts make five ranges with no gap or overlap, e.g. 100000, 50000, 25000, 10000."
   },
   "paymentSettings": {
     "title": "UPI Payment Settings",
@@ -6681,7 +6688,8 @@
       "insights": "Sales Insights",
       "monthlyExpenses": "Monthly Expenses",
       "referralBonus": "Referral Bonus",
-      "customerDashboard": "Customer Dashboard"
+      "customerDashboard": "Customer Dashboard",
+      "customerReports": "Customer Reports"
     },
     "serviceOverview": {
       "sections": {
@@ -7145,7 +7153,9 @@
     "columns": {
       "button": "Columns",
       "title": "Show columns",
-      "reset": "Reset to default"
+      "reset": "Reset to default",
+      "moveUp": "Move {{name}} up",
+      "moveDown": "Move {{name}} down"
     },
     "coverage": {
       "warranty": "Warranty",
@@ -7300,6 +7310,168 @@
         "statuses": {
           "converted": "Bought",
           "pending": "Not bought yet"
+        }
+      },
+      "exportBox": "Box",
+      "exportValue": "This period",
+      "exportCompared": "Compared period"
+    },
+    "customerReports": {
+      "exportFailed": "Export failed. Try again.",
+      "exportCsv": "CSV (Excel)",
+      "print": "Print / PDF",
+      "noData": "No data",
+      "footnote": "Every number opens its customers. Active = a bill or completed service in the last 12 months (Settings). Revenue is net of GST, as in the sales reports. Filters and the period apply to every table and export. \"–\" = nothing to divide by.",
+      "metric": "Metric",
+      "previous": "Compared period",
+      "growth": "Growth",
+      "filters": {
+        "title": "Customer filters",
+        "all": "All",
+        "clear": "Clear filters",
+        "active": "Active",
+        "inactive": "Inactive",
+        "area": "Area",
+        "product": "Product",
+        "customer_type": "Customer type",
+        "source": "Source",
+        "status": "Customer status"
+      },
+      "sections": {
+        "growth": "Base & growth",
+        "retention": "Retention & loyalty",
+        "value": "Value segments",
+        "segmentation": "Segmentation & intelligence",
+        "experience": "Customer experience"
+      },
+      "r1": {
+        "title": "Customer base & growth",
+        "total": "Total customers",
+        "new": "New customers",
+        "active": "Active customers",
+        "activePct": "Active %",
+        "inactive": "Inactive customers",
+        "inactivePct": "Inactive %",
+        "transacting": "Transacting customers",
+        "chartTitle": "New customers by month",
+        "month": "Month"
+      },
+      "r2": {
+        "title": "Customer retention & loyalty",
+        "repeat": "Repeat customers",
+        "repeatRate": "Repeat customer rate",
+        "reactivated": "Reactivated customers",
+        "retention": "Retention rate",
+        "churn": "Churn rate",
+        "frequency": "Average purchase frequency / year",
+        "rateHint": "Retention = {{retained}} and churn = {{churned}} of the {{start}} customers active at the start of the period. Purchase frequency = bills per transacting customer, scaled to a year.",
+        "inactivityTitle": "Inactivity analysis (by last activity)",
+        "lastActivity": "Last activity",
+        "customers": "Customers",
+        "share": "Share",
+        "total": "Total customers",
+        "buckets": {
+          "0_6": "Within 6 months",
+          "6_12": "6–12 months",
+          "12_18": "12–18 months",
+          "18_24": "18–24 months",
+          "over24": "Above 24 months",
+          "none": "No activity yet"
+        }
+      },
+      "r3": {
+        "title": "Customer value segmentation (lifetime revenue)",
+        "band": "Lifetime revenue",
+        "customers": "Customers",
+        "share": "Share",
+        "none": "No purchase yet",
+        "above": "{{min}} and above",
+        "below": "Below {{max}}",
+        "between": "{{min}} to below {{max}}",
+        "hint": "Lifetime revenue = net revenue (excl. GST, after returns) from the first bill to today. The ranges are set in Settings → Customer profile."
+      },
+      "r4": {
+        "ownershipTitle": "Product ownership",
+        "product": "Product",
+        "owning": "Owning customers",
+        "penetration": "Penetration",
+        "units": "Active units",
+        "amc": "AMC covered",
+        "due": "Service due",
+        "upgrade": "Upgrade eligible (> {{years}} yrs)",
+        "ownershipHint": "A customer counts once per product however many units they have, so penetration need not add up to 100%. Active units count units, not customers. Service due = paid or AMC service overdue or due within {{days}} days.",
+        "waterTitle": "Water intelligence",
+        "problem": "Water problem",
+        "identified": "Identified customers",
+        "solved": "Solution available",
+        "open": "Unresolved need",
+        "highTds": "High TDS (≥ {{ppm}} ppm)",
+        "matrixTitle": "Segmentation matrix",
+        "segmentBy": "Segment by",
+        "matrixHint": "A customer with several products or problems appears in each of those rows. Revenue = net revenue in the period.",
+        "dims": {
+          "customer_type": "Customer type",
+          "area": "Area",
+          "product": "Product",
+          "problem": "Water problem",
+          "source": "Source"
+        },
+        "matrix": {
+          "customers": "Customers",
+          "active": "Active",
+          "inactive": "Inactive",
+          "revenue": "Revenue",
+          "opportunities": "Opportunities"
+        },
+        "completenessTitle": "Data completeness",
+        "group": "Data group",
+        "complete": "Complete",
+        "missing": "Missing",
+        "overall": "Overall (average of the five)",
+        "groups": {
+          "basic": "Basic profile",
+          "product": "Product & installation",
+          "source": "Water source",
+          "test": "Water test & problem",
+          "household": "Household requirements"
+        }
+      },
+      "r6": {
+        "ratingTitle": "Rating distribution",
+        "rating": "Rating",
+        "count": "Count",
+        "share": "Share",
+        "totalFeedback": "Total feedback",
+        "reasonTitle": "Dissatisfaction analysis (ratings of 3★ or fewer)",
+        "reason": "Reason",
+        "shareLow": "Share of low ratings",
+        "reasonHint": "{{n}} low ratings in the period. Open a number to record or change the reason of each rating.",
+        "reasons": {
+          "delayed_service": "Delayed service",
+          "repeat_issue": "Repeat technical issue",
+          "pricing": "Pricing concern",
+          "staff_behaviour": "Staff behaviour",
+          "communication": "Communication issue",
+          "none": "Reason not recorded"
+        }
+      },
+      "inactive": {
+        "title": "Inactive customer list",
+        "edit": "Edit",
+        "editFor": "Edit inactivity details for {{name}}",
+        "editTitle": "Inactivity details",
+        "hint": "Inactive at the end of {{range}}. Sort by any column; the CSV holds the whole list.",
+        "saved": "Saved",
+        "saveFailed": "Could not save. Try again.",
+        "cols": {
+          "name": "Name",
+          "mobile": "Mobile",
+          "area": "Area",
+          "products": "Installed product",
+          "last_service": "Last service date",
+          "last_txn": "Last transaction date",
+          "reason": "Inactivity reason",
+          "follow_up": "Next follow-up date"
         }
       }
     }

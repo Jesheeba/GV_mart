@@ -7967,6 +7967,17 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Regression: full vitest **2132 passed / 17 skipped** (i18n parity + keysComplete included); `tsc -p tsconfig.app.json` clean; oxlint shows nothing on changed files; `vite build` OK.
 - Not yet run: browser E2E as the test technician (a live login writes a login-session row, so it needs owner OK under the no-DB-write rule). Real-iPhone check (AC1/3/4) needs a technician.
 
+## customer-reports — Customer Management Phase 6 (2026-12-26)
+- **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-26_customer_reports.rehearsal.sql`, ends in a RAISE): **107/107 pass** on live 2026-12-26 (rolled back). Covers the Phase 5 dashboard checks again, R1/R2 counts, inactivity buckets (sum = total), churn (retained + churned = active at start), 3C bands (default, changed, refused configs, master Settings save), 4A/AC10 ownership, 4B problems + High TDS, 4D completeness, 4C segments, 6B/6D, AC2 (43 report keys, every segment cell, every star/reason = its list), filters (each key, bad filters, options), R1 chart = monthly New lists, inactive list sort/paging, audited edits, export log, access (sales_admin, other org, anon, helpers).
+- Failures found and fixed (all in the test file, none in the migration):
+  - Live max moved to 20270323100000 (quote templates, parallel session; settings columns only, no clash). Pin updated.
+  - `'value:0' = any ((select keys …))` was read as a subquery comparison; rewritten as `(select 'value:0' = any (keys) …)`.
+  - Real-org check used alias `k`, which clashed with a PL/pgSQL variable; renamed.
+- Real org: dashboard 971 ms, reports 1,461 ms, list page 1,207 ms, inactive list 1,412 ms, chart 240 ms, filtered 1,143 ms. Buckets and bands each add up to 15,850; dashboard totals match the Working Dashboard.
+- **Rollback exercise** (migration + rollback, rolled back): 6 Phase 5 md5s restored, Phase 5 signatures + grants back, new functions 0, new columns 0.
+- **Residue:** no test orgs, users or customers; version not registered; live max 20270323100000.
+- **App:** `customerReports.test.ts` (SQL name parity, call args, export logging, sums, column order, settings schema, AC12) + `customerDashboard.test.ts` (filters arg). tsc clean; oxlint clean; full vitest 3073 pass / 0 fail.
+
 ## customer-dashboard — Customer Management Phase 5 (2026-12-26)
 - **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-26_customer_dashboard.rehearsal.sql`, ends in a RAISE): **40/40 pass** on live 2026-12-26 (rolled back). It covers per-customer keys (New, AC11 reactivated + repeat, legacy, retained, inactive, cancelled bill, service due, test / archived excluded, AC10), dashboard counts, revenue (new + existing = `_report_invoice_base` net), rating average, points, AC2 for every key, paging, Working Dashboard match (fixture + real org), referral list, last year, future cut, access (sales_admin, anon, other org) and input refusals, plus real-org timings.
 - Failures found and fixed (all in the test fixture, none in the migration):

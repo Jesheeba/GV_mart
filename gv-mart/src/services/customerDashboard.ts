@@ -1,9 +1,10 @@
 import { supabase } from "@/lib/supabase"
 import { customersByIds, type CustomerListItem } from "@/services/customers"
 import type { DateRange } from "@/services/reports"
+import { cleanFilters, type CustomerFilters, type FilterOptions } from "@/services/customerReports"
 
 // Customer Dashboard (build-docs/features/customer-dashboard.md). Every rule lives in SQL (_customer_metrics,
-// 20270322100000); this file only fetches and divides. A box's count and its list come from the same SQL rows.
+// 20270322100000, re-issued with filters in 20270325100000); this file only fetches and divides. A box's count and its list come from the same SQL rows.
 
 /** Keys a list can be opened for; must equal SQL _customer_metric_keys (customerDashboard.test.ts checks). */
 export const METRIC_KEYS = [
@@ -16,6 +17,7 @@ export const METRIC_KEYS = [
   "reactivated",
   "activeAtStart",
   "retained",
+  "churned",
   "newRevenue",
   "existingRevenue",
   "rated",
@@ -35,6 +37,7 @@ export type CustomerDashboard = {
   rating: { count: number; average: number | null }
   points: { earned: number; redeemed: number }
   window_days: number
+  filter_options?: FilterOptions
 }
 
 export type ReferralRow = {
@@ -54,8 +57,8 @@ export function ratio(part: number, whole: number): number | null {
   return whole > 0 ? Math.round((part / whole) * 1000) / 10 : null
 }
 
-export async function getCustomerDashboard(range: DateRange): Promise<CustomerDashboard> {
-  const { data, error } = await supabase.rpc("report_customer_dashboard", { p_from: range.from, p_to: range.to })
+export async function getCustomerDashboard(range: DateRange, filters: CustomerFilters = {}): Promise<CustomerDashboard> {
+  const { data, error } = await supabase.rpc("report_customer_dashboard", { p_from: range.from, p_to: range.to, p_filters: cleanFilters(filters) })
   if (error) throw error
   return data as unknown as CustomerDashboard
 }
@@ -63,7 +66,8 @@ export async function getCustomerDashboard(range: DateRange): Promise<CustomerDa
 export async function listDashboardCustomers(
   metric: MetricKey,
   range: DateRange,
-  page: number
+  page: number,
+  filters: CustomerFilters = {}
 ): Promise<{ rows: CustomerListItem[]; count: number; pageSize: number }> {
   const { data, error } = await supabase.rpc("report_customer_dashboard_list", {
     p_metric: metric,
@@ -71,18 +75,24 @@ export async function listDashboardCustomers(
     p_to: range.to,
     p_limit: DASHBOARD_PAGE_SIZE,
     p_offset: (page - 1) * DASHBOARD_PAGE_SIZE,
+    p_filters: cleanFilters(filters),
   })
   if (error) throw error
   const { total, ids } = data as unknown as { total: number; ids: string[] }
   return { rows: ids.length ? await customersByIds(ids) : [], count: total, pageSize: DASHBOARD_PAGE_SIZE }
 }
 
-export async function listReferrals(range: DateRange, page: number): Promise<{ rows: ReferralRow[]; count: number; pageSize: number }> {
+export async function listReferrals(
+  range: DateRange,
+  page: number,
+  filters: CustomerFilters = {}
+): Promise<{ rows: ReferralRow[]; count: number; pageSize: number }> {
   const { data, error } = await supabase.rpc("report_customer_referrals", {
     p_from: range.from,
     p_to: range.to,
     p_limit: DASHBOARD_PAGE_SIZE,
     p_offset: (page - 1) * DASHBOARD_PAGE_SIZE,
+    p_filters: cleanFilters(filters),
   })
   if (error) throw error
   const { total, rows } = data as unknown as { total: number; rows: ReferralRow[] }
