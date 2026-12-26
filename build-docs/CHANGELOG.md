@@ -1,6 +1,12 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## fix(ota): Android update bundle no longer contains earlier bundles (2026-12-26)
+- `scripts/ota-publish.mjs` leaves `ota/` out of the zip: 1.8 MB instead of 40 MB (each release used to pack all earlier ones).
+- `technician-test` build 4 published (main 9b0a5c46: one product name + quick-add, tech stock hand-over, everything since 17 Nov); needs native build 5. Production still on build 2 until the owner confirms on a phone.
+- Serial barcode scan needs the CAMERA permission, so it only works after a new Play Store build.
+- Checks: full suite 2861 pass / 17 skipped; checksum + signature verified; packed app opened, technician and master logins OK, 0 page errors.
+
 ## feat(product-one-name): one full product name, and "+ Add" in every product/spare picker (2026-12-24, migration LIVE 2026-12-26)
 - Brand and Model boxes removed from every form; products show as one name (name + model + brand, nothing repeated) in the admin, technician and customer apps.
 - "+ Add product" / "+ Add spare" in New Sale, Quotations, Purchase, Bill entry, New Complaint, ticket editor, Convert to sale, Sell AMC, Rent out, spare hand-over, Suppliers and the Masters panels. The new item is selected at once.

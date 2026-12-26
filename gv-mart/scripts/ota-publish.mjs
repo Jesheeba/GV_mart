@@ -92,7 +92,8 @@ function main() {
 
   console.log("> zipping dist/")
   const zip = new AdmZip()
-  zip.addLocalFolder(distDir)
+  // public/ota/** is copied into dist/ by the build; leaving it in would pack every earlier bundle inside the new one.
+  zip.addLocalFolder(distDir, "", (name) => !/^ota[\\/]/.test(name))
   const zipBuffer = zip.toBuffer()
 
   const version = `${new Date().toISOString().slice(0, 10)}-b${args.buildNumber}`
