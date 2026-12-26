@@ -1,5 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## feat(quote-line-pricing): price per quote, quote-only items, frozen names (2026-12-26, migration 20270321100000 LIVE)
+- Server side of the quotation builder: a price can differ from the catalogue on one quote; price cuts + discount share the discount limit; items outside the catalogue allowed until conversion; storage for specs, quantity-only items, inclusions, exclusions, terms, advance.
+- Convert to Sale is switched off with a note while a quote has such an item. Quotation lines can be written only through the two quotation functions.
+- Screens to edit all this come with quote-builder-editor.
+
 ## feat(sale-date): choose the sale date on New Sale (2026-12-26)
 - Sale date box on the first step (default today). Bills, bill lines, warranty, AMC and the customer's product run from it. Staff 30 days back, master to 1 April, no future dates; checked on the server too.
 - Migration 20270318100000 (create_sale, _sale_create_line_invoice, invoices.entered_at). Applied live 2026-12-26. Doc: features/sale-date.md.

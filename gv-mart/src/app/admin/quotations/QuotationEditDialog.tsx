@@ -25,7 +25,7 @@ export function QuotationEditDialog({ orgId, quotation, onClose }: { orgId: stri
   const update = useUpdateQuotation()
 
   const [lines, setLines] = useState<QuoteLine[]>(() =>
-    quotation.quotation_items.map((it) => ({ itemType: it.item_type, itemId: it.item_id, name: it.itemName, price: Number(it.price), qty: it.qty }))
+    quotation.quotation_items.map((it) => ({ id: it.id, itemType: it.item_type, itemId: it.item_id, name: it.itemName, price: Number(it.price), qty: it.qty }))
   )
   const [discount, setDiscount] = useState<DiscountState>(() => ({
     enabled: quotation.discount_amount > 0,
@@ -51,7 +51,7 @@ export function QuotationEditDialog({ orgId, quotation, onClose }: { orgId: stri
     try {
       await update.mutateAsync({
         id: quotation.id,
-        items: lines.map((l) => ({ itemType: l.itemType, itemId: l.itemId, qty: l.qty })),
+        items: lines.map((l) => ({ itemType: l.itemType, itemId: l.itemId, id: l.id, qty: l.qty })),
         discountAmount,
         discountReason: discountAmount > 0 ? discount.reason.trim() : null,
         validUntil: validUntil || null,

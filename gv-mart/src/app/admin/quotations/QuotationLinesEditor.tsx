@@ -11,7 +11,7 @@ import { FIELD_W } from "@/lib/fieldWidth"
 import { cn } from "@/lib/utils"
 import type { Enums } from "@/types/database"
 
-export type QuoteLine = { itemType: Enums<"item_type">; itemId: string; name: string; price: number; qty: number }
+export type QuoteLine = { itemType: Enums<"item_type">; itemId: string | null; name: string; price: number; qty: number; /** saved line id; a quote-only line (itemId null) is found by it */ id?: string }
 
 const toQty = (v: string) => Math.max(1, Math.floor(Number(v) || 1))
 
@@ -95,7 +95,7 @@ export function QuotationLinesEditor({ orgId, lines, onChange }: { orgId: string
       ) : (
         <div className="space-y-2 px-1">
           {lines.map((l, i) => (
-            <div key={`${l.itemType}-${l.itemId}`} className="flex items-center justify-between gap-3 rounded-xl border border-border px-3.5 py-2.5">
+            <div key={`${l.itemType}-${l.itemId ?? l.id}`} className="flex items-center justify-between gap-3 rounded-xl border border-border px-3.5 py-2.5">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-text">{l.name}</p>
                 <p className="text-xs text-text-muted">

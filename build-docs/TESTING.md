@@ -1,5 +1,14 @@
 # TESTING — Leads Dashboard Enhancement
 
+## quote-line-pricing (2026-12-26)
+- `supabase/tests/quote_line_pricing.test.sql`: 44/44 PASS in local PGlite (real Postgres) after replaying the repo's migrations, so with the real `create_sale`, triggers and lead functions. 503 of 514 migrations replayed; the 11 that did not (customer link code, service bill, technician stock, water quality) don't touch quotations or sales. The md5 pins match the repo bodies. Rollback restores the old functions.
+- Regression there: `quotation_edit_discount` 20/20, `exact_rupee_discount` 7/7, `no_gst_bill` 20/21 (the failure is old: it expects p_no_gst to be the last argument). `invoice_quotation_item_code_snapshot` and `gst_inclusive_toggle` stop early with or without this change (outdated setup).
+- 3 old checks updated, same rule: direct line edit is now stopped by permissions before the lock trigger, so the trigger is tested as table owner; the two rounding checks call `_check_quotation_pricing`, which replaced `_check_quotation_discount`.
+- Live rehearsal 2026-12-26 (rolled back, residue checked separately): 44/44; rollback restores the exact functions and rows; `quotation_edit_discount` 19/20 (the failure assumes no real quote has a discount; one from 27 Nov has 250). Then applied in one transaction + registered: 6 quotes / 7 lines unchanged, totals match, helpers closed to staff and anon.
+- Browser (Chromium, local app, faked backend, no live data): 9/9. Quoted name/price on screen and print, saved order, Convert off + note with a quote-only item, edit popup keeps line ids and leaves untouched fields out. Not checked: Tamil, phone width.
+- `services/quotations.test.ts` +3 (untouched fields left out, override + quote-only sent, stored names and order). `wa-event-context.test.ts` fixtures now use the stored name.
+- Full suite 2906 pass / 17 skipped, `tsc -b` clean.
+
 ## split-amc-warranty (2026-12-26)
 - `nav.test.ts`: AC1 order/paths/labels, AC2 roles (master only) for both items.
 - Full suite 2862 pass / 17 skipped; `tsc -b` and build clean. Built app in Chromium, live data read, writes blocked: AC1-AC5 pass with the master login, technician sent back to /technician (AC2), 0 page errors.

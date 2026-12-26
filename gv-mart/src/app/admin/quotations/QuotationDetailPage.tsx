@@ -42,6 +42,8 @@ export function QuotationDetailPage() {
     return <FullPageError message={t("quotations.error.loadFailed")} onRetry={() => refetch()} retryLabel={t("common.retry")} />
   }
 
+  // quote-line-pricing: a bill line needs a real catalogue item (the DB refuses the conversion too).
+  const hasQuoteOnly = quotation.quotation_items.some((it) => it.item_id === null)
   const quotationNo = quotation.id.slice(0, 8).toUpperCase()
   // quotation-edit-discount: total is NET of the ₹ discount; subtotal = what the lines add up to.
   const discount = Number(quotation.discount_amount) || 0
@@ -297,7 +299,7 @@ export function QuotationDetailPage() {
       {quotation.status === "open" ? (
         <div className="space-y-3 print:hidden">
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="accent" onClick={() => navigate(`/admin/sales/new?fromQuotation=${quotation.id}`)}>
+            <Button type="button" variant="accent" disabled={hasQuoteOnly} aria-describedby={hasQuoteOnly ? "quote-only-note" : undefined} onClick={() => navigate(`/admin/sales/new?fromQuotation=${quotation.id}`)}>
               {t("quotations.convertButton")}
             </Button>
             <Button type="button" variant="outline" onClick={() => setShowLostForm((v) => !v)}>
@@ -307,6 +309,11 @@ export function QuotationDetailPage() {
               {t("quotations.editButton")}
             </Button>
           </div>
+          {hasQuoteOnly ? (
+            <p id="quote-only-note" className="px-1 text-sm text-text-muted">
+              {t("quotations.quoteOnlyNote")}
+            </p>
+          ) : null}
           {editOpen && orgId ? <QuotationEditDialog orgId={orgId} quotation={quotation} onClose={() => setEditOpen(false)} /> : null}
           {showLostForm ? (
             <Card className="gap-2 px-5">

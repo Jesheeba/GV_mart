@@ -3637,6 +3637,7 @@ export type Database = {
           // Hand-patched, 20270103100000_quotation_edit_discount: total is NET of discount_amount.
           discount_amount: number
           discount_reason: string | null
+          content: Json // 20270321100000_quote_line_pricing
           lost_reason: string | null
           lead_id: string | null
           created_at: string
@@ -3653,6 +3654,7 @@ export type Database = {
           no_gst?: boolean
           discount_amount?: number
           discount_reason?: string | null
+          content?: Json
           lost_reason?: string | null
           lead_id?: string | null
           created_at?: string
@@ -3669,6 +3671,7 @@ export type Database = {
           no_gst?: boolean
           discount_amount?: number
           discount_reason?: string | null
+          content?: Json
           lost_reason?: string | null
           lead_id?: string | null
           created_at?: string
@@ -3715,6 +3718,8 @@ export type Database = {
           new_valid_until: string | null
           items_before: Json
           items_after: Json
+          content_before: Json | null
+          content_after: Json | null
         }
         Insert: never
         Update: never
@@ -3726,7 +3731,11 @@ export type Database = {
           org_id: string
           quotation_id: string
           item_type: Database["public"]["Enums"]["item_type"]
-          item_id: string
+          item_id: string | null // null = quote-only item (20270321100000_quote_line_pricing)
+          name: string
+          catalog_price: number | null
+          sort_order: number
+          details: Json
           qty: number
           price: number
           // Hand-patched, see 20261104110000_invoice_quotation_item_code_snapshot.sql. Stamped by a BEFORE INSERT
@@ -3740,7 +3749,11 @@ export type Database = {
           org_id: string
           quotation_id: string
           item_type: Database["public"]["Enums"]["item_type"]
-          item_id: string
+          item_id?: string | null
+          name: string
+          catalog_price?: number | null
+          sort_order?: number
+          details?: Json
           qty: number
           price: number
           item_code?: string | null
@@ -3752,7 +3765,11 @@ export type Database = {
           org_id?: string
           quotation_id?: string
           item_type?: Database["public"]["Enums"]["item_type"]
-          item_id?: string
+          item_id?: string | null
+          name?: string
+          catalog_price?: number | null
+          sort_order?: number
+          details?: Json
           qty?: number
           price?: number
           item_code?: string | null
@@ -8868,6 +8885,7 @@ export type Database = {
           p_no_gst?: boolean | null
           p_discount_amount?: number
           p_discount_reason?: string | null
+          p_content?: Json | null
         }
         Returns: string
       }
@@ -9907,6 +9925,7 @@ export type Database = {
           p_discount_reason: string | null
           p_valid_until: string | null
           p_reason: string
+          p_content?: Json | null
         }
         Returns: undefined
       }

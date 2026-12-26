@@ -556,6 +556,13 @@
 ## Decision 2026-12-26 (split-amc-warranty)
 - Owner chose to split the sidebar "AMC & Warranty" page into two items (not a customer, Reports or Service tab). Roles unchanged: master only.
 
+## Quotation builder (2026-12-26, owner approved)
+- Unit price is editable per quote. Replaces the 2026-11-27 D2 rule (no per-line price override).
+- Price cuts + discount together stay within `settings.discount_admin_max`.
+- Quote-only items allowed (`quotation_items.item_id` null); must be matched/added to the catalogue before converting to a sale.
+- Only master saves quote changes back to the catalogue.
+- OPEN: is solar a real product line (needs its own line + GST rate)?
+
 ## Decisions (2026-12-26) — sale date
 - Owner: New Sale takes a sale date; staff 30 days back, master within the current financial year; the bill carries that date and the entry time is kept.
 - Old sales (2020 onwards) do not go through New Sale (stock, GST bills, WhatsApp); Excel import proposed, open.
