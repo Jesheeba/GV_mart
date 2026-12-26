@@ -7958,8 +7958,13 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Not yet run: browser E2E as the test technician (a live login writes a login-session row, so it needs owner OK under the no-DB-write rule). Real-iPhone check (AC1/3/4) needs a technician.
 
 ## customer-dashboard — Customer Management Phase 5 (2026-12-26)
-- **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-26_customer_dashboard.rehearsal.sql`, ends in a RAISE): written, NOT YET RUN. It covers per-customer keys (New, AC11 reactivated + repeat, legacy, retained, inactive, cancelled bill, service due, test / archived excluded, AC10), dashboard counts, revenue (new + existing = `_report_invoice_base` net), rating average, points, AC2 for every key, paging, Working Dashboard match (fixture + real org), referral list, last year, future cut, access (sales_admin, anon, other org) and input refusals, plus real-org timings.
-- Rollback exercise and residue check written, not run.
+- **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-26_customer_dashboard.rehearsal.sql`, ends in a RAISE): **40/40 pass** on live 2026-12-26 (rolled back). It covers per-customer keys (New, AC11 reactivated + repeat, legacy, retained, inactive, cancelled bill, service due, test / archived excluded, AC10), dashboard counts, revenue (new + existing = `_report_invoice_base` net), rating average, points, AC2 for every key, paging, Working Dashboard match (fixture + real org), referral list, last year, future cut, access (sales_admin, anon, other org) and input refusals, plus real-org timings.
+- Failures found and fixed (all in the test fixture, none in the migration):
+  - A guard refuses plain updates of a customer's referrer, so the referrer is now set at insert.
+  - The cancelled bill was created inside an UPDATE's WHERE clause, which ran once per scanned row (many un-cancelled bills). A guard also refuses cancelling a bill directly, so it is now inserted already cancelled.
+  - The "test revenue left out" check compared against 9999. Archived customers' bills stay in the total, as in the sales reports, so it now checks the exact total (11577).
+- Real org: dashboard 696 ms, list page 619 ms. Total 15,850 / inactive 15,843 / AMC renewal 0 match the Working Dashboard. New 3, reactivated 3, revenue ₹64,519.50 (new ₹40,135.50).
+- Rollback exercise and residue check written, not run yet.
 - **App:** `customerDashboard.test.ts` 48/48 (key list = SQL, what each call sends, paging order, "–" on zero, en + ta labels, 16 boxes). tsc clean; oxlint clean; full suite 2955 pass / 0 fail / 17 skipped.
 
 ## paid-service-schedule — Customer Management Phase 4 (2026-12-26)
