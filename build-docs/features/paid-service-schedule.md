@@ -1,6 +1,6 @@
 # Paid service schedule + Paid Service Due card (Customer Management Phase 4)
 
-Status: BUILT on branch feat/customer-management, migration 20270317100000 NOT applied.
+Status: SHIPPED 2026-12-26. Migration 20270317100000 applied live, merged to main.
 
 ## Purpose
 A customer who owns a product, wants service, and has no AMC or warranty cover gets a paid service every N months (spec Part D). Staff see who is due on the Paid Service Due card (spec Part A card 8) and on each customer's Existing products block.

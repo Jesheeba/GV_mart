@@ -7962,6 +7962,7 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Failure found and fixed: the first run stopped at the AMC-cancel step. The `amc_contracts_cancel_reason_required` check needs a cancel_reason, so this was a test bug; the test now sets one. Re-run: 63/63.
 - Real org: 9 units scheduled in 8 ms; customer_card_counts 301 ms; paidServiceDue = 0 (no unit has want service = Yes); the other card counts are unchanged.
 - **Rollback exercise** (migration + rollback in one transaction, rolled back): card keys / facts / save_customer_unit md5s restored, one save_customer_unit overload (authenticated yes, anon no), new functions and columns gone.
+- 2026-12-26 apply: APPLY_OK. Postcheck: version registered, 4 columns, 3 functions, trigger, 12 card keys, get_customer_paid_service for authenticated only, helper not callable, anon EXECUTE 0, interval grant, every interval 3 / window 7; real org 9 units, Paid Service Due 0. Merged main a198ce82: tsc clean, 2903 pass / 0 fail.
 - **Residue:** no test orgs, customers, products, tickets or users left; live still at 20270316100000 with the original md5s.
 - **App:** `paidService.test.ts` 26/26 (what the unit save sends, first-due range, due tone, window range, card key, en + ta labels). `customerCards.test.ts` now reads the latest `_customer_card_keys` definition (it moved to 20270317100000), plus an AC1 check for 11 cards. tsc clean; full suite 2888 pass / 0 fail / 17 skipped.
 
