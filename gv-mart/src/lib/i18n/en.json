@@ -2486,7 +2486,7 @@
       "billedTo": "Billed to",
       "item": "Item",
       "qty": "Qty",
-      "price": "Price",
+      "price": "Selling price",
       "lineDiscount": "Discount",
       "lineTotal": "Total",
       "lineProfit": "Profit",
