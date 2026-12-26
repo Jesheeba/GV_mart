@@ -2,6 +2,7 @@
 
 ## feat(split-amc-warranty): AMC and Warranty are separate sidebar pages (2026-12-26)
 - "AMC & Warranty" replaced by "AMC" (/admin/amc: plans, Sell AMC, contracts) and "Warranty" (/admin/warranty: list, serial add/edit). Both master only, as before.
+- Android: `technician-test` build 6 published 2026-12-26 (checksum, signature and packed app checked). Production still build 5 until the owner confirms on a phone; next build on either channel = 7.
 - /admin/amc and its nav key are unchanged, so old links and sidebar pins still work. No database change. Doc: features/split-amc-warranty.md.
 
 ## fix(ota): Android update bundle no longer contains earlier bundles (2026-12-26)
