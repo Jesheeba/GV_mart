@@ -147,7 +147,7 @@
 - Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
 - Migration 20270224100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Applied live 2026-12-21 (renumbered from 20270223100000 after a parallel-session version clash); merged to main.
 
-## feat(customer-reports): approved customer reports + common filters / export (Customer Management Phase 6, 2026-12-26; migration 20270325100000 NOT applied, branch only)
+## feat(customer-reports): approved customer reports + common filters / export (Customer Management Phase 6, 2026-12-26; migration 20270325100000 LIVE 2026-12-26)
 - Reports → Customer Reports (master only), with five sections:
   - Base & growth: Report 1 table and the new-customers-by-month chart.
   - Retention & loyalty: Report 2 table, inactivity analysis, and the inactive list with editable reason and follow-up.

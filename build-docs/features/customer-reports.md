@@ -1,6 +1,6 @@
 # Customer reports (Customer Management Phase 6)
 
-Status: BUILT on branch feat/customer-management. Migration 20270325100000 NOT applied; the rehearsal is waiting for the owner's OK.
+Status: LIVE. Migration 20270325100000 applied 2026-12-26 (rehearsal 107/107); merged to main.
 
 ## Purpose
 These are the reports the owner approved from spec Part F: 1 Base & Growth, 2 Retention & Loyalty, 3C Value segmentation, 4A–D Segmentation & Intelligence, 6B Rating distribution and 6D Dissatisfaction. They come with the common filters, tables, export and audit. Reports 3A, 3B, 5, 6A and 6C are not built and appear nowhere (AC12).
