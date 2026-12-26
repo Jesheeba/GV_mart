@@ -72,7 +72,7 @@ export async function buildInvoicePdf(input: InvoicePdfInput): Promise<Uint8Arra
     page.drawText("#", { x: COL.sno + 4, y, size: 9, font: bold })
     page.drawText("Item", { x: COL.item, y, size: 9, font: bold })
     right(page, "Qty", COL.qty, y, 9, bold)
-    right(page, "Price", COL.price, y, 9, bold)
+    right(page, "Selling price", COL.price, y, 9, bold)
     right(page, "Discount", COL.disc, y, 9, bold)
     right(page, "Amount", COL.total, y, 9, bold)
     y -= 22

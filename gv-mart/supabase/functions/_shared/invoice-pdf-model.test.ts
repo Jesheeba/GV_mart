@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { formatRs, invoicePdfLines, invoicePdfTotals, paymentMethodLabel, pdfSafeText, wrapText, type InvoicePdfInput } from "./invoice-pdf-model"
+import { fullProductName as appProductName } from "../../../src/lib/productSearch"
+import { formatRs, fullProductName, invoicePdfLines, invoicePdfTotals, paymentMethodLabel, pdfSafeText, wrapText, type InvoicePdfInput } from "./invoice-pdf-model"
 
 // Revathi's real service bill (19 Dec): 9 spare lines = 4,050, service charge 350 (not a line), no GST, cash paid.
 const revathi: InvoicePdfInput = {
@@ -87,5 +88,17 @@ describe("PDF payment label", () => {
   })
   it("keeps an unknown method readable", () => {
     expect(paymentMethodLabel("store_credit")).toBe("Store credit")
+  })
+})
+
+describe("product name on the PDF (product-one-name)", () => {
+  it.each([
+    ["ROP 2090 BLUE", "RO (spreadsheet import)", "2090 BLUE", "ROP 2090 BLUE"],
+    ["RO Purifier", "Kent", "Grand", "RO Purifier Grand Kent"],
+    ["Grand Plus RO", "Kent", "Grand Plus", "Grand Plus RO Kent"],
+    ["Loose item", null, "—", "Loose item"],
+  ])("%s is one line and the same as in the app", (name, brand, model, expected) => {
+    expect(fullProductName(name, brand, model)).toBe(expected)
+    expect(appProductName(name, brand, model)).toBe(expected)
   })
 })

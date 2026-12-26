@@ -7,6 +7,7 @@
 // Every share needs the customer's consent and a number they confirmed; each one is logged in invoice_shares.
 import { createClient } from "jsr:@supabase/supabase-js@2"
 import { corsHeaders, handleCors } from "../_shared/cors.ts"
+import { fullProductName } from "../_shared/invoice-pdf-model.ts"
 import { buildInvoicePdf } from "../_shared/invoice-pdf.ts"
 import {
   businessTemplateReady,
@@ -116,7 +117,7 @@ Deno.serve(async (req) => {
   if (productIds.length) {
     const { data } = await admin.from("products").select("id, name, brands(name), models(name)").eq("org_id", orgId).in("id", productIds)
     for (const p of (data ?? []) as unknown as { id: string; name: string; brands: { name: string } | null; models: { name: string } | null }[])
-      names.set(p.id, [p.brands?.name, p.models?.name, p.name].filter(Boolean).join(" · "))
+      names.set(p.id, fullProductName(p.name, p.brands?.name, p.models?.name))
   }
   if (spareIds.length) {
     const { data } = await admin.from("spares").select("id, name").eq("org_id", orgId).in("id", spareIds)
