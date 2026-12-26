@@ -7966,6 +7966,9 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Real org: dashboard 696 ms, list page 619 ms. Total 15,850 / inactive 15,843 / AMC renewal 0 match the Working Dashboard. New 3, reactivated 3, revenue ₹64,519.50 (new ₹40,135.50).
 - **Rollback exercise** (migration + rollback in one transaction, rolled back): all 6 new functions gone, shared helpers intact.
 - **Residue:** no test orgs, customers, tickets, invoices or users left; live still at 20270317100000.
+- **Renumber + re-rehearsal (2026-12-26):** 20270318100000 was taken live by sale-date, so the migration became 20270322100000 (body unchanged). Re-rehearsed on top of sale-date + quote_line_pricing (20270321100000): **40/40 pass**; real-org dashboard 1,243 ms, list 623 ms, same counts.
+- **Apply (2026-12-26):** APPLY_OK. Postcheck: 6 functions, 3 RPCs granted to authenticated, helpers 0, anon 0, max version 20270322100000.
+- **Merged tree:** tsc clean; full vitest 2959 pass / 0 fail.
 - **App:** `customerDashboard.test.ts` 48/48 (key list = SQL, what each call sends, paging order, "–" on zero, en + ta labels, 16 boxes). tsc clean; oxlint clean; full suite 2955 pass / 0 fail / 17 skipped.
 
 ## paid-service-schedule — Customer Management Phase 4 (2026-12-26)

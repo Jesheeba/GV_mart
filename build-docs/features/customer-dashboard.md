@@ -1,6 +1,6 @@
 # Customer Dashboard + shared customer metrics (Customer Management Phase 5)
 
-Status: BUILT on branch feat/customer-management, migration 20270318100000 NOT applied.
+Status: LIVE 2026-12-26 (migration 20270322100000 applied; renumbered from 20270318100000 after a version clash with sale-date).
 
 ## Purpose
 Management view of the customer base for any period (spec Part E): 14 KPI boxes, Referral Customer List and Rewards. Every number opens the customers behind it. All of it is calculated in one SQL place, so Phase 6 reports reuse the same numbers.
@@ -38,7 +38,7 @@ Management view of the customer base for any period (spec Part E): 14 KPI boxes,
 
 - A % with a zero denominator shows "–". Average rating with no ratings shows "–".
 
-## Data changes (20270318100000): functions only, no tables or columns
+## Data changes (20270322100000): functions only, no tables or columns
 - New: `_customer_metrics`, `report_customer_dashboard`, `report_customer_dashboard_list`, `report_customer_referrals`. Master only (`is_master()`) on top of `_report_org()`; anon has no EXECUTE.
 - Test-customer guard manifest: the three `report_*` functions are exempt, because they read only through `_customer_metrics` (base = card facts, which excludes test customers).
 

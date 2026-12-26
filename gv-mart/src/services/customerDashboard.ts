@@ -3,7 +3,7 @@ import { customersByIds, type CustomerListItem } from "@/services/customers"
 import type { DateRange } from "@/services/reports"
 
 // Customer Dashboard (build-docs/features/customer-dashboard.md). Every rule lives in SQL (_customer_metrics,
-// 20270318100000); this file only fetches and divides. A box's count and its list come from the same SQL rows.
+// 20270322100000); this file only fetches and divides. A box's count and its list come from the same SQL rows.
 
 /** Keys a list can be opened for; must equal SQL _customer_metric_keys (customerDashboard.test.ts checks). */
 export const METRIC_KEYS = [

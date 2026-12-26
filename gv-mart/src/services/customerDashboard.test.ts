@@ -3,7 +3,7 @@ import en from "@/lib/i18n/en.json"
 import ta from "@/lib/i18n/ta.json"
 
 /**
- * Customer Dashboard (build-docs/features/customer-dashboard.md, 20270318100000_customer_dashboard.sql).
+ * Customer Dashboard (build-docs/features/customer-dashboard.md, 20270322100000_customer_dashboard.sql).
  * Every metric rule (New, Active, Repeat, Reactivated, Retention, revenue, rating, service due, cross-sell, escalations,
  * referrals, rewards, AC2 count = list, AC10, AC11, Working Dashboard match, master only) is tested in SQL (rehearsal).
  * These tests pin the app side: the key list matches SQL, what each call sends, paging, "–" on zero, and labels.
@@ -36,7 +36,7 @@ vi.mock("@/lib/supabase", () => ({
 import { DASHBOARD_PAGE_SIZE, METRIC_KEYS, getCustomerDashboard, listDashboardCustomers, listReferrals, ratio } from "@/services/customerDashboard"
 
 const migration = Object.values(
-  import.meta.glob("../../supabase/migrations/20270318100000_customer_dashboard.sql", { query: "?raw", import: "default", eager: true })
+  import.meta.glob("../../supabase/migrations/20270322100000_customer_dashboard.sql", { query: "?raw", import: "default", eager: true })
 )[0] as string
 const RANGE = { from: "2026-12-01", to: "2026-12-31" }
 const lookup = (dict: unknown, key: string) => key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], dict)
