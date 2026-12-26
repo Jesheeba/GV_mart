@@ -72,13 +72,13 @@ begin
     (select discount from invoices where id = (r ->> 'spare_invoice_id')::uuid) = 500);
 
   begin
-    perform public._check_quotation_discount(v_org, 333.35, 33.34, 'x');
+    perform public._check_quotation_pricing(v_org, jsonb_build_array(jsonb_build_object('price', 333.35, 'catalog_price', 333.35, 'qty', 1)), 33.34, 'x');
     v_err := 'no error';
   exception when others then v_err := sqlerrm;
   end;
   perform pg_temp.chk('quotation cap rounds DOWN: 33.34 on 333.35 (10.002%) refused', v_err like '%percent of the subtotal%', v_err);
   begin
-    perform public._check_quotation_discount(v_org, 333.35, 33.33, 'x');
+    perform public._check_quotation_pricing(v_org, jsonb_build_array(jsonb_build_object('price', 333.35, 'catalog_price', 333.35, 'qty', 1)), 33.33, 'x');
     v_err := 'no error';
   exception when others then v_err := sqlerrm;
   end;

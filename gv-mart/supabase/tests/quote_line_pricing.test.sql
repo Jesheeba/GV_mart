@@ -46,6 +46,7 @@ begin
   insert into models (org_id, brand_id, name) values (v_org, v_brand, '__TEST_ model') returning id into v_model;
   insert into products (org_id, name, category, brand_id, model_id, price) values (v_org, '__TEST_ Softener', 'ro', v_brand, v_model, 48000) returning id into p1;
   insert into products (org_id, name, category, brand_id, model_id, price) values (v_org, '__TEST_ Stand', 'ro', v_brand, v_model, 1500) returning id into p2;
+  update products set item_code = 'T-QLP-1' where id = p1;
   insert into spares (org_id, name, price) values (v_org, '__TEST_ filter', 500) returning id into sp;
   insert into inventory (org_id, item_type, item_id, stock_qty, location)
     values (v_org, 'product', p1, 10, 'warehouse'), (v_org, 'product', p2, 10, 'warehouse'), (v_org, 'spare', sp, 10, 'warehouse');
@@ -183,6 +184,10 @@ begin
     and (select ii.price from invoice_items ii where ii.org_id = v_org and ii.item_id = p2) = 1400);
   x := pg_temp.try_as(u, format('update public.quotations set content = %L where id = %L', '{"inclusions":["late"]}', q2));
   perform pg_temp.chk('content locked after conversion', x like '%can no longer change%', x);
+
+  perform pg_temp.chk('item code still stamped by its trigger, null for a quote-only line',
+    (select item_code = 'T-QLP-1' from quotation_items where quotation_id = q and item_id = p1)
+    and (select item_code is null from quotation_items where quotation_id = q2 and item_id = p2));
 
   -- a cheap quote-only line can't be used to get round the limit
   perform pg_temp.as_user(u);
