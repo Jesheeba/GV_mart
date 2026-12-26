@@ -30,16 +30,17 @@ Track each expiring AMC to a clear result: renewed, still being followed up, or 
 - `follow_up -> follow_up` each further call is logged
 - `pending | follow_up | declined -> renewed` any new contract for the same customer + product, from any sale path; task closes, reminders stop
 - `pending | follow_up -> declined` customer refused: reason required; task closes; contract stays in "Expired - Not Renewed"
+- Online steps (`link opened`, `payment started`, `dropped off`) are kept on `amc_renewals` and do not change this status: see [amc-online-renewal](amc-online-renewal.md)
 - `renewed -> follow_up` the new contract is cancelled before the old one's expiry + 30 days: task reopens
 
 ### Interfaces
-- `list_amc_renewals(p_view, p_from, p_to, p_search)`, `p_view`: `all | expiring_today | expiring_week | expired_not_renewed | renewed`
+- `list_amc_renewals(p_view, p_from, p_to, p_search)`, `p_view`: `all | expiring_today | expiring_week | expiring_month | expired_not_renewed | renewed`
 - `log_amc_renewal_followup(p_contract_id, p_outcome, p_next_date, p_note)`: assignee or ops
 - `renew_amc_contract(p_contract_id, p_plan_id, payment and GST arguments)`: wraps `sell_amc_plan`; start = later of today and old expiry; locks the old contract so a double click cannot sell twice
 - Trigger on `amc_contracts` insert links the renewal for New Sale, on-site and customer-app paths.
 
 ### View rules (IST)
-- Expiring today: expiry = today. This week: today to Sunday. Both exclude renewed and cancelled.
+- Expiring today: expiry = today. This week: today to Sunday. This month: today to month end. All exclude renewed and cancelled.
 - Expired - Not Renewed: expiry < today, no renewal, not cancelled. Includes declined.
 - Renewed: renewed in the chosen dates, default this month.
 
@@ -56,7 +57,7 @@ Track each expiring AMC to a clear result: renewed, still being followed up, or 
 - Inactive assignee: task goes back to unassigned and alerts the Operations Head.
 
 ## Acceptance criteria
-- AC1: all 4 buttons return exactly the contracts in the rules above, at day and week boundaries in IST.
+- AC1: all views return exactly the contracts in the rules above, at day and week boundaries in IST.
 - AC2: renewing from each of the 4 sale paths marks renewed, closes the task and stops reminders.
 - AC3: Not Renewed without a reason or next date is refused.
 - AC4: declined closes the task and keeps the contract in Expired - Not Renewed.

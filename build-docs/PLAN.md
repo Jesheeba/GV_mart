@@ -1,64 +1,69 @@
-# PLAN — AMC Working Module (2026-12-26, WAITING FOR APPROVAL)
+# PLAN — AMC Working Module (2026-12-26, revision 2, WAITING FOR APPROVAL)
 
 Branch `feat/amc-working-module` (from main 218e4c8b), worktree `_local_only/worktrees/amc-working-module`.
+Revision 2 adds the owner's change requests: carry-over, warranty visits, Book now + approval, online renewal, row actions, customer lookup. Files, endpoints, jobs and tests: [AMC_CHANGE_MAP.md](AMC_CHANGE_MAP.md).
 
 ## 1. Goal and scope
-- AMC becomes three sections (Plans, Renewal, Service Tracking). Daily work reaches staff through My Tasks; the 8 buttons are for checking by management.
+- AMC has three sections (Plans, Renewal, Service Tracking). Daily work reaches staff through My Tasks; the page is for checking and look-up.
+- Service Tracking covers AMC **and** warranty visits. The Warranty page (list, serial numbers) stays.
 - For: master, Operations Head (`operation_admin`), sales, technicians.
-- **Out of scope:** Warranty page, customer app screens, AMC prices and plan editing, payment gateway, staff WhatsApp alerts, importing old AMCs.
+- **Out of scope:** AMC prices and plan editing, staff WhatsApp alerts, importing old AMCs, renewing a warranty.
 
-## 2. What exists and is reused
-- Visit schedule at sale, 06:30 technician assignment, contract cancel with reason, tasks with Start / Complete / history, My Day, in-app alerts, WhatsApp sender with approved templates, STOP handling.
-- Missing: fixed original dates, delay history, link between old and new contract, renewal and service tasks, escalation, AMC settings.
+## 2. Reused / missing
+- Reused: visit schedule at sale, technician checks, contract cancel, tasks with history, alerts, WhatsApp templates and STOP records, public link pattern (`/rate/:token`), UPI details.
+- Missing: fixed original dates, link between old and new AMC, carry-over, approval gate, escalation, settings, any payment gateway.
 
 ## 3. Project memory respected
-- Worktree only; no live database write until the owner names it; SQL rehearsed in a rolled-back transaction with a rollback file.
-- Staff alerts in-app only; quiet hours 9 pm - 8 am; STOP stops renewal reminders (2026-10-12).
-- System tasks need no verification (2026-11-30). An overdue task never moves by itself.
-- **Changed by this plan:** renewal messages 30 / 15 / 7 -> 7 / 3 / 1; AMC page roles (D6).
+- Worktree only; no live database write until the owner names it; every migration rehearsed and rolled back first.
+- Staff alerts in-app only; quiet hours 9 pm - 8 am; no renewal marked paid without proof of money (2026-12-01).
+- **Changed by this plan:**
+  - automatic carry-over returns, for AMC and warranty tasks only. It was removed because it hid late work, so lateness now counts from the agreed date
+  - AMC and warranty visits are no longer assigned automatically; the office approves first
+  - renewal messages 30 / 15 / 7 -> 7 / 3 / 1; AMC page roles (D6)
 
 ## 4. Features (build order)
-1. [amc-service-ledger](features/amc-service-ledger.md): fixed dates, delays, reasons
-2. [amc-renewal](features/amc-renewal.md): link, outcomes, follow-up, renew. Independent of 1
-3. [amc-automation](features/amc-automation.md): Monday + daily job, assignment, escalation, settings. Needs 1, 2
-4. [amc-screens](features/amc-screens.md): three sections, 8 buttons, My Tasks panels. Needs 1-3
-5. [amc-whatsapp](features/amc-whatsapp.md): reminders, video, consent. Needs 2, 3
+0. [whatsapp-consent-guard](features/whatsapp-consent-guard.md): STOP respected everywhere. Separate small release
+1. [amc-service-ledger](features/amc-service-ledger.md): fixed dates, early / late, reasons
+2. [amc-renewal](features/amc-renewal.md): link, outcomes, staff renewal
+3. [amc-automation](features/amc-automation.md): Monday + daily job, carry-over, escalation, settings
+4. [amc-booking-gate](features/amc-booking-gate.md): approval. Built before the screens that use it
+5. [amc-screens](features/amc-screens.md): sections, filters, row actions, look-up, colours
+6. [amc-whatsapp](features/amc-whatsapp.md): Book now, video and renewal messages
+7. [amc-online-renewal](features/amc-online-renewal.md): 7a renewal page with staff check, 7b gateway
 
-Database changes go live before the app is merged. Migration numbers start above 20270322100000 (used on feat/customer-management); recheck before apply.
+Release 1 = 0. Release 2 = 1-5. Release 3 = 6 and 7a. Release 4 = 7b, when a gateway account exists. Database goes live before the app in each release. Features 3, 4 and 5 go live together: the approval gate without its screens would stop visits being assigned.
 
-## 5. The 12 rules
-| Rule | Feature | Rule | Feature |
-|---|---|---|---|
-| 1 renewal task at 7 days | 3 | 7 stays overdue | 3 |
-| 2 WhatsApp + video, stop on renewal | 5 | 8 escalate to Operations Head | 3 |
-| 3 Monday preparation | 3 | 9 original date + delay history | 1 |
-| 4 daily My Tasks | 3, 4 | 10 pending visits kept | 1 |
-| 5 auto-assign | 3 | 11 auto-close | 2, 3 |
-| 6 unassigned alert | 3 | 12 no duplicates | 3 |
+## 5. Conflicts found, with proposed answers
+- **Move to tomorrow vs keep as overdue.** Both: the task moves to the next working day, but stays red and escalates from the agreed date.
+- **Book now approval vs automatic assignment.** Approval wins for AMC and warranty.
+- **Message "on the due date" leaves no time to call and book.** Sent 3 days before, changeable in Settings.
+- **"Expiring this week" vs 7 days before.** An AMC expiring on Monday would get no notice. 7 days before is kept; it covers the whole week.
+- **Payment that renews by itself needs a gateway.** UPI alone cannot prove payment. The page comes first with a staff check, the gateway later.
+- **A separate drop-off queue would duplicate the renewal task.** The same task moves to the top, marked "Started, not finished".
+- **AMC and warranty on one product give two visits on the same day** (Mohanraj and Marimuthu: both schedules have 1 March 2027). See D7.
+- **"Not Renewed" never ends.** "Customer declined" with a reason closes it (D2).
 
-## 6. Problems in the request, with proposed answers
-- **Rules 1 and 3 would both create the same renewal task.** Monday prepares the week, the daily run only fills gaps, the database allows one task per contract.
-- **"Not Renewed -> follow-up / overdue" never ends.** A customer who refuses would stay overdue and escalate for ever. Added: "Customer declined" with a reason closes the task; the AMC stays in Expired - Not Renewed.
-- **A service task beside the technician's job is the same work twice.** The task mirrors the job and closes with it; it cannot be ticked off separately.
-- **Three sections leave no place for the contract list and Sell AMC.** Both go in 02 AMC Renewal.
+## 6. Decisions needed (recommendation first)
+- **D1 Renewal owner:** one person in Settings, else the seller, else Operations Head alerted.
+- **D2 "Customer declined"** as a final result.
+- **D3 One task per visit:** office call first, then the technician's job. Replaces the first plan's version.
+- **D4 Renewal messages** 7, 3, 1 days before.
+- **D5 Mohanraj, Marimuthu:** real (restore AMC and warranty visits) or test?
+- **D6 AMC page:** master + Operations Head.
+- **D7 AMC and warranty on one product:** one visit counts for both. Alt: two separate visits.
+- **D8 Service calls handled by:** who is the default person?
+- **D9 Payment gateway:** which company, and who opens the account?
 
-## 7. Decisions needed (recommendation first)
-- **D1 Renewal owner.** One named person in Settings; if empty, whoever sold the AMC; else Operations Head is alerted. Alt: always the seller.
-- **D2 Customer declined** as a final result. Alt: keep following up without end.
-- **D3 Service task mirrors the job.** Alt: separate office task per visit to confirm with the customer.
-- **D4 WhatsApp days** 7, 3, 1. Alt: keep 30 and 15 as well.
-- **D5 Two live AMCs (Mohanraj, Marimuthu)** have no visits since the 19 December clean-up. If real: create the remaining visits. If test: remove them.
-- **D6 Who opens the AMC page.** Master + Operations Head; sales work from My Tasks. Alt: master only, as now.
+## 7. Needed from the owner
+- Awareness video link(s). `video_library` is empty.
+- Three new WhatsApp templates, approved by Meta: `gvm_service_book_now` (button), `gvm_service_awareness_video`, `gvm_amc_renew_now`. The button one may have to be made in the Wasi dashboard. Meta may class the video as marketing, which costs more per message.
+- Test mode off before real customers get anything.
 
-## 8. Needed from the owner
-- The awareness video link, English and Tamil if both. `video_library` is empty.
-- Approval to submit a new WhatsApp template with the video link; Meta must approve it.
-- When to open WhatsApp to real customers. Test mode is on, so no reminder reaches them today.
-
-## 9. Main risks
-- Ledger triggers sit on every job: rehearsed against all 4 sale paths, completion, pass job and end-of-day release.
-- A reason becomes compulsory for moving an AMC visit: every screen that moves one is changed in the same release.
-- Rollback: app first, then migrations in reverse. Ledger data is exported before a rollback.
+## 8. Main risks
+- The approval gate changes live assignment code: re-issued from the live version, other job types regression-tested.
+- Office workload: every AMC and warranty visit now needs a call. If nobody approves, no technician is sent; escalation is the safety net.
+- Ledger triggers run on every job: rehearsed on all sale paths, completion, pass job, end of day.
+- Rollback: app first, then migrations in reverse; ledger exported first.
 
 ---
 

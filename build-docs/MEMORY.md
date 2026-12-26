@@ -552,6 +552,7 @@
 - Old sales (2020 onwards) do not go through New Sale (stock, GST bills, WhatsApp); Excel import proposed, open.
 
 ## Open (2026-12-26) — AMC working module
-- Plan written, waiting for owner approval and answers D1-D6 (PLAN.md section 7). No code or database change yet.
-- Found: `runAmcReminders` ignores STOP, does not skip renewed or cancelled contracts, and runs inside quiet hours. Fixed in feature amc-whatsapp.
+- Plan written, waiting for owner approval and answers D1-D9 (PLAN.md section 6, revision 2 with the owner's change requests). No code or database change yet.
+- Found: no automatic WhatsApp message checks STOP. `runAmcReminders` also does not skip renewed or cancelled contracts, and runs inside quiet hours. Fixed in feature whatsapp-consent-guard.
 - Found: both live AMC contracts have 0 visit tickets (deleted in the 2026-12-19 clean-up).
+- Found: a product sold with AMC and warranty gets both visit schedules, often on the same day. Decision D7.
