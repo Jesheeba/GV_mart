@@ -69,20 +69,29 @@ export function TechniciansStockLevelsTab({ orgId }: { orgId: string | undefined
     },
   ]
 
+  // Technician stock 1.4: every item type (spare_id / spare_name carry the item's id / name); Damaged is part of Returned.
   const ledgerColumns: DataTableColumn<TechnicianSpareLedgerRow>[] = [
     { key: "technician", header: t("technicians.spares.technician"), render: (r) => r.technician_name ?? "—" },
     {
-      key: "spare",
-      header: t("technicians.spares.spareColumn"),
+      key: "item",
+      header: t("technicians.spares.itemColumn"),
       render: (r) => (
-        <span className="flex items-center gap-1.5">
-          {r.spare_name ?? "?"} {r.spare_sku ? <span className="text-xs text-text-muted">({r.spare_sku})</span> : null}
+        <span className="flex flex-col">
+          <span>
+            {r.spare_name ?? "?"} {r.spare_sku ? <span className="text-xs text-text-muted">({r.spare_sku})</span> : null}
+          </span>
+          <span className="text-xs text-text-muted">{t(`technician.spareHandover.itemType.${r.item_type}`)}</span>
         </span>
       ),
     },
     { key: "handedOver", header: t("technicians.spares.ledgerHandedOver"), render: (r) => r.qty_handed_over },
     { key: "used", header: t("technicians.spares.ledgerUsed"), render: (r) => r.qty_used },
     { key: "returned", header: t("technicians.spares.ledgerReturned"), render: (r) => r.qty_returned },
+    {
+      key: "damaged",
+      header: t("technicians.spares.ledgerDamaged"),
+      render: (r) => (r.qty_damaged > 0 ? <span className="font-medium text-danger">{r.qty_damaged}</span> : 0),
+    },
     { key: "balance", header: t("technicians.spares.ledgerBalance"), render: (r) => <span className="font-semibold text-text">{r.balance}</span> },
   ]
 
@@ -132,7 +141,7 @@ export function TechniciansStockLevelsTab({ orgId }: { orgId: string | undefined
         <DataTable
           columns={ledgerColumns}
           rows={ledger.data ?? []}
-          rowKey={(r) => `${r.technician_id}:${r.spare_id}`}
+          rowKey={(r) => `${r.technician_id}:${r.item_type}:${r.spare_id}`}
           loading={ledger.isLoading}
           error={ledger.isError ? t("technicians.spares.loadFailed") : null}
           onRetry={() => ledger.refetch()}

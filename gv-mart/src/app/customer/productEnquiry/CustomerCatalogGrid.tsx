@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { productExtraParts, productSearchLabel } from "@/lib/productSearch"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
 import { Package } from "lucide-react"
@@ -88,7 +89,7 @@ export function CustomerCatalogGrid({ orgId }: { orgId: string | undefined }) {
         if (f.product_field === "category") {
           options = Array.from(new Set(products.map((p) => p.category))).map((c) => ({ value: c, label: t(`customerApp.productEnquiry.compare.category.${c}`) }))
         } else if (f.product_field === "brand") {
-          options = Array.from(new Set(products.map((p) => p.brands?.name).filter((n): n is string => !!n))).map((n) => ({ value: n, label: n }))
+          options = Array.from(new Set(products.flatMap((p) => productExtraParts("", p.brands?.name)))).map((n) => ({ value: n, label: n }))
         } else if (f.product_field === "price_range") {
           const buckets = toNumberArray((f.config as Record<string, Json>)?.buckets)
           options = buckets.map((lo, i) => {
@@ -145,11 +146,8 @@ export function CustomerCatalogGrid({ orgId }: { orgId: string | undefined }) {
 
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <button type="button" onClick={goToDetail} className="text-left">
-                    <p className="line-clamp-2 text-base font-semibold text-text sm:text-lg">{p.name}</p>
+                    <p className="line-clamp-2 text-base font-semibold text-text sm:text-lg">{productSearchLabel(p)}</p>
                   </button>
-                  <p className="text-sm text-text-muted">
-                    {p.brands?.name ?? "—"} · {p.models?.name ?? "—"}
-                  </p>
 
                   {p.description ? <p className="line-clamp-2 text-sm text-text-muted">{p.description}</p> : null}
 

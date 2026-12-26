@@ -4,12 +4,13 @@ import { ClipboardList, Image as ImageIcon, Link2, Settings2, Sparkles, Timer, T
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { EntityCrudTable, type CrudFieldDef } from "@/components/shared/EntityCrudTable"
-import { brandsHooks, modelsHooks, productCategoriesHooks, productsHooks } from "@/hooks/useMasters"
+import { productCategoriesHooks, productsHooks } from "@/hooks/useMasters"
 import { checkProductCategoryName, matchesCategoryFilter } from "@/lib/productCategory"
 import { ManageBrandsModelsPanel } from "./ManageBrandsModelsPanel"
 import { useProductsWithoutLifecycleConfig } from "@/hooks/useProductLifecycle"
+import { productMatchesQuery, productSearchLabel } from "@/lib/productSearch"
 import { useProfile } from "@/hooks/useProfile"
-import { productHasReferences, type BrandRow, type ModelRow } from "@/services/masters"
+import { productHasReferences } from "@/services/masters"
 import type { Enums, Json } from "@/types/database"
 import { ProductAttributesPanel } from "./ProductAttributesPanel"
 import { ProductComplaintsPanel } from "./ProductComplaintsPanel"
@@ -67,14 +68,10 @@ export function ProductsTab() {
   const { data: profile } = useProfile()
   const orgId = profile?.org_id
 
-  const { data: brands } = brandsHooks.useList(orgId)
-  const { data: models } = modelsHooks.useList(orgId)
   const { data: rows, isLoading, isError, refetch } = productsHooks.useList(orgId)
   const createMut = productsHooks.useCreate()
   const updateMut = productsHooks.useUpdate()
   const deleteMut = productsHooks.useDelete()
-  const createBrandMut = brandsHooks.useCreate()
-  const createModelMut = modelsHooks.useCreate()
   const { data: productCategories } = productCategoriesHooks.useList(orgId)
   const createCategoryMut = productCategoriesHooks.useCreate()
   const isMaster = profile?.role === "master"
@@ -95,7 +92,7 @@ export function ProductsTab() {
       if (statusFilter === "inactive" && r.is_active) return false
       if (lifecycleFilter === "noLifecycle" && !noLifecycleIds.has(r.id)) return false
       if (!matchesCategoryFilter(r.product_category_id, categoryFilter)) return false
-      if (term && !r.name.toLowerCase().includes(term) && !(r.item_code ?? "").toLowerCase().includes(term)) return false
+      if (!productMatchesQuery(r, term) && !(r.item_code ?? "").toLowerCase().includes(term)) return false
       return true
     })
   }, [rows, search, statusFilter, lifecycleFilter, categoryFilter, noLifecycleIds])
@@ -138,43 +135,9 @@ export function ProductsTab() {
       .filter((c) => c.is_active || c.id === values.product_category_id)
       .map((c) => ({ value: c.id, label: c.name }))
 
-  const brandOptions = useMemo(() => (brands ?? []).map((b) => ({ value: b.id, label: b.name })), [brands])
-  // Scoped to the brand currently picked in the open form — same "derived
-  // from in-progress values" pattern CrudFieldDef.options already supports.
-  const modelOptionsForBrand = (values: Record<string, string>) =>
-    (models ?? []).filter((m) => m.brand_id === values.brand_id).map((m) => ({ value: m.id, label: m.name }))
-
   const fields: CrudFieldDef[] = [
-    { key: "name", label: t("masters.products.name"), type: "text", required: true },
-    {
-      key: "brand_id",
-      label: t("masters.products.brand"),
-      type: "creatable",
-      required: true,
-      options: brandOptions,
-      placeholder: t("masters.products.brandPlaceholder"),
-      onCreateOption: async (query, values) => {
-        const created = (await createBrandMut.mutateAsync({
-          org_id: orgId!,
-          name: query,
-          category: (values.category as Enums<"brand_category">) || CATEGORIES[0],
-        })) as BrandRow
-        return { value: created.id, label: created.name }
-      },
-    },
-    {
-      key: "model_id",
-      label: t("masters.products.model"),
-      type: "creatable",
-      required: true,
-      options: modelOptionsForBrand,
-      placeholder: t("masters.products.modelPlaceholder"),
-      createDisabled: (values) => (values.brand_id ? null : t("masters.products.selectBrandFirst")),
-      onCreateOption: async (query, values) => {
-        const created = (await createModelMut.mutateAsync({ org_id: orgId!, brand_id: values.brand_id, name: query, type: null })) as ModelRow
-        return { value: created.id, label: created.name }
-      },
-    },
+    // One box for the whole name; the DB fills brand/model from it (20270304100000_product_one_name.sql).
+    { key: "name", label: t("masters.products.name"), type: "text", required: true, placeholder: t("masters.products.namePlaceholder") },
     {
       key: "product_category_id",
       label: t("masters.products.productCategory"),
@@ -269,9 +232,7 @@ export function ProductsTab() {
         addLabel={t("masters.products.add")}
         emptyMessage={search || statusFilter !== "all" || categoryFilter ? t("masters.spares.noResults") : t("masters.products.empty")}
         toFormValues={(r) => ({
-          name: r.name,
-          brand_id: r.brand_id,
-          model_id: r.model_id,
+          name: productSearchLabel(r),
           product_category_id: r.product_category_id ?? "",
           category: r.category,
           price: String(r.price),
@@ -284,9 +245,7 @@ export function ProductsTab() {
           description: r.description ?? "",
         })}
         columns={[
-          { key: "name", header: t("masters.products.name"), render: (r) => <span className="font-medium text-text">{r.name}</span> },
-          { key: "brand", header: t("masters.products.brand"), render: (r) => r.brands?.name ?? "—" },
-          { key: "model", header: t("masters.products.model"), render: (r) => r.models?.name ?? "—" },
+          { key: "name", header: t("masters.products.name"), render: (r) => <span className="font-medium text-text">{productSearchLabel(r)}</span> },
           { key: "productCategory", header: t("masters.products.productCategory"), render: (r) => r.product_categories?.name ?? t("common.notSet") },
           { key: "price", header: t("masters.products.price"), render: (r) => `₹${r.price}` },
           { key: "cost_price", header: t("masters.products.costPrice"), render: (r) => (r.cost_price != null ? `₹${r.cost_price}` : t("masters.costPriceNotSet")) },
@@ -403,8 +362,6 @@ export function ProductsTab() {
           createMut.mutateAsync({
             org_id: orgId!,
             name: v.name,
-            brand_id: v.brand_id,
-            model_id: v.model_id,
             product_category_id: v.product_category_id || null,
             category: v.category as Enums<"brand_category">,
             price: Number(v.price) || 0,
@@ -422,8 +379,6 @@ export function ProductsTab() {
             id,
             patch: {
               name: v.name,
-              brand_id: v.brand_id,
-              model_id: v.model_id,
               product_category_id: v.product_category_id || null,
               category: v.category as Enums<"brand_category">,
               price: Number(v.price) || 0,
@@ -448,7 +403,7 @@ export function ProductsTab() {
           orgId={orgId}
           productId={complaintsProduct.id}
           productCategory={complaintsProduct.category}
-          productName={complaintsProduct.name}
+          productName={productSearchLabel(complaintsProduct)}
           onClose={() => setComplaintsProductId(null)}
         />
       ) : null}
@@ -458,7 +413,7 @@ export function ProductsTab() {
           key={sparesProduct.id}
           orgId={orgId}
           productId={sparesProduct.id}
-          productName={sparesProduct.name}
+          productName={productSearchLabel(sparesProduct)}
           onClose={() => setSparesProductId(null)}
         />
       ) : null}
@@ -468,7 +423,7 @@ export function ProductsTab() {
           key={lifecycleProduct.id}
           orgId={orgId}
           productId={lifecycleProduct.id}
-          productName={lifecycleProduct.name}
+          productName={productSearchLabel(lifecycleProduct)}
           onClose={() => setLifecycleProductId(null)}
         />
       ) : null}
@@ -478,7 +433,7 @@ export function ProductsTab() {
           key={mediaProduct.id}
           orgId={orgId}
           productId={mediaProduct.id}
-          productName={mediaProduct.name}
+          productName={productSearchLabel(mediaProduct)}
           onClose={() => setMediaProductId(null)}
         />
       ) : null}
@@ -488,7 +443,7 @@ export function ProductsTab() {
           key={attributesProduct.id}
           orgId={orgId}
           productId={attributesProduct.id}
-          productName={attributesProduct.name}
+          productName={productSearchLabel(attributesProduct)}
           customAttributes={attributesProduct.custom_attributes}
           onClose={() => setAttributesProductId(null)}
         />
@@ -499,7 +454,7 @@ export function ProductsTab() {
           key={featuresProduct.id}
           orgId={orgId}
           productId={featuresProduct.id}
-          productName={featuresProduct.name}
+          productName={productSearchLabel(featuresProduct)}
           featureBullets={featuresProduct.feature_bullets}
           onClose={() => setFeaturesProductId(null)}
         />
@@ -510,7 +465,7 @@ export function ProductsTab() {
           key={ctaOverridesProduct.id}
           orgId={orgId}
           productId={ctaOverridesProduct.id}
-          productName={ctaOverridesProduct.name}
+          productName={productSearchLabel(ctaOverridesProduct)}
           onClose={() => setCtaOverridesProductId(null)}
         />
       ) : null}

@@ -208,11 +208,19 @@ export function useSpareHandovers(orgId: string | undefined) {
   })
 }
 
-export function useSparesForHandover(orgId: string | undefined) {
+export function useHandoverItemOptions(orgId: string | undefined) {
   return useQuery({
-    queryKey: ["spares", "forHandover", orgId],
-    queryFn: () => techniciansAdmin.listSparesForHandover(orgId!),
+    queryKey: ["inventory", "handoverOptions", orgId],
+    queryFn: () => techniciansAdmin.listHandoverItemOptions(orgId!),
     enabled: !!orgId,
+  })
+}
+
+export function useCancelSpareHandover() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (handoverId: string) => techniciansAdmin.cancelSpareHandover(handoverId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["spare_handovers"] }),
   })
 }
 
@@ -234,6 +242,20 @@ export function useAdminSignSpareHandover() {
       techniciansAdmin.adminSignSpareHandover(handoverId, adminSignUrl),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["spare_handovers"] }),
   })
+}
+
+/** Technician stock 1.4: close a line accepted short. Settled: a refusal (closed by someone else) refreshes too. */
+export function useResolveHandoverDispute() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: techniciansAdmin.resolveHandoverDispute,
+    onSettled: () => qc.invalidateQueries({ queryKey: ["spare_handovers"] }),
+  })
+}
+
+/** Technician stock 1.5: on demand from the hand-over form's Suggest button (reads only, nothing to invalidate). */
+export function useSuggestHandoverQty() {
+  return useMutation({ mutationFn: techniciansAdmin.suggestHandoverQty })
 }
 
 // ── Group 5 (2026-09-21): technician van stock, returns, manager visibility ──
@@ -271,16 +293,23 @@ export function useSpareReturns(orgId: string | undefined) {
   })
 }
 
-export function useCreateSpareReturn() {
+function useReturnMutation<T>(fn: (input: T) => Promise<unknown>) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (input: CreateSpareReturnInput) => techniciansAdmin.createSpareReturn(input),
-    onSuccess: () => {
+    mutationFn: fn,
+    // Settled: after a refusal (e.g. already handled by someone else) the list refreshes too.
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ["spare_returns"] })
       qc.invalidateQueries({ queryKey: ["technician_stock_levels"] })
+      qc.invalidateQueries({ queryKey: ["technician_spare_ledger"] })
+      qc.invalidateQueries({ queryKey: ["inventory"] })
     },
   })
 }
+
+export const useCreateSpareReturn = () => useReturnMutation((input: CreateSpareReturnInput) => techniciansAdmin.createSpareReturn(input))
+export const useReceiveSpareReturn = () => useReturnMutation(techniciansAdmin.receiveSpareReturn)
+export const useRejectSpareReturn = () => useReturnMutation(techniciansAdmin.rejectSpareReturn)
 
 // ── Phase 1 assignment-engine data: technician_availability ───────────────
 

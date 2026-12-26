@@ -21,7 +21,7 @@ import { useToast } from "@/components/ui/toast-context"
 import { addressLine } from "@/lib/address"
 import { useCustomerExemptionWindows } from "@/hooks/useCustomers"
 import { useProfile } from "@/hooks/useProfile"
-import { brandsHooks, modelsHooks, productsHooks, useSettings } from "@/hooks/useMasters"
+import { productsHooks, useSettings } from "@/hooks/useMasters"
 import {
   useAdminOverrideVisitCompletion,
   useAssignTicketTechnician,
@@ -55,12 +55,14 @@ import { cn, focusChoice } from "@/lib/utils"
 import { ChannelBadge, PriorityBadge, TicketTypeBadge } from "./TicketBadges"
 import { SlaCountdown } from "./SlaCountdown"
 import { InstallationChargeRow } from "./InstallationChargeRow"
+import { DeliveryHandoverPanel } from "@/app/admin/technicians/DeliveryHandoverPanel"
 import { TicketConversionPanel } from "./TicketConversionPanel"
 import { MarkReworkCard, ReworkBanners } from "./ReworkPanel"
 import { useReworkChild } from "@/hooks/useRework"
 import { IssueReportDetails } from "@/app/admin/tasks/IssueReportPanel"
 import { isWithinReworkWindow, ticketCompletedAt } from "@/lib/rework"
-import { productExtraParts, productSearchLabel } from "@/lib/productSearch"
+import { fullProductName } from "@/lib/productSearch"
+import { ProductPicker } from "@/components/shared/ItemPicker"
 
 function TicketPhotoThumb({ storagePath }: { storagePath: string }) {
   const { data: url } = useQuery({
@@ -179,23 +181,15 @@ export function TicketDetailPage() {
   const [editingProduct, setEditingProduct] = useState(false)
   const [productMode, setProductMode] = useState<"owned" | "catalog">("owned")
   const [productOwnedId, setProductOwnedId] = useState("")
-  const [productBrandId, setProductBrandId] = useState("")
-  const [productModelId, setProductModelId] = useState("")
   const [productCatalogId, setProductCatalogId] = useState("")
   const [notInInventoryDialogOpen, setNotInInventoryDialogOpen] = useState(false)
   const updateProduct = useUpdateTicketProduct()
   const owned = useOwnedEquipment(ticket?.org_id, ticket?.customer_id)
-  const { data: brands } = brandsHooks.useList(ticket?.org_id)
-  const { data: models } = modelsHooks.useList(ticket?.org_id)
   const { data: products } = productsHooks.useList(ticket?.org_id)
-  const filteredModels = useMemo(() => (models ?? []).filter((m) => !productBrandId || m.brand_id === productBrandId), [models, productBrandId])
   // Skip/Revoke (20260923) — this picker only ever assigns a new product to
   // the ticket, so it's active-only; the ticket's already-set product (if
   // any) is shown elsewhere, not re-selected from this list.
-  const filteredProducts = useMemo(
-    () => (products ?? []).filter((p) => p.is_active && (!productBrandId || p.brand_id === productBrandId) && (!productModelId || p.model_id === productModelId)),
-    [products, productBrandId, productModelId]
-  )
+  const activeProducts = useMemo(() => (products ?? []).filter((p) => p.is_active), [products])
   const photos = useTicketPhotos(ticket?.id)
   const paymentProofs = usePaymentProofs(ticket?.invoice_id ?? undefined)
   // Auto-expand the editor the moment a product-less ticket loads — this is
@@ -311,16 +305,15 @@ export function TicketDetailPage() {
   function startEditingProduct() {
     setProductMode(ticket!.product_id ? "catalog" : "owned")
     setProductOwnedId(ticket!.product_id ?? "")
-    setProductBrandId(ticket!.brand_id ?? "")
-    setProductModelId(ticket!.model_id ?? "")
     setProductCatalogId(ticket!.product_id ?? "")
     setEditingProduct(true)
   }
   function saveProduct() {
     const resolvedId = productMode === "owned" ? productOwnedId : productCatalogId
     const ownedMatch = (owned.data ?? []).find((o) => o.productId === resolvedId)
-    const brandId = productMode === "owned" ? (ownedMatch?.brandId ?? null) : productBrandId || null
-    const modelId = productMode === "owned" ? (ownedMatch?.modelId ?? null) : productModelId || null
+    const catalogMatch = activeProducts.find((p) => p.id === resolvedId)
+    const brandId = productMode === "owned" ? (ownedMatch?.brandId ?? null) : (catalogMatch?.brand_id ?? null)
+    const modelId = productMode === "owned" ? (ownedMatch?.modelId ?? null) : (catalogMatch?.model_id ?? null)
     updateProduct.mutate(
       { ticketId: ticket!.id, productId: resolvedId || null, brandId, modelId, unlistedProductName: null },
       {
@@ -375,7 +368,16 @@ export function TicketDetailPage() {
           refetch()
         },
         // The server refuses while the technician's bill is still queued on their phone (20270228100000).
-        onError: (err) => toast.error(t(err.message?.includes("bill_missing") ? "service.detail.overrideBillMissing" : "common.actionFailed")),
+        onError: (err) =>
+          toast.error(
+            t(
+              err.message?.includes("bill_missing")
+                ? "service.detail.overrideBillMissing"
+                : err.message?.includes("handover_missing")
+                  ? "service.detail.overrideHandoverMissing"
+                  : "common.actionFailed"
+            )
+          ),
       }
     )
   }
@@ -574,7 +576,7 @@ export function TicketDetailPage() {
               ) : null}
             </div>
             <div className="text-text">
-              {[ticket.products?.name, ...productExtraParts(ticket.products?.name ?? "", ticket.brands?.name, ticket.models?.name)].filter(Boolean).join(" · ") || ticket.unlisted_product_name || "—"}
+              {ticket.products ? fullProductName(ticket.products.name, ticket.brands?.name, ticket.models?.name) : ticket.unlisted_product_name || "—"}
             </div>
           </div>
           <Field label={t("service.newComplaint.nameOfComplaint")} value={ticket.name_of_complaint || "—"} />
@@ -673,66 +675,24 @@ export function TicketDetailPage() {
                         productOwnedId === o.productId ? "border-accent bg-accent-soft" : "border-border"
                       }`}
                     >
-                      <span className="font-medium text-text">{o.productName}</span>{" "}
-                      <span className="text-text-muted">{[...productExtraParts(o.productName ?? "", o.brandName, o.modelName), ...(o.categoryName ? [o.categoryName] : [])].join(" · ")}</span>
+                      <span className="font-medium text-text">{fullProductName(o.productName, o.brandName, o.modelName)}</span>{" "}
+                      <span className="text-text-muted">{o.categoryName}</span>
                     </button>
                   ))}
                 </div>
               )
             ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="space-y-1.5">
-                  <Label>{t("service.newComplaint.brand")}</Label>
-                  <select
-                    value={productBrandId}
-                    onChange={(e) => {
-                      setProductBrandId(e.target.value)
-                      setProductModelId("")
-                      setProductCatalogId("")
-                    }}
-                    className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
-                  >
-                    <option value="">{t("common.notSet")}</option>
-                    {(brands ?? []).map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label>{t("service.newComplaint.model")}</Label>
-                  <select
-                    value={productModelId}
-                    onChange={(e) => {
-                      setProductModelId(e.target.value)
-                      setProductCatalogId("")
-                    }}
-                    className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
-                  >
-                    <option value="">{t("common.notSet")}</option>
-                    {filteredModels.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label>{t("service.newComplaint.product")}</Label>
-                  <select
-                    value={productCatalogId}
-                    onChange={(e) => setProductCatalogId(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
-                  >
-                    <option value="">{t("common.notSet")}</option>
-                    {filteredProducts.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {productSearchLabel(p)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ticket-product">{t("service.newComplaint.product")}</Label>
+                <ProductPicker
+                  id="ticket-product"
+                  products={activeProducts}
+                  value={productCatalogId}
+                  onChange={setProductCatalogId}
+                  placeholder={t("service.newComplaint.productSearchPlaceholder")}
+                  inputClassName="h-10"
+                  quickAdd={{ orgId: ticket.org_id }}
+                />
               </div>
             )}
 
@@ -787,6 +747,20 @@ export function TicketDetailPage() {
           </div>
         ) : null}
       </Card>
+
+      {/* Delivery hand-over (step F): the office hands the units to the assigned technician, he accepts on his phone. */}
+      {ticket.includes_delivery ? (
+        <Card className="gap-3 px-5">
+          <h2 className="text-sm font-semibold text-text">{t("deliveryHandover.title")}</h2>
+          <DeliveryHandoverPanel
+            ticketId={ticket.id}
+            canManage={canManage}
+            ticketOpen={!isClosedTicketStatus(ticket.status)}
+            hasTechnician={!!appointment?.technician_id}
+            pickedUpAt={ticket.delivery_picked_up_at}
+          />
+        </Card>
+      ) : null}
 
       <Card className="gap-3 px-5">
         <h2 className="text-sm font-semibold text-text">{t("service.detail.assignment")}</h2>

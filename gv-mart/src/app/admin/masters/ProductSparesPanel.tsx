@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Loader2, Package, Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { SparePicker } from "@/components/shared/ItemPicker"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { sparesHooks, useAddProductSpare, useProductSpares, useRemoveProductSpare } from "@/hooks/useMasters"
 
@@ -138,23 +139,16 @@ export function ProductSparesPanel({
               </ul>
             )}
 
-            <div className="flex items-center gap-1.5">
-              <select
+            <div className="flex items-start gap-1.5">
+              <SparePicker
+                className="flex-1"
+                inputClassName="h-9"
+                spares={availableToAdd}
                 value={pickerSpareId}
-                onChange={(e) => setPickerSpareId(e.target.value)}
-                disabled={availableToAdd.length === 0}
-                className="h-9 flex-1 rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none disabled:opacity-50"
-              >
-                <option value="">
-                  {availableToAdd.length === 0 ? t("masters.productSpares.noneToAdd") : t("masters.productSpares.pickPlaceholder")}
-                </option>
-                {availableToAdd.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                    {s.sku ? ` (${s.sku})` : ""}
-                  </option>
-                ))}
-              </select>
+                onChange={setPickerSpareId}
+                placeholder={availableToAdd.length === 0 ? t("masters.productSpares.noneToAdd") : t("masters.productSpares.pickPlaceholder")}
+                quickAdd={{ orgId }}
+              />
               <Button size="sm" className="gap-1" disabled={!pickerSpareId || addMut.isPending} onClick={handleAdd}>
                 {addMut.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
                 {t("masters.productSpares.add")}

@@ -83,6 +83,8 @@ function toFormValues(settings: NonNullable<ReturnType<typeof useSettings>["data
     rework_penalty_amount: settings.rework_penalty_amount != null ? Number(settings.rework_penalty_amount) : "",
     po_approval_threshold: Number(settings.po_approval_threshold),
     po_requires_approval: settings.po_requires_approval,
+    technicians_own_stock_only: settings.technicians_own_stock_only ?? false,
+    delivery_job_pay: Number(settings.delivery_job_pay ?? 0),
     po_quote_timeout_hours: Number(settings.po_quote_timeout_hours),
     po_quote_day_of_month: settings.po_quote_day_of_month ?? "",
     review_time_allowance_minutes: settings.review_time_allowance_minutes,
@@ -141,7 +143,7 @@ const FIELD_GROUPS = {
     "customer_referral_points_enabled",
     "customer_referral_points",
   ],
-  inventory: ["default_min_stock", "po_approval_threshold", "po_quote_timeout_hours", "po_quote_day_of_month", "po_requires_approval"],
+  inventory: ["default_min_stock", "po_approval_threshold", "po_quote_timeout_hours", "po_quote_day_of_month", "po_requires_approval", "technicians_own_stock_only", "delivery_job_pay"],
   productEnquiry: ["emi_tenure_months", "emi_disclaimer", "emi_enabled"],
 } as const satisfies Record<string, readonly (keyof SettingsFormInput)[]>
 
@@ -203,7 +205,14 @@ export function SettingsTab() {
     const merged: SettingsFormInput = { ...toFormValues(settings!), ...pick(getValues(), fieldKeys) }
     setSavingGroup(key)
     try {
-      await updateMut.mutateAsync(settingsSchema.parse(merged))
+      const { technicians_own_stock_only, delivery_job_pay, ...rest } = settingsSchema.parse(merged)
+      // Technician stock 1.2 / delivery hand-over: never send a column the database does not have yet (app deployed
+      // before 20270311100000 / 20270315100000, or after a rollback) - every card save would fail with an unknown-column error.
+      await updateMut.mutateAsync({
+        ...rest,
+        ...("technicians_own_stock_only" in settings! ? { technicians_own_stock_only } : {}),
+        ...("delivery_job_pay" in settings! ? { delivery_job_pay } : {}),
+      })
       // keepDirtyValues again: saving the Travel card shouldn't revert a
       // still-unsaved edit sitting in the Inventory card two scrolls away.
       reset(merged, { keepDirtyValues: true })
@@ -481,6 +490,21 @@ export function SettingsTab() {
             <span className="block text-xs text-text-muted">{t("settings.poRequiresApprovalHint")}</span>
           </span>
         </label>
+        <label className="mx-1 flex items-center gap-2.5 rounded-xl border border-border bg-surface-alt px-3.5 py-2.5 text-sm text-text">
+          <input type="checkbox" className="size-4 accent-accent" {...register("technicians_own_stock_only", { onChange: () => setJustSavedGroup(null) })} />
+          <span>
+            <span className="block font-medium">{t("settings.techniciansOwnStockOnly")}</span>
+            <span className="block text-xs text-text-muted">{t("settings.techniciansOwnStockOnlyHint")}</span>
+          </span>
+        </label>
+        {"delivery_job_pay" in settings ? (
+          <>
+            {/* A pay setting kept in this card so it saves with the other technician-stock switches (step F, D5). */}
+            <h4 className="mx-1 border-t border-border pt-3 text-xs font-semibold uppercase tracking-wide text-text-muted">{t("settings.technicianPayHeading")}</h4>
+            <div className="grid grid-cols-2 gap-3 px-1 sm:grid-cols-3">{field("delivery_job_pay", t("settings.deliveryJobPay"), "number", "1")}</div>
+            <p className="px-1 text-xs text-text-muted">{t("settings.deliveryJobPayHint")}</p>
+          </>
+        ) : null}
         <GroupSaveRow groupKey="inventory" />
       </Card>
 

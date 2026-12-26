@@ -8,7 +8,7 @@ import { PartDueBadge } from "@/app/customer/components/PartDueBadge"
 import { isLifetimeExpiryNear, type CustomerPartSchedule } from "@/hooks/useCustomerLifecycle"
 import type { MyOwnedProduct } from "@/hooks/useCustomerApp"
 import type { MyAmcContractRow, MyWarrantyRow } from "@/services/customerApp"
-import { productExtraParts } from "@/lib/productSearch"
+import { productSearchLabel } from "@/lib/productSearch"
 
 /**
  * One card per owned product, unioning warranty + AMC status — the shared
@@ -47,14 +47,12 @@ export function OwnedProductStatusCard({
 }) {
   const { t } = useTranslation()
   const today = getIstNow().date
-  const brandModel = productExtraParts(product.name, product.brands?.name, product.models?.name).join(" · ")
   const lifetimeNear = isLifetimeExpiryNear(lifetimeExpiryDate, today)
 
   const header = (
     <div className="flex items-start justify-between px-1">
       <div>
-        <p className="text-sm font-semibold text-text">{product.name}</p>
-        {brandModel ? <p className="text-xs text-text-muted">{brandModel}</p> : null}
+        <p className="text-sm font-semibold text-text">{productSearchLabel(product)}</p>
       </div>
       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
         <Package className="size-4" />

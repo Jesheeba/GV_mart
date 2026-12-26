@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ArrowDown, ArrowUp, Link2, Loader2, Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { ProductPicker } from "@/components/shared/ItemPicker"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
 import { productsHooks, useAddProductRelated, useProductRelated, useRemoveProductRelated, useSetProductFeatureBullets } from "@/hooks/useMasters"
@@ -174,19 +175,15 @@ export function ProductFeaturesAndRelatedPanel({
             </ul>
           )}
           <div className="flex items-start gap-1.5">
-            <select
+            <ProductPicker
+              className="flex-1"
+              inputClassName="h-9"
+              products={availableToAdd}
               value={pickerProductId}
-              onChange={(e) => setPickerProductId(e.target.value)}
-              disabled={availableToAdd.length === 0}
-              className="h-9 flex-1 rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none disabled:opacity-50"
-            >
-              <option value="">{availableToAdd.length === 0 ? t("masters.productFeatures.noneToAdd") : t("masters.productFeatures.pickPlaceholder")}</option>
-              {availableToAdd.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+              onChange={setPickerProductId}
+              placeholder={availableToAdd.length === 0 ? t("masters.productFeatures.noneToAdd") : t("masters.productFeatures.pickPlaceholder")}
+              quickAdd={{ orgId }}
+            />
             <ChoiceSelect
               id="related-relation-type"
               className="w-40 space-y-1"

@@ -22,6 +22,10 @@ const render = (custom: { id: string; name: string; qty: number; price: string }
       onChange: () => undefined,
       custom,
       onCustomChange: () => undefined,
+      myStock: [],
+      myStockFailed: false,
+      onRetryMyStock: () => undefined,
+      ownStockOnly: false,
     })
   )
 

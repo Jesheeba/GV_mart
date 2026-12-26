@@ -4,6 +4,7 @@ import { Loader2, Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { SparePicker } from "@/components/shared/ItemPicker"
 import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
 import { useToast } from "@/components/ui/toast-context"
 import {
@@ -330,23 +331,18 @@ export function ProductLifecyclePanel({
                   return (
                     <li key={row.id} className="space-y-1.5 rounded-xl border border-border p-2.5">
                       <div className="flex items-center gap-1.5">
-                        <select
+                        <SparePicker
+                          className="flex-1"
+                          inputClassName="h-10"
+                          spares={spareOptions}
                           value={edits.spareId ?? ""}
-                          onChange={(e) => {
-                            const spareId = e.target.value || null
-                            const picked = spareOptions.find((s) => s.id === spareId)
-                            patchRowEdit(row, { spareId, label: !edits.label && picked ? picked.name : edits.label })
+                          onChange={(id) => patchRowEdit(row, { spareId: id || null, label: edits.label || (spareOptions.find((s) => s.id === id)?.name ?? "") })}
+                          placeholder={t("productLifecycle.spares.noSparePicked")}
+                          quickAdd={{
+                            orgId,
+                            onAdded: (item) => patchRowEdit(row, { spareId: item.id, label: edits.label || item.name }),
                           }}
-                          className="h-10 flex-1 rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
-                        >
-                          <option value="">{t("productLifecycle.spares.noSparePicked")}</option>
-                          {spareOptions.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.name}
-                              {s.sku ? ` (${s.sku})` : ""}
-                            </option>
-                          ))}
-                        </select>
+                        />
                         {confirmingRemoveId === row.id ? (
                           <span className="flex shrink-0 items-center gap-1.5 text-xs">
                             <button
@@ -410,23 +406,18 @@ export function ProductLifecyclePanel({
                   return (
                     <li key={draft.key} className="space-y-1.5 rounded-xl border border-dashed border-border p-2.5">
                       <div className="flex items-center gap-1.5">
-                        <select
+                        <SparePicker
+                          className="flex-1"
+                          inputClassName="h-10"
+                          spares={spareOptions}
                           value={draft.spareId ?? ""}
-                          onChange={(e) => {
-                            const spareId = e.target.value || null
-                            const picked = spareOptions.find((s) => s.id === spareId)
-                            patchDraftRow(draft.key, { spareId, label: !draft.label && picked ? picked.name : draft.label })
+                          onChange={(id) => patchDraftRow(draft.key, { spareId: id || null, label: draft.label || (spareOptions.find((s) => s.id === id)?.name ?? "") })}
+                          placeholder={t("productLifecycle.spares.noSparePicked")}
+                          quickAdd={{
+                            orgId,
+                            onAdded: (item) => patchDraftRow(draft.key, { spareId: item.id, label: draft.label || item.name }),
                           }}
-                          className="h-10 flex-1 rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
-                        >
-                          <option value="">{t("productLifecycle.spares.noSparePicked")}</option>
-                          {spareOptions.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.name}
-                              {s.sku ? ` (${s.sku})` : ""}
-                            </option>
-                          ))}
-                        </select>
+                        />
                         <Button size="icon-xs" variant="ghost" title={t("productLifecycle.spares.remove")} onClick={() => removeDraftRow(draft.key)}>
                           <Trash2 className="size-3.5 text-danger" />
                         </Button>

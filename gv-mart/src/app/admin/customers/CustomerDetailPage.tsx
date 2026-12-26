@@ -46,7 +46,7 @@ import { WaterHouseholdPanel, waterValuesFromCustomer } from "./WaterHouseholdPa
 import { CustomerDataPanel } from "./data/CustomerDataPanel"
 import { TdsSuggestionDialog } from "./TdsSuggestionDialog"
 import { DeleteCustomerDialog } from "./DeleteCustomerDialog"
-import { productExtraParts } from "@/lib/productSearch"
+import { fullProductName } from "@/lib/productSearch"
 
 const AMC_STATUS_TONE: Record<string, StatusTone> = { active: "success", due_soon: "warning", expired: "danger" }
 
@@ -223,9 +223,7 @@ export function CustomerDetailPage() {
           (products.data ?? []).map((p) => {
             const style = p.category ? CATEGORY_STYLE[p.category] : null
             const Icon = style?.icon ?? Package
-            // Brand · Model as before; if either is a spreadsheet-import placeholder or repeats the name, fall back to the product name.
-            const extra = productExtraParts(p.productName ?? "", p.brandName, p.modelName)
-            const title = extra.length === 2 ? extra.join(" · ") : [p.productName, ...extra].filter(Boolean).join(" · ")
+            const title = fullProductName(p.productName, p.brandName, p.modelName)
             const subtitle =
               [
                 p.boughtAt ? t("customers.detail.productCard.bought", { date: formatDate(p.boughtAt) }) : null,

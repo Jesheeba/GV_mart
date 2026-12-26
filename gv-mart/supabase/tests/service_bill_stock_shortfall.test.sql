@@ -50,18 +50,22 @@ begin
   perform pg_temp.chk('AC1 spares-used rows for all three', (select count(*) from service_spares_used where visit_id = v_v) = 3);
   perform pg_temp.chk('AC1 zero-stock spare: no stock row made, no movement row',
     not exists (select 1 from inventory where item_id = v_sp_zero) and not exists (select 1 from inventory_movements where item_id = v_sp_zero));
-  select count(*) into v_n from notifications where org_id = v_org and type = 'spare_billed_no_stock';
-  perform pg_temp.chk('AC1 one no-stock notification for staff naming the spare',
-    v_n = 1 and exists (select 1 from notifications where org_id = v_org and type = 'spare_billed_no_stock' and role = 'operation_admin'
-                         and ref_id = v_v and body like '%billed 1 x __TEST_ bss zero with no van or warehouse stock recorded%'),
-    (select string_agg(body, ' | ') from notifications where org_id = v_org and type = 'spare_billed_no_stock'));
+  -- 20270311100000: one 'spare_not_own_stock' alert per bill for operation_admin AND master, ref = ticket (was a
+  -- per-line operation_admin-only 'spare_billed_no_stock' with ref = visit).
+  select count(*) into v_n from notifications where org_id = v_org and type = 'spare_not_own_stock';
+  perform pg_temp.chk('AC1 one no-stock notification per role (operation_admin + master) naming the spare',
+    v_n = 2
+    and (select count(*) from notifications where org_id = v_org and type = 'spare_not_own_stock' and ref_id = v_tk
+           and role in ('operation_admin', 'master') and body like '%1 x __TEST_ bss zero (no stock recorded, nothing taken - correct its stock)%') = 2,
+    (select string_agg(body, ' | ') from notifications where org_id = v_org and type = 'spare_not_own_stock'));
   perform pg_temp.chk('AC2 van spare still taken from the van first (2 -> 1), reason service_use_van',
     (select stock_qty from technician_stock_levels where technician_id = v_t and item_id = v_sp_van) = 1
     and exists (select 1 from inventory_movements where item_id = v_sp_van and change_qty = -1 and reason = 'service_use_van'));
   perform pg_temp.chk('AC2 warehouse spare still taken from the warehouse (5 -> 4), reason service_use_shortfall + its notification',
     (select stock_qty from inventory where item_id = v_sp_wh and location = 'warehouse') = 4
     and exists (select 1 from inventory_movements where item_id = v_sp_wh and change_qty = -1 and reason = 'service_use_shortfall')
-    and exists (select 1 from notifications where org_id = v_org and type = 'spare_use_shortfall'));
+    and exists (select 1 from notifications where org_id = v_org and type = 'spare_not_own_stock' and ref_id = v_tk
+                  and body like '%1 x __TEST_ bss wh (taken from the warehouse)%' and body not like '%__TEST_ bss van%'));
 
   -- AC3 (positive): with the bill landed, OTP (no code) closes the visit
   perform pg_temp.as_user(v_p);

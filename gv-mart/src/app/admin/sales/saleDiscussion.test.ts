@@ -6,8 +6,6 @@ import { discussionComplete, discussionGaps, reviewComplete, reviewToLog, needsA
 const line = (category: CartProductLine["category"]): CartProductLine => ({
   productId: `p-${category}`,
   name: "P",
-  brandName: "B",
-  modelName: "M",
   category,
   price: 100,
   qty: 1,

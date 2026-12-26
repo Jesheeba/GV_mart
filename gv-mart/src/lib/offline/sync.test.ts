@@ -9,6 +9,7 @@ const h = vi.hoisted(() => {
   const write = vi.fn() // every table write: (table, row-or-patch) => { error }
   const coll = (pred: (j: OutboxJob) => boolean) => ({
     first: async () => jobs.find(pred),
+    toArray: async () => jobs.filter(pred),
     count: async () => jobs.filter(pred).length,
     sortBy: async () => jobs.filter(pred).sort((a, b) => a.createdAt - b.createdAt),
     modify: async (change: Partial<OutboxJob> | ((j: OutboxJob) => void)) => {
@@ -200,7 +201,7 @@ describe("stuck jobs come back on their own (AC2)", () => {
     h.rpc.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: REFUSED })
     await requeueStuckJobs()
     await flushOutbox()
-    expect(h.rpc).toHaveBeenCalledTimes(2)
+    expect(h.rpc.mock.calls.filter((c) => c[0] === "create_service_invoice")).toHaveLength(2)
     expect(h.jobs).toHaveLength(1)
     expect(h.jobs[0]).toMatchObject({ id: 2, status: "stuck", attempts: 9 })
   })
@@ -240,5 +241,62 @@ describe("closing a visit sends the whole visit (AC5)", () => {
     h.rpc.mockResolvedValue({ error: null })
     expect(await flushVisitBill("v1")).toEqual({ sent: true })
     expect(h.jobs).toMatchObject([{ id: 1, status: "stuck" }])
+  })
+})
+
+describe("the office is told about work the phone cannot send (unsent-work-report AC8-AC9)", () => {
+  const reports = () => h.rpc.mock.calls.filter((c) => c[0] === "report_technician_unsent_work")
+  let clock = Date.now() + 24 * 60 * 60_000 // ahead of any report an earlier test made in real time
+  beforeEach(() => {
+    clock += 60 * 60_000 // past the 15-min report limit left by any earlier test
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(clock)
+    h.rpc.mockResolvedValue({ error: null })
+    return () => vi.useRealTimers()
+  })
+
+  it("AC8 a stuck bill is reported with its figures and ticket link", async () => {
+    h.jobs.push(
+      startJob(1, "v1", "stuck", { lastError: REFUSED.message, attempts: 9 }),
+      billJob(2, "v1", "stuck", { lastError: FK_MISSING.message, payload: { ...BILL, visitId: "v1", customSpares: [{ name: "tap", qty: 1, price: 75 }], amountPaid: 500 } })
+    )
+    await flushOutbox()
+    expect(reports()).toHaveLength(1)
+    expect(reports()[0][1]).toEqual({
+      p_items: [
+        { kind: "service_visit.start", visit_id: "v1", ticket_id: "t1", attempts: 9, last_error: REFUSED.message },
+        { kind: "service_invoice.create", visit_id: "v1", ticket_id: null, attempts: 8, last_error: FK_MISSING.message, service_charge: 350,
+          spares: [{ spare_id: "s1", qty: 1 }], custom_spares: [{ name: "tap", qty: 1, price: 75 }], payment_method: "cash", amount_paid: 500 },
+      ],
+    })
+  })
+
+  it("AC8 a bill failing for over 30 minutes (weak signal) is reported; one failing for 5 minutes is not", async () => {
+    h.jobs.push(billJob(1, "v1", "failed", { firstFailedAt: Date.now() - 5 * 60_000, nextRetryAt: Date.now() + 60_000 }))
+    await flushOutbox()
+    expect(reports()).toHaveLength(0)
+    h.jobs[0].firstFailedAt = Date.now() - 31 * 60_000
+    await flushOutbox()
+    expect(reports()).toHaveLength(1)
+  })
+
+  it("AC9 at most one report per 15 minutes; location pings are never reported", async () => {
+    h.jobs.push(job(1, "location.ping", { lat: 1, lng: 2 }, "stuck"))
+    await flushOutbox()
+    expect(reports()).toHaveLength(0)
+    h.jobs.push(billJob(2, "v1", "stuck"))
+    await flushOutbox()
+    await flushOutbox()
+    expect(reports()).toHaveLength(1)
+    vi.setSystemTime(Date.now() + 16 * 60_000)
+    await flushOutbox()
+    expect(reports()).toHaveLength(2)
+  })
+
+  it("AC9 a failed report never breaks the flush", async () => {
+    h.jobs.push(billJob(1, "v1", "stuck"), billJob(2, "v2"))
+    h.rpc.mockImplementation(async (name: string) => (name === "report_technician_unsent_work" ? Promise.reject(new TypeError("Load failed")) : { error: null }))
+    await expect(flushOutbox()).resolves.toBeUndefined()
+    expect(h.jobs.map((j) => j.id)).toEqual([1])
   })
 })

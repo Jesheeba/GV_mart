@@ -17,11 +17,12 @@ import type { InventoryListItem, ItemType } from "@/services/inventory"
 // widths are fractional grid tracks (design-template-decoded.html line
 // 1179: Item/Brand/Stock/Min/Level/Status), which a real <table> can't
 // express; mirrors the grid-div pattern TicketsListPage/SalesListPage use.
+// Technician stock 1.2: Warehouse (editable) / With technicians / Total replace the old Location + Stock tracks.
 const TABLE_GRID_COLS =
-  "grid-cols-[minmax(170px,2fr)_minmax(90px,1fr)_minmax(70px,0.7fr)_minmax(90px,0.9fr)_minmax(120px,0.9fr)_minmax(120px,1.4fr)_minmax(90px,1fr)]"
+  "grid-cols-[minmax(170px,2fr)_minmax(90px,1fr)_minmax(90px,0.9fr)_minmax(90px,0.8fr)_minmax(60px,0.6fr)_minmax(120px,0.9fr)_minmax(120px,1.4fr)_minmax(90px,1fr)]"
 // Products tab only: one extra read-only track (installation charge) before Status.
 const TABLE_GRID_COLS_PRODUCT =
-  "grid-cols-[minmax(170px,2fr)_minmax(90px,1fr)_minmax(70px,0.7fr)_minmax(90px,0.9fr)_minmax(120px,0.9fr)_minmax(120px,1.4fr)_minmax(110px,0.9fr)_minmax(90px,1fr)]"
+  "grid-cols-[minmax(170px,2fr)_minmax(90px,1fr)_minmax(90px,0.9fr)_minmax(90px,0.8fr)_minmax(60px,0.6fr)_minmax(120px,0.9fr)_minmax(120px,1.4fr)_minmax(110px,0.9fr)_minmax(90px,1fr)]"
 
 type StatusKey = "in" | "low" | "out"
 
@@ -70,7 +71,7 @@ export function InventoryTable({
   const { data: profile } = useProfile()
   const orgId = profile?.org_id
 
-  const { data: rows, isLoading, isError, refetch } = useInventoryList(orgId, itemType)
+  const { data: rows, isLoading, isError, refetch } = useInventoryList(orgId, itemType, true)
   const updateThresholds = useUpdateThresholds()
   const adjustStock = useAdjustStock()
   const setStandardTime = useSetItemStandardTime()
@@ -185,8 +186,9 @@ export function InventoryTable({
   const headers = [
     t("inventory.item"),
     t("inventory.brand"),
-    t("inventory.location"),
-    t("inventory.stock"),
+    t("inventory.warehouse"),
+    t("inventory.withTechnicians"),
+    t("inventory.total"),
     t("inventory.thresholds"),
     t("inventory.level"),
     ...(showInstallCharge ? [t("inventory.installationCharge")] : []),
@@ -298,17 +300,6 @@ export function InventoryTable({
                 ) : null}
               </span>
 
-              <span>
-                <span
-                  className={cn(
-                    "w-fit rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                    r.location === "van" ? "bg-accent/10 text-accent" : "bg-surface-alt text-text-muted"
-                  )}
-                >
-                  {t(`inventory.locationValues.${r.location}`)}
-                </span>
-              </span>
-
               {adjustingId === r.id ? (
                 <div className="flex flex-wrap items-center gap-1">
                   <span className="text-[13px] font-bold tabular-nums text-text">{r.stock_qty}</span>
@@ -328,16 +319,21 @@ export function InventoryTable({
                 </div>
               ) : (
                 <div className="flex items-center gap-1">
-                  <span className="text-[13px] font-bold tabular-nums text-text">{r.stock_qty}</span>
-                  <Button size="icon-xs" variant="ghost" title={t("inventory.adjustStock")} onClick={() => setAdjustingId(r.id)}>
-                    <Plus className="size-3 text-text-muted" />
-                    <Minus className="-ml-1.5 size-3 text-text-muted" />
-                  </Button>
+                  <span className="text-[13px] font-medium tabular-nums text-text">{r.stock_qty}</span>
+                  {r.hasWarehouseRow ? (
+                    <Button size="icon-xs" variant="ghost" title={t("inventory.adjustStock")} onClick={() => setAdjustingId(r.id)}>
+                      <Plus className="size-3 text-text-muted" />
+                      <Minus className="-ml-1.5 size-3 text-text-muted" />
+                    </Button>
+                  ) : null}
                 </div>
               )}
 
+              <span className="text-[13px] font-medium tabular-nums text-text-muted">{r.withTechnicians}</span>
+              <span className="text-[13px] font-bold tabular-nums text-text">{r.total}</span>
+
               {editingId === r.id ? (
-                // Spans the Min + Level tracks (col 4-5) — the level bar isn't
+                // Spans the Min + Level tracks (col 6-7) — the level bar isn't
                 // meaningful mid-edit, so it's suppressed below for this row
                 // to give the two threshold inputs room without wrapping.
                 <div className="col-span-2 flex flex-col gap-0.5 pr-4">
@@ -363,9 +359,11 @@ export function InventoryTable({
                       {r.min_stock}
                       <span className="text-text-muted/60">/{r.max_stock}</span>
                     </span>
-                    <Button size="icon-xs" variant="ghost" title={t("inventory.thresholds")} onClick={() => startEdit(r)}>
-                      <Pencil className="size-3" />
-                    </Button>
+                    {r.hasWarehouseRow ? (
+                      <Button size="icon-xs" variant="ghost" title={t("inventory.thresholds")} onClick={() => startEdit(r)}>
+                        <Pencil className="size-3" />
+                      </Button>
+                    ) : null}
                   </div>
 
                   <span className="pr-4.5">
@@ -392,6 +390,9 @@ export function InventoryTable({
         })
       )}
       </div>
+      {!isError && !isLoading && visibleRows.length > 0 ? (
+        <p className="border-t border-border px-5.5 py-2 text-[11px] text-text-muted">{t("inventory.levelUsesWarehouse")}</p>
+      ) : null}
 
       {complaintsItem ? (
         <ProductComplaintsPanel

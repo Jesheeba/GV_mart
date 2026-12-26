@@ -309,12 +309,14 @@ export async function createStaff(input: CreateStaffInput): Promise<{ id: string
 export type InstallationCreditListItem = InstallationCreditRow & {
   technicians: { id: string; profiles: { full_name: string } | null } | null
   products: { name: string } | null
+  // delivery hand-over D5: delivery-only job pay rides on the same credits (no product)
+  service_tickets: { type: string } | null
 }
 
 export async function listInstallationCredits(orgId: string, status?: InstallationCreditRow["status"]): Promise<InstallationCreditListItem[]> {
   let q = supabase
     .from("installation_incentive_credits")
-    .select("*, technicians(id, profiles(full_name)), products(name)")
+    .select("*, technicians(id, profiles(full_name)), products(name), service_tickets(type)")
     .eq("org_id", orgId)
     .order("created_at", { ascending: false })
     .limit(200)

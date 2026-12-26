@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest"
 import {
+  returnLinesBlock,
+  type ReturnDraftLine,
   discountNeedsApproval,
   enquiryLeadSchema,
   isDiscountBlocked,
   roChecklistSchema,
   servicePaymentSchema,
-  spareHandoverDiscrepancySchema,
+  handoverAcceptBlock,
 } from "./technician"
 
 describe("isDiscountBlocked", () => {
@@ -213,39 +215,73 @@ describe("enquiryLeadSchema", () => {
   })
 })
 
-// Requirement 2 (dispute flagging, 2026-11-14 gap fix).
-describe("spareHandoverDiscrepancySchema", () => {
-  it("accepts a received quantity lower than the given quantity", () => {
-    const result = spareHandoverDiscrepancySchema(5).safeParse({ receivedQty: "3", note: "short by 2" })
-    expect(result.success).toBe(true)
-    if (result.success) expect(result.data.receivedQty).toBe(3)
-  })
+// technician stock 1.1 — bug 1: Accept is disabled with a reason until the hand-over can really go.
+describe("handoverAcceptBlock", () => {
+  const ok = { adminSigned: true, techSign: "data:image/png;base64,x", lines: [{ id: "l1", given: 4, received: 4 }] }
 
-  it("accepts a received quantity higher than the given quantity", () => {
-    expect(spareHandoverDiscrepancySchema(5).safeParse({ receivedQty: "7" }).success).toBe(true)
+  it("B1 blocks while the office has not signed", () => {
+    expect(handoverAcceptBlock({ ...ok, adminSigned: false })).toBe("technician.spareHandover.blockOfficeNotSigned")
   })
-
-  it("rejects a received quantity equal to the given quantity (nothing to report)", () => {
-    const result = spareHandoverDiscrepancySchema(5).safeParse({ receivedQty: "5" })
-    expect(result.success).toBe(false)
-    if (!result.success) expect(result.error.issues[0]?.message).toBe("technician.spareHandover.receivedQtyMatches")
+  it("blocks a hand-over with no lines", () => {
+    expect(handoverAcceptBlock({ ...ok, lines: [] })).toBe("technician.spareHandover.noItems")
   })
-
-  it("rejects a negative received quantity", () => {
-    expect(spareHandoverDiscrepancySchema(5).safeParse({ receivedQty: "-1" }).success).toBe(false)
+  it("blocks received more than given, negative, blank or a fraction", () => {
+    for (const received of [5, -1, null, 1.5]) {
+      expect(handoverAcceptBlock({ ...ok, lines: [{ id: "l1", given: 4, received }] })).toBe("technician.spareHandover.blockQty")
+    }
   })
-
-  it("rejects a missing received quantity", () => {
-    expect(spareHandoverDiscrepancySchema(5).safeParse({}).success).toBe(false)
+  it("blocks until the technician signs", () => {
+    expect(handoverAcceptBlock({ ...ok, techSign: null })).toBe("technician.errors.signatureRequired")
   })
-
-  it("accepts a zero received quantity (received none at all) as a valid dispute", () => {
-    const result = spareHandoverDiscrepancySchema(5).safeParse({ receivedQty: "0" })
-    expect(result.success).toBe(true)
-    if (result.success) expect(result.data.receivedQty).toBe(0)
+  it("allows received less than given, including 0 (difference goes to the office)", () => {
+    expect(handoverAcceptBlock({ ...ok, lines: [{ id: "l1", given: 4, received: 0 }, { id: "l2", given: 2, received: 1 }] })).toBeNull()
   })
+  it("allows the full quantity once both have signed", () => {
+    expect(handoverAcceptBlock(ok)).toBeNull()
+  })
+})
 
-  it("the note is optional", () => {
-    expect(spareHandoverDiscrepancySchema(5).safeParse({ receivedQty: "3" }).success).toBe(true)
+// Technician stock 1.3 — return lines (technician request + office direct entry), same rules as the server.
+describe("returnLinesBlock", () => {
+  const available = new Map([["spare:s1", 5], ["gift:g1", 1]])
+  const line = (patch: Partial<ReturnDraftLine> = {}): ReturnDraftLine => ({ itemKey: "spare:s1", qty: 1, reason: "unused", note: "", photo: null, ...patch })
+  const block = (lines: ReturnDraftLine[], sign: string | null = "data:T", signRequired = true) => returnLinesBlock({ lines, available, sign, signRequired })
+
+  it("a valid unused line with a signature passes", () => expect(block([line()])).toBeNull())
+  it("no line / no item picked", () => {
+    expect(block([])).toBe("technician.returnStock.block.item")
+    expect(block([line({ itemKey: "" })])).toBe("technician.returnStock.block.item")
+  })
+  it("quantity 0 or a fraction is blocked", () => {
+    expect(block([line({ qty: 0 })])).toBe("technician.returnStock.block.qty")
+    expect(block([line({ qty: 1.5 })])).toBe("technician.returnStock.block.qty")
+  })
+  it("reason must be chosen", () => expect(block([line({ reason: "" })])).toBe("technician.returnStock.block.reason"))
+  it("damaged needs a photo or a note (blank note does not count)", () => {
+    expect(block([line({ reason: "damaged", note: "   " })])).toBe("technician.returnStock.block.damaged")
+    expect(block([line({ reason: "damaged", note: "cracked" })])).toBeNull()
+    expect(block([line({ reason: "damaged", photo: "data:P" })])).toBeNull()
+  })
+  it("same item + reason twice is blocked; same item as unused + damaged is fine", () => {
+    expect(block([line(), line()])).toBe("technician.returnStock.block.duplicate")
+    expect(block([line({ qty: 2 }), line({ reason: "damaged", note: "x", qty: 3 })])).toBeNull()
+  })
+  it("over-return: unused + damaged of one item summed against what is free (5)", () => {
+    expect(block([line({ qty: 3 }), line({ reason: "damaged", note: "x", qty: 3 })])).toBe("technician.returnStock.block.overHeld")
+    expect(block([line({ itemKey: "spare:none", qty: 1 })])).toBe("technician.returnStock.block.overHeld")
+  })
+  it("note over 1000 characters is blocked", () => expect(block([line({ note: "x".repeat(1001) })])).toBe("technician.returnStock.block.noteTooLong"))
+  it("technician must sign; office direct entry needs no signature", () => {
+    expect(block([line()], null)).toBe("technician.errors.signatureRequired")
+    expect(block([line()], null, false)).toBeNull()
+  })
+  // [tester] edge cases
+  it("an item no longer in his stock (not in the free map) is blocked as over-return", () =>
+    expect(block([line({ itemKey: "product:gone" })])).toBe("technician.returnStock.block.overHeld"))
+  it("damaged with a photo and no note passes (photo OR note rule)", () =>
+    expect(block([line({ reason: "damaged", photo: "data:image/jpeg;base64,P" })])).toBeNull())
+  it("exactly what is free passes; one more is blocked (gift 1 free)", () => {
+    expect(block([line({ itemKey: "gift:g1", qty: 1 })])).toBeNull()
+    expect(block([line({ itemKey: "gift:g1", qty: 2 })])).toBe("technician.returnStock.block.overHeld")
   })
 })

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { productSearchLabel } from "@/lib/productSearch"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -94,7 +95,7 @@ function SpareEnquiryProductRow({
           value={row.productId}
           onChange={(e) => {
             const p = categoryProducts.find((x) => x.id === e.target.value)
-            const label = p ? [p.name, p.brands?.name, p.models?.name].filter(Boolean).join(" · ") : ""
+            const label = p ? productSearchLabel(p) : ""
             onChange({ productId: e.target.value, productLabel: label, customProductName: e.target.value ? "" : row.customProductName, spareId: "", spareLabel: "", manualSpare: false })
           }}
           className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none"
@@ -102,7 +103,7 @@ function SpareEnquiryProductRow({
           <option value="">{t("customerApp.spareEnquiry.selectProductPlaceholder")}</option>
           {categoryProducts.map((p) => (
             <option key={p.id} value={p.id}>
-              {[p.name, p.brands?.name, p.models?.name].filter(Boolean).join(" · ")}
+              {productSearchLabel(p)}
             </option>
           ))}
         </select>

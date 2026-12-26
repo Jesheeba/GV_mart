@@ -47,7 +47,8 @@ import { formatDateTime } from "@/lib/formatDate"
 import { useToast } from "@/components/ui/toast-context"
 import { getConflictAppointmentInfo } from "@/services/service"
 import { TicketTypeBadge } from "./TicketBadges"
-import { productExtraParts, productMatchesQuery, productSearchLabel } from "@/lib/productSearch"
+import { fullProductName } from "@/lib/productSearch"
+import { ProductPicker } from "@/components/shared/ItemPicker"
 import { useReworkCandidate } from "@/hooks/useRework"
 
 function todayInput() {
@@ -116,7 +117,6 @@ export function NewComplaintPage() {
   const [equipmentMode, setEquipmentMode] = useState<"owned" | "new" | "notInInventory">("owned")
   const [selectedOwnedProductId, setSelectedOwnedProductId] = useState("")
   const [newProductId, setNewProductId] = useState("")
-  const [newProductSearch, setNewProductSearch] = useState("")
   const [unlistedProductName, setUnlistedProductName] = useState("")
   const [notInInventoryDialogOpen, setNotInInventoryDialogOpen] = useState(false)
   const { data: products } = productsHooks.useList(orgId)
@@ -150,12 +150,9 @@ export function NewComplaintPage() {
 
   // Product first (2026-11-30, owner): every product row has exactly one brand + model, so they
   // follow from the product instead of being picked by hand. Skip/Revoke (20260923): active-only.
-  const productSuggestions = useMemo(
-    () =>
-      (products ?? []).filter(
-        (p) => p.is_active && matchesCategoryFilter(p.product_category_id, categoryFilter) && productMatchesQuery(p, newProductSearch)
-      ),
-    [products, newProductSearch, categoryFilter]
+  const pickableProducts = useMemo(
+    () => (products ?? []).filter((p) => p.is_active && matchesCategoryFilter(p.product_category_id, categoryFilter)),
+    [products, categoryFilter]
   )
   const newProduct = (products ?? []).find((p) => p.id === newProductId)
 
@@ -315,7 +312,6 @@ export function NewComplaintPage() {
     setEquipmentMode("owned")
     setSelectedOwnedProductId("")
     setNewProductId("")
-    setNewProductSearch("")
     setUnlistedProductName("")
     detailsForm.reset(EMPTY_COMPLAINT_DETAILS)
     appointmentForm.reset({ scheduledDate: todayInput(), unavailableWindows: [], autoAssign: true, technicianId: "" })
@@ -564,8 +560,8 @@ export function NewComplaintPage() {
                       selectedOwnedProductId === o.productId ? "border-accent bg-accent-soft" : "border-border"
                     }`}
                   >
-                    <span className="font-medium text-text">{o.productName}</span>{" "}
-                    <span className="text-text-muted">{[...productExtraParts(o.productName ?? "", o.brandName, o.modelName), ...(o.categoryName ? [o.categoryName] : [])].join(" · ")}</span>
+                    <span className="font-medium text-text">{fullProductName(o.productName, o.brandName, o.modelName)}</span>{" "}
+                    <span className="text-text-muted">{o.categoryName}</span>
                   </button>
                 ))}
               </div>
@@ -598,36 +594,16 @@ export function NewComplaintPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="new-complaint-product">{t("service.newComplaint.product")}</Label>
-                <Autocomplete
+                <ProductPicker
                   id="new-complaint-product"
-                  value={newProduct ? productSearchLabel(newProduct) : newProductSearch}
-                  onChange={(v) => {
-                    setNewProductSearch(v)
-                    setNewProductId("")
-                  }}
-                  onSelect={(p) => {
-                    setNewProductId(p.id)
-                    setNewProductSearch("")
-                  }}
-                  suggestions={productSuggestions}
-                  openOnFocus
+                  products={pickableProducts}
+                  value={newProductId}
+                  onChange={setNewProductId}
                   placeholder={t("service.newComplaint.productSearchPlaceholder")}
-                  icon={<Search className="size-4" />}
-                  emptyMessage={t("common.noData")}
-                  getKey={(p) => p.id}
-                  getLabel={(p) => productSearchLabel(p)}
                   inputClassName="h-10"
+                  // The new product may be in another category than the filter: clear it so the pick shows.
+                  quickAdd={{ orgId, onAdded: (item) => { setCategoryFilter(""); setNewProductId(item.id) } }}
                 />
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="new-complaint-brand">{t("service.newComplaint.brand")}</Label>
-                  <Input id="new-complaint-brand" readOnly tabIndex={-1} value={newProduct?.brands?.name ?? ""} placeholder={t("common.notSet")} className="h-10 bg-surface-alt" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="new-complaint-model">{t("service.newComplaint.model")}</Label>
-                  <Input id="new-complaint-model" readOnly tabIndex={-1} value={newProduct?.models?.name ?? ""} placeholder={t("common.notSet")} className="h-10 bg-surface-alt" />
-                </div>
               </div>
             </div>
           )}

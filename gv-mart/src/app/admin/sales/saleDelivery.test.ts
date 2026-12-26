@@ -21,8 +21,6 @@ import {
 const line = (price: number, over: Partial<CartProductLine> = {}): CartProductLine => ({
   productId: `p-${price}`,
   name: "P",
-  brandName: "B",
-  modelName: "M",
   category: "ro",
   price,
   qty: 1,

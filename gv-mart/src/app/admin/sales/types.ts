@@ -4,9 +4,8 @@ import type { Enums } from "@/types/database"
 
 export type CartProductLine = {
   productId: string
+  /** the one full product name (product-one-name) */
   name: string
-  brandName: string
-  modelName: string
   category: Enums<"brand_category">
   price: number
   qty: number

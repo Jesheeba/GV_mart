@@ -1,8 +1,78 @@
 # MEMORY — build-docs project memory
 
+## Decisions 2026-12-22 (delivery hand-over, step F)
+- Units = every unit of the delivery ticket's sale (`coalesce(source_invoice_id, invoice_id)`): each active warranty + one row per unit sold without warranty. The sale does not store which lines were ticked for delivery, so the office form starts with all ticked and unticks what is not going.
+- Serial rules applied inline (not via `set_warranty_serial`): it lets only master / sales_admin change serials and operation_admin hands over. Empty -> filled, same -> confirmed, different -> master only, never one on another active warranty; audit_log row per change. Serial required for warranty units.
+- Stock moves on technician accept (D6). Source technician_stock: his stock -1, warehouse +1 (movement `delivery_from_technician`). Warehouse source: nothing moves.
+- Reassignment (no open appointment of that technician on the ticket) voids the hand-over and clears `delivery_picked_up_at/by`. Fix round 2026-12-22 (CHANGES the doc's 'accepted -> return via step C'): NO stock moves, accepted or not, either source. Why: the units are sold (sale took them off the warehouse; an accept from his stock already put one back). The old stock-back (his +1, warehouse -1 with D2 floor) gave a false recount alert when the warehouse was 0 and the step C return then counted a sold unit in the warehouse. Alert (ops + master) says: collect them from him (or he passes them to the new technician), hand over again from the warehouse. Movement `delivery_back_to_technician` removed.
+- `_release_unstarted_jobs` (break / vehicle / not checked in / check-out) re-issued (20270130130000 prosrc md5 19737c10 pinned): skips a delivery whose products he accepted, like rework. A pending (not accepted) delivery is still released and its hand-over voided.
+- D5 'Delivery pay to approve' notice goes to operation_admin AND master; approval stays master-only (`approve_installation_credit`).
+- Admin panel: legacy pick-up (old tap, no hand-over) shows 'Picked up at ... (before hand-over records)' and hides the form; a serial a warranty already has is read-only unless master / sales_admin.
+- Open for owner: `cancel_sale` cancels only open/assigned tickets; a sale cancelled while the delivery is in_progress keeps the ticket + accepted hand-over alive (no ticket_cancelled void). Options: include in_progress delivery tickets, or refuse cancel while a delivery is in progress.
+- Known pre-existing gap: 13 outbox kinds have no `technician.sync.jobKind` label (listed in outboxContract.test.ts); new kinds must have one.
+- DEVIATION from the feature doc: a CANCELLED ticket/sale voids the hand-over WITHOUT moving stock. Sale cancellation restocks through Returns -> Cancellations ("Add to inventory"); doing the step C return too would count the unit twice. Alert tells the office to record it there.
+- Close gate: `verify_visit_otp` + `admin_override_visit_completion` refuse `handover_missing`, AND a BEFORE UPDATE OF status trigger refuses completing a delivery ticket with no pick-up (create_service_invoice completes the ticket before the OTP step; same pattern as the old-unit trade-in trigger). Legacy tickets picked up with the old tap pass.
+- `tech_mark_delivery_picked_up` no longer records anything: returns the accepted time, else refuses `handover_required`.
+- D5: `settings.delivery_job_pay` (0 = off). Credit made by an AFTER UPDATE OF status trigger on delivery-only tickets (type delivery) completed with a technician visit: one pending `installation_incentive_credits` row (product null), master approves/voids it, `compute_incentives` sums it with installation credits (incentives_earned credit_source 'installation_ticket'). No parallel payroll path; create_service_invoice not re-issued.
+- Office can cancel a PENDING hand-over (wrong unit) - `cancel_delivery_handover`.
+
+## Decisions 2026-12-22 (technician-stock 1.5 suggested quantities, step E)
+- "Use" = movements `service_use_van` + `service_use_shortfall` with his technician_id in the last 30 days (rolling, now() - 30 days). Shortfall counts: he fitted the part, it just came from the warehouse - that is exactly what he should carry. `service_use_no_stock` writes no movement, so it is not counted (known gap); typed spares are inactive rows and excluded.
+- Spares only (owner spec); products / gifts are not suggested.
+- Suggest never overwrites the office's work: filled lines (and their qty) stay, blank lines go, only spares not on the form are added. Technician picker locked while the request runs, so the answer matches the technician on the form.
+- Technician cannot call it (ops staff only), even for himself.
+- Fix round: stock on his PENDING hand-overs (not accepted yet, so not in his balance under D1/D6) is subtracted too (`on_the_way`), else a second Suggest re-offers the same stock. A flagged pending line counts what he said he received. Cancelled / confirmed do not count (confirmed is already in balance). Requested-but-not-received returns are NOT subtracted (still in his balance) - open for lead.
+- Fix round: item lines + Add item are locked (fieldset) while Suggest loads, so the merge uses the lines as they were and no edit is lost. Line note shows the suggested qty and is linked to the qty box (aria-describedby).
+- Open for owner/lead: `service_use_no_stock` bills (no movement) are not counted, so heavy no-stock billers get low suggestions. Not changed.
+
+## Decisions 2026-12-22 (technician-stock 1.4 disputes + ledger, step D)
+- Dispute close = record only (resolved_at / by / note, note required <= 500, ops staff, accepted hand-over, line still short). No stock moves: the part not received never left the warehouse. `resolved_by` no FK (profiles embed ambiguity).
+- Ledger view keeps its old column names (`spare_id/spare_name/spare_sku` = item id/name/sku of any type) and `qty_returned` = unused + damaged; `qty_damaged` + `item_type` appended. Reason: old SQL tests + readers keep working; handed - used - returned = balance holds.
+- Known gap kept (pre-existing, 20261114100000 design): `qty_used` also counts `service_use_shortfall` (parts billed from the warehouse), so a technician with shortfall bills does not reconcile in the staff ledger. `my_stock_ledger` leaves shortfall out (not his stock). Owner/lead to decide whether the staff ledger should split it.
+- `my_stock_ledger`: IST days, default last 30, max 366, technician only; app keeps the last answer on the phone (`<techId>:ledger` in myStockCache).
+- `technician_stock_levels_write_ops` dropped after audit: every writer is SECURITY DEFINER (create/accept/confirm hand-over, create_service_invoice, create/receive return); low-stock trigger is definer. Select policies stay.
+- 24h alert `handover_pending` re-worded "waiting for technician to accept", deduped per role, to operation_admin + master; refresh_operational_alerts re-issued from live body (md5 67958225 pinned), only that block changed.
+- Inventory technician-only rows were already built in step B; step D only adds product/gift tests.
+- Fix round: `resolve_handover_dispute` refuses a line whose hand-over moved more than was received (sum of `spare_handover` movements <> sum of received per item): pre-step-A creates moved the full qty_given, so closing would hide an overstated balance. Office takes the part back with a return. Checked on movements, not `accepted_at`, so an old create accepted later is caught too.
+- Fix round: 24h alert for an old pending hand-over with no office signature says "waiting for office signature" (technician cannot accept it). One-time catch-up alert to master for already-alerted hand-overs accepted (live had 0 hand-over rows at step A build).
+- Fix round: `my_stock_ledger` limit = 366 calendar days including both ends (to - from <= 365).
+- Open (owner): Inventory header counts (total / low / out) still warehouse-only; items held only by technicians are listed but not counted there.
+
+## Decisions 2026-12-22 (technician-stock 1.3 returns, step C)
+- Spares-only gate on hand-over create LIFTED (owner D4): products, spares, gifts can be handed over and returned. Known gap: sales / service-to-sale / gift redemption still draw from the warehouse, so a product or gift handed to a technician must come back through a return (or the delivery hand-over, step F) - otherwise his balance stays and the warehouse dropped twice.
+- Damaged return rule: a photo OR a note (at least one). Reason: the camera can fail on site; a note is always possible. Office direct entry has no photo, so a note is needed there.
+- Return statuses requested -> received | rejected. Nothing moves until received; the office enters what actually came back per line (0..asked), the rest stays with the technician. Unused -> warehouse (movement `return_unused`); damaged -> written off (`return_damaged`, change -qty, warehouse untouched) + one alert to operation_admin and master. Rejecting moves nothing and needs a reason.
+- Open-request rule (request and direct entry): per item, qty <= balance minus his other open requests. One advisory lock per technician serialises requests + direct entries.
+- Offline replay key = phone-made request id (`spare_returns.request_key`, unique per technician). `rejected_by` has no FK (second FK to profiles would make embeds ambiguous).
+- Ops FOR ALL write policies on spare_returns / spare_return_items dropped; create_spare_return is now SECURITY DEFINER (same signature, old `{spare_id, qty_returned}` lines still accepted). `technician_stock_levels_write_ops` still exists (other invoker writers not audited yet).
+- Ledger view: "Returned" = unused + damaged (+ old `return` rows) so balance reconciles; separate Damaged column is step D.
+- Fix round (2026-12-22): OPEN QUESTION for owner - products/gifts handed over still double-count when sold / gifted (sales, service-to-sale, gift_logs trigger take from the warehouse). Developer did NOT re-add the gate (owner D4 stands); the hand-over form now shows a warning when a product or gift line is added ("take it back with a return before selling/giving it"). Owner to choose: (a) re-gate products/gifts until step F, or (b) keep D4 + warning (current build).
+- Delete guards: gift_has_references / product_has_references now also see technician stock, hand-over lines, return lines (+ gift movements), so an item a technician holds or one on a pending hand-over cannot be hard-deleted. Guards pinned to the 20260923100100 body md5 (repo text; live md5 not captured - no DB access).
+- Return photo and signatures must be `data:image/...` (server refuses outside URLs; admin shows the photo in a dialog, never as a link). Received returns get `date` = IST day received (the request day stays in created_at), so the daily stock log is right.
+- Rollback keeps step C's ledger view (superset) and folds qty_received into qty_returned before dropping columns; also aborts while a pending hand-over has product/gift lines.
+
+## Decisions 2026-12-22 (technician-stock 1.1 fix round)
+- Hand-over create is SPARES ONLY for now (developer call on a QA finding; owner to confirm). Reason: nothing takes a product or gift back out of `technician_stock_levels` (sales, service-to-sale and gift redemption draw from the warehouse; returns and `create_service_invoice` are spare-only), so a product hand-over would leave a phantom balance and the warehouse would drop twice. Lift the gate in create_spare_handover + the admin ITEM_TYPES list in the step that makes those paths draw from technician stock. Owner D4 (any item) is deferred, not dropped.
+- Ops can no longer write `spare_handovers` / `spare_handover_items` directly (FOR ALL policies dropped): with stock moving on accept, re-opening a confirmed row would move stock twice. `admin_sign_spare_handover` is now definer, pending + unsigned only, never confirms.
+- Offline accept: the screen says "saved on your phone, sent when online" and marks the hand-over as waiting to send (outbox lookup), never "stock moved".
+## Decisions 2026-12-22 (technician-unsent-work-report)
+- Owner "fix them" = approval of the office-visibility step. Alerts go to operation_admin + master (master page lists role=master only). Only visit/bill/AMC-sale/convert jobs are reported, never location pings, so the alert stays about money and jobs. 20270302100000 LIVE.
+- G.PRIYA (#5) went back to open at 11:20 IST 22 Dec: dispatch tick released it because Aakash had not checked in that day (by design, not a bug).
+
 ## Decisions 2026-12-21 (technician-sync-reliability)
 - Owner: last 3-4 services' spares + charges never reached the bill. Server shows the phone sent nothing (no failed requests); root cause is the outbox giving up (stuck) on weak signal and never retrying. Fix is app-only. A failure with no server answer never counts toward stuck; stuck jobs retry on every app open.
 - Open: the office cannot see what is still on a phone. Proposed (needs DB, owner not yet asked): phone reports its unsent jobs to the server so the office gets an alert with the figures.
+## Decisions 2026-12-21 (wa-wire-remaining-stages, approved; steps 1-3 built, nothing applied/deployed)
+- Owner: wire every remaining customer template except the job-completion OTP. Doc: features/wa-wire-remaining-stages.md.
+- AMC and warranty visit confirmation: 2 days before each visit. Visit no. = "k of n" within the contract or warranty (owner).
+- Paid service due = a completed paid service on an RO product + 3 months, sent 3 days before (owner: "3 months after").
+- Warranty service reminder only for a missed or cancelled visit (owner).
+- Found: scheduled warranty/rental visit tickets each fire `booked` ("complaint registered") at sale. AMC visits were already excluded by `WHEN (contract_id IS NULL)`.
+- Fix A changes only that WHEN clause, so `_milestone_ticket_notify` is untouched and `waOutboxSentGuard` needs no exception.
+- B/D/E run every tick outside quiet hours (not the daily slot), because the GitHub cron can fire at night.
+- The button handler runs before the supplier branch and the kill switch (same as STOP); the test phone is also a supplier.
+- Live wasi-webhook source = fa967188. A redeploy ships only 2 customer-visible bot changes (feature doc §9).
+- gvm_invoice_pdf / gvm_login_code still don't exist in Wasi; the owner creates them in the dashboard.
 
 ## Decisions 2026-12-21 (service-override-bill-check)
 - Owner: "yes block the office override OTP too". The override now needs the bill on the ticket, like the technician's OTP step. A visit whose bill is truly lost stays open (visible) until a bill is made; it can no longer be closed with no bill. 20270228100000 LIVE (md5 6a74fba1). Closes the open item below.
@@ -447,3 +517,16 @@
 - D4: customer-app login code needs a new Authentication template. Feature is OFF and unused, so not urgent; the owner creates it in the Wasi dashboard, then we map it.
 - D5: invoice PDF template `gvm_invoice_pdf` (Header = Document) is created by the owner in the Wasi dashboard; Wasi's API drops header fields. invoice-share already points at that name.
 - Only the two dispatcher functions are redeployed; the webhooks keep their 13 Oct build (it already includes delivery-status handling; redeploying would ship unrelated bot changes).
+
+## Decisions (2026-12-24) — one product name + quick-add everywhere
+- Owner: one full product name, no separate Brand/Model; "+ Add" wherever a product or spare is chosen.
+- Add allowed for master, sales_admin, operation_admin; New Sale and Rent out master only because opening stock is created there.
+- brand_id/model_id stay (tickets, reports, segments read them) and are filled by a DB trigger from the name.
+- Approved rename of existing products turned out unnecessary (all 34 names are already complete).
+## Decisions 2026-12-22 (technician-stock 1.2 own-stock switch)
+- Switch stored as `settings.technicians_own_stock_only` (same mechanism as other org toggles: settings column, master-only by `settings_write_master`, edited in Masters > Settings > Inventory). Technician app reads it from the cached settings row, so it works offline.
+- One alert per bill: new type `spare_not_own_stock` (operation_admin + master rows) lists every line not taken from his own stock, incl. typed spares. Replaces per-line `spare_use_shortfall` / `spare_billed_no_stock` and `custom_spare_billed` for new bills (old rows untouched).
+- Installation cap is per SALE (fix round): create_sale makes one ticket per cart line and a product may be on two lines, so a per-ticket cap leaked. New `service_tickets.source_invoice_id` (insert trigger copies invoice_id; billing overwrites invoice_id, not this; NO FK - a 2nd FK to invoices breaks PostgREST embeds). Units left = sold on the sale - logged on every installation ticket from that sale; no sale / product not on it = 1 per ticket. Back-fill: open installation tickets only (completed ones already lost the link). Advisory lock per sale while billing.
+- Inventory page lists warehouse rows + items only technicians hold (warehouse 0, no adjust/threshold controls). Other screens (sale stock gate, dashboard, limits) still get warehouse rows only (`includeTechnicianOnly` flag).
+- "My stock" in the job picker subtracts spares of bills for other visits still waiting in the outbox (stops two offline bills passing for the same held spare).
+- Deploy order: migration 20270311100000 before the app; rollback: app first. Settings save also leaves the switch out when the loaded settings row has no such column.

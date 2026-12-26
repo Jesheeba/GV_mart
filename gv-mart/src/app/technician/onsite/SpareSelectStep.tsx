@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
-import { Loader2, Plus, Search, TriangleAlert, Trash2 } from "lucide-react"
+import { Check, Loader2, Plus, Search, TriangleAlert, Trash2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -14,6 +14,7 @@ import { formatShortDate } from "@/lib/formatDate"
 import { cn } from "@/lib/utils"
 import { CUSTOM_SPARE_NAME_MAX, CUSTOM_SPARE_QTY_MAX, clampCustomSpareQty, cleanCustomSpareName, type CustomSpare } from "@/lib/customSpares"
 import { MinNumberInput } from "@/components/shared/MinNumberInput"
+import { ownStockShortfalls, type OwnStockSpare } from "@/lib/ownStock"
 
 // GV.md 1.1/D4: standardTimeMinutes (admin-set on the spare master) rides
 // along with each selection so the SOP step (next in the flow — see
@@ -219,6 +220,10 @@ export function SpareSelectStep({
   onChange,
   custom,
   onCustomChange,
+  myStock,
+  myStockFailed,
+  onRetryMyStock,
+  ownStockOnly,
 }: {
   orgId: string | undefined
   /** Issue-based spare suggestions (2026-08-06) — the job's complaint_type,
@@ -239,6 +244,13 @@ export function SpareSelectStep({
   /** Technician-added spares (not in inventory): kept apart from `selected` so they never seed SOP steps or stock; priced at the Invoice step. */
   custom: CustomSpare[]
   onCustomChange: (next: CustomSpare[]) => void
+  /** Technician stock 1.2: his own spare balances (undefined while loading), listed first. */
+  myStock: OwnStockSpare[] | undefined
+  myStockFailed: boolean
+  /** Reloads his stock after a failed load. */
+  onRetryMyStock: () => void
+  /** Master setting "Technicians bill only from own stock": search, suggestions and typed spares are hidden; more than held is blocked. */
+  ownStockOnly: boolean
 }) {
   const { t } = useTranslation()
   const [term, setTerm] = useState("")
@@ -247,6 +259,9 @@ export function SpareSelectStep({
   const results = useSpareSearch(orgId, term)
   const suggested = useSparesForComplaintType(complaintTypeId ?? undefined)
   const suggestedToShow = (suggested.data ?? []).filter((s) => !selected.some((sel) => sel.spareId === s.id))
+  // Only judged once his stock is known: unknown stock never blocks (the server re-checks every bill).
+  const shortById = new Map((myStock ? ownStockShortfalls(selected, myStock) : []).map((x) => [x.spareId, x]))
+  const heldById = new Map((myStock ?? []).map((m) => [m.spareId, m.held]))
 
   function addSpare(spare: { id: string; name: string; sku: string | null; price: number; standard_time_minutes: number | null }) {
     if (selected.some((s) => s.spareId === spare.id)) return
@@ -259,6 +274,10 @@ export function SpareSelectStep({
 
   function setQty(spareId: string, qty: number) {
     onChange(selected.map((s) => (s.spareId === spareId ? { ...s, qty: Math.max(1, qty) } : s)))
+  }
+
+  function addFromStock(m: OwnStockSpare) {
+    addSpare({ id: m.spareId, name: m.name, sku: m.sku, price: m.price, standard_time_minutes: m.standardTimeMinutes })
   }
 
   function remove(spareId: string) {
@@ -279,11 +298,55 @@ export function SpareSelectStep({
       <DuePartsWarningList orgId={orgId} customerId={customerId} visitId={visitId} />
       <Card className="gap-3">
         <p className="px-1 text-sm font-semibold text-text">{t("technician.onsite.spares.title")}</p>
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-text-muted" />
-          <Input value={term} onChange={(e) => setTerm(e.target.value)} placeholder={t("technician.onsite.spares.searchPlaceholder")} className="pl-10" />
+        <div className="space-y-1.5">
+          <p className="px-1 text-xs font-medium text-text-muted">{t("technician.onsite.spares.myStockTitle")}</p>
+          {myStockFailed && !myStock ? (
+            <div className="flex flex-wrap items-center gap-2 px-1">
+              <p role="alert" className={cn("text-xs", ownStockOnly ? "text-danger" : "text-warning")}>{t("technician.onsite.spares.myStockLoadFailed")}</p>
+              <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={onRetryMyStock}>
+                {t("technician.onsite.spares.myStockRetry")}
+              </Button>
+            </div>
+          ) : !myStock ? (
+            <div className="flex items-center gap-2 px-1 text-xs text-text-muted">
+              <Loader2 className="size-3.5 animate-spin" /> {t("common.loading")}
+            </div>
+          ) : myStock.length === 0 ? (
+            <p className="px-1 text-xs text-text-muted">{t("technician.onsite.spares.myStockEmpty")}</p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {myStock.map((m) => {
+                const picked = selected.some((sel) => sel.spareId === m.spareId)
+                return (
+                  <button
+                    key={m.spareId}
+                    type="button"
+                    aria-disabled={picked}
+                    onClick={() => addFromStock(m)}
+                    className={cn(
+                      "flex min-h-11 items-center gap-1 rounded-full border border-border bg-surface-alt px-3 py-2.5 text-xs font-medium text-text",
+                      picked ? "cursor-default border-accent/40" : "hover:border-accent hover:text-accent"
+                    )}
+                  >
+                    {picked ? <Check className="size-3 text-accent" /> : <Plus className="size-3" />}
+                    {m.name}
+                    <span className="text-text-muted">· {t("technician.onsite.spares.held", { qty: m.held })}</span>
+                    {picked ? <span className="sr-only">, {t("technician.onsite.spares.added")}</span> : null}
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
-        {!term.trim() && suggestedToShow.length > 0 ? (
+        {ownStockOnly ? (
+          <p className="px-1 text-xs text-text-muted">{t("technician.onsite.spares.ownStockOnly")}</p>
+        ) : (
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-text-muted" />
+            <Input value={term} onChange={(e) => setTerm(e.target.value)} placeholder={t("technician.onsite.spares.searchPlaceholder")} className="pl-10" />
+          </div>
+        )}
+        {ownStockOnly ? null : !term.trim() && suggestedToShow.length > 0 ? (
           <div className="space-y-1.5">
             <p className="px-1 text-xs font-medium text-text-muted">{t("technician.onsite.spares.suggestedTitle")}</p>
             <div className="flex flex-wrap gap-1.5">
@@ -303,7 +366,7 @@ export function SpareSelectStep({
           </div>
         ) : null}
 
-        {term.trim() ? (
+        {ownStockOnly ? null : term.trim() ? (
           <div className="max-h-48 space-y-1 overflow-auto rounded-xl border border-border">
             {results.isFetching ? (
               <div className="flex items-center gap-2 px-3.5 py-2.5 text-sm text-text-muted">
@@ -373,6 +436,9 @@ export function SpareSelectStep({
           </Button>
         )}
 
+        {ownStockOnly && custom.length > 0 ? (
+          <p role="alert" className="px-1 text-xs text-danger">{t("technician.onsite.spares.customBlocked")}</p>
+        ) : null}
         {custom.length > 0 ? (
           <div className="divide-y divide-border">
             {custom.map((c) => (
@@ -389,7 +455,7 @@ export function SpareSelectStep({
                     onValueChange={(qty) => onCustomChange(custom.map((x) => (x.id === c.id ? { ...x, qty: clampCustomSpareQty(qty) } : x)))}
                     className="h-8 w-16 px-2 text-center"
                   />
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t("common.remove")} onClick={() => onCustomChange(custom.filter((x) => x.id !== c.id))}>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t("technician.onsite.spares.removeItem", { name: c.name })} onClick={() => onCustomChange(custom.filter((x) => x.id !== c.id))}>
                     <Trash2 className="size-3.5 text-danger" />
                   </Button>
                 </div>
@@ -402,8 +468,12 @@ export function SpareSelectStep({
           <p className="px-1 text-xs text-text-muted">{t("technician.onsite.spares.noneSelected")}</p>
         ) : selected.length === 0 ? null : (
           <div className="divide-y divide-border">
-            {selected.map((s) => (
-              <div key={s.spareId} className="flex items-center justify-between gap-2 px-1 py-2">
+            {selected.map((s) => {
+              const short = shortById.get(s.spareId)
+              const held = heldById.get(s.spareId) ?? 0
+              return (
+              <div key={s.spareId} className="px-1 py-2">
+              <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-text">{s.name}</p>
                   <p className="text-xs text-text-muted">
@@ -415,16 +485,32 @@ export function SpareSelectStep({
                 <div className="flex shrink-0 items-center gap-2">
                   <MinNumberInput
                     value={s.qty}
+                    // Own stock only: cannot type past what he holds (a line he holds none of keeps its qty and is flagged below).
+                    max={ownStockOnly && myStock && held > 0 ? held : undefined}
                     aria-label={s.name}
+                    aria-invalid={!!short}
                     onValueChange={(qty) => setQty(s.spareId, qty)}
                     className="h-8 w-16 px-2 text-center"
                   />
-                  <Button type="button" variant="ghost" size="icon-sm" onClick={() => remove(s.spareId)}>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t("technician.onsite.spares.removeItem", { name: s.name })} onClick={() => remove(s.spareId)}>
                     <Trash2 className="size-3.5 text-danger" />
                   </Button>
                 </div>
               </div>
-            ))}
+              {short ? (
+                <p role={ownStockOnly ? "alert" : undefined} className={cn("mt-1 flex items-center gap-1 text-xs", ownStockOnly ? "text-danger" : "text-warning")}>
+                  <TriangleAlert className="size-3 shrink-0" />
+                  {t(
+                    short.held === 0
+                      ? ownStockOnly ? "technician.onsite.spares.overHeldNoneBlocked" : "technician.onsite.spares.overHeldNoneWarning"
+                      : ownStockOnly ? "technician.onsite.spares.overHeldBlocked" : "technician.onsite.spares.overHeldWarning",
+                    { name: s.name, held: short.held }
+                  )}
+                </p>
+              ) : null}
+              </div>
+              )
+            })}
           </div>
         )}
       </Card>

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next"
+import { productExtraParts, productSearchLabel } from "@/lib/productSearch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { Enums, Tables } from "@/types/database"
 
@@ -21,7 +22,7 @@ function resolveFieldValue(field: ComparisonField, product: CompareProduct, t: (
     case "category":
       return t(`customerApp.productEnquiry.compare.category.${product.category}`)
     case "brand":
-      return product.brands?.name ?? "—"
+      return productExtraParts("", product.brands?.name)[0] ?? "—"
     case "price_range":
       return `₹${product.price.toLocaleString("en-IN")}`
     default:
@@ -45,7 +46,7 @@ export function CompareTable({ fields, products }: { fields: ComparisonField[]; 
         <TableRow>
           <TableHead>{t("customerApp.productEnquiry.compare.field")}</TableHead>
           {products.map((p) => (
-            <TableHead key={p.id}>{p.name}</TableHead>
+            <TableHead key={p.id}>{productSearchLabel(p)}</TableHead>
           ))}
         </TableRow>
       </TableHeader>

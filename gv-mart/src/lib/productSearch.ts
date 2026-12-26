@@ -2,7 +2,7 @@
 // picker's point of view (New Sale, Quotations, Purchase) they're one thing:
 // "which product". This lets a search for "amaron" (a brand) surface its
 // products the same as searching the product's own name would.
-type ProductForSearch = {
+export type ProductForSearch = {
   name: string
   brands?: { name: string } | null
   models?: { name: string } | null
@@ -25,11 +25,15 @@ export function productExtraParts(name: string, brand?: string | null, model?: s
   )
 }
 
+/** Same, for rows that carry name / brand / model as plain strings. */
+export function fullProductName(name: string, brand?: string | null, model?: string | null): string {
+  return productSearchLabel({ name, brands: brand ? { name: brand } : null, models: model ? { name: model } : null })
+}
+
+/** The one full product name shown everywhere: product name, then model, then brand, nothing repeated (product-one-name). */
 export function productSearchLabel(p: ProductForSearch): string {
-  const parts = productExtraParts(p.name, p.brands?.name, p.models?.name)
-  const label = parts.length ? `${parts.join(" ")} — ${p.name}` : p.name
-  const category = p.product_categories?.name
-  return category ? `${label} · ${category}` : label
+  const withModel = [p.name, ...productExtraParts(p.name, p.models?.name)].join(" ")
+  return [withModel, ...productExtraParts(withModel, p.brands?.name)].join(" ")
 }
 
 /** True when every whitespace-separated word of `query` appears somewhere in `haystack`, in any order (case-insensitive). */

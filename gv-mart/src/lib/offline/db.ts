@@ -28,6 +28,12 @@ export type OutboxKind =
   | "issue.report"
   | "spare_handover.confirm"
   | "spare_handover.report_discrepancy"
+  // technician stock 1.1 (2026-12-21): accept_spare_handover, idempotent server-side (an accepted hand-over returns the same result)
+  | "spare_handover.accept"
+  // technician stock 1.3 (2026-12-22): request_spare_return, idempotent on requestId
+  | "spare_return.request"
+  // delivery hand-over (step F, 2026-12-22): accept_delivery_handover, idempotent server-side (an accepted one returns the same result)
+  | "delivery_handover.accept"
   | "service_visit.start"
   | "service_visit.image"
   | "service_visit.arrive"
@@ -136,6 +142,14 @@ export interface CachedSettings {
   updatedAt: number
 }
 
+/** Technician stock 1.2: the technician's own spare balances for the job spare picker, so "My stock" works offline.
+ * Key = technician id; step C also keeps "<technician id>:stock" (all item types) and "<technician id>:returns". */
+export interface CachedMyStock {
+  technicianId: string
+  data: unknown
+  updatedAt: number
+}
+
 /** Local mirror of the signed-in technician's own `technicians` row, keyed by profile id — same read-through-cache shape as CachedSettings, so a cold app load while offline (phone restart, killed PWA) resolves to the last-known row instead of a hard failure. */
 export interface CachedTechnician {
   profileId: string
@@ -171,6 +185,7 @@ const db = new Dexie("gv_mart_technician") as Dexie & {
   settingsCache: EntityTable<CachedSettings, "orgId">
   visitFormDrafts: EntityTable<VisitFormDraft, "ticketId">
   technicianCache: EntityTable<CachedTechnician, "profileId">
+  myStockCache: EntityTable<CachedMyStock, "technicianId">
 }
 
 db.version(1).stores({
@@ -205,6 +220,11 @@ db.version(3).stores({
 // additive new table; nothing else changes.
 db.version(4).stores({
   technicianCache: "profileId",
+})
+
+// v5 (technician stock 1.2) adds myStockCache: read-through cache of the technician's own spare balances. Additive.
+db.version(5).stores({
+  myStockCache: "technicianId",
 })
 
 export { db }

@@ -3,11 +3,10 @@ import { useTranslation } from "react-i18next"
 import { Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Autocomplete } from "@/components/shared/Autocomplete"
-import { SparePicker } from "@/components/shared/SparePicker"
+import { ProductPicker, SparePicker } from "@/components/shared/ItemPicker"
 import { productsHooks, sparesHooks } from "@/hooks/useMasters"
 import { formatCurrency } from "@/lib/sale-calc"
-import { productMatchesQuery, productSearchLabel } from "@/lib/productSearch"
+import { productSearchLabel } from "@/lib/productSearch"
 import { FIELD_W } from "@/lib/fieldWidth"
 import { cn } from "@/lib/utils"
 import type { Enums } from "@/types/database"
@@ -30,12 +29,9 @@ export function QuotationLinesEditor({ orgId, lines, onChange }: { orgId: string
   const activeSpares = useMemo(() => (spares ?? []).filter((s) => s.is_active), [spares])
 
   const [productId, setProductId] = useState("")
-  const [productLabel, setProductLabel] = useState("")
-  const [productQuery, setProductQuery] = useState("")
   const [productQty, setProductQty] = useState("1")
   const [spareId, setSpareId] = useState("")
   const [spareQty, setSpareQty] = useState("1")
-  const productSuggestions = useMemo(() => activeProducts.filter((p) => productMatchesQuery(p, productQuery)), [activeProducts, productQuery])
 
   // Adding an item that's already a line bumps that line's qty, so the quote never has the same item twice.
   function addLine(line: QuoteLine) {
@@ -45,10 +41,8 @@ export function QuotationLinesEditor({ orgId, lines, onChange }: { orgId: string
   function addProductLine() {
     const p = activeProducts.find((x) => x.id === productId)
     if (!p) return
-    addLine({ itemType: "product", itemId: p.id, name: p.name, price: Number(p.price), qty: toQty(productQty) })
+    addLine({ itemType: "product", itemId: p.id, name: productSearchLabel(p), price: Number(p.price), qty: toQty(productQty) })
     setProductId("")
-    setProductLabel("")
-    setProductQuery("")
     setProductQty("1")
   }
   function addSpareLine() {
@@ -62,28 +56,15 @@ export function QuotationLinesEditor({ orgId, lines, onChange }: { orgId: string
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2 px-1 sm:grid-cols-4">
-        <Autocomplete
+        <ProductPicker
           className="sm:col-span-2"
-          value={productId ? productLabel : productQuery}
-          onChange={(v) => {
-            setProductQuery(v)
-            setProductId("")
-          }}
-          onSelect={(p) => {
-            setProductId(p.id)
-            setProductLabel(productSearchLabel(p))
-          }}
-          suggestions={productSuggestions}
-          openOnFocus
-          placeholder={t("sales.items.selectProduct")}
-          emptyMessage={t("common.noData")}
-          getKey={(p) => p.id}
-          getLabel={(p) => (
-            <span>
-              {productSearchLabel(p)} <span className="text-text-muted">— {formatCurrency(Number(p.price))}</span>
-            </span>
-          )}
           inputClassName="h-8"
+          products={activeProducts}
+          value={productId}
+          onChange={setProductId}
+          placeholder={t("sales.items.selectProduct")}
+          renderMeta={(p) => formatCurrency(Number(p.price))}
+          quickAdd={{ orgId }}
         />
         <Input type="number" inputMode="numeric" min={1} step={1} value={productQty} onChange={(e) => setProductQty(e.target.value)} placeholder={t("sales.items.qty")} aria-label={t("sales.items.qty")} className={cn("h-8", FIELD_W.qty)} />
         <Button type="button" size="sm" variant="outline" disabled={!productId} onClick={addProductLine}>
@@ -100,6 +81,7 @@ export function QuotationLinesEditor({ orgId, lines, onChange }: { orgId: string
           onChange={setSpareId}
           placeholder={t("sales.items.selectSpare")}
           renderMeta={(s) => formatCurrency(Number(s.price))}
+          quickAdd={{ orgId }}
         />
         <Input type="number" inputMode="numeric" min={1} step={1} value={spareQty} onChange={(e) => setSpareQty(e.target.value)} placeholder={t("sales.items.qty")} aria-label={t("sales.items.qty")} className={cn("h-8", FIELD_W.qty)} />
         <Button type="button" size="sm" variant="outline" disabled={!spareId} onClick={addSpareLine}>

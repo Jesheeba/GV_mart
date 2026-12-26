@@ -17,7 +17,7 @@ import { CTA_RENDERERS } from "./productEnquiry/moduleRegistry"
 import { ProductPhotoHero } from "./productEnquiry/ProductPhotoHero"
 import { EmiEstimateCard } from "./productEnquiry/EmiEstimateCard"
 import type { Json } from "@/types/database"
-import { productExtraParts } from "@/lib/productSearch"
+import { productExtraParts, productSearchLabel } from "@/lib/productSearch"
 
 function toStringArray(json: Json | null | undefined): string[] {
   return Array.isArray(json) ? json.filter((x): x is string => typeof x === "string") : []
@@ -75,10 +75,7 @@ export function CustomerProductDetailPage() {
       {/* Buy box — name, price, warranty, and every CTA grouped together right under the photo. */}
       <Card className="gap-3 lg:px-5">
         <div>
-          <h1 className="text-xl font-bold text-text">{product.name}</h1>
-          {productExtraParts(product.name, product.brands?.name, product.models?.name).length ? (
-            <p className="text-sm text-text-muted">{productExtraParts(product.name, product.brands?.name, product.models?.name).join(" · ")}</p>
-          ) : null}
+          <h1 className="text-xl font-bold text-text">{productSearchLabel(product)}</h1>
         </div>
         <div className="flex items-center gap-2">
           <p className="text-2xl font-extrabold tracking-tight text-text">₹{product.price.toLocaleString("en-IN")}</p>

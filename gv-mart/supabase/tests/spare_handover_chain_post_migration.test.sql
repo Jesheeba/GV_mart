@@ -1,3 +1,6 @@
+-- SUPERSEDED 2026-12-24 by 20270310100000 (step A): calls the old 4-arg create_spare_handover, which moved stock at create.
+-- Step A requires the admin signature at create and moves stock on accept; tech_stock_handover_accept.test.sql covers
+-- these checks for the new flow (RLS write blocks, other-technician visibility, sign gates). Kept for history; do not run.
 -- Chained rehearsal test: proves the TRUE apply order (20261113100000 then 20261114100000)
 -- leaves technician-facing spare hand-over flows working end to end, and the RLS hole closed.
 -- Run only as part of the 20261114100000 rehearsal wrapper's chained rehearsal, AFTER both

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next"
+import { productSearchLabel } from "@/lib/productSearch"
 import { useNavigate, useParams } from "react-router-dom"
 import { ArrowLeft, History, Package } from "lucide-react"
 import { Card } from "@/components/ui/card"
@@ -41,7 +42,6 @@ export function ProductReplacementHistoryPage() {
   }
 
   const entries = (history ?? []).filter((h) => h.productId === productId).sort((a, b) => (a.replacedDate < b.replacedDate ? 1 : -1))
-  const brandModel = [row.product.brands?.name, row.product.models?.name].filter(Boolean).join(" · ")
 
   return (
     <div className="space-y-4 pb-4 pt-2">
@@ -53,8 +53,7 @@ export function ProductReplacementHistoryPage() {
       <Card className="gap-1 lg:px-5">
         <div className="flex items-center justify-between px-1">
           <div>
-            <p className="text-base font-semibold text-text">{row.product.name}</p>
-            {brandModel ? <p className="text-xs text-text-muted">{brandModel}</p> : null}
+            <p className="text-base font-semibold text-text">{productSearchLabel(row.product)}</p>
           </div>
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
             <Package className="size-4" />

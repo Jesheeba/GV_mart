@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { EntityCrudTable, type CrudFieldDef } from "@/components/shared/EntityCrudTable"
 import { productsHooks, sopStepTemplatesHooks } from "@/hooks/useMasters"
 import type { SopStepTemplateRow } from "@/services/masters"
+import { productSearchLabel } from "@/lib/productSearch"
 import { useProfile } from "@/hooks/useProfile"
 
 const GENERIC_PRODUCT_VALUE = ""
@@ -19,14 +20,14 @@ export function SopStepsTab() {
   const deleteMut = sopStepTemplatesHooks.useDelete()
 
   const productOptions = useMemo(
-    () => [{ value: GENERIC_PRODUCT_VALUE, label: t("masters.sopSteps.genericProduct") }, ...(products ?? []).map((p) => ({ value: p.id, label: p.name }))],
+    () => [{ value: GENERIC_PRODUCT_VALUE, label: t("masters.sopSteps.genericProduct") }, ...(products ?? []).map((p) => ({ value: p.id, label: productSearchLabel(p) }))],
     [products, t]
   )
 
   const fields: CrudFieldDef[] = [
     { key: "name", label: t("masters.sopSteps.name"), type: "text", required: true },
     { key: "default_expected_minutes", label: t("masters.sopSteps.expectedMinutes"), type: "number", step: "1", min: 1 },
-    { key: "product_id", label: t("masters.sopSteps.product"), type: "select", options: productOptions },
+    { key: "product_id", label: t("masters.sopSteps.product"), type: "creatable", options: productOptions, quickAdd: { itemType: "product", options: { orgId } } },
   ]
 
   return (

@@ -46,6 +46,7 @@ import {
   useGenerateEnquiry,
   useGenerateVisitOtp,
   useJobDetail,
+  useMySpareStock,
   useMyTechnician,
   useQueueRoChecklist,
   useQueueSopStepComplete,
@@ -72,6 +73,7 @@ import { db } from "@/lib/offline/db"
 import { flushVisitBill, startSyncEngine } from "@/lib/offline/sync"
 import type { Enums } from "@/types/database"
 import { FIELD_W } from "@/lib/fieldWidth"
+import { installationsOverCap, sparesStepBlocked } from "@/lib/ownStock"
 
 // GV.md 1.1/D4: the SOP checklist is now populated from the job's actual
 // inventory items (each carrying its admin-set standard time), not free
@@ -218,6 +220,8 @@ export function OnSiteVisitPage() {
   const cacheVoiceNote = useCacheVisitVoiceNote()
 
   const [visitId, setVisitId] = useState<string | null>(null)
+  // Technician stock 1.2: "My stock" minus bills for other visits still waiting in the outbox.
+  const mySpareStock = useMySpareStock(technician.data?.id, visitId)
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const elapsedSec = useVisitTimer(startedAt)
   // Whole-visit overrun popup: fires exactly once per visit the instant the
@@ -880,9 +884,21 @@ export function OnSiteVisitPage() {
   const currentSopStepElapsedMin = currentSopStepStartMs != null ? (nowMs - currentSopStepStartMs) / 60_000 : 0
   const isCurrentSopStepOverdue = !!currentSopStep && currentSopStepElapsedMin > currentSopStep.expectedMinutes
 
+  // Technician stock 1.2: with "bill only from own stock" ON, typed spares or more than he holds block the Spares step
+  // (unknown stock never blocks; the server re-checks every bill).
+  const ownStockOnly = !!settings.data?.technicians_own_stock_only
+  const sparesBlocked = sparesStepBlocked(ownStockOnly, customSpares.length, selectedSpares, mySpareStock.data)
+  // Installation cap (owner): no more units of the ticket's product than the sale allows.
+  const installCap =
+    ticket?.type === "installation" && ticket.product_id && typeof ticket.installation_units_left === "number"
+      ? { productId: ticket.product_id, name: ticket.products?.name || t("technician.onsite.installations.thisProduct"), left: ticket.installation_units_left }
+      : null
+  const installOverCap = installationsOverCap(selectedInstallations, installCap)
+  const nextBlockedOnSpares = currentKey === "spares" && (sparesBlocked || installOverCap)
+
   function canAdvanceFrom(key: (typeof STEP_KEYS)[number]) {
     if (key === "sop") return sopAllDone
-    if (key === "spares") return !!beforeImage && (!isRework || !!reworkChoice)
+    if (key === "spares") return !!beforeImage && (!isRework || !!reworkChoice) && !sparesBlocked && !installOverCap
     if (key === "ro") return roValid
     if (key === "afterphoto") return !!afterImage && stickerStepDone
     if (key === "invoice") return invoiceQueued
@@ -1078,6 +1094,7 @@ export function OnSiteVisitPage() {
       else if (message.includes("otp_locked")) setOtpErrorKey("technician.onsite.otp.errors.locked")
       else if (message.includes("otp_missing")) setOtpErrorKey("technician.onsite.otp.errors.missing")
       else if (message.includes("bill_missing")) setOtpErrorKey("technician.onsite.otp.errors.billNotSent")
+      else if (message.includes("handover_missing")) setOtpErrorKey("technician.onsite.otp.errors.handoverMissing")
       else toast.error(t("common.actionFailed"))
     }
   }
@@ -1473,6 +1490,10 @@ export function OnSiteVisitPage() {
               onChange={setSelectedSpares}
               custom={customSpares}
               onCustomChange={setCustomSpares}
+              myStock={mySpareStock.data}
+              myStockFailed={mySpareStock.isError}
+              onRetryMyStock={() => void mySpareStock.refetch()}
+              ownStockOnly={ownStockOnly}
             />
           ) : null}
           {ticket.type === "installation" && (ticket.installation_charge_snapshot ?? 0) > 0 ? (
@@ -1480,7 +1501,12 @@ export function OnSiteVisitPage() {
               {t("technician.onsite.installIncentive", { amount: `₹${ticket.installation_charge_snapshot!.toLocaleString("en-IN")}` })}
             </p>
           ) : null}
-          <InstallationSelectStep orgId={profile?.org_id} selected={selectedInstallations} onChange={setSelectedInstallations} />
+          <InstallationSelectStep
+            orgId={profile?.org_id}
+            selected={selectedInstallations}
+            onChange={setSelectedInstallations}
+            cap={installCap}
+          />
         </div>
       ) : null}
 
@@ -2176,7 +2202,12 @@ export function OnSiteVisitPage() {
         ) : null}
       </Card>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 flex justify-between gap-3 border-t border-border bg-surface px-4 py-3 [padding-bottom:calc(env(safe-area-inset-bottom)+0.75rem)]">
+      <div className="fixed inset-x-0 bottom-0 z-40 flex flex-wrap justify-between gap-3 border-t border-border bg-surface px-4 py-3 [padding-bottom:calc(env(safe-area-inset-bottom)+0.75rem)]">
+        {nextBlockedOnSpares ? (
+          <p id="onsite-next-blocked" role="status" className="w-full text-xs text-danger">
+            {t("technician.onsite.nextBlockedSpares")}
+          </p>
+        ) : null}
         <Button type="button" variant="outline" onClick={() => (step === 0 ? navigate(-1) : setStep(step - 1))}>
           {step === 0 ? t("common.cancel") : t("common.back")}
         </Button>
@@ -2184,6 +2215,7 @@ export function OnSiteVisitPage() {
           <Button
             type="button"
             disabled={!canAdvanceFrom(currentKey)}
+            aria-describedby={nextBlockedOnSpares ? "onsite-next-blocked" : undefined}
             onClick={() => {
               const next = step + 1
               setStep(next)

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import { productSearchLabel } from "@/lib/productSearch"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router-dom"
 import { ArrowLeft, CheckCircle2, ChevronRight, ImagePlus, Loader2, X } from "lucide-react"
@@ -423,8 +424,7 @@ export function BookServicePage() {
                         }`}
                       >
                         <span className="min-w-0">
-                          <span className="font-medium text-text">{p.name}</span>{" "}
-                          <span className="text-text-muted">{[p.brands?.name, p.models?.name].filter(Boolean).join(" · ")}</span>
+                          <span className="font-medium text-text">{productSearchLabel(p)}</span>
                         </span>
                         <Badge variant={coverage === "amc" ? "success" : coverage === "warranty" ? "info" : "outline"} className="shrink-0">
                           {t(`customerApp.bookService.coverageTag.${coverage}`)}
@@ -497,8 +497,7 @@ export function BookServicePage() {
                             !productUnknown && productId === p.id ? "border-accent bg-accent-soft" : "border-border"
                           }`}
                         >
-                          <span className="font-medium text-text">{p.name}</span>{" "}
-                          <span className="text-text-muted">{[p.brands?.name, p.models?.name].filter(Boolean).join(" · ")}</span>
+                          <span className="font-medium text-text">{productSearchLabel(p)}</span>
                         </button>
                       ))}
                     </div>

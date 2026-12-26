@@ -1,3 +1,4 @@
+import { productSearchLabel } from "@/lib/productSearch"
 import { supabase } from "@/lib/supabase"
 import { fetchAllPages } from "@/lib/fetchAllPages"
 import { istDayStartIso, istDayEndIso } from "@/lib/ist"
@@ -57,7 +58,7 @@ async function itemNameLookup(orgId: string, items: { item_type: Enums<"item_typ
   const names = new Map<string, string>()
   for (const p of productsRes.data ?? []) {
     const row = p as { id: string; name: string; brands: { name: string } | null; models: { name: string } | null }
-    names.set(row.id, [row.brands?.name, row.models?.name, row.name].filter(Boolean).join(" · "))
+    names.set(row.id, productSearchLabel(row))
   }
   for (const s of sparesRes.data ?? []) names.set((s as { id: string; name: string }).id, (s as { name: string }).name)
   return names

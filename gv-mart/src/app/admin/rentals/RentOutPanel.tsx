@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { OFFICE_PAYMENT_MODES, paymentDetailPayload } from "@/lib/paymentModes"
 import { PaymentModeFields } from "@/components/shared/PaymentModeFields"
 import { getIstNow } from "@/lib/ist"
@@ -21,7 +21,7 @@ import { useCreateRental } from "@/hooks/useRentals"
 import { rentOutSchema, type RentOutInput } from "@/lib/validation/rentals"
 import { addressLocalityText } from "@/lib/address"
 import { focusChoice } from "@/lib/utils"
-import { productSearchLabel } from "@/lib/productSearch"
+import { ProductPicker } from "@/components/shared/ItemPicker"
 
 
 function addressLine(
@@ -43,6 +43,7 @@ export function RentOutPanel({ onClose, onRented }: { onClose: () => void; onRen
   const [customerLabel, setCustomerLabel] = useState("")
   const customerAutocomplete = useCustomerAutocomplete(orgId, customerSearch)
   const { data: products } = productsHooks.useList(orgId)
+  const activeProducts = useMemo(() => (products ?? []).filter((p) => p.is_active), [products])
   const { data: plans } = rentalPlansHooks.useList(orgId)
   const createRental = useCreateRental()
   const { data: orgSettings } = useSettings(orgId)
@@ -150,16 +151,16 @@ export function RentOutPanel({ onClose, onRented }: { onClose: () => void; onRen
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="space-y-1.5">
           <Label>{t("rentals.rentOut.product")}</Label>
-          <select {...form.register("productId")} className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text outline-none">
-            <option value="">{t("common.notSet")}</option>
-            {(products ?? [])
-              .filter((p) => p.is_active)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {productSearchLabel(p)}
-                </option>
-              ))}
-          </select>
+          <ProductPicker
+            products={activeProducts}
+            value={form.watch("productId")}
+            onChange={(id) => form.setValue("productId", id, { shouldValidate: true })}
+            placeholder={t("sales.items.selectProduct")}
+            inputClassName="h-10"
+            ariaInvalid={!!form.formState.errors.productId}
+            // Renting out takes one unit from the warehouse, so a new product needs opening stock.
+            quickAdd={{ orgId, stockQty: "1" }}
+          />
           {form.formState.errors.productId ? <p className="text-xs text-danger">{t(form.formState.errors.productId.message!)}</p> : null}
         </div>
         <div className="space-y-1.5">

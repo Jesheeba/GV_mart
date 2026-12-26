@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 import { EntityCrudTable, type CrudFieldDef } from "@/components/shared/EntityCrudTable"
 import { installationRatesHooks, productsHooks } from "@/hooks/useMasters"
 import type { InstallationRateRow } from "@/services/masters"
+import { productSearchLabel } from "@/lib/productSearch"
 import { useProfile } from "@/hooks/useProfile"
 import { formatCurrency } from "@/lib/sale-calc"
 import { FlatInstallationBonusCard } from "./FlatInstallationBonusCard"
@@ -30,8 +31,9 @@ export function InstallationRatesTab() {
     {
       key: "product_id",
       label: t("masters.installationRates.product"),
-      type: "select",
-      options: [{ value: "", label: t("masters.installationRates.anyProduct") }, ...(products ?? []).map((p) => ({ value: p.id, label: p.name }))],
+      type: "creatable",
+      options: [{ value: "", label: t("masters.installationRates.anyProduct") }, ...(products ?? []).map((p) => ({ value: p.id, label: productSearchLabel(p) }))],
+      quickAdd: { itemType: "product", options: { orgId } },
     },
     {
       key: "category",

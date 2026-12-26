@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { EntityCrudTable, type CrudFieldDef } from "@/components/shared/EntityCrudTable"
 import { productsHooks, productTdsRecommendationsHooks, waterQualityDistrictAliasesHooks, waterQualityReferenceHooks } from "@/hooks/useMasters"
+import { productSearchLabel } from "@/lib/productSearch"
 import { useProfile } from "@/hooks/useProfile"
 import type { ProductTdsRecommendationRow, WaterQualityDistrictAliasRow, WaterQualityReferenceRow } from "@/services/masters"
 
@@ -206,12 +207,12 @@ function ProductsSection({ orgId }: { orgId: string | undefined }) {
   const updateMut = productTdsRecommendationsHooks.useUpdate()
   const deleteMut = productTdsRecommendationsHooks.useDelete()
 
-  const roProductOptions = useMemo(() => (products ?? []).filter((p) => p.category === "ro").map((p) => ({ value: p.id, label: p.name })), [products])
+  const roProductOptions = useMemo(() => (products ?? []).filter((p) => p.category === "ro").map((p) => ({ value: p.id, label: productSearchLabel(p) })), [products])
   const bandOptions = useMemo(() => BANDS.map((b) => ({ value: b, label: t(`masters.waterQuality.band.${b}`) })), [t])
 
   const fields: CrudFieldDef[] = [
     { key: "band", label: t("masters.waterQuality.band.label"), type: "select", options: bandOptions, required: true },
-    { key: "product_id", label: t("masters.waterQuality.product"), type: "select", options: roProductOptions, required: true },
+    { key: "product_id", label: t("masters.waterQuality.product"), type: "creatable", options: roProductOptions, required: true, quickAdd: { itemType: "product", options: { orgId, category: "ro" } } },
     { key: "sort_order", label: t("masters.waterQuality.sortOrder"), type: "number", min: 0 },
   ]
 

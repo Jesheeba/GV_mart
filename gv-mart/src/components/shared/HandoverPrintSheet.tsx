@@ -5,15 +5,31 @@ import { formatDate } from "@/lib/formatDate"
 // (hidden on screen, `print:block` letterhead table) — no PDF library, no
 // server round-trip. Shared between the admin handover/return history and
 // the technician's own spare-receipt views so both sides print the identical
-// layout. Deliberately spares-only (item.qty is qty_given) — a handover
-// receipt isn't the place to also show a later, separately-recorded return.
-export type HandoverPrintItem = { id: string; name: string; sku: string | null; qty: number }
+// layout. Any item type (product / spare / gift); item.qty is qty_given — a handover
+// receipt isn't the place to also show a later, separately-recorded return. receivedQty is
+// what the technician accepted (signed for); a Received column prints when any line differs.
+export type HandoverPrintItem = { id: string; name: string; sku: string | null; qty: number; receivedQty?: number | null }
+
+/** Print lines for a hand-over; received qty only once accepted (before that nothing was signed for). */
+export function handoverPrintItems(h: {
+  status: string
+  spare_handover_items: { id: string; qty_given: number; received_qty: number | null; item: { name: string; sku?: string | null } | null }[]
+}): HandoverPrintItem[] {
+  return h.spare_handover_items.map((i) => ({
+    id: i.id,
+    name: i.item?.name ?? "?",
+    sku: i.item?.sku ?? null,
+    qty: i.qty_given,
+    receivedQty: h.status === "confirmed" ? i.received_qty : null,
+  }))
+}
 
 export function HandoverPrintSheet({
   orgName,
   orgAddress,
   orgPhone,
   technicianName,
+  givenByName,
   date,
   status,
   items,
@@ -24,6 +40,8 @@ export function HandoverPrintSheet({
   orgAddress: string | null
   orgPhone: string | null
   technicianName: string
+  /** Who in the office handed it over; omitted when unknown (pre-2026-11-14 rows, technician's own view). */
+  givenByName?: string | null
   date: string
   status: string
   items: HandoverPrintItem[]
@@ -32,6 +50,8 @@ export function HandoverPrintSheet({
 }) {
   const { t } = useTranslation()
   const CELL = "border border-[#444] p-2 align-top"
+  const showReceived = items.some((i) => i.receivedQty != null && i.receivedQty !== i.qty)
+  const cols = showReceived ? 4 : 3
 
   return (
     <div className="hidden bg-white text-black print:block">
@@ -55,6 +75,11 @@ export function HandoverPrintSheet({
             <td className={CELL}>
               <b>{t("technicians.spares.technician")}:</b> {technicianName}
             </td>
+            {givenByName ? (
+              <td className={CELL}>
+                <b>{t("technicians.spares.givenBy")}:</b> {givenByName}
+              </td>
+            ) : null}
             <td className={CELL}>
               <b>{t("technicians.spares.date")}:</b> {formatDate(date)}
             </td>
@@ -69,14 +94,15 @@ export function HandoverPrintSheet({
         <thead>
           <tr>
             <th className={CELL}>{t("sales.invoice.sno")}</th>
-            <th className={CELL}>{t("technicians.spares.spareColumn")}</th>
-            <th className={CELL}>{t("technicians.spares.qty")}</th>
+            <th className={CELL}>{t("technicians.spares.itemColumn")}</th>
+            <th className={CELL}>{showReceived ? t("technicians.spares.givenColumn") : t("technicians.spares.qty")}</th>
+            {showReceived ? <th className={CELL}>{t("technicians.spares.receivedColumn")}</th> : null}
           </tr>
         </thead>
         <tbody>
           {items.length === 0 ? (
             <tr>
-              <td colSpan={3} className={CELL}>
+              <td colSpan={cols} className={CELL}>
                 {t("technician.spareHandover.noItems")}
               </td>
             </tr>
@@ -89,6 +115,7 @@ export function HandoverPrintSheet({
                   {item.sku ? ` (${item.sku})` : ""}
                 </td>
                 <td className={`${CELL} text-right`}>{item.qty}</td>
+                {showReceived ? <td className={`${CELL} text-right`}>{item.receivedQty ?? item.qty}</td> : null}
               </tr>
             ))
           )}

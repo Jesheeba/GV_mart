@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { matchesAllWords, productExtraParts, productMatchesQuery, productSearchLabel } from "./productSearch"
+import { fullProductName, matchesAllWords, productExtraParts, productMatchesQuery, productSearchLabel } from "./productSearch"
 
 // Real rows from the 2026-11-03 spreadsheet import (live DB, read 2026-11-26).
 const imported = (model: string, name: string) => ({ name, brands: { name: "RO (spreadsheet import)" }, models: { name: model } })
@@ -52,11 +52,11 @@ describe("picker-search A3/A4: product labels", () => {
   it("A3: spreadsheet-import product shows its name once, without the placeholder brand", () => {
     expect(productSearchLabel(rop2090Blue)).toBe("ROP 2090 BLUE")
   })
-  it("A4: real brand/model still shown before the name", () => {
-    expect(productSearchLabel({ name: "RO Purifier", brands: { name: "Kent" }, models: { name: "Grand" } })).toBe("Kent Grand — RO Purifier")
+  it("product-one-name AC2: name, then model, then brand, as one name", () => {
+    expect(productSearchLabel({ name: "RO Purifier", brands: { name: "Kent" }, models: { name: "Grand" } })).toBe("RO Purifier Grand Kent")
   })
   it("model already inside the product name is not repeated, brand kept", () => {
-    expect(productSearchLabel(kent)).toBe("Kent — Grand Plus RO")
+    expect(productSearchLabel(kent)).toBe("Grand Plus RO Kent")
   })
   it("no brand/model → just the name", () => {
     expect(productSearchLabel({ name: "Loose item" })).toBe("Loose item")
@@ -94,9 +94,9 @@ describe("complaint-product-first search", () => {
 describe("product-categories in pickers", () => {
   const softener = { ...ropDolphin, product_categories: { name: "Softener" } }
   const kentDomestic = { ...kent, product_categories: { name: "Domestic RO" } }
-  it("AC8 label ends with the category", () => {
-    expect(productSearchLabel(softener)).toBe("ROP DOLPHIN · Softener")
-    expect(productSearchLabel(kentDomestic)).toBe("Kent — Grand Plus RO · Domestic RO")
+  it("the label is only the product name; the category stays searchable (owner 2026-12-24, replaces AC8's suffix)", () => {
+    expect(productSearchLabel(softener)).toBe("ROP DOLPHIN")
+    expect(productSearchLabel(kentDomestic)).toBe("Grand Plus RO Kent")
   })
   it("AC8 no category (Not set) leaves the label unchanged", () => {
     expect(productSearchLabel(ropDolphin)).toBe("ROP DOLPHIN")
@@ -106,5 +106,18 @@ describe("product-categories in pickers", () => {
     expect(productMatchesQuery(softener, "softener")).toBe(true)
     expect(productMatchesQuery(kentDomestic, "domestic kent")).toBe(true)
     expect(productMatchesQuery(ropDolphin, "softener")).toBe(false)
+  })
+})
+
+describe("product-one-name AC2: fullProductName", () => {
+  it("a name that already holds everything is shown once", () => {
+    expect(fullProductName("Grand RO Kent", "Kent", "Grand RO Kent")).toBe("Grand RO Kent")
+  })
+  it("brand already inside the model is not repeated", () => {
+    expect(fullProductName("Purifier", "Kent", "Kent Grand")).toBe("Purifier Kent Grand")
+  })
+  it("the import placeholder brand and empty parts never show", () => {
+    expect(fullProductName("ROP 2090 BLUE", "RO (spreadsheet import)", "2090 BLUE")).toBe("ROP 2090 BLUE")
+    expect(fullProductName("Loose item", null, null)).toBe("Loose item")
   })
 })

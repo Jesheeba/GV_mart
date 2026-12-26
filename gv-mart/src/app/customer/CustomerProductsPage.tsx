@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { productSearchLabel } from "@/lib/productSearch"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -62,7 +63,7 @@ function RegisterProductForm({ orgId, customerId, onDone }: { orgId: string | un
             <option value="">{t("customerApp.products.selectProductPlaceholder")}</option>
             {(products ?? []).map((p) => (
               <option key={p.id} value={p.id}>
-                {[p.name, p.brands?.name, p.models?.name].filter(Boolean).join(" · ")}
+                {productSearchLabel(p)}
               </option>
             ))}
           </select>

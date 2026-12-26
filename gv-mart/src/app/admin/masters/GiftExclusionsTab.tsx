@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { EntityCrudTable, type CrudFieldDef } from "@/components/shared/EntityCrudTable"
 import { giftExclusionProductsHooks, productsHooks } from "@/hooks/useMasters"
 import type { GiftExclusionProductRow } from "@/services/masters"
+import { productSearchLabel } from "@/lib/productSearch"
 import { useProfile } from "@/hooks/useProfile"
 
 /**
@@ -23,10 +24,10 @@ export function GiftExclusionsTab() {
   const updateMut = giftExclusionProductsHooks.useUpdate()
   const deleteMut = giftExclusionProductsHooks.useDelete()
 
-  const productOptions = useMemo(() => (products ?? []).map((p) => ({ value: p.id, label: p.name })), [products])
+  const productOptions = useMemo(() => (products ?? []).map((p) => ({ value: p.id, label: productSearchLabel(p) })), [products])
 
   const fields: CrudFieldDef[] = [
-    { key: "product_id", label: t("masters.giftExclusions.product"), type: "select", options: productOptions, required: true },
+    { key: "product_id", label: t("masters.giftExclusions.product"), type: "creatable", options: productOptions, required: true, quickAdd: { itemType: "product", options: { orgId } } },
     {
       key: "is_active",
       label: t("masters.giftExclusions.active"),
