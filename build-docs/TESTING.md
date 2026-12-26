@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## service-filter-chips (2026-12-26)
+- `ticketFilters.test.ts`: AC1-AC3 (3 new tests); the missing-product toggle test was removed with the feature.
+- Full suite 2972 pass / 17 skipped, `tsc -b` clean.
+- Browser (local app, live data read, writes blocked): order, Open + Assigned = Pending, every status and type number = its list, old links, no sideways overflow at 390 px. 0 page errors. Live had only 6 tickets, none Assigned or Cancelled, and the 3 pending ones all Paid, so the other lists rest on the unit tests. Not checked: Tamil on screen, Kanban.
+
 ## quote-templates (2026-12-26)
 - `supabase/tests/quote_templates.test.sql`: 25/25 in local PGlite (AC1 price on a spec refused, AC3 quote keeps its copy, AC4 only the master of that org writes). `quote_line_pricing` 44/44 before and after rollback; rollback restores the exact column list. Not rehearsed on live.
 - `lib/quoteTemplate.test.ts` 7/7 (AC1, AC2, advance rules).

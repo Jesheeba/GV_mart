@@ -1,5 +1,8 @@
 # MEMORY — build-docs project memory
 
+## Decisions 2026-12-26 (service-filter-chips)
+- Service page: "Open" = no technician yet, "Assigned" = technician given and not finished, Pending = both together. URL key for Open stays `unassigned`.
+
 ## Decisions 2026-12-22 (delivery hand-over, step F)
 - Units = every unit of the delivery ticket's sale (`coalesce(source_invoice_id, invoice_id)`): each active warranty + one row per unit sold without warranty. The sale does not store which lines were ticked for delivery, so the office form starts with all ticked and unticks what is not going.
 - Serial rules applied inline (not via `set_warranty_serial`): it lets only master / sales_admin change serials and operation_admin hands over. Empty -> filled, same -> confirmed, different -> master only, never one on another active warranty; audit_log row per change. Serial required for warranty units.

@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest"
 import {
   PRIMARY_FILTERS,
+  TYPE_FILTERS,
   countByPrimaryFilter,
   filterTickets,
   isFutureAmcVisit,
-  isMissingProduct,
   isPending,
   matchesPrimaryFilter,
   parsePrimaryFilter,
+  parseTypeFilter,
   type FilterableTicket,
 } from "./ticketFilters"
 
@@ -21,8 +22,6 @@ function t(over: Partial<FilterableTicket> & { id?: string }): FilterableTicket 
     id: "x",
     status: "open",
     sla_due_at: FUTURE,
-    product_id: "p1",
-    unlisted_product_name: null,
     appointments: TECH,
     ...over,
   }
@@ -47,8 +46,8 @@ const rows = [
 const ids = (xs: { id: string }[]) => xs.map((x) => x.id).sort()
 
 describe("service page primary filters", () => {
-  it("is ordered Overdue, Unassigned, Pending, Cancelled, Completed", () => {
-    expect([...PRIMARY_FILTERS]).toEqual(["all", "overdue", "unassigned", "pending", "cancelled", "completed"])
+  it("is ordered All, Open, Assigned, Pending, Completed, Cancelled, Overdue", () => {
+    expect([...PRIMARY_FILTERS]).toEqual(["all", "unassigned", "assigned", "pending", "completed", "cancelled", "overdue"])
   })
 
   it("pending = open + assigned + in_progress", () => {
@@ -82,16 +81,32 @@ describe("service page primary filters", () => {
     for (const f of PRIMARY_FILTERS) expect(counts[f]).toBe(filterTickets(rows, f, NOW).length)
   })
 
-  it("Missing product is a toggle that ANDs with the primary filter", () => {
-    const withMissing = [
-      ...rows,
-      t({ id: "pending-missing", status: "open", product_id: null }),
-      t({ id: "pending-unlisted", status: "open", product_id: null, unlisted_product_name: "Old RO" }),
-      t({ id: "completed-missing", status: "completed", product_id: null }),
+  it("service-filter-chips AC1: Open + Assigned = Pending, with no ticket in both", () => {
+    const open = ids(filterTickets(rows, "unassigned", NOW))
+    const assigned = ids(filterTickets(rows, "assigned", NOW))
+    expect(assigned).toEqual(["assigned", "in-progress", "in-progress-overdue", "open-assigned-ok", "open-no-sla", "open-overdue"])
+    expect([...open, ...assigned].sort()).toEqual(ids(filterTickets(rows, "pending", NOW)))
+  })
+
+  it("service-filter-chips AC2: type narrows inside the chosen status; no type = every type", () => {
+    const typed = [
+      t({ id: "amc-open", type: "amc", appointments: [] }),
+      t({ id: "amc-assigned", type: "amc" }),
+      t({ id: "paid-open", type: "paid", appointments: [] }),
+      t({ id: "delivery-open", type: "delivery", appointments: [] }),
     ]
-    expect(isMissingProduct(withMissing.find((r) => r.id === "pending-unlisted")!)).toBe(false)
-    expect(ids(filterTickets(withMissing, "pending", NOW, { missingProductOnly: true }))).toEqual(["pending-missing"])
-    expect(ids(filterTickets(withMissing, "completed", NOW, { missingProductOnly: true }))).toEqual(["completed-missing"])
+    expect(ids(filterTickets(typed, "unassigned", NOW, { type: "amc" }))).toEqual(["amc-open"])
+    expect(ids(filterTickets(typed, "unassigned", NOW, { type: "rental" }))).toEqual([])
+    expect(ids(filterTickets(typed, "unassigned", NOW, { type: null }))).toEqual(["amc-open", "delivery-open", "paid-open"])
+  })
+
+  it("service-filter-chips AC3: type comes from ?type=, old ?rework=1 links still work, unknown values are ignored", () => {
+    const parse = (q: string) => parseTypeFilter(new URLSearchParams(q))
+    for (const type of TYPE_FILTERS) expect(parse(`type=${type}`)).toBe(type)
+    expect(parse("rework=1")).toBe("rework")
+    expect(parse("type=amc&rework=1")).toBe("amc")
+    expect(parse("type=nonsense")).toBeNull()
+    expect(parse("")).toBeNull()
   })
 })
 
@@ -101,8 +116,6 @@ describe("AMC visits that are not yet due (migration 20261022100000)", () => {
   const base = {
     status: "open" as const,
     sla_due_at: null,
-    product_id: "p",
-    unlisted_product_name: null,
     contract_id: "c1",
     type: "amc",
   }

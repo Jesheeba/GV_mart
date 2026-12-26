@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## feat(service-filter-chips): status and type buttons on the Service page (2026-12-26)
+- Row 1: All, Open (was Unassigned), Assigned (new), Pending, Completed, Cancelled, Overdue. Row 2: Paid, Warranty, AMC, Rent, Rework. Missing product and Repeat complaint buttons removed. No DB change.
+
 ## feat(quote-templates): quotation details per product, saved terms, default advance (2026-12-26, migration 20270323100000 NOT applied)
 - Masters > Products: "Quotation details" (specifications, included, not included, terms, advance). Masters > Settings: "Quotations" (default advance, saved terms). Master only.
 - Hidden until the migration is applied. Used on quotations once quote-builder-editor is built.

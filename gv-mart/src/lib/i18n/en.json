@@ -2703,10 +2703,10 @@
       "priorityRequired": "Choose a priority"
     },
     "subtitle": "Service tickets and job assignments.",
-    "stats": "{{open}} open · {{overdue}} overdue",
+    "stats": "{{pending}} pending · {{overdue}} overdue",
     "periodLabel": "Raised",
-    "statsPeriod_one": "Raised {{range}} · {{count}} ticket · {{open}} open · {{overdue}} overdue",
-    "statsPeriod_other": "Raised {{range}} · {{count}} tickets · {{open}} open · {{overdue}} overdue",
+    "statsPeriod_one": "Raised {{range}} · {{count}} ticket · {{pending}} pending · {{overdue}} overdue",
+    "statsPeriod_other": "Raised {{range}} · {{count}} tickets · {{pending}} pending · {{overdue}} overdue",
     "emptyPeriod": "No tickets raised in this period match these filters.",
     "showAllTime": "Show all time",
     "loadFailed": "Couldn't load tickets. Check your connection and try again.",
@@ -2716,15 +2716,9 @@
       "kanban": "Kanban"
     },
     "quickFilters": {
-      "rework": "Rework",
-      "allOpen": "All open",
       "pending": "Pending",
       "overdue": "Overdue",
-      "amc": "AMC",
-      "warranty": "Warranty",
-      "unassigned": "Unassigned",
-      "missingProduct": "Missing product",
-      "repeat": "Repeat complaint"
+      "rent": "Rent"
     },
     "table": {
       "ticket": "Ticket",
@@ -2737,7 +2731,7 @@
       "appointment": "Appointment",
       "sla": "SLA",
       "area": "Area",
-      "unassigned": "Unassigned",
+      "unassigned": "Open",
       "repeatComplaint": "Repeat complaint (within 90 days)",
       "raised": "Raised {{date}}",
       "rating": "Rating",
