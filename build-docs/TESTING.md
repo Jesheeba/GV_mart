@@ -7964,7 +7964,8 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
   - The cancelled bill was created inside an UPDATE's WHERE clause, which ran once per scanned row (many un-cancelled bills). A guard also refuses cancelling a bill directly, so it is now inserted already cancelled.
   - The "test revenue left out" check compared against 9999. Archived customers' bills stay in the total, as in the sales reports, so it now checks the exact total (11577).
 - Real org: dashboard 696 ms, list page 619 ms. Total 15,850 / inactive 15,843 / AMC renewal 0 match the Working Dashboard. New 3, reactivated 3, revenue ₹64,519.50 (new ₹40,135.50).
-- Rollback exercise and residue check written, not run yet.
+- **Rollback exercise** (migration + rollback in one transaction, rolled back): all 6 new functions gone, shared helpers intact.
+- **Residue:** no test orgs, customers, tickets, invoices or users left; live still at 20270317100000.
 - **App:** `customerDashboard.test.ts` 48/48 (key list = SQL, what each call sends, paging order, "–" on zero, en + ta labels, 16 boxes). tsc clean; oxlint clean; full suite 2955 pass / 0 fail / 17 skipped.
 
 ## paid-service-schedule — Customer Management Phase 4 (2026-12-26)
