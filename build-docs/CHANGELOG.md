@@ -1,15 +1,26 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## feat(split-amc-warranty): AMC and Warranty are separate sidebar pages (2026-12-26)
+- "AMC & Warranty" replaced by "AMC" (/admin/amc: plans, Sell AMC, contracts) and "Warranty" (/admin/warranty: list, serial add/edit). Both master only, as before.
+- Android: `technician-test` build 6 published 2026-12-26 (checksum, signature and packed app checked). Production build 7 (identical files) published the same day on the owner's go; next build on either channel = 9.
+- /admin/amc and its nav key are unchanged, so old links and sidebar pins still work. No database change. Doc: features/split-amc-warranty.md.
+
+## feat(product-form): no Product line box; "Price" is now "Selling price" (2026-12-26)
+- Product line removed from Masters → Products and "+ Add product". `products.category` is still saved, because AMC, technician skill matching and reports read it: `productLineFor` takes it from the name / product category words, else a known brand, else water (RO). Editing a product never changes its line.
+- "Selling price" (en + ta) for products and spares. No DB change.
+- Android build 8 on both channels, includes "+ Add" inside the picker list.
 
 ## fix(ota): Android update bundle no longer contains earlier bundles (2026-12-26)
 - `scripts/ota-publish.mjs` leaves `ota/` out of the zip: 1.8 MB instead of 40 MB (each release used to pack all earlier ones).
-- `technician-test` build 4 published (main 9b0a5c46: one product name + quick-add, tech stock hand-over, everything since 17 Nov); needs native build 5. Production still on build 2 until the owner confirms on a phone.
+- `technician-test` build 4 published (main 9b0a5c46: one product name + quick-add, tech stock hand-over, everything since 17 Nov); needs native build 5. Production build 5 (identical content) published the same day on the owner's go; next build on either channel = 6.
 - Serial barcode scan needs the CAMERA permission, so it only works after a new Play Store build.
 - Checks: full suite 2861 pass / 17 skipped; checksum + signature verified; packed app opened, technician and master logins OK, 0 page errors.
 
 ## feat(product-one-name): one full product name, and "+ Add" in every product/spare picker (2026-12-24, migration LIVE 2026-12-26)
 - Brand and Model boxes removed from every form; products show as one name (name + model + brand, nothing repeated) in the admin, technician and customer apps.
 - "+ Add product" / "+ Add spare" in New Sale, Quotations, Purchase, Bill entry, New Complaint, ticket editor, Convert to sale, Sell AMC, Rent out, spare hand-over, Suppliers and the Masters panels. The new item is selected at once.
+- 2026-12-26: labels "Product Category" (New Complaint, Masters, Add product) and "Product/Brand/Model" (New Complaint, ticket editor), English + Tamil. Same labels in Rentals (Rent out, list) and in the Sales / Service report category columns and CSV.
+- 2026-12-26: "+ Add" moved into the picker's own list (always in view), so existing items and adding are in one place.
 - Who: master, sales_admin, operation_admin; New Sale and Rent out are master only (they also ask opening stock).
 - Migration 20270304100000: brand/model trigger + `quick_add_item`; must be live before this UI. Doc: features/product-one-name.md.
 

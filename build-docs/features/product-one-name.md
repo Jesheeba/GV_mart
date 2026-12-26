@@ -53,7 +53,7 @@ Out of scope: customer app (customers must not add to Masters) and technician sc
 - AC1: no form asks for Brand or Model; saving a product needs one name.
 - AC2: every product picker shows the full name once, with no repeats and no "(spreadsheet import)".
 - AC3: searching by any word of name, model or brand finds the product.
-- AC4: every picker in the table shows "+ Add"; the new item is selected right after saving and appears in Masters.
+- AC4: every picker in the table shows "+ Add" as the last option of its list, always in view, also before typing (2026-12-26: the button under the box was hidden by the open list); the new item is selected right after saving and appears in Masters.
 - AC5: the RPC refuses technicians, customers, anon, inactive staff and other orgs.
 - AC6: outside New Sale and Rent out the new item has no stock; duplicates are never inserted.
 - AC7: tickets, sales and quotations still save the same ids as before.

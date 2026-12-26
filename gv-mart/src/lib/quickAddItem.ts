@@ -3,7 +3,27 @@ import { normalizeLabel } from "@/lib/quickAdd"
 
 /** Quick-add of a product / spare from any office picker (product-one-name): pure rules, kept apart so they can be unit-tested. */
 
-export const PRODUCT_LINES = ["ro", "ac", "inverter", "battery"] as const satisfies readonly Enums<"brand_category">[]
+type ProductLine = Enums<"brand_category">
+
+// Checked in this order: an "RO with inverter pump" is still water, an "inverter AC" is an AC, an "inverter battery" a battery.
+const LINE_WORDS: [ProductLine, RegExp][] = [
+  ["ro", /\b(ro|rop|water|purifier|softener|softner)\b/i],
+  ["ac", /\b(ac|a\/c|air ?conditioner)\b/i],
+  ["battery", /\bbatter(y|ies)\b/i],
+  ["inverter", /\b(inverter|ups)\b/i],
+]
+
+/**
+ * products.category ("product line") is no longer asked (owner, 2026-12-26) but AMC, technician skill matching and
+ * reports read it. Taken from the words in the name / product category, else from a known brand in the name, else water.
+ */
+export function productLineFor(name: string, categoryName: string | undefined, brands: { name: string; category: ProductLine }[]): ProductLine {
+  const text = `${name} ${categoryName ?? ""}`
+  const byWord = LINE_WORDS.find(([, words]) => words.test(text))
+  if (byWord) return byWord[0]
+  const spaced = (s: string) => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `
+  return brands.find((b) => spaced(b.name).trim() && spaced(name).includes(spaced(b.name)))?.category ?? "ro"
+}
 
 export type QuickItemType = "product" | "spare"
 

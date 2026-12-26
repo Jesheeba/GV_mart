@@ -1,9 +1,19 @@
 # TESTING — Leads Dashboard Enhancement
 
+## split-amc-warranty (2026-12-26)
+- `nav.test.ts`: AC1 order/paths/labels, AC2 roles (master only) for both items.
+- Full suite 2862 pass / 17 skipped; `tsc -b` and build clean. Built app in Chromium, live data read, writes blocked: AC1-AC5 pass with the master login, technician sent back to /technician (AC2), 0 page errors.
+- Not checked in a browser: Tamil, sales_admin / operation_admin logins, saving a serial.
+- Windows: run vitest from an upper-case `C:\` path. From `c:\` mocks are not applied and 60 tests in 6 files (offline, ota, wa-milestone) fail falsely.
+
+## product-form tidy (2026-12-26)
+- Full suite 2876 pass / 17 skipped, `tsc -b` clean. Packed app opened (live data read, saves blocked): Masters form and quick-add form have no Product line, show Selling price, send the right line; technician + master logins OK, 0 page errors. Not checked on a real phone.
+- `quickAddItem.test.ts` +14 (`productLineFor`: words, product category, brand, whole words only, default RO).
 
 ## product-one-name (2026-12-24)
 - `supabase/tests/product_one_name.test.sql` + rollback: 31/31 PASS on a throwaway in-memory Postgres with a small hand-built schema. Live trial 2026-12-26 (migration + rollback + migration + tests in one request, ends in RAISE): 31/31 PASS, before/after snapshot identical. First try stopped at 42501 because live revokes PUBLIC execute on new functions; the test helpers now get an explicit grant.
 - After merging main (tech stock hand-over): full suite 2819 pass / 17 skipped, `tsc -b` clean. Migration applied LIVE 2026-12-26 and verified; product, brand, model and spare rows unchanged.
+- 2026-12-26 "+ Add" inside the list: browser check on New Complaint 6/6 (in view, full list, typed name carried over, select, keyboard), writes blocked; full suite 2819 pass / 17 skipped, `tsc -b` clean.
 - `quickAddItem.test.ts`, `productSearch.test.ts` (labels updated to the owner's new format). Full suite 2494 pass / 17 skipped; `tsc -b` and build clean.
 - Real app, local vite + master login, live data read, writes blocked, `quick_add_item` faked: New Sale, New Complaint, ticket editor, Quotation, PO, Rent out, Sell AMC, spare hand-over, Suppliers, Masters Products + SOP; quotation at 375px in Tamil. All PASS, 0 page errors, 0 write attempts.
 - First run of sale/complaint/SOP failed on wrong script selectors (global search box, tab name), not the app.

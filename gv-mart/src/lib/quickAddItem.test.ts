@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { canQuickAddItem, findItemClash, quickAddItemArgs, quickCreateLineQty } from "./quickAddItem"
+import { canQuickAddItem, findItemClash, productLineFor, quickAddItemArgs, quickCreateLineQty } from "./quickAddItem"
 
 describe("product-one-name AC5: who sees + Add", () => {
   it("office roles can add where no stock is created", () => {
@@ -53,5 +53,32 @@ describe("product-one-name AC1/AC4: RPC arguments", () => {
 describe("New Sale: cart qty of a just-added item", () => {
   it("uses the qty box, never above the opening stock; blank or junk is 1", () => {
     expect([quickCreateLineQty("2", 5), quickCreateLineQty("9", 3), quickCreateLineQty("", 3), quickCreateLineQty("abc", 3)]).toEqual([2, 3, 1, 1])
+  })
+})
+
+describe("productLineFor (product line is filled in, not asked)", () => {
+  const brands = [
+    { name: "Blue Star", category: "ac" as const },
+    { name: "Exide", category: "battery" as const },
+    { name: "Luminous", category: "inverter" as const },
+    { name: "Kent", category: "ro" as const },
+  ]
+  it.each([
+    ["ROP 2090 BLUE", undefined, "ro"],
+    ["Plain new thing", undefined, "ro"],
+    ["ROP PACIFIC", undefined, "ro"], // "ac" inside a word is not AC
+    ["Voltas 1.5T AC", undefined, "ac"],
+    ["Voltas inverter AC", undefined, "ac"],
+    ["150Ah tubular battery", undefined, "battery"],
+    ["Inverter battery 150Ah", undefined, "battery"],
+    ["Home UPS 900VA", undefined, "inverter"],
+    ["RO with inverter pump", undefined, "ro"],
+    ["Split 1.5T", "Air Conditioner", "ac"], // from the product category
+    ["blue-star 1.5T split", undefined, "ac"], // from the brand
+    ["Exide 150Ah", undefined, "battery"],
+    ["Kentish 100", undefined, "ro"],
+    ["Exideon 5", undefined, "ro"], // whole brand word only
+  ])("%s / %s -> %s", (name, category, line) => {
+    expect(productLineFor(name, category, brands)).toBe(line)
   })
 })

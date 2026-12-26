@@ -7,11 +7,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import type { CrudFieldDef } from "@/components/shared/EntityCrudTable"
-import { productCategoriesHooks, productsHooks, sparesHooks } from "@/hooks/useMasters"
+import { brandsHooks, productCategoriesHooks, productsHooks, sparesHooks } from "@/hooks/useMasters"
 import { useCanQuickAddItem, type QuickAddItemOptions } from "@/hooks/useCanQuickAddItem"
 import { resolveOptions, selectNeedsChoice, validateFields } from "@/lib/crudForm"
 import { cn } from "@/lib/utils"
-import { PRODUCT_LINES, findItemClash, quickAddItemArgs, type QuickItemType } from "@/lib/quickAddItem"
+import { findItemClash, productLineFor, quickAddItemArgs, type QuickItemType } from "@/lib/quickAddItem"
 import { quickAddItem, type QuickAddedItem } from "@/services/masters"
 
 /**
@@ -25,6 +25,7 @@ export function QuickAddItem({
   typed = "",
   open: openProp,
   onOpenChange,
+  hideButton,
   onAdded,
   className,
 }: {
@@ -35,6 +36,8 @@ export function QuickAddItem({
   /** Only when something besides the button also opens the form (the picker's "+ Add" option). */
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /** The caller has its own way in (the picker's list option), so only the form is rendered. */
+  hideButton?: boolean
   onAdded: (item: QuickAddedItem, openingStock: number) => void
   className?: string
 }) {
@@ -46,10 +49,10 @@ export function QuickAddItem({
   if (!allowed) return null
   return (
     <>
-      <Button type="button" size="xs" variant="ghost" className={cn("px-0 text-accent hover:bg-transparent hover:text-accent hover:underline", className)} onClick={() => setOpen(true)}>
+      {hideButton ? null : <Button type="button" size="xs" variant="ghost" className={cn("px-0 text-accent hover:bg-transparent hover:text-accent hover:underline", className)} onClick={() => setOpen(true)}>
         <Plus className="size-3.5" />
         {t(`common.quickAddItem.${itemType}`)}
-      </Button>
+      </Button>}
       {open ? <QuickAddItemDialog itemType={itemType} options={options} typed={typed} onClose={() => setOpen(false)} onAdded={onAdded} /> : null}
     </>
   )
@@ -74,10 +77,10 @@ function QuickAddItemDialog({
   const { data: products } = productsHooks.useList(isProduct ? orgId : undefined)
   const { data: spares } = sparesHooks.useList(isProduct ? undefined : orgId)
   const { data: productCategories } = productCategoriesHooks.useList(isProduct ? orgId : undefined)
+  const { data: brands } = brandsHooks.useList(isProduct ? orgId : undefined)
   // Every other field starts blank / "Not set" (no preselected choices).
   const [values, setValues] = useState<Record<string, string>>(() => ({
     name: typed.trim(),
-    ...(category ? { category } : {}),
     ...(stockQty !== undefined ? { opening_stock: String(Math.max(1, Math.floor(Number(stockQty) || 1))) } : {}),
   }))
   const [saving, setSaving] = useState(false)
@@ -85,9 +88,6 @@ function QuickAddItemDialog({
 
   const wholeNumber = { pattern: "\\d+", patternMessage: t("common.quickAddItem.wholeNumber") }
   const productFields: CrudFieldDef[] = [
-    ...(category
-      ? []
-      : [{ key: "category", label: t("masters.products.category"), type: "select" as const, options: PRODUCT_LINES.map((c) => ({ value: c, label: t(`masters.categories.${c}`) })) }]),
     {
       key: "product_category_id",
       label: t("masters.products.productCategory"),
@@ -120,7 +120,9 @@ function QuickAddItemDialog({
     setError(null)
     let item: QuickAddedItem
     try {
-      item = await quickAddItem(quickAddItemArgs(itemType, values))
+      const categoryName = productCategories?.find((c) => c.id === values.product_category_id)?.name
+      const line = category ?? productLineFor(values.name, categoryName, brands ?? [])
+      item = await quickAddItem(quickAddItemArgs(itemType, isProduct ? { ...values, category: line } : values))
     } catch (e) {
       setSaving(false)
       const code = (e as { code?: string }).code

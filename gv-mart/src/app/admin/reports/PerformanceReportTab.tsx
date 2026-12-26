@@ -19,7 +19,7 @@ import type { DateRange } from "@/services/reports"
 // Scoreboard columns. Rank and Person are always shown; everything else is
 // a toggleable column from this fixed catalog (useColumnPrefs). The design's
 // grid used fractional tracks (0.5fr 1.6fr then 1fr per metric) that a
-// <table> can't express — same rationale AmcWarrantyListPage.tsx uses for
+// <table> can't express — same rationale AmcListPage.tsx uses for
 // its bespoke CSS-grid rows — so the template is now built from whichever
 // metric columns are visible.
 const PERF_COLUMNS = ["jobs", "avgPerCall", "firstFix", "avgCompletion", "productivity", "reviews", "conversion", "installations", "revenue", "efficiency"] as const

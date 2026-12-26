@@ -4,10 +4,11 @@ import { ClipboardList, Image as ImageIcon, Link2, Settings2, Sparkles, Timer, T
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { EntityCrudTable, type CrudFieldDef } from "@/components/shared/EntityCrudTable"
-import { productCategoriesHooks, productsHooks } from "@/hooks/useMasters"
+import { brandsHooks, productCategoriesHooks, productsHooks } from "@/hooks/useMasters"
 import { checkProductCategoryName, matchesCategoryFilter } from "@/lib/productCategory"
 import { ManageBrandsModelsPanel } from "./ManageBrandsModelsPanel"
 import { useProductsWithoutLifecycleConfig } from "@/hooks/useProductLifecycle"
+import { productLineFor } from "@/lib/quickAddItem"
 import { productMatchesQuery, productSearchLabel } from "@/lib/productSearch"
 import { useProfile } from "@/hooks/useProfile"
 import { productHasReferences } from "@/services/masters"
@@ -19,8 +20,6 @@ import { ProductFeaturesAndRelatedPanel } from "./ProductFeaturesAndRelatedPanel
 import { ProductLifecyclePanel } from "./ProductLifecyclePanel"
 import { ProductMediaPanel } from "./ProductMediaPanel"
 import { ProductSparesPanel } from "./ProductSparesPanel"
-
-const CATEGORIES = ["ro", "ac", "inverter", "battery"] as const satisfies readonly Enums<"brand_category">[]
 
 type ProductWithRefs = {
   id: string
@@ -73,6 +72,7 @@ export function ProductsTab() {
   const updateMut = productsHooks.useUpdate()
   const deleteMut = productsHooks.useDelete()
   const { data: productCategories } = productCategoriesHooks.useList(orgId)
+  const { data: brands } = brandsHooks.useList(orgId)
   const createCategoryMut = productCategoriesHooks.useCreate()
   const isMaster = profile?.role === "master"
 
@@ -160,12 +160,6 @@ export function ProductsTab() {
           }
         : undefined,
     },
-    {
-      key: "category",
-      label: t("masters.products.category"),
-      type: "select",
-      options: CATEGORIES.map((c) => ({ value: c, label: t(`masters.categories.${c}`) })),
-    },
     { key: "price", label: t("masters.products.price"), type: "number", step: "0.01", required: true, min: 0 },
     { key: "cost_price", label: t("masters.products.costPrice"), type: "number", step: "0.01", placeholder: t("masters.costPriceNotSet"), min: 0 },
     { key: "hsn_code", label: t("masters.products.hsn"), type: "text", pattern: "\\d{4,8}", patternMessage: t("masters.errors.hsnInvalid") },
@@ -234,7 +228,6 @@ export function ProductsTab() {
         toFormValues={(r) => ({
           name: productSearchLabel(r),
           product_category_id: r.product_category_id ?? "",
-          category: r.category,
           price: String(r.price),
           cost_price: r.cost_price != null ? String(r.cost_price) : "",
           hsn_code: r.hsn_code ?? "",
@@ -363,7 +356,7 @@ export function ProductsTab() {
             org_id: orgId!,
             name: v.name,
             product_category_id: v.product_category_id || null,
-            category: v.category as Enums<"brand_category">,
+            category: productLineFor(v.name, productCategories?.find((c) => c.id === v.product_category_id)?.name, brands ?? []),
             price: Number(v.price) || 0,
             cost_price: v.cost_price ? Number(v.cost_price) : null,
             hsn_code: v.hsn_code || null,
@@ -380,7 +373,6 @@ export function ProductsTab() {
             patch: {
               name: v.name,
               product_category_id: v.product_category_id || null,
-              category: v.category as Enums<"brand_category">,
               price: Number(v.price) || 0,
               cost_price: v.cost_price ? Number(v.cost_price) : null,
               hsn_code: v.hsn_code || null,

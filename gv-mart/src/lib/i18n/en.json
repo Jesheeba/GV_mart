@@ -329,7 +329,8 @@
     "quotations": "Quotations",
     "leads": "Leads",
     "service": "Service",
-    "amcWarranty": "AMC & Warranty",
+    "amc": "AMC",
+    "warranty": "Warranty",
     "rentals": "Rentals",
     "technicians": "Technicians",
     "leaveRequests": "Leave requests",
@@ -1318,14 +1319,13 @@
       "name": "Product name",
       "brand": "Brand",
       "model": "Model",
-      "productCategory": "Category",
+      "productCategory": "Product Category",
       "productCategoryPlaceholder": "Pick a category, or type to add a new one",
       "productCategoryPlaceholderReadOnly": "Pick a category",
       "addNewCategory": "+ Add New Category: \"{{value}}\"",
       "productCategoryFilterLabel": "Filter by category",
       "productCategoryFilterAll": "All categories",
-      "category": "Product line",
-      "price": "Price",
+      "price": "Selling price",
       "costPrice": "Cost price",
       "hsn": "HSN code",
       "itemCode": "Item code",
@@ -1364,7 +1364,7 @@
     "spares": {
       "name": "Spare name",
       "sku": "SKU",
-      "price": "Price",
+      "price": "Selling price",
       "costPrice": "Cost price",
       "hsn": "HSN code",
       "standardTime": "Productivity time (min)",
@@ -2798,8 +2798,8 @@
       "noOwnedEquipment": "No products in the customer's history. Select 'New' to add one.",
       "brand": "Brand",
       "model": "Model",
-      "product": "Product",
-      "productSearchPlaceholder": "Search product name or model…",
+      "product": "Product/Brand/Model",
+      "productSearchPlaceholder": "Search product, model or brand…",
       "notInInventoryPopup": {
         "title": "Product not in inventory",
         "label": "Product name",
@@ -3054,10 +3054,6 @@
       "scan": "Scan serial",
       "clear": "Remove serial"
     },
-    "tabs": {
-      "amc": "AMC",
-      "warranty": "Warranty"
-    },
     "list": {
       "stats": "{{active}} active contracts · {{dueSoon}} due in {{days}} days · {{atRisk}} renewal at risk",
       "recordCount": "{{count}} records",
@@ -3145,7 +3141,7 @@
     "list": {
       "search": "Search customer, product...",
       "customer": "Customer",
-      "product": "Product",
+      "product": "Product/Brand/Model",
       "plan": "Plan",
       "monthlyRate": "Monthly rate",
       "nextBilling": "Next billing",
@@ -3160,7 +3156,7 @@
       "title": "Rent Out",
       "customer": "Customer",
       "address": "Address",
-      "product": "Product",
+      "product": "Product/Brand/Model",
       "plan": "Rental plan",
       "startDate": "Start date",
       "monthlyTotal": "Monthly rate: {{amount}}",
@@ -6570,7 +6566,7 @@
         "gm": "Gross margin %",
         "nm": "Net margin %",
         "growth": "Growth",
-        "category": "Category",
+        "category": "Product Category",
         "qty": "Qty",
         "avgValue": "Avg value",
         "share": "Share %",
@@ -6625,7 +6621,7 @@
         "section": "Section",
         "name": "Name",
         "pillar": "Pillar",
-        "category": "Category"
+        "category": "Product Category"
       },
       "chart": {
         "title": "Revenue growth — last 6 months, this year vs last year",
@@ -6747,7 +6743,7 @@
         "speed": "Types & speed"
       },
       "cols": {
-        "category": "Product category",
+        "category": "Product Category",
         "calls": "Calls",
         "callShare": "Share of calls",
         "completed": "Completed",
@@ -7203,7 +7199,7 @@
       "productTitle": "Product-wise sales",
       "item": "Item",
       "type": "Type",
-      "productCategory": "Category",
+      "productCategory": "Product Category",
       "product": "Product",
       "spare": "Spare",
       "qty": "Qty",

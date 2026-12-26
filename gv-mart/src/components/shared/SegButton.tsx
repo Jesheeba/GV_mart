@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils"
 
 /** Pill segmented-control button — wrap a group of these in a
  * `flex gap-[3px] rounded-full border border-border bg-surface-alt p-1` container.
- * Extracted from the identical markup AmcWarrantyListPage.tsx and PnlReportTab.tsx
+ * Extracted from the identical markup AmcListPage.tsx and PnlReportTab.tsx
  * each had inline, now the shared building block for any Month/Year/Custom-style
  * mode switch (see PeriodFilter.tsx). */
 export function SegButton({
