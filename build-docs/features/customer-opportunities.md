@@ -31,7 +31,7 @@ Turn the Customer Data form (Phase 2) into sales leads. The system suggests prod
 - **UI:** the Customer Data tab gains Section 5 "Customer interest", a "Sales opportunities" block (filter by product, Move to Lead / Open lead) and an "Existing products" block (flat list of active units).
 
 ## Architecture
-- Migration `20270301100000_customer_opportunities.sql`:
+- Migration `20270316100000_customer_opportunities.sql`:
   - settings: 2 thresholds.
   - Tables: `customer_interests`, `customer_opportunities` (staff read RLS, writes only via RPCs, audit + updated_at triggers).
   - `_customer_suggestions`; RPCs `get_customer_interest`, `save_customer_interest`, `move_opportunity_to_lead`.

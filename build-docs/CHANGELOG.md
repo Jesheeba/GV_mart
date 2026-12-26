@@ -46,7 +46,7 @@
 - Customer Data tab gains Section 5 "Customer interest": the rules engine suggests product categories from ticked problems, products owned, Section 3 needs and the latest water reading (hardness ≥ 1500 → Scale Remover not Softener; TDS ≥ 500 with no RO → Domestic RO; thresholds in Settings → Customer profile). Staff record Yes/No + mandatory reason (+ date for Yes, optional budget and model). "Add product" for anything not suggested.
 - A Yes is one open sales opportunity (GV price, budget, reason, date, owner, source). "Sales opportunities" block with product filter and **Move to Lead** (master/sales_admin): one lead even if pressed twice; an open lead for the same customer + product is linked instead. Lead won / lost / reopened / converted / deleted flows back to the opportunity.
 - "Existing products" block: the customer's active units as a flat list.
-- Migration 20270301100000 (additive; move_lead_to_customer re-issued with one set_config line, md5-pinned) + rollback. Rehearsal 81/81 on live (rolled back); rollback exercised; residue clean.
+- Migration 20270316100000 (additive; move_lead_to_customer re-issued with one set_config line, md5-pinned) + rollback. Rehearsal 81/81 on live (rolled back); rollback exercised; residue clean.
 
 ## feat(customer-data-form): Customer Data tab — Customer Management Phase 2 (2026-12-21, migration 20270227100000 APPLIED LIVE, merged to main)
 - The customer page's "Water & household" tab becomes **Customer Data** for master/ops/sales_admin, with four sections that each save separately:

@@ -1,9 +1,9 @@
--- ROLLBACK 20270301100000_customer_opportunities (build-docs/features/customer-opportunities.md).
+-- ROLLBACK 20270316100000_customer_opportunities (build-docs/features/customer-opportunities.md).
 -- Restores move_lead_to_customer's live body, drops the two leads triggers, the functions, both tables and the settings
 -- columns. Leads already made from opportunities are real leads and are kept (with their 'customer_data' source row).
 begin;
 
--- move_lead_to_customer as it was before 20270301100000 (md5 9fb6d30f2ea412943c209c68d2888aca)
+-- move_lead_to_customer as it was before 20270316100000 (md5 9fb6d30f2ea412943c209c68d2888aca)
 create or replace function public.move_lead_to_customer(p_lead_id uuid)
 returns uuid
 language plpgsql
@@ -80,6 +80,6 @@ alter table public.settings
   drop column if exists suggest_scale_remover_hardness_ppm,
   drop column if exists suggest_ro_tds_ppm;
 
-delete from supabase_migrations.schema_migrations where version = '20270301100000';
+delete from supabase_migrations.schema_migrations where version = '20270316100000';
 commit;
 notify pgrst, 'reload schema';

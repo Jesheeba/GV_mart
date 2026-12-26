@@ -3,7 +3,7 @@ import { supabase } from "@/lib/supabase"
 /**
  * Customer interest (section 5), opportunities and Move to Lead (build-docs/features/customer-opportunities.md).
  * Suggestions are computed by the database rules engine (_customer_suggestions); every read and write goes through the
- * SECURITY DEFINER RPCs of migration 20270301100000.
+ * SECURITY DEFINER RPCs of migration 20270316100000.
  */
 
 export type InterestSource = "problem" | "not_owned" | "water_test" | "manual"

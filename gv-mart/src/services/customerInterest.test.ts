@@ -5,7 +5,7 @@ import { settingsSchema } from "@/lib/validation/settings"
 
 /**
  * Customer interest, opportunities and Move to Lead (build-docs/features/customer-opportunities.md,
- * 20270301100000_customer_opportunities.sql). The rules engine, the opportunity rules and the lead sync run in SQL and
+ * 20270316100000_customer_opportunities.sql). The rules engine, the opportunity rules and the lead sync run in SQL and
  * are tested there (rehearsal, 81 checks: AC3, AC4, AC6, lead won / lost / reopen / delete / convert). These tests pin
  * the app side: the answer validation that mirrors the DB (AC5), what a save and a move send, the GV price rule, which
  * suggestions still wait for an answer, the product filter, the threshold settings, and labels in both languages.

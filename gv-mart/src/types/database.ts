@@ -9510,7 +9510,7 @@ export type Database = {
       }
       request_customer_water_test: { Args: { p_customer_id: string }; Returns: string }
       set_google_review_requested: { Args: { p_customer_id: string; p_requested: boolean }; Returns: undefined }
-      // Customer interest + opportunities (20270301100000)
+      // Customer interest + opportunities (20270316100000)
       get_customer_interest: { Args: { p_customer_id: string }; Returns: Json }
       save_customer_interest: {
         Args: {
