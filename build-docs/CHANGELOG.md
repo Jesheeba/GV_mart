@@ -14,7 +14,7 @@
 ## feat(product-one-name): one full product name, and "+ Add" in every product/spare picker (2026-12-24, migration LIVE 2026-12-26)
 - Brand and Model boxes removed from every form; products show as one name (name + model + brand, nothing repeated) in the admin, technician and customer apps.
 - "+ Add product" / "+ Add spare" in New Sale, Quotations, Purchase, Bill entry, New Complaint, ticket editor, Convert to sale, Sell AMC, Rent out, spare hand-over, Suppliers and the Masters panels. The new item is selected at once.
-- 2026-12-26: labels "Product Category" (New Complaint, Masters, Add product) and "Product/Brand/Model" (New Complaint, ticket editor), English + Tamil.
+- 2026-12-26: labels "Product Category" (New Complaint, Masters, Add product) and "Product/Brand/Model" (New Complaint, ticket editor), English + Tamil. Same labels in Rentals (Rent out, list) and in the Sales / Service report category columns and CSV.
 - 2026-12-26: "+ Add" moved into the picker's own list (always in view), so existing items and adding are in one place.
 - Who: master, sales_admin, operation_admin; New Sale and Rent out are master only (they also ask opening stock).
 - Migration 20270304100000: brand/model trigger + `quick_add_item`; must be live before this UI. Doc: features/product-one-name.md.

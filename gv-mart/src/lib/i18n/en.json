@@ -3119,7 +3119,7 @@
     "list": {
       "search": "Search customer, product...",
       "customer": "Customer",
-      "product": "Product",
+      "product": "Product/Brand/Model",
       "plan": "Plan",
       "monthlyRate": "Monthly rate",
       "nextBilling": "Next billing",
@@ -3134,7 +3134,7 @@
       "title": "Rent Out",
       "customer": "Customer",
       "address": "Address",
-      "product": "Product",
+      "product": "Product/Brand/Model",
       "plan": "Rental plan",
       "startDate": "Start date",
       "monthlyTotal": "Monthly rate: {{amount}}",
@@ -6544,7 +6544,7 @@
         "gm": "Gross margin %",
         "nm": "Net margin %",
         "growth": "Growth",
-        "category": "Category",
+        "category": "Product Category",
         "qty": "Qty",
         "avgValue": "Avg value",
         "share": "Share %",
@@ -6599,7 +6599,7 @@
         "section": "Section",
         "name": "Name",
         "pillar": "Pillar",
-        "category": "Category"
+        "category": "Product Category"
       },
       "chart": {
         "title": "Revenue growth — last 6 months, this year vs last year",
@@ -6721,7 +6721,7 @@
         "speed": "Types & speed"
       },
       "cols": {
-        "category": "Product category",
+        "category": "Product Category",
         "calls": "Calls",
         "callShare": "Share of calls",
         "completed": "Completed",
@@ -7177,7 +7177,7 @@
       "productTitle": "Product-wise sales",
       "item": "Item",
       "type": "Type",
-      "productCategory": "Category",
+      "productCategory": "Product Category",
       "product": "Product",
       "spare": "Spare",
       "qty": "Qty",
