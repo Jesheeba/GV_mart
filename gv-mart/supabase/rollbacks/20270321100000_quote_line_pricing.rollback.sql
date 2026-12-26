@@ -1,4 +1,4 @@
--- Rollback of 20270318100000_quote_line_pricing.sql: restores the 20270103100000 / 20270104100000 bodies.
+-- Rollback of 20270321100000_quote_line_pricing.sql: restores the 20270103100000 / 20270104100000 bodies.
 -- Roll the app back FIRST. Refuses while quote-only items exist. Specs, terms and advances on quotes are lost;
 -- prices changed on a quote stay as quoted.
 begin;

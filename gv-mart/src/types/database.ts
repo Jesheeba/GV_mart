@@ -3637,7 +3637,7 @@ export type Database = {
           // Hand-patched, 20270103100000_quotation_edit_discount: total is NET of discount_amount.
           discount_amount: number
           discount_reason: string | null
-          content: Json // 20270318100000_quote_line_pricing
+          content: Json // 20270321100000_quote_line_pricing
           lost_reason: string | null
           lead_id: string | null
           created_at: string
@@ -3731,7 +3731,7 @@ export type Database = {
           org_id: string
           quotation_id: string
           item_type: Database["public"]["Enums"]["item_type"]
-          item_id: string | null // null = quote-only item (20270318100000_quote_line_pricing)
+          item_id: string | null // null = quote-only item (20270321100000_quote_line_pricing)
           name: string
           catalog_price: number | null
           sort_order: number

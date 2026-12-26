@@ -138,7 +138,7 @@ begin
   perform pg_temp.as_pg();
   perform pg_temp.chk('AC3 update_quotation refuses a converted quote', v_err like '%only open quotations%', v_err);
   begin
-    -- as the table owner: since 20270318100000 staff cannot write lines at all (quote_line_pricing AC7), the trigger is the second guard
+    -- as the table owner: since 20270321100000 staff cannot write lines at all (quote_line_pricing AC7), the trigger is the second guard
     update quotation_items set qty = 99 where quotation_id = v_q;
     v_err := 'no error';
   exception when others then v_err := sqlerrm;

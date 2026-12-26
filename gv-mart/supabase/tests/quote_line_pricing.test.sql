@@ -1,4 +1,4 @@
--- DB tests for 20270318100000_quote_line_pricing (spec build-docs/features/quote-line-pricing.md).
+-- DB tests for 20270321100000_quote_line_pricing (spec build-docs/features/quote-line-pricing.md).
 -- Run ONLY after the migration, in one request. Ends in an unconditional RAISE, so everything rolls back.
 -- Throwaway __TEST_ organisation only. On the live DB: needs the owner to name it.
 create temp table res (n serial, line text);

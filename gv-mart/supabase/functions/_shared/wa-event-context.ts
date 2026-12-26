@@ -97,7 +97,7 @@ async function invoiceFirstItemName(admin: SupabaseClient, invoiceId: string): P
   return (row as { name?: string } | null)?.name ?? null
 }
 
-/** First quotation line's name as quoted (quotation_items.name, 20270318100000; also covers quote-only items). */
+/** First quotation line's name as quoted (quotation_items.name, 20270321100000; also covers quote-only items). */
 async function quotationFirstItemName(admin: SupabaseClient, quotationId: string): Promise<string | null> {
   const { data: items } = await admin
     .from("quotation_items")
