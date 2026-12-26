@@ -530,3 +530,6 @@
 - Inventory page lists warehouse rows + items only technicians hold (warehouse 0, no adjust/threshold controls). Other screens (sale stock gate, dashboard, limits) still get warehouse rows only (`includeTechnicianOnly` flag).
 - "My stock" in the job picker subtracts spares of bills for other visits still waiting in the outbox (stops two offline bills passing for the same held spare).
 - Deploy order: migration 20270311100000 before the app; rollback: app first. Settings save also leaves the switch out when the loaded settings row has no such column.
+
+## Decisions (2026-12-26) — product form
+- Owner: remove Product line, call Price "Selling price". The line is still stored and filled in automatically; existing products keep theirs.

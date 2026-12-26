@@ -7,11 +7,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import type { CrudFieldDef } from "@/components/shared/EntityCrudTable"
-import { productCategoriesHooks, productsHooks, sparesHooks } from "@/hooks/useMasters"
+import { brandsHooks, productCategoriesHooks, productsHooks, sparesHooks } from "@/hooks/useMasters"
 import { useCanQuickAddItem, type QuickAddItemOptions } from "@/hooks/useCanQuickAddItem"
 import { resolveOptions, selectNeedsChoice, validateFields } from "@/lib/crudForm"
 import { cn } from "@/lib/utils"
-import { PRODUCT_LINES, findItemClash, quickAddItemArgs, type QuickItemType } from "@/lib/quickAddItem"
+import { findItemClash, productLineFor, quickAddItemArgs, type QuickItemType } from "@/lib/quickAddItem"
 import { quickAddItem, type QuickAddedItem } from "@/services/masters"
 
 /**
@@ -77,10 +77,10 @@ function QuickAddItemDialog({
   const { data: products } = productsHooks.useList(isProduct ? orgId : undefined)
   const { data: spares } = sparesHooks.useList(isProduct ? undefined : orgId)
   const { data: productCategories } = productCategoriesHooks.useList(isProduct ? orgId : undefined)
+  const { data: brands } = brandsHooks.useList(isProduct ? orgId : undefined)
   // Every other field starts blank / "Not set" (no preselected choices).
   const [values, setValues] = useState<Record<string, string>>(() => ({
     name: typed.trim(),
-    ...(category ? { category } : {}),
     ...(stockQty !== undefined ? { opening_stock: String(Math.max(1, Math.floor(Number(stockQty) || 1))) } : {}),
   }))
   const [saving, setSaving] = useState(false)
@@ -88,9 +88,6 @@ function QuickAddItemDialog({
 
   const wholeNumber = { pattern: "\\d+", patternMessage: t("common.quickAddItem.wholeNumber") }
   const productFields: CrudFieldDef[] = [
-    ...(category
-      ? []
-      : [{ key: "category", label: t("masters.products.category"), type: "select" as const, options: PRODUCT_LINES.map((c) => ({ value: c, label: t(`masters.categories.${c}`) })) }]),
     {
       key: "product_category_id",
       label: t("masters.products.productCategory"),
@@ -123,7 +120,9 @@ function QuickAddItemDialog({
     setError(null)
     let item: QuickAddedItem
     try {
-      item = await quickAddItem(quickAddItemArgs(itemType, values))
+      const categoryName = productCategories?.find((c) => c.id === values.product_category_id)?.name
+      const line = category ?? productLineFor(values.name, categoryName, brands ?? [])
+      item = await quickAddItem(quickAddItemArgs(itemType, isProduct ? { ...values, category: line } : values))
     } catch (e) {
       setSaving(false)
       const code = (e as { code?: string }).code

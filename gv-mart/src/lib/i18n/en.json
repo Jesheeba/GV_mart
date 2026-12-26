@@ -1306,8 +1306,7 @@
       "addNewCategory": "+ Add New Category: \"{{value}}\"",
       "productCategoryFilterLabel": "Filter by category",
       "productCategoryFilterAll": "All categories",
-      "category": "Product line",
-      "price": "Price",
+      "price": "Selling price",
       "costPrice": "Cost price",
       "hsn": "HSN code",
       "itemCode": "Item code",
@@ -1344,7 +1343,7 @@
     "spares": {
       "name": "Spare name",
       "sku": "SKU",
-      "price": "Price",
+      "price": "Selling price",
       "costPrice": "Cost price",
       "hsn": "HSN code",
       "standardTime": "Productivity time (min)",

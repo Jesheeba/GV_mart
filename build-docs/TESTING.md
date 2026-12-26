@@ -1,6 +1,9 @@
 # TESTING — Leads Dashboard Enhancement
 
 
+## product-form tidy (2026-12-26)
+- `quickAddItem.test.ts` +14 (`productLineFor`: words, product category, brand, whole words only, default RO).
+
 ## product-one-name (2026-12-24)
 - `supabase/tests/product_one_name.test.sql` + rollback: 31/31 PASS on a throwaway in-memory Postgres with a small hand-built schema. Live trial 2026-12-26 (migration + rollback + migration + tests in one request, ends in RAISE): 31/31 PASS, before/after snapshot identical. First try stopped at 42501 because live revokes PUBLIC execute on new functions; the test helpers now get an explicit grant.
 - After merging main (tech stock hand-over): full suite 2819 pass / 17 skipped, `tsc -b` clean. Migration applied LIVE 2026-12-26 and verified; product, brand, model and spare rows unchanged.
