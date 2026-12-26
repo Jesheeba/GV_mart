@@ -30,6 +30,9 @@ import { useLocalDraft } from "@/hooks/useLocalDraft"
 import { discountPercentOf } from "@/lib/quotationDiscount"
 import { discountNeedsApproval, isAmountPaidBlocked, isDiscountBlocked, paymentDetailsSchema, PAYMENT_METHOD_REQUIRED } from "@/lib/validation/sale"
 import { focusChoice } from "@/lib/utils"
+import { formatDate } from "@/lib/formatDate"
+import { getIstNow } from "@/lib/ist"
+import { SALE_DATE_STAFF_DAYS, minSaleDate, saleDateError } from "@/lib/saleDate"
 import { formatCurrency, findStockGap, defaultGstMode, gstModeParts, saleDiscountPercent, toGstMode, type GstMode, billBreakdown } from "@/lib/sale-calc"
 import { ItemsStep } from "./ItemsStep"
 import { SaleDiscussionCard } from "./SaleDiscussionCard"
@@ -66,6 +69,8 @@ type NewSaleDraftData = {
   amountPaidTouched: boolean
   /** payment-followup: optional so older drafts restore (asked again). */
   paymentFollowupDate?: string
+  /** sale-date: optional so older drafts restore; "" = today. */
+  saleDate?: string
   /** Optional so drafts saved before the GST switch existed still restore. */
   gstModeChoice?: GstMode | null
   /** Drafts saved before no-gst-bill (true = included). */
@@ -128,6 +133,11 @@ export function NewSalePage() {
   // sale requires typing a smaller number.
   const [amountPaidInput, setAmountPaidInput] = useState("")
   const [paymentFollowupDate, setPaymentFollowupDate] = useState("")
+  // sale-date: "" = untouched = today at save time (a page left open past midnight must not back-date the sale)
+  const [saleDate, setSaleDate] = useState("")
+  const today = getIstNow().date
+  const isMaster = profile?.role === "master"
+  const saleDateErr = saleDateError(saleDate, today, isMaster)
   const [amountPaidTouched, setAmountPaidTouched] = useState(false)
   const [gstModeChoice, setGstModeChoice] = useState<GstMode | null>(null)
   const [referrer, setReferrer] = useState<ReferrerValue>(EMPTY_REFERRER)
@@ -309,6 +319,7 @@ export function NewSalePage() {
     amountPaidInput,
     amountPaidTouched,
     paymentFollowupDate,
+    saleDate,
     gstModeChoice,
     referrer,
   }
@@ -336,6 +347,7 @@ export function NewSalePage() {
     if (restoredDraft.redeemPointsInput != null) setRedeemPointsInput(restoredDraft.redeemPointsInput)
     if (restoredDraft.amountPaidInput != null) setAmountPaidInput(restoredDraft.amountPaidInput)
     if (restoredDraft.paymentFollowupDate) setPaymentFollowupDate(restoredDraft.paymentFollowupDate)
+    if (restoredDraft.saleDate) setSaleDate(restoredDraft.saleDate)
     if (restoredDraft.amountPaidTouched != null) setAmountPaidTouched(restoredDraft.amountPaidTouched)
     const restoredGst = toGstMode(restoredDraft.gstModeChoice ?? restoredDraft.gstInclusiveChoice)
     if (restoredGst) setGstModeChoice(restoredGst)
@@ -373,7 +385,7 @@ export function NewSalePage() {
   const steps = STEP_KEYS.map((key) => ({ key, label: t(`sales.steps.${key}`) }))
 
   function canAdvanceFrom(index: number) {
-    if (index === 0) return !!customerId
+    if (index === 0) return !!customerId && !saleDateErr
     if (index === 1) return !cartIsEmpty(cart) && discussionComplete(cart) && deliveryComplete(cart, localToday()) && Object.keys(exchangeErrors(cart)).length === 0 && serialsComplete(cart)
     return true
   }
@@ -417,6 +429,10 @@ export function NewSalePage() {
     if (!paymentMethod) {
       setStep(3)
       setPaymentError(PAYMENT_METHOD_REQUIRED)
+      return
+    }
+    if (saleDateErr) {
+      setStep(0)
       return
     }
     // AMC discussion check (owner 2026-12-01) — a restored draft must not skip it.
@@ -480,6 +496,7 @@ export function NewSalePage() {
         customerGstNo: normaliseGstin(customerGstNo) || null,
         paymentFollowupDate: needsPaymentFollowup(amountDue) ? paymentFollowupDate || null : null,
         // only while the lead is still open and belongs to the customer on this sale (create_sale re-checks both)
+        saleDate: saleDate || null,
         leadId: leadOpen && fromLead.data?.customer_id === customerId ? leadIdParam : null,
         exchange: exchangePayload(cart),
       },
@@ -537,6 +554,7 @@ export function NewSalePage() {
             setAmountPaidInput("")
             setAmountPaidTouched(false)
             setReferrer(EMPTY_REFERRER)
+            setSaleDate("")
           }}
         />
       ) : null}
@@ -590,6 +608,23 @@ export function NewSalePage() {
                   {t("sales.customer.addNew")}
                 </a>
               </p>
+              <div className="space-y-1.5 border-t border-border pt-3">
+                <Label htmlFor="sale-date">{t("sales.saleDate.label")}</Label>
+                <Input
+                  id="sale-date"
+                  type="date"
+                  min={minSaleDate(today, isMaster)}
+                  max={today}
+                  value={saleDate || today}
+                  onChange={(e) => setSaleDate(e.target.value === today ? "" : e.target.value)}
+                  className="w-48"
+                  aria-invalid={saleDateErr ? true : undefined}
+                  aria-describedby="sale-date-hint"
+                />
+                <p id="sale-date-hint" role={saleDateErr ? "alert" : undefined} className={`text-xs ${saleDateErr ? "text-danger" : "text-text-muted"}`}>
+                  {t(saleDateErr ?? "sales.saleDate.hint", { days: SALE_DATE_STAFF_DAYS })}
+                </p>
+              </div>
             </Card>
           ) : null}
 
@@ -738,6 +773,9 @@ export function NewSalePage() {
             <Card className="gap-3 px-5">
               <p className="text-sm font-semibold text-text">{t("sales.review.title")}</p>
               <p className="text-sm text-text">{t("sales.review.customer", { customer: customerLabel })}</p>
+              {saleDate && saleDate !== today ? (
+                <p className="rounded-xl bg-warning/10 px-3.5 py-2.5 text-sm text-warning">{t("sales.saleDate.review", { date: formatDate(saleDate) })}</p>
+              ) : null}
               <p className="text-sm text-text">{t("sales.review.payment", { method: t(`sales.payment.${paymentMethod}`) })}</p>
               {selectedGift ? <p className="text-sm text-success">{t("sales.summary.giftApplied", { gift: selectedGift.name })}</p> : null}
               {redeemPoints > 0 ? (

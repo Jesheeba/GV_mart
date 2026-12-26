@@ -2217,6 +2217,15 @@
     "cameraInUse": "The camera is being used by another app."
   },
   "sales": {
+    "saleDate": {
+      "label": "Sale date",
+      "hint": "The day the sale was made. The bill, warranty, AMC and service visits run from this date.",
+      "future": "The sale date cannot be in the future.",
+      "tooOld": "You can go back up to {{days}} days. Ask the master to enter an older sale.",
+      "earlierYear": "The sale date must be in this financial year (from 1 April).",
+      "review": "Sale date: {{date}}. The bill, warranty and AMC start from this date. Service visits already past will not be scheduled.",
+      "entered": "Entered on {{date}}"
+    },
     "newSale": {
       "title": "New Sale",
       "back": "Back",
@@ -2480,7 +2489,6 @@
       "dateLabel": "Date",
       "sno": "S.No",
       "description": "Description",
-      "rate": "Rate",
       "value": "Value",
       "netAmount": "Net Amount",
       "billedTo": "Billed to",

@@ -3909,6 +3909,8 @@ export type Database = {
       }
       invoices: {
         Row: {
+          /** sale-date 20270318100000: when the bill was typed in (created_at = the bill date); null on older bills */
+          entered_at: string | null
           /** old-unit exchange 20270131100000 */
           exchange_value: number
           /** sale-cancellation 20270128100000: set only by approve_sale_cancellation */
