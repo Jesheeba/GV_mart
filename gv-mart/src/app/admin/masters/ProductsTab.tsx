@@ -136,8 +136,6 @@ export function ProductsTab() {
       .map((c) => ({ value: c.id, label: c.name }))
 
   const fields: CrudFieldDef[] = [
-    // One box for the whole name; the DB fills brand/model from it (20270304100000_product_one_name.sql).
-    { key: "name", label: t("masters.products.name"), type: "text", required: true, placeholder: t("masters.products.namePlaceholder") },
     {
       key: "product_category_id",
       label: t("masters.products.productCategory"),
@@ -160,6 +158,8 @@ export function ProductsTab() {
           }
         : undefined,
     },
+    // One box for the whole name; the DB fills brand/model from it (20270304100000_product_one_name.sql).
+    { key: "name", label: t("masters.products.name"), type: "text", required: true, placeholder: t("masters.products.namePlaceholder") },
     { key: "price", label: t("masters.products.price"), type: "number", step: "0.01", required: true, min: 0 },
     { key: "cost_price", label: t("masters.products.costPrice"), type: "number", step: "0.01", placeholder: t("masters.costPriceNotSet"), min: 0 },
     { key: "hsn_code", label: t("masters.products.hsn"), type: "text", pattern: "\\d{4,8}", patternMessage: t("masters.errors.hsnInvalid") },
