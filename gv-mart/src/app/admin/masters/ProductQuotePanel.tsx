@@ -1,18 +1,15 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Loader2, Plus, Trash2 } from "lucide-react"
-import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
+import { Loader2 } from "lucide-react"
 import { QuoteAdvanceField } from "@/components/shared/QuoteAdvanceField"
+import { QuoteClausesEditor, type ClauseDraft } from "@/components/shared/QuoteClausesEditor"
 import { QuoteRowsEditor, type DraftRow } from "@/components/shared/QuoteRowsEditor"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import { productsHooks } from "@/hooks/useMasters"
-import { CLAUSE_KINDS, parseAdvance, parsePositive, readQuoteTemplate, type ClauseKind, type QuoteClause } from "@/lib/quoteTemplate"
+import { parseAdvance, parsePositive, readQuoteTemplate } from "@/lib/quoteTemplate"
 import { errorMessage } from "@/lib/utils"
 import type { Json } from "@/types/database"
-
-type ClauseDraft = Omit<QuoteClause, "kind"> & { kind: ClauseKind | "" }
 
 function toDraft(template: Json | undefined) {
   const tpl = readQuoteTemplate(template)
@@ -40,7 +37,6 @@ export function ProductQuotePanel({ productId, productName, template, onClose }:
     setError(null)
     setConfirmClose(false)
   }
-  const setClause = (i: number, p: Partial<ClauseDraft>) => patch({ clauses: draft.clauses.map((c, j) => (j === i ? { ...c, ...p } : c)) })
 
   async function save() {
     const specs = draft.specs.filter((r) => r.text.trim())
@@ -90,22 +86,7 @@ export function ProductQuotePanel({ productId, productName, template, onClose }:
         <section className="space-y-1.5" aria-label={t("quoteTemplate.clauses")}>
           <h3 className="px-0.5 text-xs font-semibold text-text-muted">{t("quoteTemplate.clauses")}</h3>
           <p className="px-0.5 text-xs text-text-muted">{t("quoteTemplate.clausesHint")}</p>
-          {draft.clauses.map((c, i) => (
-            <div key={i} className="space-y-2 rounded-xl border border-border p-2.5">
-              <div className="flex items-end gap-2">
-                <ChoiceSelect id={`tpl-clause-${i}`} className="w-36 shrink-0" label={t("quoteTemplate.kind")} value={c.kind} options={CLAUSE_KINDS.map((k) => ({ value: k, label: t(`quoteTemplate.kinds.${k}`) }))} onChange={(kind) => setClause(i, { kind })} />
-                <Input className="min-w-0 flex-1" maxLength={120} aria-label={t("quoteTemplate.clauseTitle")} placeholder={t("quoteTemplate.clauseTitle")} value={c.title} onChange={(e) => setClause(i, { title: e.target.value })} />
-                <Button size="icon-xs" variant="ghost" className="mb-2" aria-label={`${t("quoteTemplate.remove")}: ${c.title || i + 1}`} onClick={() => patch({ clauses: draft.clauses.filter((_, j) => j !== i) })}>
-                  <Trash2 className="size-3 text-danger" />
-                </Button>
-              </div>
-              <textarea rows={2} maxLength={2000} aria-label={t("quoteTemplate.clauseBody")} placeholder={t("quoteTemplate.clauseBody")} value={c.body} onChange={(e) => setClause(i, { body: e.target.value })} className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30" />
-            </div>
-          ))}
-          <Button size="sm" variant="outline" disabled={draft.clauses.length >= 40} onClick={() => patch({ clauses: [...draft.clauses, { kind: "", title: "", body: "" }] })}>
-            <Plus className="size-3.5" />
-            {t("quoteTemplate.addClause")}
-          </Button>
+          <QuoteClausesEditor clauses={draft.clauses} onChange={(clauses) => patch({ clauses })} />
         </section>
 
         <QuoteAdvanceField id="tpl-advance" draft={draft.advance} onChange={(advance) => patch({ advance })} emptyLabel={t("quoteTemplate.useDefault")} />

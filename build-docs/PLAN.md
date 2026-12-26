@@ -1,5 +1,7 @@
 # PLAN — Quotation builder (2026-12-26, APPROVED by owner)
 
+Status: all 4 features BUILT 2026-12-26.
+
 Branch `feat/quotation-builder` (from origin/main 8f99c29f), worktree `_local_only/worktrees/quotation-builder`. Clickable mockup: [quotation-builder-mockup.html](features/quotation-builder-mockup.html).
 
 ## 1. Goal and scope

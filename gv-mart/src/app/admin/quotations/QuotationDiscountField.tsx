@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { formatCurrency } from "@/lib/sale-calc"
-import { maxQuotationDiscount, type DiscountProblem } from "@/lib/quotationDiscount"
+import type { DiscountProblem } from "@/lib/quotationDiscount"
 import { FIELD_W } from "@/lib/fieldWidth"
 
 export type DiscountState = { enabled: boolean; amount: string; reason: string }
@@ -11,13 +11,14 @@ export type DiscountState = { enabled: boolean; amount: string; reason: string }
 export function QuotationDiscountField({
   value,
   onChange,
-  subtotal,
+  max,
   maxPercent,
   problem,
 }: {
   value: DiscountState
   onChange: (next: DiscountState) => void
-  subtotal: number
+  /** Largest ₹ allowed (price cuts share it). */
+  max: number
   maxPercent: number
   problem: DiscountProblem
 }) {
@@ -54,10 +55,10 @@ export function QuotationDiscountField({
               step="0.01"
               value={value.amount}
               onChange={(e) => onChange({ ...value, amount: e.target.value })}
-              aria-invalid={problem?.key === "quotations.discount.errorOverCap" || problem?.key === "quotations.discount.errorNegative" || undefined}
+              aria-invalid={problem?.key === "quotations.discount.errorOverCap" || problem?.key === "quotations.builder.errorLimit" || problem?.key === "quotations.discount.errorNegative" || undefined}
               className={FIELD_W.amount}
             />
-            <p className="text-xs text-text-muted">{t("quotations.discount.maxHint", { percent: maxPercent, max: formatCurrency(maxQuotationDiscount(subtotal, maxPercent)) })}</p>
+            <p className="text-xs text-text-muted">{t("quotations.discount.maxHint", { percent: maxPercent, max: formatCurrency(max) })}</p>
           </div>
           <div className="space-y-1">
             <Label htmlFor="quote-discount-reason" className="text-xs text-text-muted">

@@ -1,5 +1,5 @@
 # Quote templates (feature 2 of quotation-builder)
-Status: BUILT 2026-12-26. Migration 20270323100000 NOT applied live; the screens stay hidden until it is. Needs quote-line-pricing.
+Status: BUILT 2026-12-26. Migration 20270323100000 APPLIED LIVE 2026-12-26 (rehearsal 25/25). Needs quote-line-pricing.
 
 ## Purpose
 Picking a product fills its specs, inclusions, exclusions and terms, so staff don't retype them.

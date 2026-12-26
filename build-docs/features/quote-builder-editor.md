@@ -1,5 +1,5 @@
 # Quote builder editor (feature 3 of quotation-builder)
-Status: APPROVED 2026-12-26, not built. Needs features 1 and 2. See quotation-builder-mockup.html.
+Status: BUILT 2026-12-26. See quotation-builder-mockup.html.
 
 ## Purpose
 One screen to build or edit a quote. The Edit popup is replaced by the same page (`/admin/quotations/:id/edit`): the content no longer fits a popup.
@@ -23,10 +23,11 @@ Desktop: editor left, live print preview right. Phone: Edit / Preview switch.
 Switch off = hidden on the print, text kept, comes back when switched on. Bin = removed.
 
 ## Code
-- Split: `QuotationFormPage` (page, New + Edit), `QuoteLineCard`, `QuoteListEditor` (one component for specs, extras, inclusions, exclusions), `QuoteTermsEditor`, `QuoteAdvanceField`. Pure maths in `lib/quoteBuilder.ts`. `QuotationEditDialog` and `QuotationLinesEditor` are deleted.
+- Split: `QuotationFormPage` (page, New + Edit), `QuoteLineCard`, `QuoteQuickAdd`, `QuoteRowsEditor` (specs, extras, inclusions, exclusions), `QuoteClausesEditor` (also in Masters), `QuoteAdvanceField`. Pure maths in `lib/quoteBuilder.ts`. `QuotationEditDialog` and `QuotationLinesEditor` are deleted.
 - Reuse: `ItemPicker`, `QuotationDiscountField`, `GstModeToggle`, `useLocalDraft` (New only), `MinNumberInput` for quantities.
 - Lists reorder with up/down buttons, as in the features panel (keyboard friendly, no new library).
-- Convert button: when a quote-only item exists, opens "Match or add to catalogue" first.
+- Convert button: stays disabled while a quote-only item exists; a "Match items" link opens the editor, where the line is matched to a product (products only, not spares).
+- A product's own inclusions/exclusions are merged into the quote-level lists. Clauses of kind "other" are always added, never replaced.
 - New Sale from a quote shows "Advance agreed ₹X" with a tap to fill the collected amount. Not filled automatically, so money not received is never recorded.
 
 ## Impact map

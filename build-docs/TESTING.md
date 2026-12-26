@@ -1,5 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
+## quote-builder-editor + quote-print (2026-12-26)
+- Unit: `quoteBuilder.test.ts`; full suite 2982 pass, 17 skipped. Type check and production build clean.
+- Browser with a fake backend: new quote 14/14 (incl. phone Edit/Preview), edit 10/10, New Sale from a quote and Tamil 2/2. A4 PDFs of 1 and 2 pages checked: header repeats, nothing cut off.
+- The editor's exact save requests run through the real SQL functions on a local Postgres: create, edit, match, convert all pass.
+- Not tested: saving a real quotation on the live site.
+
 ## quote-templates (2026-12-26)
 - `supabase/tests/quote_templates.test.sql`: 25/25 in local PGlite (AC1 price on a spec refused, AC3 quote keeps its copy, AC4 only the master of that org writes). `quote_line_pricing` 44/44 before and after rollback; rollback restores the exact column list. Not rehearsed on live.
 - `lib/quoteTemplate.test.ts` 7/7 (AC1, AC2, advance rules).
