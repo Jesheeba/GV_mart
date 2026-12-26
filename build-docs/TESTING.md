@@ -7951,7 +7951,8 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - **SQL rehearsal** (`_local_only/rehearsal-files/2026-12-26_paid_service_schedule.rehearsal.sql`, ends in a RAISE): **63/63 pass** on live 2026-12-26 (rolled back). It covers AC7, AC8 (no backlog, missed stays overdue), AC9 (AMC hides, AMC end and cancellation restart), completion moves the due (open / delivery tickets don't), warranty / voided / other-product warranty, want No / Yes / unanswered, staff first due (range, cleared by a purchase date, old 8-argument call), interval 6 and month end, test / removed / archived excluded, card window 0 / 7, AC2 card count = list, access (anon, technician, other org, helper not callable), the interval column grant, and real-org timings.
 - Failure found and fixed: the first run stopped at the AMC-cancel step. The `amc_contracts_cancel_reason_required` check needs a cancel_reason, so this was a test bug; the test now sets one. Re-run: 63/63.
 - Real org: 9 units scheduled in 8 ms; customer_card_counts 301 ms; paidServiceDue = 0 (no unit has want service = Yes); the other card counts are unchanged.
-- Rollback exercise and residue check written, not run yet.
+- **Rollback exercise** (migration + rollback in one transaction, rolled back): card keys / facts / save_customer_unit md5s restored, one save_customer_unit overload (authenticated yes, anon no), new functions and columns gone.
+- **Residue:** no test orgs, customers, products, tickets or users left; live still at 20270316100000 with the original md5s.
 - **App:** `paidService.test.ts` 26/26 (what the unit save sends, first-due range, due tone, window range, card key, en + ta labels). `customerCards.test.ts` now reads the latest `_customer_card_keys` definition (it moved to 20270317100000), plus an AC1 check for 11 cards. tsc clean; full suite 2888 pass / 0 fail / 17 skipped.
 
 ## customer-opportunities — Customer Management Phase 3 (2026-12-21)
