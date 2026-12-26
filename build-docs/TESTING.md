@@ -1,5 +1,10 @@
 # TESTING — Leads Dashboard Enhancement
 
+## split-amc-warranty (2026-12-26)
+- `nav.test.ts`: AC1 order/paths/labels, AC2 roles (master only) for both items.
+- Full suite 2862 pass / 17 skipped; `tsc -b` and build clean. Built app in Chromium, live data read, writes blocked: AC1-AC5 pass with the master login, technician sent back to /technician (AC2), 0 page errors.
+- Not checked in a browser: Tamil, sales_admin / operation_admin logins, saving a serial.
+- Windows: run vitest from an upper-case `C:\` path. From `c:\` mocks are not applied and 60 tests in 6 files (offline, ota, wa-milestone) fail falsely.
 
 ## product-one-name (2026-12-24)
 - `supabase/tests/product_one_name.test.sql` + rollback: 31/31 PASS on a throwaway in-memory Postgres with a small hand-built schema. Live trial 2026-12-26 (migration + rollback + migration + tests in one request, ends in RAISE): 31/31 PASS, before/after snapshot identical. First try stopped at 42501 because live revokes PUBLIC execute on new functions; the test helpers now get an explicit grant.

@@ -46,7 +46,8 @@ const TicketsListPage = lazyPage(() => import("@/app/admin/service/TicketsListPa
 const NewComplaintPage = lazyPage(() => import("@/app/admin/service/NewComplaintPage"), "NewComplaintPage")
 const TicketDetailPage = lazyPage(() => import("@/app/admin/service/TicketDetailPage"), "TicketDetailPage")
 const AppointmentsPage = lazyPage(() => import("@/app/admin/service/AppointmentsPage"), "AppointmentsPage")
-const AmcWarrantyListPage = lazyPage(() => import("@/app/admin/amc/AmcWarrantyListPage"), "AmcWarrantyListPage")
+const AmcListPage = lazyPage(() => import("@/app/admin/amc/AmcListPage"), "AmcListPage")
+const WarrantyListPage = lazyPage(() => import("@/app/admin/amc/WarrantyListPage"), "WarrantyListPage")
 const AmcContractDetailPage = lazyPage(() => import("@/app/admin/amc/AmcContractDetailPage"), "AmcContractDetailPage")
 const LifecycleOverviewPage = lazyPage(() => import("@/app/admin/lifecycle/LifecycleOverviewPage"), "LifecycleOverviewPage")
 const RentalsListPage = lazyPage(() => import("@/app/admin/rentals/RentalsListPage"), "RentalsListPage")
@@ -239,10 +240,11 @@ export const router = createBrowserRouter([
                   {
                     path: "amc",
                     children: [
-                      { index: true, element: <AmcWarrantyListPage /> },
+                      { index: true, element: <AmcListPage /> },
                       { path: ":id", element: <AmcContractDetailPage /> },
                     ],
                   },
+                  { path: "warranty", element: <WarrantyListPage /> },
                   { path: "hr", element: <HrPage /> },
                   { path: "accounts", element: <AccountsPage /> },
                   { path: "accounts/outstanding", element: <CustomerOutstandingPage /> },

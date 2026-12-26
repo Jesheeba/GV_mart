@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## feat(split-amc-warranty): AMC and Warranty are separate sidebar pages (2026-12-26)
+- "AMC & Warranty" replaced by "AMC" (/admin/amc: plans, Sell AMC, contracts) and "Warranty" (/admin/warranty: list, serial add/edit). Both master only, as before.
+- /admin/amc and its nav key are unchanged, so old links and sidebar pins still work. No database change. Doc: features/split-amc-warranty.md.
 
 ## fix(ota): Android update bundle no longer contains earlier bundles (2026-12-26)
 - `scripts/ota-publish.mjs` leaves `ota/` out of the zip: 1.8 MB instead of 40 MB (each release used to pack all earlier ones).

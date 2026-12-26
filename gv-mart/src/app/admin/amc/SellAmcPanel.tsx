@@ -26,7 +26,7 @@ import type { SellAmcResult } from "@/services/amc"
 import { defaultGstMode, formatCurrency, gstModeParts, type GstMode } from "@/lib/sale-calc"
 // Fix 1: price_per_year (falling back to price/years for any plan created
 // before that column existed) drives the live total below — shared with
-// CustomerAmcPage/AmcWarrantyListPage so every screen agrees (see the
+// CustomerAmcPage/AmcListPage so every screen agrees (see the
 // single-source-of-truth note on this function's real definition).
 import { amcPlanSummary, pricePerYearOf } from "@/lib/amc-window"
 import { ProductPicker } from "@/components/shared/ItemPicker"

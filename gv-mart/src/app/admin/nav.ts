@@ -7,6 +7,7 @@ import {
   Target,
   Wrench,
   ShieldCheck,
+  BadgeCheck,
   UserCog,
   Boxes,
   Truck,
@@ -128,7 +129,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { key: "quotations", labelKey: "nav.quotations", path: "/admin/quotations", icon: FileText, roles: ["master", "sales_admin"], group: "salesPipeline" },
   { key: "sales", labelKey: "nav.sales", path: "/admin/sales", icon: ShoppingCart, roles: ["master", "sales_admin"], group: "salesPipeline" },
   { key: "rentals", labelKey: "nav.rentals", path: "/admin/rentals", icon: CalendarClock, roles: ["master", "sales_admin"], group: "salesPipeline" },
-  { key: "amc", labelKey: "nav.amcWarranty", path: "/admin/amc", icon: ShieldCheck, roles: ["master"], group: "salesPipeline" },
+  { key: "amc", labelKey: "nav.amc", path: "/admin/amc", icon: ShieldCheck, roles: ["master"], group: "salesPipeline" },
+  { key: "warranty", labelKey: "nav.warranty", path: "/admin/warranty", icon: BadgeCheck, roles: ["master"], group: "salesPipeline" },
 
   // My Work: personal/team "what's next" surfaces. (Workspace was retired by
   // the release itself — folded into Tasks' My Day tab, see router.tsx's
