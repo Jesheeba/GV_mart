@@ -546,3 +546,7 @@
 
 ## Decision 2026-12-26 (split-amc-warranty)
 - Owner chose to split the sidebar "AMC & Warranty" page into two items (not a customer, Reports or Service tab). Roles unchanged: master only.
+
+## Decisions (2026-12-26) — sale date
+- Owner: New Sale takes a sale date; staff 30 days back, master within the current financial year; the bill carries that date and the entry time is kept.
+- Old sales (2020 onwards) do not go through New Sale (stock, GST bills, WhatsApp); Excel import proposed, open.
