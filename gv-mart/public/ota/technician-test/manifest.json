@@ -1,11 +1,11 @@
 {
   "channel": "technician-test",
-  "version": "2026-10-29-b3",
-  "buildNumber": 3,
-  "url": "https://gv-mart.vercel.app/ota/technician-test/bundle-3.zip",
-  "checksum": "26391223e1fa38b36ade8fe9c2abd5bd04bc0e14359383cafb443b8ec9a30b02",
-  "minNativeBuild": 1,
+  "version": "2026-12-26-b4",
+  "buildNumber": 4,
+  "url": "https://gv-mart.vercel.app/ota/technician-test/bundle-4.zip",
+  "checksum": "33ca75e6d500a651b90aecb40916d46e0ca804df905135c322782c3361bdb70c",
+  "minNativeBuild": 5,
   "frozen": false,
-  "publishedAt": "2026-10-29T11:00:19.940Z",
-  "signature": "kR7+ksyD7/prtofcigmB7EnZgXJXfMfwHxycumUhLMsAvuvc4cxA/CMavM0CYA3Diika3PzjXHOkgFQnzD63BA=="
+  "publishedAt": "2026-12-26T06:25:01.539Z",
+  "signature": "l7jXR8lSfYqZ7bkuPbVKknOUGs/bSve9bDvQ4AgqnjuT98ocMq1DTiTTNlC/0978BdkHuiexYSzBRACs7XIUBA=="
 }

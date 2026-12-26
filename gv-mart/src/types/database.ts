@@ -7533,6 +7533,8 @@ export type Database = {
           delivery_job_pay: number
           customer_inactive_months: number
           customer_required_fields: string[]
+          suggest_scale_remover_hardness_ppm: number
+          suggest_ro_tds_ppm: number
           rework_window_days: number
           rework_penalty_free_count: number | null
           rework_penalty_amount: number | null
@@ -7636,6 +7638,8 @@ export type Database = {
           amc_book_window_days?: number
           customer_inactive_months?: number
           customer_required_fields?: string[]
+          suggest_scale_remover_hardness_ppm?: number
+          suggest_ro_tds_ppm?: number
           amc_assign_window_days?: number
           amc_backdate_max_days?: number
           referral_point_value?: number
@@ -7733,6 +7737,8 @@ export type Database = {
           amc_book_window_days?: number
           customer_inactive_months?: number
           customer_required_fields?: string[]
+          suggest_scale_remover_hardness_ppm?: number
+          suggest_ro_tds_ppm?: number
           amc_assign_window_days?: number
           amc_backdate_max_days?: number
           referral_point_value?: number
@@ -9692,6 +9698,21 @@ export type Database = {
       }
       request_customer_water_test: { Args: { p_customer_id: string }; Returns: string }
       set_google_review_requested: { Args: { p_customer_id: string; p_requested: boolean }; Returns: undefined }
+      // Customer interest + opportunities (20270316100000)
+      get_customer_interest: { Args: { p_customer_id: string }; Returns: Json }
+      save_customer_interest: {
+        Args: {
+          p_customer_id: string
+          p_category_id: string
+          p_product_id: string | null
+          p_wants: boolean
+          p_reason: string
+          p_budget: number | null
+          p_expected_date: string | null
+        }
+        Returns: Json
+      }
+      move_opportunity_to_lead: { Args: { p_opportunity_id: string }; Returns: Json }
       list_leads_without_followup: {
         Args: {
           p_stage?: Database["public"]["Enums"]["lead_status"] | null

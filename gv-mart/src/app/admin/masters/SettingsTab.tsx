@@ -58,6 +58,8 @@ function toFormValues(settings: NonNullable<ReturnType<typeof useSettings>["data
     amc_book_window_days: settings.amc_book_window_days,
     customer_inactive_months: settings.customer_inactive_months ?? 12,
     customer_required_fields: (settings.customer_required_fields ?? DEFAULT_CUSTOMER_REQUIRED_FIELDS) as CustomerRequiredField[],
+    suggest_scale_remover_hardness_ppm: settings.suggest_scale_remover_hardness_ppm ?? 1500,
+    suggest_ro_tds_ppm: settings.suggest_ro_tds_ppm ?? 500,
     referral_point_value: Number(settings.referral_point_value),
     review_link_min_stars: Number(settings.review_link_min_stars),
     google_review_url: settings.google_review_url ?? "",
@@ -128,7 +130,7 @@ const FIELD_GROUPS = {
   ],
   booking: ["narrow_window_threshold_minutes"],
   rework: ["rework_window_days", "rework_penalty_free_count", "rework_penalty_amount"],
-  customerProfile: ["customer_required_fields"],
+  customerProfile: ["customer_required_fields", "suggest_scale_remover_hardness_ppm", "suggest_ro_tds_ppm"],
   amcReferral: [
     "amc_book_window_days",
     "customer_inactive_months",
@@ -461,6 +463,11 @@ export function SettingsTab() {
             ))}
           </div>
         </fieldset>
+        <div className="grid grid-cols-2 gap-3 px-1">
+          {field("suggest_scale_remover_hardness_ppm", t("settings.suggestHardness"), "number", "1")}
+          {field("suggest_ro_tds_ppm", t("settings.suggestTds"), "number", "1")}
+        </div>
+        <p className="px-1 text-xs text-text-muted">{t("settings.suggestHint")}</p>
         <GroupSaveRow groupKey="customerProfile" />
       </Card>
 

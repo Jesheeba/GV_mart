@@ -1,6 +1,12 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
 
+## fix(ota): Android update bundle no longer contains earlier bundles (2026-12-26)
+- `scripts/ota-publish.mjs` leaves `ota/` out of the zip: 1.8 MB instead of 40 MB (each release used to pack all earlier ones).
+- `technician-test` build 4 published (main 9b0a5c46: one product name + quick-add, tech stock hand-over, everything since 17 Nov); needs native build 5. Production still on build 2 until the owner confirms on a phone.
+- Serial barcode scan needs the CAMERA permission, so it only works after a new Play Store build.
+- Checks: full suite 2861 pass / 17 skipped; checksum + signature verified; packed app opened, technician and master logins OK, 0 page errors.
+
 ## feat(product-one-name): one full product name, and "+ Add" in every product/spare picker (2026-12-24, migration LIVE 2026-12-26)
 - Brand and Model boxes removed from every form; products show as one name (name + model + brand, nothing repeated) in the admin, technician and customer apps.
 - "+ Add product" / "+ Add spare" in New Sale, Quotations, Purchase, Bill entry, New Complaint, ticket editor, Convert to sale, Sell AMC, Rent out, spare hand-over, Suppliers and the Masters panels. The new item is selected at once.
@@ -105,6 +111,12 @@
 - 6 cards on top: Total sales (target bar + % achieved), Product (units), Spare (invoices), AMC (AMC sold), Collected (green), Outstanding (red); With/Without GST toggle; change lines vs Compare With.
 - Master sets one total-sales target per month (dialog: month, amount, GST basis; remove). Year view sums months.
 - Migration 20270224100000 (new only): `sales_targets`, `set_sales_target`, `report_sales_kpi`; rollback file; SQL test file. Applied live 2026-12-21 (renumbered from 20270223100000 after a parallel-session version clash); merged to main.
+
+## feat(customer-opportunities): suggestions, customer interest, opportunities, Move to Lead (Customer Management Phase 3, 2026-12-21; migration 20270316100000 APPLIED LIVE 2026-12-26, merged to main)
+- Customer Data tab gains Section 5 "Customer interest": the rules engine suggests product categories from ticked problems, products owned, Section 3 needs and the latest water reading (hardness ≥ 1500 → Scale Remover not Softener; TDS ≥ 500 with no RO → Domestic RO; thresholds in Settings → Customer profile). Staff record Yes/No + mandatory reason (+ date for Yes, optional budget and model). "Add product" for anything not suggested.
+- A Yes is one open sales opportunity (GV price, budget, reason, date, owner, source). "Sales opportunities" block with product filter and **Move to Lead** (master/sales_admin): one lead even if pressed twice; an open lead for the same customer + product is linked instead. Lead won / lost / reopened / converted / deleted flows back to the opportunity.
+- "Existing products" block: the customer's active units as a flat list.
+- Migration 20270316100000 (additive; move_lead_to_customer re-issued with one set_config line, md5-pinned) + rollback. Rehearsal 81/81 on live (rolled back); rollback exercised; residue clean.
 
 ## feat(customer-data-form): Customer Data tab — Customer Management Phase 2 (2026-12-21, migration 20270227100000 APPLIED LIVE, merged to main)
 - The customer page's "Water & household" tab becomes **Customer Data** for master/ops/sales_admin, with four sections that each save separately:

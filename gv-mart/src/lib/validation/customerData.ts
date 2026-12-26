@@ -46,6 +46,25 @@ export function productNeedError(v: { budget: number | null; expectedDate: strin
   return null
 }
 
+/**
+ * Section 5 answer (customer interest); null = fine, else the i18n key of the first problem. The reason is mandatory for
+ * Yes and No; Yes needs a date that is not in the past (a saved date may stay). The DB (save_customer_interest) checks the same.
+ */
+export function interestError(
+  v: { wants: boolean | null; reason: string; budget: number | null; expectedDate: string | null; savedDate: string | null },
+  todayIst: string
+): string | null {
+  if (v.wants === null) return "customers.data.interest.errors.answer"
+  const reason = v.reason.trim()
+  if (reason.length < 3) return "customers.data.interest.errors.reason"
+  if (reason.length > 500) return "customers.data.interest.errors.reasonLong"
+  if (v.budget != null && (Number.isNaN(v.budget) || v.budget < 0 || v.budget > 100000000)) return "customers.data.products.errors.budget"
+  if (!v.wants) return null
+  if (!v.expectedDate) return "customers.data.interest.errors.date"
+  if (v.expectedDate !== v.savedDate && v.expectedDate < todayIst) return "customers.data.products.errors.datePast"
+  return null
+}
+
 /** Unit purchase date: 1990 .. today. */
 export function purchaseDateError(date: string | null, todayIst: string): string | null {
   if (!date) return null

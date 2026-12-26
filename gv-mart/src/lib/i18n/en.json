@@ -1099,6 +1099,76 @@
         "notRequested": "Not requested yet",
         "clear": "Clear",
         "markRequested": "Mark as requested"
+      },
+      "interest": {
+        "title": "Customer interest",
+        "hint": "Suggested from the water problems, products owned, needs and the latest water test. Record the customer's answer and reason; a Yes becomes a sales opportunity.",
+        "addProduct": "Add product",
+        "empty": "No suggestions yet. Fill in sections 2 to 4, or add a product.",
+        "suggested": "Suggested",
+        "answered": "Answered",
+        "category": "Product",
+        "product": "Model",
+        "anyProduct": "No specific model",
+        "gvPrice": "GV price",
+        "noPrice": "No data",
+        "wants": "Wants the product?",
+        "reason": "Customer's reason (required)",
+        "reasonPlaceholder": "e.g. Used this water for 40 years, don't need it",
+        "when": "If Yes, when?",
+        "budgetValue": "Budget {{amount}}",
+        "whenValue": "Wanted by {{date}}",
+        "editAnswer": "Edit the answer for {{name}}",
+        "stillWithLead": "Saved. This opportunity is already with a lead: close the lead in Leads.",
+        "why": {
+          "problem": "Problem: {{name}}",
+          "need": "Customer said they need it",
+          "tds": "TDS {{ppm}} ppm (limit {{limit}})",
+          "hardness": "Hardness {{ppm}} ppm (limit {{limit}})",
+          "hardnessUnknown": "Hardness not tested",
+          "manual": "Added by staff"
+        },
+        "errors": {
+          "answer": "Choose Yes or No.",
+          "reason": "Enter the customer's reason (at least 3 characters).",
+          "reasonLong": "The reason can be at most 500 characters.",
+          "date": "Choose when the customer wants it."
+        }
+      },
+      "opportunities": {
+        "title": "Sales opportunities",
+        "filter": "Product",
+        "allProducts": "All products",
+        "empty": "No opportunities yet. A Yes in Customer interest creates one.",
+        "moveToLead": "Move to Lead",
+        "openLead": "Open lead",
+        "leadCreated": "Lead created.",
+        "linkedExisting": "An open lead for this product already existed, so the opportunity was linked to it.",
+        "owner": "Owner {{name}}",
+        "created": "Created {{date}}",
+        "closed": "closed {{date}}",
+        "status": {
+          "open": "Open",
+          "moved_to_lead": "Moved to lead",
+          "won": "Won",
+          "lost": "Lost"
+        },
+        "type": {
+          "sales": "Sales",
+          "service": "Service",
+          "amc": "AMC"
+        },
+        "source": {
+          "problem": "From a problem",
+          "not_owned": "Needs it",
+          "water_test": "From the water test",
+          "manual": "Added by staff"
+        }
+      },
+      "existing": {
+        "title": "Existing products",
+        "empty": "No products recorded yet.",
+        "product": "Product"
       }
     }
   },
@@ -1996,6 +2066,8 @@
       "urlInvalid": "Must be a valid URL (e.g. https://...)",
       "inactiveMonthsRange": "Enter 1 to 60 months",
       "dayOfMonthRange": "Must be between 1 and 31",
+      "hardnessRange": "Enter 1 to 10000 ppm",
+      "tdsRange": "Enter 1 to 50000 ppm",
       "deliveryPayMax": "Must be 100000 or less"
     },
     "customerRequiredFieldsHint": "A customer missing any ticked field shows in the Incomplete Profile card.",
@@ -2011,7 +2083,10 @@
       "water_problems": "Water problems asked",
       "products": "Products owned asked",
       "water_test": "Water test result"
-    }
+    },
+    "suggestHardness": "Scale Remover from hardness (ppm)",
+    "suggestTds": "Suggest RO from TDS (ppm)",
+    "suggestHint": "Customer interest suggestions: at or above this hardness, Scale Remover is suggested instead of Softener; at or above this TDS, RO is suggested when the customer has none."
   },
   "paymentSettings": {
     "title": "UPI Payment Settings",

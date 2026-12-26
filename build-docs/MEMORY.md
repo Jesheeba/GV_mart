@@ -491,6 +491,17 @@
 - Left unchanged (follow-up): the New/Edit Customer form's water step and the technician screens.
 
 
+### Phase 3 decisions (customer interest / opportunities, 2026-12-21)
+- Suggestions are computed live (`_customer_suggestions`), never stored, so recalculation can't overwrite staff answers (rule 7).
+- Interest row = category + optional product (the spec example has two MGF rows). GV price = the chosen product's price; none or 0 → "No data".
+- Hardness rule applies to problem-derived Softener / Scale Remover only; unknown hardness → both, labelled "not tested". An explicit Section 3 "needs it" always stays.
+- Section 3 "needs it" pre-fills the Section 5 answer (Yes, budget, date); staff add the mandatory reason. One path to an opportunity.
+- Categories matched by name (softener, scale remover, domestic ro; RO family = "RO" as its own word), as in Phase 2.
+- Opportunity types sales/service/amc exist; Phase 3 creates Sales only (Service/AMC with Phase 4). Owner = who recorded the Yes.
+- Move to Lead = master/sales_admin (existing lead-insert rule). Lead source `customer_data` (system row, also created on use). Leads go through the normal insert, so auto-assign / first follow-up / is_test / automation all run.
+- `move_lead_to_customer` sets `app.lead_moved_to_customer` so the delete trigger marks the opportunity Won (owner Section 0 answer 11); other deletes re-open it.
+- No FK on owner_id / created_by; lead_id FK has no action and the delete trigger clears it (avoids audited cascade updates during an org purge).
+
 ## Decisions (2026-12-21) — New Sale quick-create product
 - Quick-create asks for opening stock, because a product with 0 stock can't be sold (UI + create_sale block it).
 - Master only, so no DB change. Allowing sales_admin later needs a SECURITY DEFINER RPC (that would also make the product insert + stock atomic).

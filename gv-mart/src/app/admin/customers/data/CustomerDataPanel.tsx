@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DatePicker } from "@/components/ui/date-picker"
-import { useCustomerData, useSetGoogleReviewRequested } from "@/hooks/useCustomerData"
+import { useCustomerData, useCustomerInterest, useSetGoogleReviewRequested } from "@/hooks/useCustomerData"
 import { useCustomerWaterFollowup, useSaveWaterHousehold } from "@/hooks/useCustomers"
 import { followUpDateError } from "@/lib/validation/customer"
 import { formatDateTime } from "@/lib/formatDate"
@@ -15,11 +15,15 @@ import { HouseholdSection } from "./HouseholdSection"
 import { ProblemsSection } from "./ProblemsSection"
 import { ProductsSection } from "./ProductsSection"
 import { WaterTestsSection } from "./WaterTestsSection"
+import { InterestSection } from "./InterestSection"
+import { ExistingProductsBlock, OpportunitiesBlock } from "./OpportunitiesBlock"
+import type { CustomerData } from "@/services/customerData"
 import { TEXTAREA_CLASS, errorText } from "./helpers"
 
 /**
  * Customer detail page's "Customer Data" tab (build-docs/features/customer-data-form.md): four sections that each
- * save on their own, then the recommended solution + follow-up date and the Google review request. Only for the
+ * save on their own, section 5 with the sales opportunities and existing products (customer-opportunities.md), then
+ * the recommended solution + follow-up date and the Google review request. Only for the
  * roles that may edit customer data (canEditWaterHousehold); the RPCs check the same.
  */
 export function CustomerDataPanel({ customerId, orgId, recommendedSolution }: { customerId: string; orgId: string; recommendedSolution: string | null }) {
@@ -56,9 +60,36 @@ export function CustomerDataPanel({ customerId, orgId, recommendedSolution }: { 
       <ProblemsSection key={`${[...data.problems.selected].sort().join()}|${data.problems.reviewed_at}`} customerId={customerId} data={data} />
       <ProductsSection customerId={customerId} orgId={orgId} data={data} />
       <WaterTestsSection customerId={customerId} orgId={orgId} data={data} />
+      <InterestBlocks customerId={customerId} data={data} />
+      <ExistingProductsBlock data={data} />
       <FollowUpBlock key={recommendedSolution ?? ""} customerId={customerId} recommendedSolution={recommendedSolution} />
       <GoogleReviewRequested customerId={customerId} review={data.google_review} />
     </div>
+  )
+}
+
+/** Section 5 + the opportunities; loaded on their own so a slow or failed read never hides sections 1-4. */
+function InterestBlocks({ customerId, data }: { customerId: string; data: CustomerData }) {
+  const { t } = useTranslation()
+  const query = useCustomerInterest(customerId)
+  if (query.isLoading) return <Skeleton className="h-32 w-full rounded-2xl" aria-busy="true" />
+  if (query.isError || !query.data) {
+    return (
+      <Card size="default">
+        <p role="alert" className="text-sm text-danger">
+          {errorText(query.error)}
+        </p>
+        <Button size="sm" variant="outline" className="mt-2 w-fit" onClick={() => query.refetch()}>
+          {t("common.retry")}
+        </Button>
+      </Card>
+    )
+  }
+  return (
+    <>
+      <InterestSection customerId={customerId} data={data} interest={query.data} />
+      <OpportunitiesBlock customerId={customerId} data={data} interest={query.data} />
+    </>
   )
 }
 
