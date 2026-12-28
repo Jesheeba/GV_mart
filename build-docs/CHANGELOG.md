@@ -1,6 +1,6 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
-## 2026-12-28 — amc-renewal (migration 20270328100000 NOT live yet; branch only)
+## 2026-12-28 — amc-renewal (migration 20270328100000 LIVE 2026-12-28)
 - A new AMC is linked to the one it renews, on all sale paths. Renewal task with ten call results, reasons for no, reopen, renewal with bill (`renew_amc_contract`), list with six views (`list_amc_renewals`).
 - Renewal tasks close and move only by saving a call result. Task window: customer, plan, price, call result form, Renew form (en + ta).
 - No tasks are created automatically yet (feature 3); no Renewal page yet (feature 5).

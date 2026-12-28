@@ -3,7 +3,8 @@
 ## 2026-12-28 — amc-renewal
 - `supabase/tests/amc_renewals.test.sql` (C1-C5 call results, R1-R6 renewal, X cancel, G guards) on the local replay: all pass; rollback restores the schema. The other 168 DB tests: same result with and without the migration (many cannot run fully on the replay).
 - App: vitest 3157 passed, 17 skipped; tsc and build clean. Panel checked in a browser at 390 px with sample data, en + ta.
-- Not done yet: practice run on the live database, and the whole path in the real app.
+- Live 2026-12-28: practice run undone, 71 pass; rollback restores the schema. pass_job 27, sale_cancellation 71, service_commitments 53: same with and without. task_accountability 45 pass, 1 fail both ways (`LOCK ... even when completed` expects the rule replaced by the 2026-12-01 audit). After the apply, 11 main tables have the same counts and checksums; 0 renewals, tasks or links.
+- Not done yet: the whole path in the real app, with a real renewal task (comes with feature 3).
 
 ## 2026-12-28 — whatsapp-timer
 - `supabase/tests/wa_cron_pgnet.test.sql` (T1, T2, T4) on the local replay: 10 pass; the rollback restores the schema. Same on live (practice run undone, counts and schema checksum unchanged).
