@@ -281,15 +281,6 @@ export function useAdminOverrideVisitCompletion() {
   })
 }
 
-export function useUpdateAppointmentSchedule() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: Parameters<typeof service.updateAppointmentSchedule>[1] }) =>
-      service.updateAppointmentSchedule(id, patch),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["appointments"] }),
-  })
-}
-
 export function useTicketIssues(ticketId: string | undefined) {
   return useQuery({
     queryKey: ["technician_issue_reports", "ticket", ticketId],

@@ -392,7 +392,13 @@ export function TicketDetailPage() {
       },
       onError: (err) => {
         const message = typeof err === "object" && err && "message" in err ? String((err as { message: unknown }).message) : ""
-        toast.error(message.includes("cannot be hard-deleted") ? t("service.detail.deleteBlocked") : t("common.actionFailed"))
+        toast.error(
+          message.includes("promised AMC or warranty visit")
+            ? t("service.detail.deleteBlockedVisit")
+            : message.includes("cannot be hard-deleted")
+              ? t("service.detail.deleteBlocked")
+              : t("common.actionFailed"),
+        )
       },
     })
   }

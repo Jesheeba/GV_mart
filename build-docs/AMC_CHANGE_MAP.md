@@ -17,9 +17,9 @@ Paths under `gv-mart/`. Final migration numbers are set at apply time; live max 
 | RPC | Caller |
 |---|---|
 | `list_amc_renewals`, `list_service_commitments`, `amc_view_counts` | staff |
-| `search_amc_customers`, `get_amc_service_history` | staff |
+| `search_amc_customers` (feature 5; the ledger tables are read directly) | staff |
 | `log_amc_renewal_followup`, `renew_amc_contract` | assignee, ops, sales |
-| `reschedule_amc_visit`, `approve_service_visit`, `reject_booking_request`, `create_amc_visit_job` | per feature doc |
+| `reschedule_service_visit`, `approve_service_visit`, `reject_booking_request`, `create_service_visit_job` | per feature doc |
 | `run_amc_automation_now` | master |
 | `mark_visit_call_ready`, `amc_daily_tick`, `finish_online_renewal` | server only |
 

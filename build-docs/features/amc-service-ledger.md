@@ -14,7 +14,7 @@ Every AMC or warranty visit promised at sale stays on record with its original d
 - `status`: `pending | completed | cancelled | not_scheduled`
 - `actual_service_date date` null, `completed_at`
 - Variance is derived, never stored: actual - original due, in days. Negative = early, 0 = on time, positive = late. A pending past visit counts to today.
-- `booking_status`, `booking_requested_at`, `confirmed_at`, `confirmed_by`: see [amc-booking-gate](amc-booking-gate.md)
+- Booking columns are added with [amc-booking-gate](amc-booking-gate.md)
 
 `service_commitment_delays`, append-only (no update/delete, same trigger as the other append-only logs)
 - `commitment_id, from_date, to_date, reason, source (staff | technician | customer | carry_over | system), actor_id, created_at`
@@ -29,12 +29,14 @@ RLS: select for staff in the org; no direct client writes. EXECUTE revoked from 
 - Ticket deleted: row stays `pending` with `ticket_id` null and shows "No job". Overdue is derived: `pending` and `current_due_date < today`.
 - Expiry and renewal change nothing here.
 
-### Interfaces
-- Triggers on `appointments` (insert, `scheduled_at`) and `service_tickets` (`status`, delete) feed the ledger. Covers all sale paths (Sell AMC, New Sale, on-site, customer app) without re-issuing them.
-- `reschedule_amc_visit(p_commitment_id, p_new_date, p_reason)`: ops staff or the assigned technician; both fields required; `p_new_date >= today`.
-- `create_amc_visit_job(p_commitment_id)`: ops only; new ticket + appointment for a pending visit with no job. Refused if a live job exists.
-- `get_amc_service_history(p_contract_id)` returns profile + ledger; `search_amc_customers(p_term)` by name or mobile, max 20.
-- Direct `appointments.scheduled_at` update on an AMC visit by a signed-in user: refused with "give a reason". Service-role and definer paths are recorded (`customer_whatsapp` or `system`).
+### Interfaces (as built, migration `20270326100000_service_commitments`)
+- Triggers on `appointments` (insert, `scheduled_at`), `service_tickets` (`status`), `amc_contracts` (cancelled) and `warranties` (voided) feed the ledger; no sale function is re-issued.
+- At the end of a sale (deferred trigger): missing visits are filled in, then the AMC is paired with ONE warranty (the one sold with it, else one no other AMC covers). The second job card is cancelled: "Done together with the AMC service".
+- `reschedule_service_visit(commitment, date, reason)`: ops or the assigned technician; working day, today or later. Works for AMC and warranty. Also brings back a cancelled or not-scheduled visit.
+- `create_service_visit_job(commitment)`: ops; new job on the visit's current date. Refused if overdue (date first) or a live job exists.
+- Moves are logged on commit by one trigger on the ledger row; reason comes from the reschedule, the technician's pass or the availability call.
+- Direct `appointments.scheduled_at` change by a signed-in user is refused for these visits. No screen did this (`updateAppointmentSchedule` was unused and is removed).
+- Not built: `get_amc_service_history`, `search_amc_customers`. Staff can read both tables directly; the customer search belongs to feature 5.
 
 ### Backfill (in the migration)
 From existing AMC tickets. Contracts with no tickets get their schedule computed with the sale rule (`_amc_visit_date`), visits `pending`, no job created.
@@ -52,7 +54,11 @@ From existing AMC tickets. Contracts with no tickets get their schedule computed
 - Completed ticket reopened: back to `pending`, actual date cleared, delay log kept.
 - Early service shows as days early. Moving a visit earlier is logged too.
 - Same-date save: no delay row. Two staff rescheduling at once: row lock, both logged in order.
-- `visit_no` missing (some sale paths don't set it): next number in the contract, by date.
+- `visit_no` missing (warranty sales, app renewal): the number is read from the job title, else the next number.
+- A replacement job takes the visit number from the closed one (one job per contract and number); the old title still shows it.
+- AMC cancelled: warranty visits riding on it become pending without a job; operations is notified.
+- Job converted to a sale: the visit stays owed.
+- Known limit: moving a visit keeps its technician, as the availability call does today; leave or a full day is not rechecked.
 
 ## Acceptance criteria
 - AC1: each of the 4 sale paths creates one row per promised visit with the right original date.

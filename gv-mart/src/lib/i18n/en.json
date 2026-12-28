@@ -3066,6 +3066,7 @@
       "overrideHandoverMissing": "The products for this delivery were not handed over and accepted yet, so this visit can't be closed. Hand them over first.",
       "deleteConfirm": "Permanently delete this ticket? This cannot be undone.",
       "deleteSuccess": "Ticket deleted.",
+      "deleteBlockedVisit": "This is a promised AMC or warranty visit, so it can't be deleted. Cancel it with a reason instead.",
       "deleteBlocked": "This ticket has an invoice or a charged visit attached and cannot be deleted — cancel it instead.",
       "estimatedDuration": "Estimated duration",
       "estimateNotSet": "Not set",

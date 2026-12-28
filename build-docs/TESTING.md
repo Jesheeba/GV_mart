@@ -1,5 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
+## 2026-12-28 — amc-service-ledger
+- `supabase/tests/service_commitments.test.sql` (AC1-AC8, D7) on a local Postgres replay: 53 pass. Rollback restores the schema exactly.
+- Regression: all 166 other DB tests give the same result with and without the migration. About 65 of them cannot run fully on the replay (15 old migrations need live data), so a rolled-back rehearsal on live is still owed.
+- Found and fixed: a replacement job clashed with the closed job's visit number (`service_tickets_contract_visit_no_uniq`).
+- App: vitest 3134 passed, 17 skipped; tsc clean.
+
 ## whatsapp-consent-guard (2026-12-26)
 - `whatsapp.v2-routing.test.ts` (both send paths): AC1 STOP blocks reminders, ratings, paid service, segments and unknown keys, keeps job messages; AC2 STOP ALL; AC3 no opt-out; AC4 retry of an old row; AC5 login codes, bot replies and supplier messages always go; failed check defers reminders and still sends job messages.
 - `wa-visit-reminders.test.ts`: renewed-contract rule (AC6).

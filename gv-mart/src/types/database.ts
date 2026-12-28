@@ -2350,6 +2350,143 @@ export type Database = {
         Relationships: []
       }
       // F2 pass job (20270130120000): written only by technician_pass_job / _pass_job_internal.
+      service_commitments: {
+        Row: {
+          id: string
+          org_id: string
+          contract_id: string | null
+          warranty_id: string | null
+          visit_no: number
+          original_due_date: string
+          current_due_date: string
+          ticket_id: string | null
+          status: string
+          actual_service_date: string | null
+          completed_at: string | null
+          cancelled_at: string | null
+          cancel_reason: string | null
+          covered_by_commitment_id: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          org_id: string
+          contract_id?: string | null
+          warranty_id?: string | null
+          visit_no: number
+          original_due_date: string
+          current_due_date: string
+          ticket_id?: string | null
+          status?: string
+          actual_service_date?: string | null
+          completed_at?: string | null
+          cancelled_at?: string | null
+          cancel_reason?: string | null
+          covered_by_commitment_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          org_id?: string
+          contract_id?: string | null
+          warranty_id?: string | null
+          visit_no?: number
+          original_due_date?: string
+          current_due_date?: string
+          ticket_id?: string | null
+          status?: string
+          actual_service_date?: string | null
+          completed_at?: string | null
+          cancelled_at?: string | null
+          cancel_reason?: string | null
+          covered_by_commitment_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_commitments_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "amc_contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_commitments_warranty_id_fkey"
+            columns: ["warranty_id"]
+            isOneToOne: false
+            referencedRelation: "warranties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_commitments_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "service_tickets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_commitments_covered_by_commitment_id_fkey"
+            columns: ["covered_by_commitment_id"]
+            isOneToOne: true
+            referencedRelation: "service_commitments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_commitment_delays: {
+        Row: {
+          id: string
+          org_id: string
+          commitment_id: string
+          from_date: string
+          to_date: string
+          reason: string
+          source: string
+          actor_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          org_id: string
+          commitment_id: string
+          from_date: string
+          to_date: string
+          reason: string
+          source: string
+          actor_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          org_id?: string
+          commitment_id?: string
+          from_date?: string
+          to_date?: string
+          reason?: string
+          source?: string
+          actor_id?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_commitment_delays_commitment_id_fkey"
+            columns: ["commitment_id"]
+            isOneToOne: false
+            referencedRelation: "service_commitments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_commitment_delays_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointment_passes: {
         Row: {
           id: string
@@ -9963,6 +10100,14 @@ export type Database = {
       technician_job_warranties: {
         Args: { p_ticket_id: string }
         Returns: { id: string; product_name: string; serial_no: string | null }[]
+      }
+      reschedule_service_visit: {
+        Args: { p_commitment_id: string; p_new_date: string; p_reason: string }
+        Returns: undefined
+      }
+      create_service_visit_job: {
+        Args: { p_commitment_id: string }
+        Returns: string
       }
       cancel_amc_contract: {
         Args: { p_contract_id: string; p_reason: string }

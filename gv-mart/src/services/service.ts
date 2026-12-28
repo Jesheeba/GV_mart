@@ -487,12 +487,6 @@ export async function adminOverrideVisitCompletion(orgId: string, visitId: strin
   return data as { ok: true; visit_id: string; timer_end: string; bypassed: true }
 }
 
-export async function updateAppointmentSchedule(id: string, patch: { scheduled_at?: string | null; mode?: AppointmentMode }) {
-  const { data, error } = await supabase.from("appointments").update(patch).eq("id", id).select().single()
-  if (error) throw error
-  return data
-}
-
 /**
  * Urgent reassign-error investigation (2026-11-02) — this used to be a
  * single `appointments.technician_id = null` update with nothing else. That

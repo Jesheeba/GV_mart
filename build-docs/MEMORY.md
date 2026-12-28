@@ -1,5 +1,9 @@
 # MEMORY — build-docs project memory
 
+## Service ledger (2026-12-28)
+- `service_commitments` is the truth for promised AMC/warranty visits; job cards come and go. Never delete rows or edit original dates; change dates only through `reschedule_service_visit` or existing server functions.
+- An AMC pairs with one warranty only, at the time the AMC is sold: two warranties on one product are two units.
+
 ## Decisions 2026-12-26 (service-filter-chips)
 - Service page: "Open" = no technician yet, "Assigned" = technician given and not finished, Pending = both together. URL key for Open stays `unassigned`.
 
