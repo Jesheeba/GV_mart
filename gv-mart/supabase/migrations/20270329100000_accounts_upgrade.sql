@@ -217,7 +217,7 @@ language plpgsql security definer set search_path = public as $$
 declare v public.expenses := public._editable_expense(p_expense_id); v_id uuid;
 begin
   insert into public.fixed_assets (org_id, category, name, purchase_date, in_use_date, cost, life_months, residual_value, cost_centre, bill_path, note, source_expense_id)
-  values (v.org_id, p_category, btrim(p_name), v.date, coalesce(p_in_use_date, v.date), v.amount, p_life_months, coalesce(p_residual_value, 0), p_cost_centre, v.bill_path, v.note, v.id)
+  values (v.org_id, p_category, btrim(p_name), v.date, coalesce(p_in_use_date, v.date), v.amount, p_life_months, coalesce(p_residual_value, 0), p_cost_centre, v.bill_path, left(v.note, 500), v.id)
   returning id into v_id;
   update public.expenses set voided_at = now(), voided_by = auth.uid(), void_reason = 'Moved to assets' where id = v.id;
   return v_id;
@@ -480,7 +480,8 @@ begin
         'total_cost', round(d.item_cost + d.direct + d.indirect + d.depreciation, 2),
         'net_profit', round(d.revenue - d.item_cost - d.direct - d.indirect - d.depreciation + d.disposal_gain, 2))) from d),
     (select jsonb_agg(jsonb_build_object('source', pillar, 'division', division, 'revenue', revenue, 'collected', collected,
-        'item_cost', item_cost, 'est_cost', est_cost, 'uncosted_bills', uncosted_bills)) from it),
+        'item_cost', item_cost, 'est_cost', est_cost, 'uncosted_bills', uncosted_bills)
+        order by array_position(array['product', 'spare', 'service', 'amc', 'rent'], pillar)) from it),
     coalesce((select jsonb_agg(jsonb_build_object('main_group', g.grp, 'amount', g.amount) order by g.amount desc)
         from (select coalesce(main_group, 'other') as grp, sum(amount) as amount from ex group by 1) g), '[]'::jsonb),
     (select coalesce(sum(revenue), 0) from rv),

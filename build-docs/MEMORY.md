@@ -602,3 +602,6 @@
 - Source is the owner's shared chat; his own words ask for simple categories, sales / service revenue, asset cost per month, break-even, few sections. Plan: PLAN.md "Accounts upgrade".
 - Found: Accounts P&L subtracts stock when bought, Sales Management when sold, so the app shows two net profits.
 - Approved: A1 stock counts when sold, no GST. A2 AMC and rental under Service. A3 common costs split by revenue share. A4 cash, bank, loans in release 2, balances typed. No live DB change until named.
+- Built on `feat/accounts-upgrade`. Items without a cost price take the cost share of that source's other bills and are shown as an estimate. In the running month, fixed costs still expected come from last month: added to break-even, shown as a note under net profit.
+- Deploy order: migration before the app.
+- Open: asset lives need the owner's / auditor's confirmation (computers 3 y; interior, CCTV, office equipment, name board, tools 5 y; vehicles 8 y; furniture, electrical 10 y). Owner dashboard top cards and Sales Management keep their older profit calculation. The year comparison still includes stock purchases. Technician ESI, PF, food and stay reach Accounts only if logged.

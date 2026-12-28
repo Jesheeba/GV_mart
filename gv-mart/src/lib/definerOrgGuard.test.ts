@@ -15,6 +15,9 @@ import { describe, expect, it } from "vitest"
 const migrations = import.meta.glob("../../supabase/migrations/*.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>
 
 const GUARD = /current_org_id\(\)|_audience_segment_assert_access/i
+/** Not callable by any client (execute revoked, asserted in supabase/tests/accounts_upgrade.test.sql); the new-organisation
+ * trigger calls it, when there is no signed-in organisation to compare with. */
+const NOT_CLIENT_CALLABLE = new Set(["seed_system_expense_categories"])
 const FROM_VERSION = "20270125100000"
 const FN = /create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?"?([a-z0-9_]+)"?\s*\(([\s\S]*?)\)\s*returns[\s\S]*?(\$[a-z_]*\$)([\s\S]*?)\3/gi
 
@@ -37,7 +40,7 @@ function latestDefinitions() {
 describe("SECURITY DEFINER functions never trust a caller-supplied p_org_id", () => {
   it("AC6 every new definer function taking p_org_id checks it against current_org_id()", () => {
     const offenders = [...latestDefinitions()]
-      .filter(([name, d]) => d.file >= FROM_VERSION && d.definer && /p_org_id\s+uuid/i.test(d.args) && !name.startsWith("_"))
+      .filter(([name, d]) => d.file >= FROM_VERSION && d.definer && /p_org_id\s+uuid/i.test(d.args) && !name.startsWith("_") && !NOT_CLIENT_CALLABLE.has(name))
       .filter(([, d]) => !GUARD.test(d.body))
       .map(([name, d]) => `${name} (${d.file})`)
     expect(offenders, "add `if p_org_id is distinct from public.current_org_id() then raise ... end if;` (plus a role check)").toEqual([])

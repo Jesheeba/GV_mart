@@ -9,14 +9,6 @@ import * as customerRep from "@/services/customerReports"
 import type { CustomerFilters } from "@/services/customerReports"
 import type { CreateExpenseInput, DateRange } from "@/services/reports"
 
-export function useExpensesList(orgId: string | undefined, range: DateRange) {
-  return useQuery({
-    queryKey: ["reports", "expensesList", orgId, range],
-    queryFn: () => reports.getExpensesList(orgId!, range),
-    enabled: !!orgId,
-  })
-}
-
 export function useOpenRecurringTasks(orgId: string | undefined) {
   return useQuery({
     queryKey: ["reports", "openRecurringTasks", orgId],
@@ -132,14 +124,6 @@ export function useTopCustomersReport(orgId: string | undefined, range: DateRang
   })
 }
 
-export function usePnlReport(orgId: string | undefined, range: DateRange) {
-  return useQuery({
-    queryKey: ["reports", "pnl", orgId, range],
-    queryFn: () => reports.getPnlReport(orgId!, range),
-    enabled: !!orgId,
-  })
-}
-
 export function usePerformanceReport(orgId: string | undefined, range: DateRange) {
   return useQuery({
     queryKey: ["reports", "performance", orgId, range],
@@ -179,7 +163,6 @@ export function useCreateExpense() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["accounts"] })
       qc.invalidateQueries({ queryKey: ["reports", "pnl"] })
-      qc.invalidateQueries({ queryKey: ["reports", "expensesList"] })
       qc.invalidateQueries({ queryKey: ["reports", "expensesYoY"] })
       qc.invalidateQueries({ queryKey: ["reports", "openRecurringTasks"] })
       qc.invalidateQueries({ queryKey: ["reports", "salaryByStaff"] })

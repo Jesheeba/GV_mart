@@ -1,5 +1,10 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## 2026-12-28 — accounts-upgrade, release 1 (migration 20270329100000 NOT live, not merged)
+- Accounts has five tabs: Dashboard, Revenue, Expenses, Assets, Reports. Break-even on top; sales and service apart; add an expense from any tab.
+- Expense categories carry group, side, direct/indirect, fixed/variable. Big purchases become assets with a monthly share.
+- One profit calculation (`report_accounts`) for Accounts and the owner dashboard's profit chart. Old P&L tab removed.
+
 ## 2026-12-28 — whatsapp-timer (migration 20270327100000 LIVE 2026-12-28 10:23 UTC)
 - pg_cron + pg_net start the WhatsApp jobs every 5 minutes; the master is alerted if they stop. The three GitHub schedules are removed.
 

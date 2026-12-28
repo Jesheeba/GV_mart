@@ -19153,3 +19153,11 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - src/lib/saleDate.test.ts 4/4. Browser (saving blocked): default today, yesterday, future, last year and cleared date behave as designed.
 - Live apply 2026-12-26: 18 bills unchanged (same checksum), function bodies match the file, anon has no access.
 - Not tested: an actual save from the screen with the new database function; create_sale_with_referrer with a date (it passes the cart through unchanged).
+
+## accounts-upgrade (2026-12-28, migration 20270329100000, NOT live)
+- Database: local PostgreSQL built from the repo migrations. `supabase/tests/accounts_upgrade.test.sql` 96/96. Rollback restores function, policy and column hashes (run before two last small migration edits: note cut to 500 characters, order of `sources`).
+- 42 related older SQL suites: same result before and after. Many cannot fully run locally either way, so this is limited evidence.
+- Full vitest 3265 passed / 17 skipped; `tsc -b` clean; oxlint exit 0.
+- Browser, local demo company: add, edit and remove an expense move net profit by the exact amount; 60,000 laptop becomes an asset at 1,666.67 a month; posted salary cannot be edited; new category saved. No API errors. No page side scroll at 360 px (en, ta) or 1366 px.
+- Failures found and fixed: two guard tests needed reasoned entries for the new tables and functions; Tamil phone view had group names over the amounts and the Customer Outstanding button past the edge.
+- Not tested: bill upload / View bill, the no-margin and no-data states on screen (wording is unit-tested), live data.
