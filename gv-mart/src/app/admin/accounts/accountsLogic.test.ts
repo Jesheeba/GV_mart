@@ -6,7 +6,7 @@ import {
   type AccountsExpenseLine, type AccountsReport, type ExpenseClass,
 } from "@/services/accounts"
 import {
-  assetErrors, attentionKeys, breakevenSentence, classKeys, costsThisMonth, effectiveClass, groupExpenses, lifeInMonths, lineKey, NO_OVERRIDE,
+  assetErrors, attentionKeys, breakevenReliable, breakevenSentence, classKeys, costsThisMonth, effectiveClass, groupExpenses, lifeInMonths, lineKey, NO_OVERRIDE,
   overrideToSave, recentCategoryIds, suggestAsset, type AssetDraft,
 } from "./accountsLogic"
 
@@ -121,6 +121,10 @@ describe("AC: needs attention is hidden when everything is in order", () => {
   it("all zero, or stock purchases only: nothing to show", () => {
     expect(attentionKeys(zero)).toEqual([])
     expect(attentionKeys({ ...zero, stock_purchases: 5000 })).toEqual([])
+  })
+  it("break-even is not shown as reached while some revenue has no known cost", () => {
+    expect(breakevenReliable(zero)).toBe(true)
+    expect(breakevenReliable({ ...zero, no_basis_revenue: 56_471.5 })).toBe(false)
   })
   it("lists each problem that is there", () => {
     expect(attentionKeys({ ...zero, no_basis_revenue: 10 })).toEqual(["uncosted"])

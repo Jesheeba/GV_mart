@@ -1,8 +1,14 @@
 # TESTING — Leads Dashboard Enhancement
 
+## 2026-12-28 — amc-renewal
+- `supabase/tests/amc_renewals.test.sql` (C1-C5 call results, R1-R6 renewal, X cancel, G guards) on the local replay: all pass; rollback restores the schema. The other 168 DB tests: same result with and without the migration (many cannot run fully on the replay).
+- App: vitest 3157 passed, 17 skipped; tsc and build clean. Panel checked in a browser at 390 px with sample data, en + ta.
+- Live 2026-12-28: practice run undone, 71 pass; rollback restores the schema. pass_job 27, sale_cancellation 71, service_commitments 53: same with and without. task_accountability 45 pass, 1 fail both ways (`LOCK ... even when completed` expects the rule replaced by the 2026-12-01 audit). After the apply, 11 main tables have the same counts and checksums; 0 renewals, tasks or links.
+- Not done yet: the whole path in the real app, with a real renewal task (comes with feature 3).
+
 ## 2026-12-28 — whatsapp-timer
 - `supabase/tests/wa_cron_pgnet.test.sql` (T1, T2, T4) on the local replay: 10 pass; the rollback restores the schema. Same on live (practice run undone, counts and schema checksum unchanged).
-- T3 live 2026-12-28 UTC: 10:25 and 10:30 wa-milestone-dispatch, 10:27 wa-scheduled-tasks, all answered 200, heartbeats updated, nothing sent. Merged after two rounds on the owner's word. `technician-shift-reset` first runs from the new timer at 18:35 UTC.
+- T3 live 2026-12-28 UTC: 10:25 and 10:30 wa-milestone-dispatch, 10:27 wa-scheduled-tasks, all answered 200, heartbeats updated, nothing sent. Merged after two rounds on the owner's word; the third round (10:35, 10:37) was also 200. `technician-shift-reset` first runs from the new timer at 18:35 UTC.
 
 ## 2026-12-28 — amc-service-ledger
 - `supabase/tests/service_commitments.test.sql` (AC1-AC8, D7) on a local Postgres replay: 53 pass. Rollback restores the schema exactly.
@@ -19154,10 +19160,12 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - Live apply 2026-12-26: 18 bills unchanged (same checksum), function bodies match the file, anon has no access.
 - Not tested: an actual save from the screen with the new database function; create_sale_with_referrer with a date (it passes the cart through unchanged).
 
-## accounts-upgrade (2026-12-28, migration 20270329100000, NOT live)
+## accounts-upgrade (2026-12-28, migration 20270329100000 LIVE)
 - Database: local PostgreSQL built from the repo migrations. `supabase/tests/accounts_upgrade.test.sql` 96/96. Rollback restores function, policy and column hashes (run before two last small migration edits: note cut to 500 characters, order of `sources`).
 - 42 related older SQL suites: same result before and after. Many cannot fully run locally either way, so this is limited evidence.
 - Full vitest 3265 passed / 17 skipped; `tsc -b` clean; oxlint exit 0.
 - Browser, local demo company: add, edit and remove an expense move net profit by the exact amount; 60,000 laptop becomes an asset at 1,666.67 a month; posted salary cannot be edited; new category saved. No API errors. No page side scroll at 360 px (en, ta) or 1366 px.
 - Failures found and fixed: two guard tests needed reasoned entries for the new tables and functions; Tamil phone view had group names over the amounts and the Customer Outstanding button past the edge.
-- Not tested: bill upload / View bill, the no-margin and no-data states on screen (wording is unit-tested), live data.
+- Not tested: bill upload / View bill, the no-margin and no-data states on screen (wording is unit-tested), saving on live.
+- Live apply 2026-12-28, one transaction with pins: 6 expenses unchanged (same checksum), 14 functions, anon has no access. December report reads correctly as master.
+- Found on live data: 11 December bills have no cost price, so break-even showed 506 as reached. Fixed on screen (warning, no bar).

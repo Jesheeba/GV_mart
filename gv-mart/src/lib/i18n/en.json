@@ -1,4 +1,79 @@
 {
+  "amcRenewal": {
+    "loadFailed": "Could not load this renewal.",
+    "cancelled": "This AMC was cancelled. No renewal call is needed.",
+    "alreadyRenewed": "This AMC is renewed.",
+    "result": "What did the customer say?",
+    "saved": "Call result saved",
+    "renewed": "AMC renewed",
+    "renewButton": "Renew AMC",
+    "save": "Save result",
+    "starts": "The new AMC starts on {{date}}.",
+    "date": "Date",
+    "time": "Time",
+    "amount": "Amount the customer will pay",
+    "person": "Give to",
+    "whyNo": "Why not?",
+    "note": "Note",
+    "noteOptional": "Note (optional)",
+    "logLine": "{{who}} saved a renewal call: {{result}}",
+    "fact": {
+      "product": "Product",
+      "plan": "Current plan",
+      "expiry": "Expires",
+      "amount": "Renewal price",
+      "lastCall": "Last call",
+      "promised": "Promised payment",
+      "reason": "Reason",
+      "remarks": "Remarks"
+    },
+    "outcome": {
+      "renew": "Renew now",
+      "call_back": "Call back later",
+      "no_answer": "No answer / busy / switched off",
+      "promised_payment": "Will pay on a date",
+      "other_plan": "Wants another plan or price",
+      "give_to": "Give to another person",
+      "move_day": "Move to another day",
+      "wrong_number": "Wrong number",
+      "do_not_contact": "Do not contact",
+      "declined": "Customer said no",
+      "reopen": "Reopen",
+      "renewed": "Renewed"
+    },
+    "hint": {
+      "call_back": "You will be reminded at this date and time.",
+      "no_answer": "The call moves to the next working day. After three in a row the operations manager is told.",
+      "promised_payment": "The call moves to the payment date.",
+      "other_plan": "The call stays with the same person.",
+      "give_to": "The same call goes to the person you choose, for the same day.",
+      "move_day": "The call moves to the new day.",
+      "wrong_number": "The operations manager gets this call, to correct the number.",
+      "do_not_contact": "This closes the renewal and stops reminders and offers on WhatsApp for this customer.",
+      "declined": "This closes the renewal. It can be reopened later.",
+      "reopen": "The renewal call starts again on this date."
+    },
+    "reason": {
+      "price_high": "Price too high",
+      "service_unhappy": "Unhappy with the service",
+      "other_company": "Uses another company",
+      "bought_new": "Bought a new product",
+      "not_in_use": "Product not in use",
+      "moved_away": "Moved away",
+      "other": "Other",
+      "do_not_contact": "Does not want to be contacted",
+      "renewal_cancelled": "The renewed AMC was cancelled",
+      "contract_cancelled": "The AMC was cancelled"
+    },
+    "errors": {
+      "date": "Choose today or a later date.",
+      "time": "Choose a time.",
+      "amount": "Enter the amount the customer will pay.",
+      "assignee": "Choose a person.",
+      "reason": "Choose why the customer said no.",
+      "note": "Write a note."
+    }
+  },
   "deliveryHandover": {
     "title": "Delivery hand-over",
     "loadFailed": "Could not load the delivery hand-over.",
@@ -7700,6 +7775,7 @@
       "noMargin": "Each sale loses money at present, so selling more will not cover the fixed costs of {{fixed}}. Raise prices or lower the cost of each sale.",
       "noData": "No bills in this period or the 3 months before, so the sales needed cannot be worked out yet. Fixed costs to cover: {{fixed}}.",
       "expectedNote": "This counts {{amount}} of fixed costs still expected this month (such as rent and salaries), taken from last month.",
+      "costMissing": "Not reliable yet. {{amount}} of revenue has no cost price, so the real break-even is higher. Set the cost prices first.",
       "last3Note": "No bills in this period yet, so this uses what was left from each sale in the last 3 months.",
       "fixedLogged": "Fixed costs entered",
       "fixedExpected": "Fixed costs still expected this month",
@@ -8112,6 +8188,7 @@
       }
     },
     "cannotFinish": {
+      "needs_result": "Save the call result below. It closes this task or moves it to the next date.",
       "not_started": "Press Start first, then Complete when the work is done.",
       "not_assignee": "Only {{name}} can mark this finished.",
       "unassigned": "This task has no assignee. Ask operations to finish it.",

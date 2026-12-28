@@ -29,6 +29,11 @@ function describeEntry(log: TaskLog, t: TFunction): string {
   if (log.kind === "due_moved") {
     return t("tasks.log.dueMoved", { who, from: log.from_value ?? "-", to: log.to_value ?? "-" })
   }
+  if (log.kind === "call") {
+    const line = t("amcRenewal.logLine", { who, result: t(`amcRenewal.outcome.${log.to_value ?? "call_back"}`) })
+    const detail = log.to_value === "declined" ? t(`amcRenewal.reason.${log.from_value ?? "other"}`) : log.from_value
+    return detail ? `${line} (${detail})` : line
+  }
   return who
 }
 
@@ -100,7 +105,11 @@ export function TaskWorkLog({ orgId, taskId }: { orgId: string; taskId: string }
                   ) : null}
                 </>
               ) : (
-                <p className="text-text-muted">{describeEntry(log, t)}</p>
+                <>
+                  <p className="text-text-muted">{describeEntry(log, t)}</p>
+                  {log.kind === "call" && log.note ? <p className="text-text">{log.note}</p> : null}
+                  {log.kind === "call" && log.next_planned_date ? <p className="text-text-muted">{t("tasks.log.next")}: {log.next_planned_date}</p> : null}
+                </>
               )}
               <p className="mt-0.5 whitespace-nowrap text-[10px] text-text-muted">{formatShortDateTime(log.created_at)}</p>
             </li>

@@ -73,7 +73,7 @@ Renewal rule 1 (7 days before) and rule 3 (every Monday) overlap. Resolved: Mond
 - Job runs twice, or two at once: no second task, no second alert.
 - Job down for days: next run catches up the week and overdue items.
 - First run on live data: only current and future windows plus overdue visits; long-expired contracts get no renewal task.
-- Ops cancels an AMC task by hand: not recreated.
+- A renewal task cannot be cancelled by hand; "Customer said no" closes it and it is not recreated.
 - Sunday or non-working due date: visits already move to a working day; renewal tasks keep the date and simply show next day.
 
 ## Acceptance criteria

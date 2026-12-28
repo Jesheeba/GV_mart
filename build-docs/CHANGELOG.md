@@ -1,9 +1,15 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
-## 2026-12-28 — accounts-upgrade, release 1 (migration 20270329100000 NOT live, not merged)
+## 2026-12-28 — accounts-upgrade, release 1 (migration 20270329100000 LIVE 2026-12-28)
 - Accounts has five tabs: Dashboard, Revenue, Expenses, Assets, Reports. Break-even on top; sales and service apart; add an expense from any tab.
 - Expense categories carry group, side, direct/indirect, fixed/variable. Big purchases become assets with a monthly share.
 - One profit calculation (`report_accounts`) for Accounts and the owner dashboard's profit chart. Old P&L tab removed.
+- While some revenue has no known cost, break-even says it is not reliable and hides the bar.
+
+## 2026-12-28 — amc-renewal (migration 20270328100000 LIVE 2026-12-28)
+- A new AMC is linked to the one it renews, on all sale paths. Renewal task with ten call results, reasons for no, reopen, renewal with bill (`renew_amc_contract`), list with six views (`list_amc_renewals`).
+- Renewal tasks close and move only by saving a call result. Task window: customer, plan, price, call result form, Renew form (en + ta).
+- No tasks are created automatically yet (feature 3); no Renewal page yet (feature 5).
 
 ## 2026-12-28 — whatsapp-timer (migration 20270327100000 LIVE 2026-12-28 10:23 UTC)
 - pg_cron + pg_net start the WhatsApp jobs every 5 minutes; the master is alerted if they stop. The three GitHub schedules are removed.

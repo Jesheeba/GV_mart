@@ -78,6 +78,9 @@ export function recentCategoryIds(lines: AccountsExpenseLine[], max = 4): string
 }
 
 // ── break-even ────────────────────────────────────────────────────────────
+/** False while some revenue has no known cost at all: the margin, and so the break-even, would look far too good. */
+export const breakevenReliable = (a: Pick<AccountsReport["attention"], "no_basis_revenue">) => a.no_basis_revenue <= 0
+
 /** The plain sentence above the bar: i18n key and its raw amounts. */
 export function breakevenSentence(r: Pick<AccountsReport, "breakeven" | "running_month">): { key: string; amounts: Record<string, number> } {
   const b = r.breakeven

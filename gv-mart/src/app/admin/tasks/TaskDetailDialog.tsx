@@ -17,11 +17,12 @@ import { formatCurrency } from "@/lib/sale-calc"
 import type { OrgTask, PriorityLevel } from "@/services/tasks"
 import { cn, focusChoice } from "@/lib/utils"
 import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
-import { canEditTaskPlan, isOpsActor } from "@/lib/task-rules"
+import { canEditTaskPlan, isCallResultTask, isOpsActor } from "@/lib/task-rules"
 import { getIstNow } from "@/lib/ist"
 import { TaskActionsPanel, TaskProofsSection, TaskStageChip, TaskTimeline, useProofCount } from "@/app/admin/tasks/TaskLifecycle"
 import { hasLookupableContact, isCustomerNeedsReviewTask } from "@/lib/customerNeedsReviewTask"
 import { TaskWorkLog } from "@/app/admin/tasks/TaskWorkLog"
+import { AmcRenewalTaskPanel } from "@/app/admin/tasks/AmcRenewalTaskPanel"
 import { WaterFollowupTaskPanel } from "@/app/admin/tasks/WaterFollowupTaskPanel"
 import { IssueReportPanel } from "@/app/admin/tasks/IssueReportPanel"
 import { isWaterFollowupTask } from "@/lib/waterFollowup"
@@ -67,6 +68,8 @@ export function TaskDetailDialog({
   // Water solution follow-up: its date moves only through Postpone (later date + reason), so the free date/recurring
   // fields are hidden for it. See build-docs/features/water-solution-followup.md.
   const isWaterFollowup = isWaterFollowupTask(task.ref_type)
+  // AMC renewal call: closed and moved only by saving a call result, so the date fields are hidden too
+  const isRenewalCall = isCallResultTask(task)
   const { data: outstandingDetail } = useCustomerOutstandingDetail(
     isCustomerOutstandingTask && profile?.role === "master" ? (task.ref_id ?? undefined) : undefined
   )
@@ -188,7 +191,7 @@ export function TaskDetailDialog({
             {task.assignee && task.assignee_id && !(assignableProfiles ?? []).some((p) => p.id === task.assignee_id) ? (
               <option value={task.assignee_id}>{task.assignee.full_name}</option>
             ) : null}
-            {(assignableProfiles ?? []).map((p) => (
+            {(assignableProfiles ?? []).filter((p) => !isRenewalCall || p.role !== "technician").map((p) => (
               <option key={p.id} value={p.id}>
                 {p.full_name} · {t(`tasks.roleLabel.${p.role}`)}
               </option>
@@ -296,6 +299,15 @@ export function TaskDetailDialog({
 
         {isWaterFollowup ? <WaterFollowupTaskPanel task={task} canAct={canEdit} onDone={onClose} /> : null}
 
+        {isRenewalCall && task.ref_id ? (
+          <AmcRenewalTaskPanel
+            contractId={task.ref_id}
+            orgId={orgId}
+            canAct={!!me && (isOpsActor(actor) || (me.role === "sales_admin" && task.assignee_id === me.id))}
+            onDone={onClose}
+          />
+        ) : null}
+
         <ChoiceSelect
           id="detailPriority"
           label={t("tasks.assignDialog.priority")}
@@ -309,9 +321,9 @@ export function TaskDetailDialog({
           className="w-56"
           disabled={!canPlan}
         />
-        {canEdit && !canPlan ? <p className="text-xs text-text-muted">{t("tasks.planLockedHint")}</p> : null}
+        {canEdit && !canPlan && !isRenewalCall ? <p className="text-xs text-text-muted">{t("tasks.planLockedHint")}</p> : null}
 
-        {isWaterFollowup ? null : (
+        {isWaterFollowup || isRenewalCall ? null : (
         <>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">

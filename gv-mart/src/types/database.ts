@@ -5438,6 +5438,7 @@ export type Database = {
           status: Database["public"]["Enums"]["amc_status"]
           next_service_date: string | null
           invoice_id: string | null
+          renewed_from_contract_id: string | null
           created_at: string
           updated_at: string
         }
@@ -5455,6 +5456,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["amc_status"]
           next_service_date?: string | null
           invoice_id?: string | null
+          renewed_from_contract_id?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -5474,6 +5476,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["amc_status"]
           next_service_date?: string | null
           invoice_id?: string | null
+          renewed_from_contract_id?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -10173,6 +10176,63 @@ export type Database = {
       technician_job_warranties: {
         Args: { p_ticket_id: string }
         Returns: { id: string; product_name: string; serial_no: string | null }[]
+      }
+      list_amc_renewals: {
+        Args: { p_view?: string; p_from?: string | null; p_to?: string | null; p_search?: string | null; p_contract_id?: string | null }
+        Returns: {
+          contract_id: string
+          customer_id: string
+          customer_name: string
+          customer_mobile: string | null
+          product_name: string
+          plan_id: string
+          plan_name: string
+          start_date: string
+          expiry_date: string
+          renewal_amount: number
+          last_followup_at: string | null
+          last_outcome: string | null
+          next_followup_date: string | null
+          no_answer_count: number
+          promised_amount: number | null
+          task_id: string | null
+          assignee_id: string | null
+          assignee_name: string | null
+          renewal_status: string
+          reason: string | null
+          remarks: string | null
+          renewed_at: string | null
+          renewed_contract_id: string | null
+        }[]
+      }
+      list_renewal_people: {
+        Args: { p_org: string }
+        Returns: { id: string; full_name: string }[]
+      }
+      log_amc_renewal_followup: {
+        Args: {
+          p_contract_id: string
+          p_outcome: string
+          p_note?: string | null
+          p_next_date?: string | null
+          p_next_time?: string | null
+          p_reason?: string | null
+          p_amount?: number | null
+          p_assignee_id?: string | null
+        }
+        Returns: undefined
+      }
+      renew_amc_contract: {
+        Args: {
+          p_contract_id: string
+          p_plan_id: string
+          p_payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          p_txn_id?: string | null
+          p_payment_description?: string | null
+          p_gst_inclusive?: boolean | null
+          p_no_gst?: boolean | null
+        }
+        Returns: Json
       }
       reschedule_service_visit: {
         Args: { p_commitment_id: string; p_new_date: string; p_reason: string }
