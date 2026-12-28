@@ -163,6 +163,7 @@ export type Database = {
           created_at: string
           updated_at: string
           receives_new_leads: boolean
+          is_test: boolean
         }
         Insert: {
           id: string
@@ -179,6 +180,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
           receives_new_leads?: boolean
+          is_test?: boolean
         }
         Update: {
           id?: string
@@ -195,6 +197,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
           receives_new_leads?: boolean
+          is_test?: boolean
         }
         Relationships: [
           {
@@ -7741,6 +7744,9 @@ export type Database = {
           amc_book_window_days: number
           amc_assign_window_days: number
           amc_backdate_max_days: number
+          amc_renewal_task_days: number
+          amc_service_call_days: number
+          amc_escalate_days: number
           referral_point_value: number
           review_link_min_stars: number
           google_review_url: string | null
@@ -7873,6 +7879,9 @@ export type Database = {
           upgrade_eligible_years?: number
           amc_assign_window_days?: number
           amc_backdate_max_days?: number
+          amc_renewal_task_days?: number
+          amc_service_call_days?: number
+          amc_escalate_days?: number
           referral_point_value?: number
           review_link_min_stars?: number
           google_review_url?: string | null
@@ -7977,6 +7986,9 @@ export type Database = {
           upgrade_eligible_years?: number
           amc_assign_window_days?: number
           amc_backdate_max_days?: number
+          amc_renewal_task_days?: number
+          amc_service_call_days?: number
+          amc_escalate_days?: number
           referral_point_value?: number
           review_link_min_stars?: number
           google_review_url?: string | null
@@ -8486,6 +8498,7 @@ export type Database = {
           due_date: string | null
           due_at: string | null
           original_due_date: string | null
+          agreed_due_date: string | null
           rolled_count: number
           status: Database["public"]["Enums"]["task_status"]
           source: string | null
@@ -8517,6 +8530,7 @@ export type Database = {
           due_date?: string | null
           due_at?: string | null
           original_due_date?: string | null
+          agreed_due_date?: string | null
           rolled_count?: number
           status?: Database["public"]["Enums"]["task_status"]
           source?: string | null
@@ -8548,6 +8562,7 @@ export type Database = {
           due_date?: string | null
           due_at?: string | null
           original_due_date?: string | null
+          agreed_due_date?: string | null
           rolled_count?: number
           status?: Database["public"]["Enums"]["task_status"]
           source?: string | null
@@ -9647,6 +9662,10 @@ export type Database = {
       mark_rental_returned: {
         Args: { p_org_id: string; p_contract_id: string }
         Returns: undefined
+      }
+      run_amc_automation_now: {
+        Args: Record<string, never>
+        Returns: Json
       }
       run_rental_billing: {
         Args: { p_org_id: string }

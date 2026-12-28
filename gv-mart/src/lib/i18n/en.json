@@ -1573,6 +1573,18 @@
       "duplicate": "An outcome with this name already exists.",
       "cannotDelete": "This outcome can't be deleted — it's built-in or already used in a logged call. Mark it Inactive instead."
     },
+    "amcAutomation": {
+      "title": "AMC calls",
+      "hint": "Every night the system adds the renewal and service calls to My Tasks, shares them between the sales persons in turn, and moves unfinished calls to the next working day.",
+      "amc_renewal_task_days": "Renewal call, days before the AMC ends",
+      "amc_service_call_days": "Service call, days before the visit",
+      "amc_escalate_days": "Days late before the operations manager is told",
+      "range": "{{min}} to {{max}}",
+      "runNow": "Run now",
+      "ran": "Done. New calls: {{renewal}} renewal, {{service}} service.",
+      "ranWithError": "Finished, but something went wrong: {{error}}",
+      "saved": "AMC call settings saved"
+    },
     "accountsOutstanding": {
       "title": "Customer outstanding follow-ups",
       "hint": "Who gets assigned a follow-up task, and the minimum unpaid balance and age before one is created.",

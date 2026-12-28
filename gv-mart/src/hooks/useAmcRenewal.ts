@@ -30,3 +30,13 @@ export function useRenewAmcContract() {
     },
   })
 }
+
+export function useRunAmcAutomation() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: renewal.runAmcAutomationNow,
+    onSuccess: () => {
+      for (const key of ["amc_renewals", "tasks", "amc_contracts", "notifications"]) void qc.invalidateQueries({ queryKey: [key] })
+    },
+  })
+}

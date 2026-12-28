@@ -4,6 +4,8 @@ import { z } from "zod"
 import { addPaymentDetailIssues, OFFICE_PAYMENT_MODES } from "@/lib/paymentModes"
 
 export const AMC_RENEWAL_TASK = "amc_renewal"
+/** The call about one AMC or warranty visit; ref_id = service_commitments.id. */
+export const AMC_SERVICE_TASK = "service_visit"
 
 export const RENEWAL_DECLINE_REASONS = ["price_high", "service_unhappy", "other_company", "bought_new", "not_in_use", "moved_away", "other"] as const
 export type RenewalDeclineReason = (typeof RENEWAL_DECLINE_REASONS)[number]

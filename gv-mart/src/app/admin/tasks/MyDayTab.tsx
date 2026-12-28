@@ -21,7 +21,7 @@ import {
 import type { TaskRow, UpcomingAppointmentForConfirmation } from "@/services/workspace"
 import { createTaskSchema } from "@/lib/validation/systemPages"
 import { cn } from "@/lib/utils"
-import { canEditTaskPlan, completeBlockReason, isTaskOverdue, type ActorLike } from "@/lib/task-rules"
+import { canEditTaskPlan, completeBlockReason, isTaskOverdue, taskLateFromDay, type ActorLike } from "@/lib/task-rules"
 import { TaskQuickAction, TaskStageChip } from "./TaskLifecycle"
 
 function todayIso() {
@@ -53,8 +53,8 @@ function TaskItem({
   const rolledCount = task.rolled_count ?? 0
   const isRolled = !isDone && rolledCount > 0
   const overdue = isTaskOverdue(task, todayIso())
-  const daysOverdue =
-    overdue && task.due_date ? Math.max(1, Math.round((new Date(todayIso()).getTime() - new Date(task.due_date).getTime()) / 86_400_000)) : null
+  const lateFrom = taskLateFromDay(task)
+  const daysOverdue = overdue && lateFrom ? Math.max(1, Math.round((new Date(todayIso()).getTime() - new Date(lateFrom).getTime()) / 86_400_000)) : null
   // A task landing on "my day" is normally the viewer's own, but a reopened/reassigned PO task can still need a master
   // (guard_task_transitions, mirrored by completeBlockReason) — same reason the full Tasks list shows.
   const blockReason = isDone ? null : completeBlockReason(task, actor)

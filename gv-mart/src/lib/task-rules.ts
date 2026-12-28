@@ -2,13 +2,15 @@
 // these helpers only keep the screen from offering what the database will refuse, derive the shown stage
 // (Open / Assigned / In Progress / Completed / Verified / Cancelled), overdue and on-time, and order the lists.
 
-import { AMC_RENEWAL_TASK } from "./amcRenewal"
+import { AMC_RENEWAL_TASK, AMC_SERVICE_TASK } from "./amcRenewal"
 import { istDayEndIso } from "./ist"
 
 export type TaskLike = {
   status: string
   due_date: string | null
   due_at: string | null
+  /** AMC calls only: the date a person agreed. The nightly carry-over moves due_date, never this one, so lateness is measured from it. */
+  agreed_due_date?: string | null
   assignee_id: string | null
   ref_type: string | null
   assigned_by?: string | null
@@ -61,8 +63,19 @@ export function taskDueDay(task: Pick<TaskLike, "due_date" | "due_at">): string 
   return task.due_date
 }
 
+/** The agreed day of a call that was carried over to a later day, else null. */
+const missedAgreedDay = (task: Pick<TaskLike, "due_date" | "due_at" | "agreed_due_date">): string | null => {
+  const due = taskDueDay(task)
+  return task.agreed_due_date && due && task.agreed_due_date < due ? task.agreed_due_date : null
+}
+
+/** The day lateness counts from: the agreed day of a carried-over call, else the due day. */
+export const taskLateFromDay = (task: Pick<TaskLike, "due_date" | "due_at" | "agreed_due_date">): string | null => missedAgreedDay(task) ?? taskDueDay(task)
+
 /** The deadline instant: due_at, else the end of due_date (IST). Null when the task has no deadline. */
-export function taskDeadlineMs(task: Pick<TaskLike, "due_date" | "due_at">): number | null {
+export function taskDeadlineMs(task: Pick<TaskLike, "due_date" | "due_at" | "agreed_due_date">): number | null {
+  const missed = missedAgreedDay(task)
+  if (missed) return new Date(istDayEndIso(missed)).getTime()
   if (task.due_at) {
     const ms = new Date(task.due_at).getTime()
     if (!Number.isNaN(ms)) return ms
@@ -73,6 +86,8 @@ export function taskDeadlineMs(task: Pick<TaskLike, "due_date" | "due_at">): num
 /** Active and past its deadline: the exact time when due_at is set ("pay by 2 PM"), else the end of the due day (IST). */
 export function isTaskOverdue(task: TaskLike, todayIst: string, nowMs: number = Date.now()): boolean {
   if (!isTaskActive(task)) return false
+  const missed = missedAgreedDay(task)
+  if (missed) return missed < todayIst
   if (task.due_at) {
     const ms = new Date(task.due_at).getTime()
     if (!Number.isNaN(ms)) return nowMs > ms
@@ -99,8 +114,8 @@ export function compareTasksOverdueFirst(a: TaskLike, b: TaskLike, todayIst: str
   return da - db
 }
 
-/** Renewal calls are closed and moved only by saving a call result (_trg_guard_amc_renewal_task). */
-export const isCallResultTask = (task: Pick<TaskLike, "ref_type">): boolean => task.ref_type === AMC_RENEWAL_TASK
+/** AMC calls (renewal and service visit) are closed and moved only by saving a call result (_trg_guard_amc_renewal_task). */
+export const isCallResultTask = (task: Pick<TaskLike, "ref_type">): boolean => task.ref_type === AMC_RENEWAL_TASK || task.ref_type === AMC_SERVICE_TASK
 
 export type CompleteBlockReason = "needs_result" | "not_assignee" | "po_needs_master" | "unassigned" | "not_started"
 

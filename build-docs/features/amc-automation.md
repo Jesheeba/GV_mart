@@ -6,23 +6,20 @@ Renewal and service work appears in My Tasks on its own, always has an owner, an
 ## Architecture
 ### Job
 `amc_daily_tick()` by pg_cron at 00:10 IST (18:40 UTC), so the day's list is ready before anyone starts, and after the 23:30 technician end-of-day job. Uses the existing `cron_job_heartbeats` + stuck-job alert. Steps per organisation, each in its own error block:
-1. **Carry over** unfinished tasks: see below.
-2. **Refresh contract statuses** (today this only happens when someone opens the AMC page).
-3. **Weekly batch**, on Monday or the first run after a missed Monday: create this week's tasks
-   - renewal: contracts whose expiry - 7 days falls Monday to Sunday; due = that day
-   - service (AMC and warranty): pending visits with `current_due_date` Monday to Saturday, each on its own exact date. No levelling between days: the due date wins. A date on a Sunday or holiday is already moved to the next working day at sale.
-4. **Daily catch-up**: same rules for contracts and visits that entered the window since Monday (new sales, reschedules), for overdue visits with no task, and for a visit next week whose WhatsApp message goes out this week (a Monday visit is messaged on Friday, so its task must exist by then).
-5. **Assign**: see below.
-6. **Alert** the Operations Head about unassigned tasks; one unread alert per task.
-7. **Escalate** tasks overdue by the set number of days.
+1. **Carry over** unfinished calls: see below.
+2. **Refresh contract statuses** (before, only when someone opened the AMC page).
+3. **Renewal calls** due by this Sunday: on Monday that is the whole week; a missed Monday or a new sale is caught the next night. A call date on a non-working day moves to the next working day. AMCs that ended more than 30 days ago get no call.
+4. **Service calls** (AMC and warranty): pending visits due by this Sunday or within "service call days", and late visits without a call. A pair is one call, titled "AMC + Warranty".
+5. **Share again** calls whose person is missing, inactive, paused or a test account.
+6. **Alerts**: one message per person with the number of new calls; the operations manager is told once when calls go to the master because no sales person can take them.
+7. **Escalate** calls that are late by the set number of days.
 
-The first run records past dates it finds but creates tasks only for visits due from the go-live date and the visits the owner chose to restore.
-
-Renewal rule 1 (7 days before) and rule 3 (every Monday) overlap. Resolved: Monday creates the week's tasks dated on their own day; daily only fills gaps. My Tasks shows a task on its due date, earlier ones under Upcoming.
+Changed from the first design: the weekly batch and the daily catch-up are one rule ("whatever is due by Sunday"), so nothing depends on Monday's run. My Tasks shows a call on its due date, earlier ones under Upcoming.
 
 ### Idempotency and audit
 - Unique indexes are the guarantee: one renewal task per contract; one service task per commitment (`ref_type = 'service_visit'`, `ref_id = commitment id`), any status.
-- `amc_automation_runs (org_id, kind, period_key, started_at, finished_at, counts jsonb, error)`, unique `(org_id, kind, period_key)`; period = `2026-W52` or the date. Advisory lock per org stops two runs at once.
+- `amc_automation_runs`: one row per run with counts and errors; office can read it, nobody can change it. A lock per organisation makes two runs wait for each other.
+- One bad record is reported in the run and does not stop the others.
 - `run_amc_automation_now()` for master, safe to press repeatedly.
 
 ### Assignment
@@ -40,7 +37,8 @@ Renewal rule 1 (7 days before) and rule 3 (every Monday) overlap. Resolved: Mond
 - Kept: `original_due_date`; `agreed_due_date` (new column, last date a person set); `rolled_count`; one history line per move.
 - Overdue is measured from `agreed_due_date`, never from the moved date. So a carried-over task stays red and still escalates. Other tasks keep today's rule: they do not move by themselves.
 - Only the task moves. The visit's promised date does not, and no WhatsApp message is sent again.
-- A visit past its date with no reason: the task asks for the pending reason and next date before anything else can be saved on it.
+- "No answer" and "call back" set a new agreed date; giving the call to someone else does not.
+- Feature 4: a visit past its date asks for the reason and the next date.
 - Safe to repeat: after a move the date is no longer in the past, so a second run finds nothing.
 
 ### One task per visit, from call to job
@@ -56,10 +54,10 @@ Renewal rule 1 (7 days before) and rule 3 (every Monday) overlap. Resolved: Mond
 | Setting | Default | Allowed |
 |---|---|---|
 | Renewal task, days before expiry | 7 | 1-60 |
-| Renewal WhatsApp, days before expiry | 7, 3, 1 | up to 5 values, 0-60 |
-| Service message, days before visit | 3 | 0-14 |
+| Service call, days before visit | 3 | 0-14 |
 | Escalate after days overdue | 2 | 1-30 |
-| Renewal started but not paid, minutes until follow-up | 30 | 10-1440 |
+
+The WhatsApp days come with feature 6, the unpaid-renewal minutes with feature 7.
 
 ## Impact map
 - `isTaskOverdue` (`src/lib/task-rules.ts`), used by My Day, lists, calendar: reads `agreed_due_date` when present.
@@ -74,14 +72,15 @@ Renewal rule 1 (7 days before) and rule 3 (every Monday) overlap. Resolved: Mond
 - Job down for days: next run catches up the week and overdue items.
 - First run on live data: only current and future windows plus overdue visits; long-expired contracts get no renewal task.
 - A renewal task cannot be cancelled by hand; "Customer said no" closes it and it is not recreated.
-- Sunday or non-working due date: visits already move to a working day; renewal tasks keep the date and simply show next day.
+- Sunday or non-working due date: visits already move to a working day; renewal calls move to the next working day, so they are not late from the start.
+- Calls the master got while no sales person was available stay with the master; hand them over with "Give to".
 
 ## Acceptance criteria
 - AC1: contract expiring in 7 days gets exactly one task, assigned by round robin.
 - AC9: with 2 sales persons and 6 customers due, each gets 3; one paused person and test accounts get none; lead rotation is unchanged; with no sales person the master gets all 6.
-- AC2: Monday batch covers Monday to Sunday; a missed Monday is caught up on the next run.
-- AC3: running weekly + daily + manual together creates no duplicates.
-- AC4: unassigned task alerts every active operation admin once.
+- AC2: the run on Monday covers Monday to Sunday; a missed Monday is caught up on the next run.
+- AC3: running it again, by the timer or by "Run now", creates no second call or message.
+- AC4: calls that fall to the master because no sales person is available: the operations manager is told once.
 - AC5: overdue by N days escalates once, even while the task is being carried over; a new agreed date that is missed escalates again.
 - AC6: completing the job closes the task; a service task cannot be completed by hand.
 - AC8: an unfinished task is on the next working day's list, still overdue, original date unchanged; two runs move it once.

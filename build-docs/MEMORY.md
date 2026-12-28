@@ -601,3 +601,6 @@
 - Found: no automatic WhatsApp message checks STOP. `runAmcReminders` also does not skip renewed or cancelled contracts, and runs inside quiet hours. Fixed in feature whatsapp-consent-guard.
 - Found: both live AMC contracts have 0 visit tickets (deleted in the 2026-12-19 clean-up).
 - Found: a product sold with AMC and warranty gets both visit schedules, often on the same day. Decision D7.
+- 2026-12-28 automation: one rule "whatever is due by Sunday" instead of a Monday batch plus daily catch-up; AMCs ended over 30 days ago get no call; one alert per person, not per call.
+- `tasks.agreed_due_date` is set by the system only. Lateness of AMC calls is measured from it, never from `due_date`.
+- Go-live of features 3-5: mark the test sales accounts `is_test` first, else they get real customer calls.

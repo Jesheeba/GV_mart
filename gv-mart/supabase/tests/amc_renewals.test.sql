@@ -110,7 +110,7 @@ begin
   perform pg_temp.chk('G1 or cancelled by hand', pg_temp.try(v_ops, format('update tasks set status = ''cancelled'', status_reason = ''x'' where id = %L', t.id)) like '%call result%');
   perform pg_temp.chk('G1 or moved by hand', pg_temp.try(v_ops, format('update tasks set due_date = due_date + 9 where id = %L', t.id)) like '%call result%');
   perform pg_temp.chk('G1 or made by hand', pg_temp.try(v_ops, format('insert into tasks (org_id, title, assignee_id, ref_type, ref_id) values (%L, ''x'', %L, ''amc_renewal'', %L)', v_org, v_ops, gen_random_uuid())) like '%created by the system%');
-  perform pg_temp.chk('G1 reassigning by hand to a technician is refused', pg_temp.try(v_ops, format('update tasks set assignee_id = %L where id = %L', v_tp, t.id)) like '%renewal call goes to%');
+  perform pg_temp.chk('G1 reassigning by hand to a technician is refused', pg_temp.try(v_ops, format('update tasks set assignee_id = %L where id = %L', v_tp, t.id)) like '%call goes to%');
   e := pg_temp.try(v_ops, format('update tasks set assignee_id = %L where id = %L', v_sales, t.id)) || ' / ' || pg_temp.try(v_sales, format('update tasks set started_at = now() where id = %L', t.id));
   perform pg_temp.chk('G1 reassigning by hand to a sales person and Start still work', e = 'no error / no error' and (select started_at is not null and assignee_id = v_sales from tasks where id = t.id), e);
   perform pg_temp.chk('G1 other tasks are not affected', pg_temp.try(v_ops, format('insert into tasks (org_id, title, assignee_id, due_date) values (%L, ''__TEST_ plain'', %L, %L)', v_org, v_tp, v_today)) = 'no error'

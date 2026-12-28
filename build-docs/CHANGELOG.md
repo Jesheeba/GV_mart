@@ -1,5 +1,11 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## 2026-12-28 — amc-automation (migration 20270329100000, NOT LIVE: goes live with features 4 and 5)
+- Every night at 00:10 IST: renewal and service calls are added to My Tasks, shared between sales persons in turn, unfinished calls move to the next working day, late calls are reported to the operations manager. 06:30 check alerts the master when it did not run.
+- A moved call stays red: lateness counts from the agreed date (`tasks.agreed_due_date`).
+- Masters > Settings > AMC calls: three numbers and "Run now" (master). Test mark on staff accounts (`profiles.is_test`, master only).
+- Service calls cannot be closed by hand; their result form comes with feature 4.
+
 ## 2026-12-28 — amc-renewal (migration 20270328100000 LIVE 2026-12-28)
 - A new AMC is linked to the one it renews, on all sale paths. Renewal task with ten call results, reasons for no, reopen, renewal with bill (`renew_amc_contract`), list with six views (`list_amc_renewals`).
 - Renewal tasks close and move only by saving a call result. Task window: customer, plan, price, call result form, Renew form (en + ta).

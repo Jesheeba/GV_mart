@@ -1,5 +1,11 @@
 # TESTING — Leads Dashboard Enhancement
 
+## 2026-12-28 — amc-automation
+- `supabase/tests/amc_automation.test.sql` (AC1-AC10) on the local replay: 48 pass; rollback restores the schema. The other 169 DB tests: same result with and without the migration (many cannot run fully on the replay).
+- Corrected test: "by hand" was compared after a run with a date weeks ahead, but "Run now" uses the real today, so its work was different. It is now pressed twice and the second press must create nothing. `amc_renewals.test.sql`: one expected message follows the new wording.
+- App: vitest 3161 passed, 17 skipped; tsc and build clean. Settings card and My Day checked in a browser at 390 px with sample data, en + ta.
+- Not done yet: practice run on the live database, and the whole path in the real app.
+
 ## 2026-12-28 — amc-renewal
 - `supabase/tests/amc_renewals.test.sql` (C1-C5 call results, R1-R6 renewal, X cancel, G guards) on the local replay: all pass; rollback restores the schema. The other 168 DB tests: same result with and without the migration (many cannot run fully on the replay).
 - App: vitest 3157 passed, 17 skipped; tsc and build clean. Panel checked in a browser at 390 px with sample data, en + ta.

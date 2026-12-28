@@ -11,10 +11,12 @@ import {
   completeBlockReason,
   completedLateByMs,
   formatDurationShort,
+  isCallResultTask,
   isTaskActive,
   isTaskOverdue,
   taskDueDay,
   taskDurations,
+  taskLateFromDay,
   taskStage,
   taskTabCounts,
   tasksForTab,
@@ -220,6 +222,31 @@ describe("tabs: completed and cancelled leave the working list (AC8)", () => {
   it("Cancelled tab and counts", () => {
     expect(tasksForTab(list, "cancelled", "u1", today, now)).toHaveLength(1)
     expect(taskTabCounts(list, "a1")).toEqual({ active: 2, mine: 0, verify: 1, completed: 2, cancelled: 1 })
+  })
+})
+
+describe("a carried-over AMC call is late from its agreed date (amc-automation AC8)", () => {
+  const NOW = new Date("2026-12-29T05:00:00Z").getTime()
+  const moved = task({ ref_type: "amc_renewal", due_date: "2026-12-29", agreed_due_date: "2026-12-26" })
+  it("stays overdue on the day it was moved to, counted from the agreed day", () => {
+    expect(isTaskOverdue(moved, "2026-12-29", NOW)).toBe(true)
+    expect(taskLateFromDay(moved)).toBe("2026-12-26")
+    expect(completedLateByMs({ ...moved, status: "done", completed_at: "2026-12-27T18:30:00Z" })).toBeGreaterThan(23 * HOUR)
+  })
+  it("a new agreed date, and every other task, keep the normal rule", () => {
+    expect(isTaskOverdue({ ...moved, agreed_due_date: "2026-12-29" }, "2026-12-29", NOW)).toBe(false)
+    expect(isTaskOverdue(task({ due_date: "2026-12-29" }), "2026-12-29", NOW)).toBe(false)
+    expect(isTaskOverdue(task({ due_date: "2026-12-28" }), "2026-12-29", NOW)).toBe(true)
+    expect(taskLateFromDay(task({ due_date: "2026-12-28" }))).toBe("2026-12-28")
+  })
+  it("an agreed time later today is not late yet", () => {
+    const at = task({ due_date: "2026-12-29", due_at: "2026-12-29T09:00:00Z", agreed_due_date: "2026-12-29" })
+    expect(isTaskOverdue(at, "2026-12-29", NOW)).toBe(false)
+    expect(isTaskOverdue(at, "2026-12-29", NOW + 5 * HOUR)).toBe(true)
+  })
+  it("a service call is worked only through its result too", () => {
+    expect(isCallResultTask({ ref_type: "service_visit" })).toBe(true)
+    expect(isCallResultTask({ ref_type: "lead" })).toBe(false)
   })
 })
 

@@ -58,3 +58,12 @@ export async function renewAmcContract(input: RenewAmcInput): Promise<SellAmcRes
   if (error) throw error
   return data as unknown as SellAmcResult
 }
+
+export type AmcRunResult = { renewal?: number; service?: number; carried?: number; error?: string | null }
+
+/** Master only: does the nightly AMC work now. Safe to repeat. */
+export async function runAmcAutomationNow(): Promise<AmcRunResult> {
+  const { data, error } = await supabase.rpc("run_amc_automation_now")
+  if (error) throw error
+  return (data ?? {}) as AmcRunResult
+}
