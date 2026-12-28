@@ -1,3 +1,4 @@
+import type { Behaviour, CostCentre, MainGroup, Nature } from "./accounts"
 import { supabase } from "@/lib/supabase"
 
 /** Customer Outstanding <-> Reminders/Tasks (Feature B) and owner-managed
@@ -167,6 +168,11 @@ export type ExpenseCategoryRow = {
   is_system: boolean
   enum_value: string | null
   is_active: boolean
+  main_group: MainGroup
+  cost_centre: CostCentre
+  nature: Nature
+  behaviour: Behaviour
+  is_classified: boolean
   created_at: string
   updated_at: string
 }

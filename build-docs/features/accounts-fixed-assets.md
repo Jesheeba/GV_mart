@@ -5,7 +5,7 @@
 ## Architecture
 - Table `fixed_assets`: category, name, purchase_date, in_use_date, cost, life_months, residual_value, cost_centre, bill_path, note, disposed_on, disposal_amount, disposal_reason, created_by. Master-only RLS, audit trigger.
 - Categories: Interior, Furniture, Computers & Laptops, Printers & Office Equipment, CCTV & Security, Electrical, Name Board, Vehicles, Tools.
-- Monthly depreciation = (cost - residual) / life_months, straight line, whole months from the month of `in_use_date`. The last month takes the rounding remainder.
+- Monthly depreciation = (cost - residual) / life_months, straight line, whole months from the month of `in_use_date`. Rounding is spread so the months always add up exactly.
 - `_asset_depreciation(org, from, to)` calculates on read. No monthly job, no stored rows.
 - Private storage bucket for bills, using the existing bill-photo pattern.
 - RPC `convert_expense_to_asset`: voids the expense and creates the asset in one transaction, so the cost is never in both.

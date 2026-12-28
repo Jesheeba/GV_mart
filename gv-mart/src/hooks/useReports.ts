@@ -177,6 +177,7 @@ export function useCreateExpense() {
   return useMutation({
     mutationFn: (input: CreateExpenseInput) => reports.createExpense(input),
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["accounts"] })
       qc.invalidateQueries({ queryKey: ["reports", "pnl"] })
       qc.invalidateQueries({ queryKey: ["reports", "expensesList"] })
       qc.invalidateQueries({ queryKey: ["reports", "expensesYoY"] })

@@ -208,7 +208,7 @@ Branch `feat/sales-kpi-cards` (from origin/main 5157d276), worktree `_local_only
 # One product name + quick-add (2026-12-24, approved)
 - `features/product-one-name.md`. Built; migration 20270304100000 LIVE 2026-12-26, merged to main.
 
-# PLAN — Accounts upgrade (2026-12-28, owner requirement, AWAITING APPROVAL)
+# PLAN — Accounts upgrade (2026-12-28, owner requirement, APPROVED 2026-12-28, A1-A4 as recommended)
 
 Branch `feat/accounts-upgrade` (from main 1dab1c9a). Source: owner's shared chat "Accounts section design" (Tamil): his two messages plus the structure and trial demo given to him there.
 
@@ -250,7 +250,7 @@ Release 1 = 1-4. Release 2 = 5. Database goes live before the app in each releas
 - **"Mixed" cost is dropped.** Break-even needs every rupee to be fixed or variable. The chat's own trial had only these two.
 - **Balance sheet is left to the auditor.** Without opening balances and a full ledger it would look official and be wrong.
 
-## 7. Decisions needed (recommendation first)
+## 7. Decisions (approved 2026-12-28)
 - **A1 Profit rule:** count stock when sold, without GST, everywhere in Accounts. Past months will show different profit from today.
 - **A2 AMC and rental:** AMC under Service, as in the chat. Rental is not in the chat; proposed under Service.
 - **A3 Common costs (rent, office):** split between Sales and Service by revenue share.

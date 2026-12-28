@@ -7459,6 +7459,10 @@ export type Database = {
           voided_at: string | null
           voided_by: string | null
           void_reason: string | null
+          cost_centre: string | null
+          nature: string | null
+          behaviour: string | null
+          bill_path: string | null
           created_at: string
           updated_at: string
         }
@@ -7479,6 +7483,10 @@ export type Database = {
           voided_at?: string | null
           voided_by?: string | null
           void_reason?: string | null
+          cost_centre?: string | null
+          nature?: string | null
+          behaviour?: string | null
+          bill_path?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -7499,6 +7507,10 @@ export type Database = {
           voided_at?: string | null
           voided_by?: string | null
           void_reason?: string | null
+          cost_centre?: string | null
+          nature?: string | null
+          behaviour?: string | null
+          bill_path?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -8777,6 +8789,62 @@ export type Database = {
           },
         ]
       }
+      // Accounts upgrade (20270329100000) — hand-patched, no Docker to regenerate.
+      fixed_assets: {
+        Row: {
+          id: string
+          org_id: string
+          category: string
+          name: string
+          purchase_date: string
+          in_use_date: string
+          cost: number
+          life_months: number
+          residual_value: number
+          cost_centre: string
+          bill_path: string | null
+          note: string | null
+          disposed_on: string | null
+          disposal_amount: number | null
+          disposal_reason: string | null
+          source_expense_id: string | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          org_id: string
+          category: string
+          name: string
+          purchase_date: string
+          in_use_date: string
+          cost: number
+          life_months: number
+          residual_value?: number
+          cost_centre?: string
+          bill_path?: string | null
+          note?: string | null
+          disposed_on?: string | null
+          disposal_amount?: number | null
+          disposal_reason?: string | null
+        }
+        Update: {
+          category?: string
+          name?: string
+          purchase_date?: string
+          in_use_date?: string
+          cost?: number
+          life_months?: number
+          residual_value?: number
+          cost_centre?: string
+          bill_path?: string | null
+          note?: string | null
+          disposed_on?: string | null
+          disposal_amount?: number | null
+          disposal_reason?: string | null
+        }
+        Relationships: []
+      }
       expense_categories: {
         Row: {
           id: string
@@ -8785,6 +8853,11 @@ export type Database = {
           is_system: boolean
           enum_value: Database["public"]["Enums"]["expense_category"] | null
           is_active: boolean
+          main_group: string
+          cost_centre: string
+          nature: string
+          behaviour: string
+          is_classified: boolean
           created_by: string | null
           created_at: string
           updated_at: string

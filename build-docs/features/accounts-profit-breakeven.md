@@ -20,10 +20,12 @@
 ## Edge cases
 - Margin zero or below: "Each sale loses money at present", not a number.
 - No revenue: show fixed cost to cover and a margin from the last 3 months, marked as such.
-- Items with no cost or ₹0 cost: margin comes from known-cost bills only, with "N items have no cost price" linking to them.
+- Bills with an item that has no cost or ₹0 cost take the cost share of that source's other bills. The screen says how much cost is estimated. If a source has no costed bill at all, its cost stays 0 and the screen warns that profit is overstated. Profit and break-even use the same figure, so they always agree.
 - Revenue zero on both sides: common cost split equally.
 - AMC counts in full in the month it is sold, as in all other reports. This lifts that month; noted on screen.
-- Salary is counted by its posted date, as today.
+- Salary is counted by its posted date, as today. Petrol and incentive inside a salary not posted yet are not in the running month's margin.
+- Stock bills are left out by their link to the bill, whatever category was picked.
+- Technician ESI/PF, food and accommodation typed for the scorecard are still not in Accounts unless logged as expenses.
 
 ## Acceptance
 - Fixture 9,00,000 revenue, 5,40,000 variable, 3,00,000 fixed: margin 40%, break-even 7,50,000, achieved 120%, profit 60,000 (the figures in the owner's trial).

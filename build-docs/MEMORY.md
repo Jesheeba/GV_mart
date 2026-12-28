@@ -598,7 +598,7 @@
 - Found: both live AMC contracts have 0 visit tickets (deleted in the 2026-12-19 clean-up).
 - Found: a product sold with AMC and warranty gets both visit schedules, often on the same day. Decision D7.
 
-## Accounts upgrade (2026-12-28, plan written, not approved)
+## Accounts upgrade (2026-12-28, plan approved)
 - Source is the owner's shared chat; his own words ask for simple categories, sales / service revenue, asset cost per month, break-even, few sections. Plan: PLAN.md "Accounts upgrade".
 - Found: Accounts P&L subtracts stock when bought, Sales Management when sold, so the app shows two net profits.
-- Open: A1 profit rule, A2 AMC / rental side, A3 common cost split, A4 cash / bank / loans.
+- Approved: A1 stock counts when sold, no GST. A2 AMC and rental under Service. A3 common costs split by revenue share. A4 cash, bank, loans in release 2, balances typed. No live DB change until named.
