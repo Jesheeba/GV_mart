@@ -31,6 +31,8 @@ export function Autocomplete<T>({
   createLabel,
   createAlways,
   creating,
+  ariaLabel,
+  autoFocus,
 }: {
   id?: string
   value: string
@@ -41,7 +43,8 @@ export function Autocomplete<T>({
   getLabel: (item: T) => ReactNode
   getKey: (item: T) => string
   onSelect: (item: T) => void
-  emptyMessage: string
+  /** Leave out where new text is welcome: with nothing to suggest, no list opens. */
+  emptyMessage?: string
   icon?: ReactNode
   className?: string
   /** Overrides the input's own classes (e.g. a pill-shaped search box) instead of the wrapper's. */
@@ -75,12 +78,15 @@ export function Autocomplete<T>({
   createAlways?: boolean
   /** Quick-add in flight — option disabled to prevent double inserts. */
   creating?: boolean
+  /** For an input without a visible label of its own. */
+  ariaLabel?: string
+  autoFocus?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const listboxId = useId()
-  const showList = open && (openOnFocus || value.trim().length > 0)
   const showCreate = !!onCreate && (createAlways || value.trim().length > 0)
+  const showList = open && (openOnFocus || value.trim().length > 0) && (emptyMessage !== undefined || loading || showCreate || suggestions.length > 0)
   const optionCount = suggestions.length + (showCreate ? 1 : 0)
   const activeOptionId = activeIndex >= 0 && activeIndex < optionCount ? `${listboxId}-option-${activeIndex}` : undefined
 
@@ -163,6 +169,8 @@ export function Autocomplete<T>({
         maxLength={maxLength}
         inputMode={inputMode}
         role="combobox"
+        aria-label={ariaLabel}
+        autoFocus={autoFocus}
         aria-expanded={showList}
         aria-controls={listboxId}
         aria-autocomplete="list"

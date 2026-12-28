@@ -12,6 +12,10 @@
 - Full suite 2972 pass / 17 skipped, `tsc -b` clean.
 - Browser (local app, live data read, writes blocked): order, Open + Assigned = Pending, every status and type number = its list, old links, no sideways overflow at 390 px. 0 page errors. Live had only 6 tickets, none Assigned or Cancelled, and the 3 pending ones all Paid, so the other lists rest on the unit tests. Not checked: Tamil on screen, Kanban.
 
+## quote-pick-list (2026-12-28)
+- Unit: 3 cases in `quoteBuilder.test.ts`; full suite 3137 pass, 17 skipped.
+- Browser with a fake backend: opens on Add row, order, pick by mouse and keyboard, used lines not offered, new text, 360 px. Regression: quotation new and edit scripts pass.
+
 ## quote-builder-editor + quote-print (2026-12-26)
 - Unit: `quoteBuilder.test.ts`; full suite 2982 pass, 17 skipped. Type check and production build clean.
 - Browser with a fake backend: new quote 14/14 (incl. phone Edit/Preview), edit 10/10, New Sale from a quote and Tamil 2/2. A4 PDFs of 1 and 2 pages checked: header repeats, nothing cut off.

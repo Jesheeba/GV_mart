@@ -125,6 +125,27 @@ export function removeLine(draft: QuoteDraft, key: string, products: CatalogProd
   return { ...draft, lines, inclusions: keep("inclusions"), exclusions: keep("exclusions") }
 }
 
+/**
+ * Pick list for the Included / Not included rows: this box's own lines first, then the other box's (`other`), most used
+ * first. Taken from the products' templates and past quotations; anything already on this quotation is left out.
+ */
+export function lineSuggestions(field: "inclusions" | "exclusions", products: Pick<CatalogProduct, "quote_template">[], past: QuoteContent[], draft: Pick<QuoteDraft, "inclusions" | "exclusions">) {
+  const sources = [...products.map((p) => readQuoteTemplate(p.quote_template)), ...past]
+  const taken = new Set([...draft.inclusions, ...draft.exclusions].map((r) => r.text.trim().toLowerCase()))
+  const ranked = (f: "inclusions" | "exclusions", other: boolean) => {
+    const seen = new Map<string, { text: string; other: boolean; uses: number }>()
+    for (const text of sources.flatMap((s) => s[f] ?? []).map((x) => x.trim()).filter(Boolean)) {
+      const key = text.toLowerCase()
+      const hit = seen.get(key)
+      if (hit) hit.uses++
+      else if (!taken.has(key)) seen.set(key, { text, other, uses: 1 })
+    }
+    for (const key of seen.keys()) taken.add(key)
+    return [...seen.values()].sort((a, b) => b.uses - a.uses).map(({ text, other: o }) => ({ text, other: o }))
+  }
+  return [...ranked(field, false), ...ranked(field === "inclusions" ? "exclusions" : "inclusions", true)]
+}
+
 export type QuoteContext = {
   /** catalogKey → today's catalogue price */
   prices: Map<string, number>
