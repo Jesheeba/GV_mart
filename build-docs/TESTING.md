@@ -1,7 +1,8 @@
 # TESTING — Leads Dashboard Enhancement
 
 ## 2026-12-28 — whatsapp-timer
-- `supabase/tests/wa_cron_pgnet.test.sql` (T1, T2, T4) on the local replay: 10 pass; the rollback restores the schema. T3 is checked on live after the apply.
+- `supabase/tests/wa_cron_pgnet.test.sql` (T1, T2, T4) on the local replay: 10 pass; the rollback restores the schema. Same on live (practice run undone, counts and schema checksum unchanged).
+- T3 live 2026-12-28 UTC: 10:25 and 10:30 wa-milestone-dispatch, 10:27 wa-scheduled-tasks, all answered 200, heartbeats updated, nothing sent. Merged after two rounds on the owner's word. `technician-shift-reset` first runs from the new timer at 18:35 UTC.
 
 ## 2026-12-28 — amc-service-ledger
 - `supabase/tests/service_commitments.test.sql` (AC1-AC8, D7) on a local Postgres replay: 53 pass. Rollback restores the schema exactly.
