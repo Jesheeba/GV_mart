@@ -11,6 +11,10 @@ export function useQuotationsList(orgId: string | undefined, dateRange?: DateRan
   })
 }
 
+export function useRecentQuoteContents(orgId: string) {
+  return useQuery({ queryKey: ["quotations", "contents", orgId], queryFn: () => quotations.listRecentQuoteContents(orgId) })
+}
+
 export function useQuotation(orgId: string | undefined, id: string | undefined) {
   return useQuery({
     queryKey: ["quotations", "detail", id],

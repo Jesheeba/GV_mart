@@ -2,7 +2,9 @@
 
 ## 2026-12-28 — amc-service-ledger
 - `supabase/tests/service_commitments.test.sql` (AC1-AC8, D7) on a local Postgres replay: 53 pass. Rollback restores the schema exactly.
-- Regression: all 166 other DB tests give the same result with and without the migration. About 65 of them cannot run fully on the replay (15 old migrations need live data), so a rolled-back rehearsal on live is still owed.
+- Regression: all 166 other DB tests give the same result with and without the migration (about 65 cannot run fully on the replay).
+- Live 2026-12-28: rehearsal rolled back, 53 pass; pass_job 27, sale_cancellation 71, service_bill_replay_conflict 13, service_bill_stock_shortfall 17, same before and after. `amc_visit_schedule_rule`, `delivery_handover`, `onsite_part_payment`, `rework_core` stop on their own outdated setup, also without this change. Rollback exercised (only a line-ending difference in `delete_service_ticket`).
+- Applied: 8 AMC + 12 warranty visits, 6 paired, 0 jobs, 2 overdue; row counts and checksums of the 10 main tables unchanged.
 - Found and fixed: a replacement job clashed with the closed job's visit number (`service_tickets_contract_visit_no_uniq`).
 - App: vitest 3134 passed, 17 skipped; tsc clean.
 
@@ -17,6 +19,10 @@
 - `ticketFilters.test.ts`: AC1-AC3 (3 new tests); the missing-product toggle test was removed with the feature.
 - Full suite 2972 pass / 17 skipped, `tsc -b` clean.
 - Browser (local app, live data read, writes blocked): order, Open + Assigned = Pending, every status and type number = its list, old links, no sideways overflow at 390 px. 0 page errors. Live had only 6 tickets, none Assigned or Cancelled, and the 3 pending ones all Paid, so the other lists rest on the unit tests. Not checked: Tamil on screen, Kanban.
+
+## quote-pick-list (2026-12-28)
+- Unit: 3 cases in `quoteBuilder.test.ts`; full suite 3137 pass, 17 skipped.
+- Browser with a fake backend: opens on Add row, order, pick by mouse and keyboard, used lines not offered, new text, 360 px. Regression: quotation new and edit scripts pass.
 
 ## quote-builder-editor + quote-print (2026-12-26)
 - Unit: `quoteBuilder.test.ts`; full suite 2982 pass, 17 skipped. Type check and production build clean.

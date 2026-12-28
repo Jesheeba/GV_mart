@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { addCatalogLine, cartItems, draftFromQuotation, emptyDraft, newLine, printParts, quoteContent, quoteFigures, quoteProblem, removeLine, type QuoteContext, type QuoteDraft } from "./quoteBuilder"
+import { addCatalogLine, cartItems, draftFromQuotation, emptyDraft, lineSuggestions, newLine, printParts, quoteContent, quoteFigures, quoteProblem, removeLine, type QuoteContext, type QuoteDraft } from "./quoteBuilder"
 import type { QuotationDetail } from "@/services/quotations"
 
 const softener = { id: "p1", name: "Softener", description: "Hard water", quote_template: { specs: [{ text: "Tank", qty: 1 }], inclusions: ["Fitting", "Transport"], exclusions: ["Plumbing"], clauses: [{ kind: "delivery", title: "Delivery", body: "7 days" }], advance: { type: "percent", value: 40 } } }
@@ -89,5 +89,24 @@ describe("quote-builder-editor", () => {
     const d = { ...emptyDraft([]), lines: [newLine({ itemType: "product", itemId: null, name: "Custom", price: "1400" })] }
     expect(quoteFigures(d, ctx())).toMatchObject({ subtotal: 1400, cut: 0 })
     expect(problem(d)).toBeNull()
+  })
+})
+
+describe("quote-pick-list", () => {
+  const past = [{ inclusions: ["Installation", "fitting "], exclusions: ["Civil work"] }, { inclusions: ["Installation"], exclusions: ["Transport"] }, {}]
+  const empty = emptyDraft([])
+  it("AC1: own lines first, most used first, then the other box's, each once whatever its case", () => {
+    expect(lineSuggestions("inclusions", [softener, stand], past, empty)).toEqual([
+      ...["Fitting", "Transport", "Installation"].map((text) => ({ text, other: false })),
+      ...["Plumbing", "Civil work"].map((text) => ({ text, other: true })),
+    ])
+    expect(lineSuggestions("exclusions", [softener], past, empty).map((s) => s.text)).toEqual(["Plumbing", "Civil work", "Transport", "Fitting", "Installation"])
+  })
+  it("AC2: a line already in either box is not offered", () => {
+    const d = { inclusions: [{ text: " installation", qty: "" }], exclusions: [{ text: "Civil work", qty: "" }] }
+    expect(lineSuggestions("inclusions", [], past, d).map((s) => s.text)).toEqual(["fitting", "Transport"])
+  })
+  it("nothing saved yet: no suggestions", () => {
+    expect(lineSuggestions("inclusions", [{ quote_template: undefined }], [], empty)).toEqual([])
   })
 })

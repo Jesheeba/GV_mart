@@ -1,11 +1,15 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
-## 2026-12-28 — amc-service-ledger (branch feat/amc-working-module; migration 20270326100000 NOT applied live)
+## 2026-12-28 — amc-service-ledger (migration 20270326100000 LIVE 2026-12-28)
 - Every promised AMC/warranty visit kept with original, current and actual date, status and a permanent move log. AMC + warranty visits of one product within 15 days share one job.
 - New actions `reschedule_service_visit`, `create_service_visit_job`; `delete_service_ticket` refuses the open job of a promised visit (clear message, en + ta).
 - Backfill rebuilds the visits of existing contracts and warranties; it creates no jobs.
 
-## 2026-12-26 — whatsapp-consent-guard (LIVE 2026-12-26: wa-milestone-dispatch v20, wa-dispatch-now v18, wa-scheduled-tasks v33, invoice-share v5; on main d4dde460)
+## feat(quote-pick-list): pick Included / Not included lines used before (2026-12-28, no migration)
+- Each row on a quotation suggests lines from active products and the latest 300 quotations: own box first, then the other box (marked), most used first. New text is still allowed and is suggested once saved.
+- On phones the row's text takes the full width.
+
+## 2026-12-26 — whatsapp-consent-guard (LIVE 2026-12-26: wa-milestone-dispatch v20, wa-dispatch-now v18, wa-scheduled-tasks v33, invoice-share v5; not on main yet)
 - STOP / STOP ALL are now checked in `sendMessage`, for every sender and retry.
 - AMC renewal reminders skip cancelled and already renewed contracts and go out only 8 am - 9 pm.
 

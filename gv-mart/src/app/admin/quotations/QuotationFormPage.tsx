@@ -24,12 +24,12 @@ import { useCustomerAutocomplete } from "@/hooks/useCustomers"
 import { useLocalDraft } from "@/hooks/useLocalDraft"
 import { productsHooks, quoteClausesHooks, sparesHooks, useSettings } from "@/hooks/useMasters"
 import { useProfile } from "@/hooks/useProfile"
-import { useCreateQuotation, useQuotation, useUpdateQuotation } from "@/hooks/useQuotations"
+import { useCreateQuotation, useQuotation, useRecentQuoteContents, useUpdateQuotation } from "@/hooks/useQuotations"
 import { useOrganization } from "@/hooks/useSales"
 import { productSearchLabel } from "@/lib/productSearch"
 import {
-  addCatalogLine, cartItems, catalogKey, draftFromQuotation, emptyDraft, lineDetails, quoteContent, quoteFigures, quoteProblem, removeLine,
-  type DraftLine, type QuoteDraft,
+  addCatalogLine, cartItems, catalogKey, draftFromQuotation, emptyDraft, lineDetails, lineSuggestions, quoteContent, quoteFigures, quoteProblem, removeLine,
+  type DraftLine, type QuoteContent, type QuoteDraft,
 } from "@/lib/quoteBuilder"
 import { parseAdvance, type ClauseKind, type QuoteClause } from "@/lib/quoteTemplate"
 import { defaultGstMode, formatCurrency, gstModeParts, type GstMode } from "@/lib/sale-calc"
@@ -95,6 +95,8 @@ function QuoteEditor({ orgId, isMaster, quotation, products, spares, clauses, se
   const navState = (useLocation().state as QuotationNavState | null) ?? null
   const leadId = quotation ? null : (navState?.leadId ?? null)
   const { data: org } = useOrganization(orgId)
+  // Only a help while typing: until it loads, or if it fails, the products' own lines are suggested.
+  const { data: past = [] } = useRecentQuoteContents(orgId)
 
   const activeClauses = clauses.filter((c) => c.is_active)
   const toClause = (c: Tables<"quote_clauses">): QuoteClause => ({ kind: c.kind as ClauseKind, title: c.title, body: c.body })
@@ -327,7 +329,9 @@ function QuoteEditor({ orgId, isMaster, quotation, products, spares, clauses, se
           <Card className="gap-4 px-5">
             {(["inclusions", "exclusions"] as const).map((k) => (
               <Block key={k} title={t(`quoteTemplate.${k}`)} show={draft.show[k]} onShow={(v) => setShow({ [k]: v })}>
-                <QuoteRowsEditor title={t(`quoteTemplate.${k}`)} hideTitle rows={draft[k]} onChange={(rows) => setDraft({ ...draft, [k]: rows })} />
+                <QuoteRowsEditor title={t(`quoteTemplate.${k}`)} hideTitle rows={draft[k]} onChange={(rows) => setDraft({ ...draft, [k]: rows })}
+                  suggestions={lineSuggestions(k, activeProducts, past as QuoteContent[], draft)
+                    .map((s) => ({ text: s.text, note: s.other ? t(`quoteTemplate.${k === "inclusions" ? "exclusions" : "inclusions"}`) : undefined }))} />
               </Block>
             ))}
           </Card>

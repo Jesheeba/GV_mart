@@ -34,6 +34,13 @@ export async function listQuotations(orgId: string, dateRange?: DateRange, opts:
   return opts.excludeTest ? rows.filter((r) => !r.customers?.is_test && !r.leads?.is_test) : rows
 }
 
+/** quote-pick-list: what the latest quotations said, to suggest their lines again. */
+export async function listRecentQuoteContents(orgId: string): Promise<Json[]> {
+  const { data, error } = await supabase.from("quotations").select("content").eq("org_id", orgId).order("created_at", { ascending: false }).limit(300)
+  if (error) throw error
+  return data.map((q) => q.content)
+}
+
 export type QuotationDetail = QuotationRow & {
   customers: { name: string; mobile: string } | null
   leads: { name: string; mobile: string | null } | null
