@@ -207,3 +207,51 @@ Branch `feat/sales-kpi-cards` (from origin/main 5157d276), worktree `_local_only
 
 # One product name + quick-add (2026-12-24, approved)
 - `features/product-one-name.md`. Built; migration 20270304100000 LIVE 2026-12-26, merged to main.
+
+# PLAN — Accounts upgrade (2026-12-28, owner requirement, AWAITING APPROVAL)
+
+Branch `feat/accounts-upgrade` (from main 1dab1c9a). Source: owner's shared chat "Accounts section design" (Tamil): his two messages plus the structure and trial demo given to him there.
+
+## 1. Goal and scope
+- The owner opens Accounts and sees, in one look: earned, spent, profit, and how far the month is from break-even.
+- **Owner's own asks:** simple expense categories; sales and service revenue apart; big purchases (interior, CCTV, laptop, name board) spread over their life per month; break-even; few sections, not many.
+- For: master only, as today.
+- **Out of scope:** balance sheet, GST / tax filing, bank statement matching, double-entry ledger, Water / Solar filter (no solar data exists; add it when solar starts), written-down-value depreciation.
+
+## 2. Exists / missing
+- Exists: Accounts page (overview + P&L), expenses, editable categories, salary posting, customer outstanding, supplier bills with paid date, Sales Management report with a correct net profit.
+- Missing: sales / service / common tag, fixed / variable tag, assets, depreciation, break-even, cash position, loans, any way to correct a wrong expense.
+
+## 3. Project memory respected
+- Worktree only; no live database write until the owner names it; each migration rehearsed and rolled back first.
+- Invoices stay read-only. Returns count in the refund month. Test customers are left out.
+- Stock is a cost when sold, not when bought (sales-management dashboard rule).
+- **Changed by this plan:** Accounts P&L moves to that same stock rule (A1). The old "no bank screen" guard is relaxed only for typed balances, if A4 is approved.
+
+## 4. Problems found in today's Accounts
+- **Two different net profits.** Accounts P&L subtracts every stock purchase in the month it is bought; Sales Management subtracts stock when sold. Break-even cannot be right on the first one.
+- **GST is counted as income by default** in the P&L. Break-even must exclude it.
+- **"This month" tile shows the selected period**, not this month.
+- **Posted technician salary is one lump** that also holds petrol, bike repair, mobile and incentive. Logging petrol again by hand counts it twice.
+- **Technician ESI/PF, food and accommodation** are typed for the scorecard and never reach Accounts.
+- **A wrong expense cannot be corrected or removed** on screen.
+
+## 5. Features (build order)
+1. [accounts-expense-classes](features/accounts-expense-classes.md)
+2. [accounts-fixed-assets](features/accounts-fixed-assets.md)
+3. [accounts-profit-breakeven](features/accounts-profit-breakeven.md)
+4. [accounts-screens](features/accounts-screens.md)
+5. [accounts-cash-flow](features/accounts-cash-flow.md)
+
+Release 1 = 1-4. Release 2 = 5. Database goes live before the app in each release.
+
+## 6. Differences from the shared chat, with reasons
+- **Direct / Indirect is not asked on every expense.** Each category carries a default; the form shows one line with a Change link. Three extra questions on a ₹50 entry would stop people logging.
+- **"Mixed" cost is dropped.** Break-even needs every rupee to be fixed or variable. The chat's own trial had only these two.
+- **Balance sheet is left to the auditor.** Without opening balances and a full ledger it would look official and be wrong.
+
+## 7. Decisions needed (recommendation first)
+- **A1 Profit rule:** count stock when sold, without GST, everywhere in Accounts. Past months will show different profit from today.
+- **A2 AMC and rental:** AMC under Service, as in the chat. Rental is not in the chat; proposed under Service.
+- **A3 Common costs (rent, office):** split between Sales and Service by revenue share.
+- **A4 Cash, bank and loans:** build as release 2, with balances typed by the owner and no bank connection.

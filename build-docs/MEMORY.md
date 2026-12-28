@@ -597,3 +597,8 @@
 - Found: no automatic WhatsApp message checks STOP. `runAmcReminders` also does not skip renewed or cancelled contracts, and runs inside quiet hours. Fixed in feature whatsapp-consent-guard.
 - Found: both live AMC contracts have 0 visit tickets (deleted in the 2026-12-19 clean-up).
 - Found: a product sold with AMC and warranty gets both visit schedules, often on the same day. Decision D7.
+
+## Accounts upgrade (2026-12-28, plan written, not approved)
+- Source is the owner's shared chat; his own words ask for simple categories, sales / service revenue, asset cost per month, break-even, few sections. Plan: PLAN.md "Accounts upgrade".
+- Found: Accounts P&L subtracts stock when bought, Sales Management when sold, so the app shows two net profits.
+- Open: A1 profit rule, A2 AMC / rental side, A3 common cost split, A4 cash / bank / loans.
