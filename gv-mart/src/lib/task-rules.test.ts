@@ -222,3 +222,16 @@ describe("tabs: completed and cancelled leave the working list (AC8)", () => {
     expect(taskTabCounts(list, "a1")).toEqual({ active: 2, mine: 0, verify: 1, completed: 2, cancelled: 1 })
   })
 })
+
+describe("renewal calls close and move only through a call result (amc-renewal G1)", () => {
+  const renewal = task({ ref_type: "amc_renewal", started_at: "2026-12-28T05:00:00Z", assigned_by: "u1" })
+  it.each([["the assignee", { id: "u1", role: "sales_admin" }], ["operations", ops], ["the master", { id: "m1", role: "master" }]])("%s cannot finish, cancel, move or send one back by hand", (_n, actor) => {
+    expect(completeBlockReason(renewal, actor)).toBe("needs_result")
+    expect(canCancelTask(renewal, actor)).toBe(false)
+    expect(canEditTaskPlan(renewal, actor)).toBe(false)
+    expect(canSendBackTask({ ...renewal, status: "done" }, actor)).toBe(false)
+  })
+  it("the assignee can still press Start", () => {
+    expect(canStartTask({ ...renewal, started_at: null }, { id: "u1", role: "sales_admin" })).toBe(true)
+  })
+})

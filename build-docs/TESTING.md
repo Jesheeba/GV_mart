@@ -1,8 +1,13 @@
 # TESTING — Leads Dashboard Enhancement
 
+## 2026-12-28 — amc-renewal
+- `supabase/tests/amc_renewals.test.sql` (C1-C5 call results, R1-R6 renewal, X cancel, G guards) on the local replay: all pass; rollback restores the schema. The other 168 DB tests: same result with and without the migration (many cannot run fully on the replay).
+- App: vitest 3157 passed, 17 skipped; tsc and build clean. Panel checked in a browser at 390 px with sample data, en + ta.
+- Not done yet: practice run on the live database, and the whole path in the real app.
+
 ## 2026-12-28 — whatsapp-timer
 - `supabase/tests/wa_cron_pgnet.test.sql` (T1, T2, T4) on the local replay: 10 pass; the rollback restores the schema. Same on live (practice run undone, counts and schema checksum unchanged).
-- T3 live 2026-12-28 UTC: 10:25 and 10:30 wa-milestone-dispatch, 10:27 wa-scheduled-tasks, all answered 200, heartbeats updated, nothing sent. Merged after two rounds on the owner's word. `technician-shift-reset` first runs from the new timer at 18:35 UTC.
+- T3 live 2026-12-28 UTC: 10:25 and 10:30 wa-milestone-dispatch, 10:27 wa-scheduled-tasks, all answered 200, heartbeats updated, nothing sent. Merged after two rounds on the owner's word; the third round (10:35, 10:37) was also 200. `technician-shift-reset` first runs from the new timer at 18:35 UTC.
 
 ## 2026-12-28 — amc-service-ledger
 - `supabase/tests/service_commitments.test.sql` (AC1-AC8, D7) on a local Postgres replay: 53 pass. Rollback restores the schema exactly.

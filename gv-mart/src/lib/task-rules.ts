@@ -2,6 +2,7 @@
 // these helpers only keep the screen from offering what the database will refuse, derive the shown stage
 // (Open / Assigned / In Progress / Completed / Verified / Cancelled), overdue and on-time, and order the lists.
 
+import { AMC_RENEWAL_TASK } from "./amcRenewal"
 import { istDayEndIso } from "./ist"
 
 export type TaskLike = {
@@ -98,13 +99,17 @@ export function compareTasksOverdueFirst(a: TaskLike, b: TaskLike, todayIst: str
   return da - db
 }
 
-export type CompleteBlockReason = "not_assignee" | "po_needs_master" | "unassigned" | "not_started"
+/** Renewal calls are closed and moved only by saving a call result (_trg_guard_amc_renewal_task). */
+export const isCallResultTask = (task: Pick<TaskLike, "ref_type">): boolean => task.ref_type === AMC_RENEWAL_TASK
+
+export type CompleteBlockReason = "needs_result" | "not_assignee" | "po_needs_master" | "unassigned" | "not_started"
 
 /** Why the Complete control is disabled for this person (null when they may complete it), so the screen can explain instead of failing silently. */
 export function completeBlockReason(
   task: Pick<TaskLike, "assignee_id" | "ref_type" | "started_at">,
   actor: ActorLike | null | undefined
 ): CompleteBlockReason | null {
+  if (isCallResultTask(task)) return "needs_result"
   if (!actor) return "not_assignee"
   if (task.assignee_id) {
     if (task.assignee_id !== actor.id) return "not_assignee"
@@ -145,18 +150,18 @@ export function awaitsVerificationBy(task: TaskLike, actorId: string | null | un
 
 /** Send back (done -> In Progress, with a reason): the assigner or operations; the assignee while it is unverified. */
 export function canSendBackTask(task: TaskLike, actor: ActorLike | null | undefined): boolean {
-  if (!actor || task.status !== "done") return false
+  if (!actor || task.status !== "done" || isCallResultTask(task)) return false
   return isOps(actor) || task.assigned_by === actor.id || (task.assignee_id === actor.id && !task.verified_at)
 }
 
 /** Cancel (with a reason): the assigner or operations, on an active task. */
 export function canCancelTask(task: TaskLike, actor: ActorLike | null | undefined): boolean {
-  return !!actor && isTaskActive(task) && (isOps(actor) || task.assigned_by === actor.id)
+  return !!actor && isTaskActive(task) && !isCallResultTask(task) && (isOps(actor) || task.assigned_by === actor.id)
 }
 
 /** Deadline, priority and the proof rule: the assigner or operations (owner 2026-12-01). */
 export function canEditTaskPlan(task: TaskLike, actor: ActorLike | null | undefined): boolean {
-  return !!actor && (isOps(actor) || task.assigned_by === actor.id)
+  return !!actor && !isCallResultTask(task) && (isOps(actor) || task.assigned_by === actor.id)
 }
 
 export type TaskDurations = { waitMs: number | null; workMs: number | null; verifyLagMs: number | null }

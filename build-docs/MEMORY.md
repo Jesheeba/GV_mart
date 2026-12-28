@@ -1,5 +1,9 @@
 # MEMORY — build-docs project memory
 
+## AMC renewal (2026-12-28)
+- Which AMC a sale renews is decided by the database trigger `aa_amc_renewal_link`, never by the app: same customer + product, at most 60 days left, open ones before declined, oldest first. `renew_amc_contract` names it exactly.
+- Renewal tasks are closed, cancelled and moved only through `log_amc_renewal_followup` or a renewal, so none ends without a result.
+
 ## WhatsApp timer (2026-12-28)
 - Timed jobs run from pg_cron, never from GitHub schedules (they start hours late). See features/whatsapp-timer.md.
 - LIVE since 2026-12-28. To change the password, run `supabase/ops/set_wa_cron_secret.mjs` again; nothing else holds it. The GitHub repo secret `CRON_SECRET` is unused now.

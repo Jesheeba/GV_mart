@@ -7,7 +7,7 @@ Whatever the customer says, the sales person has a button for it, and the task a
 | Result | Staff enter | What happens |
 |---|---|---|
 | Renew now | plan, payment | new AMC and invoice; task closes |
-| Call back later | date, time, note | task moves to that date |
+| Call back later | date, time (note optional) | task moves to that date |
 | No answer / busy / switched off | nothing | next working day; third in a row alerts the operations manager |
 | Will pay on a date | date, amount | task moves to that date, marked "Payment promised" |
 | Wants another plan or price | note | stays with the sales person; next date required; a discount follows the present limit |
