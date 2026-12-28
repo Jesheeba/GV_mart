@@ -1,5 +1,8 @@
 # TESTING — Leads Dashboard Enhancement
 
+## 2026-12-28 — whatsapp-timer
+- `supabase/tests/wa_cron_pgnet.test.sql` (T1, T2, T4) on the local replay: 10 pass; the rollback restores the schema. T3 is checked on live after the apply.
+
 ## 2026-12-28 — amc-service-ledger
 - `supabase/tests/service_commitments.test.sql` (AC1-AC8, D7) on a local Postgres replay: 53 pass. Rollback restores the schema exactly.
 - Regression: all 166 other DB tests give the same result with and without the migration (about 65 cannot run fully on the replay).

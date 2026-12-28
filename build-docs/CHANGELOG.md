@@ -1,5 +1,8 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
+## 2026-12-28 — whatsapp-timer (migration 20270327100000 NOT applied live yet)
+- pg_cron + pg_net start the WhatsApp jobs every 5 minutes; the master is alerted if they stop. The three GitHub schedules are removed.
+
 ## 2026-12-28 — amc-service-ledger (migration 20270326100000 LIVE 2026-12-28)
 - Every promised AMC/warranty visit kept with original, current and actual date, status and a permanent move log. AMC + warranty visits of one product within 15 days share one job.
 - New actions `reschedule_service_visit`, `create_service_visit_job`; `delete_service_ticket` refuses the open job of a promised visit (clear message, en + ta).

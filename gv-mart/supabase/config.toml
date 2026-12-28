@@ -380,16 +380,14 @@ allow_dynamic_registration = false
 enabled = true
 verify_jwt = false
 
-# Called by GitHub Actions on a schedule (see .github/workflows/wa-
-# scheduled-tasks.yml), also with no Supabase session — same reasoning as
+# Called by pg_cron (wa_cron_invoke, 20270327100000), also with no Supabase session — same reasoning as
 # whatsapp-webhook above. Guarded by its own bearer-secret check
 # (CRON_SECRET) inside the function.
 [functions.wa-scheduled-tasks]
 enabled = true
 verify_jwt = false
 
-# Called by its own 5-minute GitHub Actions schedule (see .github/workflows/
-# wa-milestone-dispatch.yml), same no-Supabase-session reasoning and
+# Called by pg_cron every 5 minutes (wa_cron_invoke), same no-Supabase-session reasoning and
 # CRON_SECRET bearer-secret guard as wa-scheduled-tasks above.
 [functions.wa-milestone-dispatch]
 enabled = true
@@ -406,8 +404,7 @@ verify_jwt = false
 enabled = true
 verify_jwt = false
 
-# Called by its own daily GitHub Actions schedule (see .github/workflows/
-# technician-shift-reset.yml), same no-Supabase-session reasoning and
+# Called by pg_cron daily (wa_cron_invoke), same no-Supabase-session reasoning and
 # CRON_SECRET bearer-secret guard as wa-scheduled-tasks above.
 [functions.technician-shift-reset]
 enabled = true

@@ -1,5 +1,9 @@
 # MEMORY — build-docs project memory
 
+## WhatsApp timer (2026-12-28)
+- Timed jobs run from pg_cron, never from GitHub schedules (they start hours late). See features/whatsapp-timer.md.
+- Order to go live: secret script, migration, check three runs, then merge to main (which removes the GitHub schedules).
+
 ## Service ledger (2026-12-28)
 - `service_commitments` is the truth for promised AMC/warranty visits; job cards come and go. Never delete rows or edit original dates; change dates only through `reschedule_service_visit` or existing server functions.
 - An AMC pairs with one warranty only, at the time the AMC is sold: two warranties on one product are two units.
