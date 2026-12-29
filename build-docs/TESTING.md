@@ -4,7 +4,7 @@
 - `supabase/tests/service_booking_gate.test.sql` (AC1-AC6, call results) on the local replay: 73 pass; `amc_automation` 48 pass; rollback restores the schema. Of the other 170 DB tests, 168 give the same result with and without the migration (many cannot run fully on the replay); the other two are below.
 - Three old tests changed, because the rule changed: `amc_and_test_flag` (45 pass) confirms its visits before it checks assignment. `amc_visits_unassigned_until_due` does the same, and now expects that a moved visit and visit 1 at sale wait for a booking (32 pass; the same 16 checks fail on the replay as before the change). `service_commitments` (53 pass) lets waiting triggers finish before it alters the table.
 - Found and fixed: a refused report stayed with the operations manager; it now returns to the person who made it.
-- App: vitest, tsc and build clean. Task window checked in a browser at 390 px with sample data, en + ta: booking, refusal by the server, missing time, missing note, choices per role.
+- App, after merging main (accounts-upgrade): vitest 3308 passed, 17 skipped; tsc and build clean. The migrations also pass on top of the accounts migration (73, 48, accounts_upgrade 96). Task window checked in a browser at 390 px with sample data, en + ta: booking, refusal by the server, missing time, missing note, choices per role.
 - Not done yet: practice run on the live database, and the whole path in the real app.
 
 ## 2026-12-28 — amc-automation
@@ -19172,3 +19172,13 @@ Test strategy per feature, mapped to each feature doc's acceptance criteria. Res
 - src/lib/saleDate.test.ts 4/4. Browser (saving blocked): default today, yesterday, future, last year and cleared date behave as designed.
 - Live apply 2026-12-26: 18 bills unchanged (same checksum), function bodies match the file, anon has no access.
 - Not tested: an actual save from the screen with the new database function; create_sale_with_referrer with a date (it passes the cart through unchanged).
+
+## accounts-upgrade (2026-12-28, migration 20270329100000 LIVE)
+- Database: local PostgreSQL built from the repo migrations. `supabase/tests/accounts_upgrade.test.sql` 96/96. Rollback restores function, policy and column hashes (run before two last small migration edits: note cut to 500 characters, order of `sources`).
+- 42 related older SQL suites: same result before and after. Many cannot fully run locally either way, so this is limited evidence.
+- Full vitest 3265 passed / 17 skipped; `tsc -b` clean; oxlint exit 0.
+- Browser, local demo company: add, edit and remove an expense move net profit by the exact amount; 60,000 laptop becomes an asset at 1,666.67 a month; posted salary cannot be edited; new category saved. No API errors. No page side scroll at 360 px (en, ta) or 1366 px.
+- Failures found and fixed: two guard tests needed reasoned entries for the new tables and functions; Tamil phone view had group names over the amounts and the Customer Outstanding button past the edge.
+- Not tested: bill upload / View bill, the no-margin and no-data states on screen (wording is unit-tested), saving on live.
+- Live apply 2026-12-28, one transaction with pins: 6 expenses unchanged (same checksum), 14 functions, anon has no access. December report reads correctly as master.
+- Found on live data: 11 December bills have no cost price, so break-even showed 506 as reached. Fixed on screen (warning, no bar).

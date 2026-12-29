@@ -9,7 +9,7 @@ import { useTicketsList } from "@/hooks/useService"
 import { useInventoryList } from "@/hooks/useInventory"
 import { useLeads } from "@/hooks/useAutomation"
 import { AssignLeadDialog, type AssignableLead } from "../leads/AssignLeadDialog"
-import * as reports from "@/services/reports"
+import { getAccountsReport } from "@/services/accounts"
 import { periodToRange, type PeriodValue } from "@/services/reports"
 import { formatCurrency } from "@/lib/sale-calc"
 import { cn } from "@/lib/utils"
@@ -67,8 +67,9 @@ export function OwnerDashboard({ orgId, firstName }: { orgId: string; firstName:
 
   const monthlyPnl = useQueries({
     queries: months.map((m) => ({
-      queryKey: ["reports", "pnl", orgId, m.range],
-      queryFn: () => reports.getPnlReport(orgId, m.range),
+      // Same report and cache entry as the Accounts page, so the app shows one profit.
+      queryKey: ["accounts", "report", orgId, m.range],
+      queryFn: () => getAccountsReport(m.range),
     })),
   })
 
@@ -81,8 +82,8 @@ export function OwnerDashboard({ orgId, firstName }: { orgId: string; firstName:
   const amcDueCount = kpi?.service?.amc.renewalWindow ?? 0
   const lowStockCount = spares?.filter((s) => s.stock_qty <= s.min_stock).length ?? 0
 
-  const profitSeries = monthlyPnl.map((q) => q.data?.netProfitWithGst ?? 0)
-  const costSeries = monthlyPnl.map((q) => q.data?.totalExpenses ?? 0)
+  const profitSeries = monthlyPnl.map((q) => q.data?.divisions.total.net_profit ?? 0)
+  const costSeries = monthlyPnl.map((q) => q.data?.divisions.total.total_cost ?? 0)
   const profitHeights = barHeights(profitSeries)
   const costHeights = barHeights(costSeries)
   const pnlChartLoading = monthlyPnl.some((q) => q.isLoading)

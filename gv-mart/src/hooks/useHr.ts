@@ -90,8 +90,8 @@ export function useLogSalaryToAccounts() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["salaries"] })
       qc.invalidateQueries({ queryKey: ["reports", "salaryByStaff"] })
+      qc.invalidateQueries({ queryKey: ["accounts"] })
       qc.invalidateQueries({ queryKey: ["reports", "pnl"] })
-      qc.invalidateQueries({ queryKey: ["reports", "expensesList"] })
       qc.invalidateQueries({ queryKey: ["reports", "expensesYoY"] })
     },
   })
@@ -104,8 +104,8 @@ export function useReopenSalaryPosting() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["salaries"] })
       qc.invalidateQueries({ queryKey: ["reports", "salaryByStaff"] })
+      qc.invalidateQueries({ queryKey: ["accounts"] })
       qc.invalidateQueries({ queryKey: ["reports", "pnl"] })
-      qc.invalidateQueries({ queryKey: ["reports", "expensesList"] })
       qc.invalidateQueries({ queryKey: ["reports", "expensesYoY"] })
     },
   })

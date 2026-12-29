@@ -1038,6 +1038,11 @@ export type CreateExpenseInput = {
   /** "Under Category" (Accounts follow-up spec) — owner-managed, additive
    * alongside the enum above; null leaves the expense uncategorised. */
   categoryId?: string | null
+  /** Accounts upgrade: null = the category's own class. */
+  costCentre?: string | null
+  nature?: string | null
+  behaviour?: string | null
+  billPath?: string | null
 }
 
 export async function createExpense(input: CreateExpenseInput) {
@@ -1054,6 +1059,11 @@ export async function createExpense(input: CreateExpenseInput) {
       logged_by: input.loggedBy ?? null,
       staff_id: input.staffId ?? null,
       category_id: input.categoryId ?? null,
+      // sent only when set, so logging an expense still works on a database without these columns
+      ...(input.costCentre ? { cost_centre: input.costCentre } : {}),
+      ...(input.nature ? { nature: input.nature } : {}),
+      ...(input.behaviour ? { behaviour: input.behaviour } : {}),
+      ...(input.billPath ? { bill_path: input.billPath } : {}),
     })
     .select()
     .single()

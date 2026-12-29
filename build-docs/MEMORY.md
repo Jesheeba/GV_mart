@@ -609,3 +609,11 @@
 - 2026-12-28 automation: one rule "whatever is due by Sunday" instead of a Monday batch plus daily catch-up; AMCs ended over 30 days ago get no call; one alert per person, not per call.
 - `tasks.agreed_due_date` is set by the system only. Lateness of AMC calls is measured from it, never from `due_date`.
 - Go-live of features 3-5: mark the test sales accounts `is_test` first, else they get real customer calls.
+
+## Accounts upgrade (2026-12-28, plan approved)
+- Source is the owner's shared chat; his own words ask for simple categories, sales / service revenue, asset cost per month, break-even, few sections. Plan: PLAN.md "Accounts upgrade".
+- Found: Accounts P&L subtracts stock when bought, Sales Management when sold, so the app shows two net profits.
+- Approved: A1 stock counts when sold, no GST. A2 AMC and rental under Service. A3 common costs split by revenue share. A4 cash, bank, loans in release 2, balances typed. No live DB change until named.
+- Built on `feat/accounts-upgrade`. Items without a cost price take the cost share of that source's other bills and are shown as an estimate. In the running month, fixed costs still expected come from last month: added to break-even, shown as a note under net profit.
+- Deploy order: migration before the app.
+- Open: asset lives need the owner's / auditor's confirmation (computers 3 y; interior, CCTV, office equipment, name board, tools 5 y; vehicles 8 y; furniture, electrical 10 y). Owner dashboard top cards and Sales Management keep their older profit calculation. The year comparison still includes stock purchases. Technician ESI, PF, food and stay reach Accounts only if logged.

@@ -41,6 +41,9 @@
   "exempt": {
     "report_technician_scorecard": "thin wrapper: every figure comes from _technician_scorecard_rows (in must_exclude), which leaves out test customers, test technicians, test leads and test visits",
     "report_customer_outstanding_detail": "looks up one specific customer_id passed by the caller (master opened them from the already-filtered list); there is no aggregate to leak a flagged customer into",
+    "report_accounts": "revenue and item cost only through _accounts_items -> _report_invoice_base / _sales_mgmt_lines, which exclude flagged customers; gifts leave out _invoice_is_test; expenses and assets have no customer",
+    "report_accounts_expenses": "lists expense rows only; expenses have no customer",
+    "report_fixed_assets": "company assets only; no customer",
     "report_top_customers": "reads only through _report_invoice_base, which excludes flagged customers",
     "report_sales_category_drill": "reads only through _sales_mgmt_lines -> _report_invoice_base, which excludes flagged customers",
     "report_sales_monthly_revenue": "reads only through _report_invoice_base, which excludes flagged customers",

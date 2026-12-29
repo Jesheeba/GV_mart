@@ -131,7 +131,7 @@ export function useCreateExpenseCategory() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: accountsFollowup.createExpenseCategory,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["accounts", "expenseCategories"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["accounts"] }),
   })
 }
 
@@ -139,7 +139,7 @@ export function useRenameExpenseCategory() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (input: { id: string; name: string }) => accountsFollowup.renameExpenseCategory(input.id, input.name),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["accounts", "expenseCategories"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["accounts"] }),
   })
 }
 
@@ -147,7 +147,7 @@ export function useDeactivateExpenseCategory() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => accountsFollowup.deactivateExpenseCategory(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["accounts", "expenseCategories"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["accounts"] }),
   })
 }
 
@@ -155,7 +155,7 @@ export function useDeleteExpenseCategory() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => accountsFollowup.deleteExpenseCategory(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["accounts", "expenseCategories"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["accounts"] }),
   })
 }
 

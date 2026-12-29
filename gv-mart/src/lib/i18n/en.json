@@ -6894,7 +6894,7 @@
         "grossMargin": "Gross margin",
         "netMargin": "Net margin"
       },
-      "footnote": "All revenue excludes GST and is after sales returns. Gross profit counts only bills whose items all have a cost price (a ₹0 cost counts as missing); gift cost is taken off. Net profit = gross profit − expenses in the period, except stock purchases (stock is counted when sold). Profit, margins, gift cost and outstanding are shown to the master only.",
+      "footnote": "All revenue excludes GST and is after sales returns. Gross profit counts only bills whose items all have a cost price (a ₹0 cost counts as missing); gift cost is taken off. Net profit = gross profit − expenses in the period, except stock purchases (stock is counted when sold). The monthly cost of assets is not taken off here; Accounts takes it off. Profit, margins, gift cost and outstanding are shown to the master only.",
       "csv": {
         "section": "Section",
         "name": "Name",
@@ -7291,31 +7291,7 @@
       }
     },
     "pnl": {
-      "title": "Profit & Loss",
-      "withGst": "With GST",
-      "withoutGst": "Without GST",
-      "revenue": "Revenue",
-      "costOfGoods": "Cost of Goods",
-      "operatingExpenses": "Operating Expenses",
-      "gstCollected": "GST Collected",
-      "gstCollectedNote": "Included in revenue above — not deducted from net profit.",
-      "totalExpenses": "Total Expenses",
-      "netProfit": "Net Profit",
-      "expenseBreakdown": "Expense Breakdown",
       "category": "Category",
-      "amount": "Amount",
-      "dataSafetyNote": "Figures are computed live from invoices and expenses — nothing is cached or estimated.",
-      "masterOnlyNote": "Visible to master role only.",
-      "itemProfitTitle": "Profit (cost-matched)",
-      "itemRevenue": "Revenue (items sold)",
-      "itemCost": "Cost of Goods (real)",
-      "giftsCost": "Gifts Given (cost)",
-      "realProfit": "Real Profit",
-      "itemProfitNote": "Matched to what was actually sold or consumed — includes free AMC/warranty spares and gifts as pure cost. Distinct from Cost of Goods above, which is a cash-basis estimate.",
-      "cashProfit": "Cash Profit (Collected)",
-      "cashProfitNote": "Revenue actually collected to date, minus expenses — the real cash position. Net Profit above counts invoiced revenue even if it's still due or only partially paid.",
-      "itemProfitMissingCostNote_one": "{{count}} line has no cost set yet — profit is undercounted.",
-      "itemProfitMissingCostNote_other": "{{count}} lines have no cost set yet — profit is undercounted.",
       "expenseCategory": {
         "marketing": "Marketing",
         "stationery": "Stationery",
@@ -7328,21 +7304,6 @@
         "ad_campaign": "Ad Campaign",
         "video_generation": "Video Generation",
         "other": "Other"
-      },
-      "gstToggle": "View",
-      "logExpense": "Log Expense",
-      "date": "Date",
-      "marginPercent": "Net margin %",
-      "grossMarginPercent": "Gross margin %",
-      "rows": {
-        "gstCollected": "GST collected",
-        "margin": "Margin %",
-        "cashProfit": "Cash profit"
-      },
-      "expenseCols": {
-        "amount": "Amount",
-        "share": "Share %",
-        "bar": "Bar"
       }
     },
     "performance": {
@@ -7740,39 +7701,296 @@
   },
   "accounts": {
     "title": "Accounts",
-    "subtitle": "What the business spends — salaries, rent, EB, and everything else, tracked and totalled over time.",
+    "subtitle": "See what you earn, what you spend and what is left.",
     "tabs": {
-      "overview": "Overview",
-      "pnl": "P&L"
+      "dashboard": "Dashboard",
+      "revenue": "Revenue",
+      "expenses": "Expenses",
+      "assets": "Assets",
+      "reports": "Reports"
     },
     "masterOnlyNote": "Visible to master role only.",
-    "logExpense": "Log Expense",
-    "thisMonth": "This Month",
-    "thisYearSoFar": "This Year (so far)",
-    "lastYearSamePeriod": "Last Year (same period)",
-    "yoyChange": "Year-over-Year Change",
-    "yearOverYear": "Year over Year",
-    "yearOverYearNote": "Current year is compared to the same number of days in each prior year, so a partial year isn't compared unfairly against a complete one.",
+    "yearOverYear": "All money spent, year by year",
+    "yearOverYearNote": "Includes stock purchases, so it is higher than the expenses above. The chosen period does not change it.",
     "soFar": "so far",
-    "expensesForPeriod": "Expenses",
     "salaryByStaff": "Salary by Staff",
-    "staff": "Staff",
     "note": "Note",
     "notePlaceholder": "e.g. TNEB, Landlord, technician name",
-    "loggedBy": "Logged By",
     "linkToTask": "Link to Recurring Task",
     "noTaskLink": "No task — standalone expense",
-    "underCategory": "Under Category",
-    "noCategory": "No category",
-    "allCategories": "All categories",
     "uncategorised": "Uncategorised",
     "createNewCategory": "+ Create new category",
     "newCategoryName": "Category name",
     "manageCategories": "Manage Categories",
-    "manageCategoriesHint": "Create, rename and deactivate your own categories. System categories are fixed and can't be changed.",
+    "manageCategoriesHint": "Add, rename or switch off your own categories, and choose the group each one belongs to. System categories keep their name.",
     "systemCategory": "system",
     "deactivate": "Deactivate",
     "rename": "Rename",
+    "addExpense": "Add expense",
+    "editExpense": "Edit expense",
+    "expensePanelHint": "Amount and category are enough. The rest is optional.",
+    "saveAndAdd": "Save and add another",
+    "expenseSaved": "Expense saved",
+    "amount": "Amount (₹)",
+    "category": "Category",
+    "date": "Date",
+    "item": "Item",
+    "section": "Section",
+    "billPhoto": "Bill photo or PDF (optional)",
+    "viewBill": "View bill",
+    "removeBill": "Remove bill",
+    "more": "More",
+    "reason": "Reason",
+    "all": "All",
+    "check": "Check",
+    "searchCategory": "Search category",
+    "recentlyUsed": "Recently used",
+    "newCategory": "New category",
+    "changeGroup": "Change group",
+    "classGroup": "Group",
+    "classSide": "For which side",
+    "classNature": "Direct or indirect",
+    "classBehaviour": "Fixed or variable",
+    "sameAsCategory": "Same as category ({{value}})",
+    "costCentre": {
+      "sales": "Sales",
+      "service": "Service",
+      "common": "Common"
+    },
+    "nature": {
+      "direct": "Direct",
+      "indirect": "Indirect"
+    },
+    "behaviour": {
+      "fixed": "Fixed",
+      "variable": "Variable"
+    },
+    "group": {
+      "employee": "Employee",
+      "travel": "Travel & Vehicle",
+      "office": "Office & Admin",
+      "rent_utilities": "Rent & Utilities",
+      "marketing": "Sales & Marketing",
+      "repair": "Repair & Maintenance",
+      "professional": "Professional & Financial",
+      "other": "Other"
+    },
+    "source": {
+      "product": "Products",
+      "spare": "Spares sold at the counter",
+      "service": "Service bills",
+      "amc": "AMC",
+      "rent": "Rentals"
+    },
+    "part": {
+      "salary": "fixed salary",
+      "incentive": "incentive",
+      "travel": "petrol and bike repair",
+      "mobile": "mobile"
+    },
+    "whatIs": "{{term}}: what does this mean?",
+    "openDetails": "Open details: {{name}}",
+    "loss": "Loss",
+    "terms": {
+      "revenue": {
+        "label": "Revenue",
+        "help": "Total of the bills made in this period, without GST and after returns."
+      },
+      "collected": {
+        "label": "Collected",
+        "help": "The part of these bills customers have already paid, without GST."
+      },
+      "totalCost": {
+        "label": "Total cost",
+        "help": "Everything it cost to run the business in this period: items sold, expenses and the monthly share of assets."
+      },
+      "grossProfit": {
+        "label": "Gross profit",
+        "help": "What is left from revenue after the items sold and the costs of doing those jobs, before rent and office costs."
+      },
+      "netProfit": {
+        "label": "Net profit",
+        "help": "What is finally left for you after every cost."
+      },
+      "itemCost": {
+        "label": "Cost of items sold",
+        "help": "What you paid for the products, spares and gifts that went out in this period."
+      },
+      "directExpenses": {
+        "label": "Direct expenses",
+        "help": "Expenses spent on doing the sales or service work itself, such as technician salary and petrol."
+      },
+      "indirectExpenses": {
+        "label": "Indirect expenses",
+        "help": "Expenses for running the business as a whole, such as rent, electricity and office salary."
+      },
+      "depreciation": {
+        "label": "Monthly share of assets (depreciation)",
+        "help": "A big purchase is not one month's cost. Its price is spread over the months you will use it."
+      },
+      "breakeven": {
+        "label": "Break-even: sales needed to cover all costs",
+        "help": "At this level of sales there is no profit and no loss. Everything above it brings profit."
+      },
+      "bookValue": {
+        "label": "Value of your assets now",
+        "help": "The price you paid minus the monthly shares already counted as cost."
+      },
+      "commonShare": {
+        "label": "Share of common costs",
+        "help": "Costs for both sides, such as rent, are split between Sales and Service by their revenue. This much is already inside the costs above."
+      },
+      "margin": {
+        "label": "Left from each ₹100 sold",
+        "help": "The part of a sale left after the costs that rise with it. It goes towards rent, salaries and then profit."
+      },
+      "residual": {
+        "label": "Value at the end",
+        "help": "What you expect to sell it for at the end. Leave it empty if nothing."
+      },
+      "class": {
+        "label": "What do these words mean?",
+        "help": "Common = for both Sales and Service. Direct = spent on the job itself; indirect = running the business. Fixed = the same every month; variable = rises with sales."
+      }
+    },
+    "breakeven": {
+      "aboveMonth": "{{needed}} needed this month. You are at {{revenue}}: {{gap}} above.",
+      "toGoMonth": "{{needed}} needed this month. You are at {{revenue}}: {{gap}} still to go.",
+      "abovePeriod": "{{needed}} needed in this period. Sales were {{revenue}}: {{gap}} above.",
+      "toGoPeriod": "{{needed}} needed in this period. Sales were {{revenue}}: {{gap}} short.",
+      "noMargin": "Each sale loses money at present, so selling more will not cover the fixed costs of {{fixed}}. Raise prices or lower the cost of each sale.",
+      "noData": "No bills in this period or the 3 months before, so the sales needed cannot be worked out yet. Fixed costs to cover: {{fixed}}.",
+      "expectedNote": "This counts {{amount}} of fixed costs still expected this month (such as rent and salaries), taken from last month.",
+      "costMissing": "Not reliable yet. {{amount}} of revenue has no cost price, so the real break-even is higher. Set the cost prices first.",
+      "last3Note": "No bills in this period yet, so this uses what was left from each sale in the last 3 months.",
+      "fixedLogged": "Fixed costs entered",
+      "fixedExpected": "Fixed costs still expected this month",
+      "fixedTotal": "Fixed costs to cover",
+      "variableCost": "Costs that rise with sales",
+      "with": "Sales needed, counting the monthly share of assets",
+      "without": "Sales needed, without the monthly share of assets",
+      "achieved": "Reached (%)"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "uncosted_one": "{{count}} bill has items without a cost price. {{amount}} of the cost is an estimate.",
+      "uncosted_other": "{{count}} bills have items without a cost price. {{amount}} of the cost is an estimate.",
+      "noBasis": "For {{amount}} of revenue no cost is known at all, so profit looks higher than it really is.",
+      "giftsMissingCost_one": "{{count}} gift was given without a cost price.",
+      "giftsMissingCost_other": "{{count}} gifts were given without a cost price.",
+      "categories_one": "{{count}} expense category needs its group checked.",
+      "categories_other": "{{count}} expense categories need their group checked.",
+      "salaries_one": "{{count}} technician salary is not posted to Accounts yet, so costs are lower than they should be.",
+      "salaries_other": "{{count}} technician salaries are not posted to Accounts yet, so costs are lower than they should be.",
+      "petrol": "{{amount}} of petrol was typed in by hand, and posted salaries also hold petrol. It may be counted twice; please check.",
+      "setCostPrices": "Set cost prices",
+      "seeExpenses": "See expenses"
+    },
+    "openSalary": "Open HR > Salary",
+    "openPurchase": "Open Purchase",
+    "locked": {
+      "salary": "Posted salary. To change it, reopen it in HR.",
+      "bill": "Supplier bill. Change it in Purchase."
+    },
+    "revenueNote": "Revenue is without GST.",
+    "amcNote": "An AMC counts in full in the month it is sold.",
+    "shareOfRevenue": "{{pct}}% of all revenue",
+    "collectedAmount": "{{amount}} collected",
+    "expenses": "Expenses",
+    "expensesNote": "Tap a group to see its expenses.",
+    "noExpenses": "No expenses in this period.",
+    "noFilterMatch": "No expenses match these filters.",
+    "addFirst": "Add your first expense",
+    "stockTitle": "Stock purchases: counted when sold",
+    "stockHint": "Buying stock is not an expense yet. Its cost is counted when the item is sold, so it is not in the totals.",
+    "stockList": "Stock purchases",
+    "loggedByName": "added by {{name}}",
+    "makeAsset": "Make it an asset",
+    "removeExpense": "Remove expense",
+    "removeExpenseBody": "{{name}}, {{amount}}. It leaves every total. Who removed it, when and why is kept.",
+    "spreadHint": "You may use this for years. Spread the cost over those months, so this month does not carry all of it.",
+    "spread": "Spread this over its life?",
+    "addAsset": "Add asset",
+    "editAsset": "Edit asset",
+    "assetSaved": "Asset saved",
+    "assetPanelHint": "Something you bought to use for years. Its cost is spread over those months.",
+    "convertHint": "The expense moves to Assets, so it is never counted twice.",
+    "convertFrom": "Bought for {{amount}} on {{date}}",
+    "assetName": "Name",
+    "assetNamePlaceholder": "e.g. Shop interior, Dell laptop",
+    "assetType": "Type",
+    "assetCost": "Price paid (₹)",
+    "purchaseDate": "Bought on",
+    "inUseDate": "Used from",
+    "life": "How long will you use it?",
+    "lifeUnit": "Years or months",
+    "years": "Years",
+    "months": "Months",
+    "lifeSuggestion": "Suggestion: {{count}} years. Your auditor's figure comes first.",
+    "useSuggestion": "Use it",
+    "residual": "Value at the end (₹, optional)",
+    "monthlyEmpty": "Enter the price and how long you will use it to see the cost per month.",
+    "monthlyPreview_one": "{{amount}} a month for {{count}} month",
+    "monthlyPreview_other": "{{amount}} a month for {{count}} months",
+    "perMonth": "a month",
+    "assetsNote": "Values are as of today, whatever period is chosen above.",
+    "noAssets": "No assets yet. Add things you bought to use for years: interior, laptop, CCTV, name board.",
+    "boughtFor": "{{amount}} on {{date}}",
+    "valueNow": "value now",
+    "lifeUsed": "{{used}} of {{total}} months used",
+    "monthlyCost": "{{amount}} a month",
+    "dispose": "Sold or scrapped",
+    "disposeBody": "The monthly cost stops after this month. If you get more or less than its value now, the difference shows as a gain or a loss.",
+    "amountReceived": "Amount received (₹)",
+    "amountReceivedHint": "Enter 0 if it was thrown away.",
+    "disposedLine": "Sold or scrapped on {{date}} for {{amount}}",
+    "undoDispose": "Undo sold or scrapped",
+    "undoDisposeBody": "{{name}} goes back to being in use, and its monthly cost continues.",
+    "removeAsset": "Remove asset",
+    "removeAssetBody": "Only for a mistake. {{name}} is deleted and its monthly cost disappears from every month. If you sold it, use Sold or scrapped.",
+    "removeAssetConverted": "Only for a mistake. {{name}} goes back to your expenses as it was before. If you sold it, use Sold or scrapped.",
+    "assetCategory": {
+      "interior": "Interior",
+      "furniture": "Furniture",
+      "computers": "Computers & Laptops",
+      "office_equipment": "Printers & Office Equipment",
+      "cctv": "CCTV & Security",
+      "electrical": "Electrical",
+      "signage": "Name Board",
+      "vehicles": "Vehicles",
+      "tools": "Tools"
+    },
+    "report": {
+      "pnl": "Profit & Loss",
+      "sales": "Sales profit",
+      "service": "Service profit",
+      "expenses": "Expense analysis",
+      "breakeven": "Break-even"
+    },
+    "stillToCome": "About {{amount}} of costs still to come this month",
+    "goodToKnow": "Good to know",
+    "giftsCost": "Gifts given (inside cost of items sold)",
+    "disposalGain": "Gain on assets sold",
+    "disposalLoss": "Loss on assets sold or scrapped",
+    "byGroup": "Expenses by group",
+    "noSalaries": "No salaries in this period.",
+    "yearSoFarCompare": "So far this year: {{now}}. By the same day last year: {{before}}.",
+    "errors": {
+      "billTooLarge": "The bill is over 5 MB. Choose a smaller file.",
+      "popupBlocked": "The browser blocked the new tab. Allow pop-ups and try again.",
+      "reason": "Enter a reason",
+      "categoryName": "Enter a name for the category",
+      "categoryClass": "Choose an option in every box",
+      "assetName": "Enter a name",
+      "assetCost": "The price must be more than 0",
+      "date": "Choose a date",
+      "inUseBeforePurchase": "This cannot be before the day it was bought",
+      "inUseAfterDisposal": "This cannot be after the day it was sold or scrapped",
+      "life": "Enter 1 to 600 whole months (50 years at most)",
+      "residualNegative": "This cannot be less than 0",
+      "residualAboveCost": "This cannot be more than the price paid",
+      "disposalAmount": "Enter the amount received, or 0"
+    },
     "outstanding": {
       "title": "Customer Outstanding",
       "subtitle": "Customers with an unpaid or part-paid bill, with reminders and tasks to follow up.",
