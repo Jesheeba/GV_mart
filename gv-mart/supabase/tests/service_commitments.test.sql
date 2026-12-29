@@ -255,6 +255,7 @@ begin
 
   -- ---------- a ledger problem never blocks the job; a customer can still be removed ----------
   select id, ticket_id into v_id, v_t from service_commitments s where contract_id = (select id from amc_contracts where customer_id = v_c4) and visit_no = 1;
+  perform pg_temp.commit_now();  -- deferred triggers must have run before the table can be altered
   alter table service_commitments add constraint boom check (status <> 'completed') not valid;
   update service_tickets set status = 'completed' where id = v_t;
   perform pg_temp.chk('a ledger error does not stop a completion and the master is alerted',

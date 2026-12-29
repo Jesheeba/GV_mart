@@ -147,6 +147,7 @@ export type UpcomingAppointmentForConfirmation = AppointmentRow & {
     id: string
     name_of_complaint: string | null
     customers: { name: string } | null
+    service_commitments?: { id: string }[]
   } | null
 }
 
@@ -167,7 +168,7 @@ export async function listUpcomingAppointmentsForConfirmation(orgId: string): Pr
 
   const { data, error } = await supabase
     .from("appointments")
-    .select("*, service_tickets(id, name_of_complaint, customers(name))")
+    .select("*, service_tickets(id, name_of_complaint, customers(name), service_commitments(id))")
     .eq("org_id", orgId)
     .eq("status", "scheduled")
     .gte("scheduled_at", fromIso)
@@ -175,7 +176,8 @@ export async function listUpcomingAppointmentsForConfirmation(orgId: string): Pr
     .order("scheduled_at", { ascending: true })
   if (error) throw error
   const rows = data ?? []
-  return rows.filter((a) => !a.confirmation_called_at)
+  // AMC and warranty visits have their own call task (service_visit), which also books them
+  return rows.filter((a) => !a.confirmation_called_at && !a.service_tickets?.service_commitments?.length)
 }
 
 export async function markAppointmentConfirmationCalled(

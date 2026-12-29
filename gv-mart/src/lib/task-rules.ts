@@ -117,13 +117,14 @@ export function compareTasksOverdueFirst(a: TaskLike, b: TaskLike, todayIst: str
 /** AMC calls (renewal and service visit) are closed and moved only by saving a call result (_trg_guard_amc_renewal_task). */
 export const isCallResultTask = (task: Pick<TaskLike, "ref_type">): boolean => task.ref_type === AMC_RENEWAL_TASK || task.ref_type === AMC_SERVICE_TASK
 
-export type CompleteBlockReason = "needs_result" | "not_assignee" | "po_needs_master" | "unassigned" | "not_started"
+export type CompleteBlockReason = "needs_result" | "closes_with_job" | "not_assignee" | "po_needs_master" | "unassigned" | "not_started"
 
 /** Why the Complete control is disabled for this person (null when they may complete it), so the screen can explain instead of failing silently. */
 export function completeBlockReason(
   task: Pick<TaskLike, "assignee_id" | "ref_type" | "started_at">,
   actor: ActorLike | null | undefined
 ): CompleteBlockReason | null {
+  if (task.ref_type === AMC_SERVICE_TASK && actor?.role === "technician") return "closes_with_job"
   if (isCallResultTask(task)) return "needs_result"
   if (!actor) return "not_assignee"
   if (task.assignee_id) {
@@ -144,6 +145,8 @@ export function canCompleteTask(task: Pick<TaskLike, "assignee_id" | "ref_type" 
 
 /** Start: the assignee, on an active task not yet started. */
 export function canStartTask(task: TaskLike, actor: ActorLike | null | undefined): boolean {
+  // a booked visit is started on its job, not on the task
+  if (task.ref_type === AMC_SERVICE_TASK && actor?.role === "technician") return false
   return !!actor && isTaskActive(task) && !task.started_at && task.assignee_id === actor.id
 }
 

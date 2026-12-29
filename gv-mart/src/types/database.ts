@@ -2369,6 +2369,16 @@ export type Database = {
           cancelled_at: string | null
           cancel_reason: string | null
           covered_by_commitment_id: string | null
+          booking_status: string
+          booking_requested_at: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          last_outcome: string | null
+          last_call_at: string | null
+          no_answer_count: number
+          proposed_outcome: string | null
+          proposed_date: string | null
+          proposed_reason: string | null
           created_at: string
           updated_at: string
         }
@@ -2387,6 +2397,16 @@ export type Database = {
           cancelled_at?: string | null
           cancel_reason?: string | null
           covered_by_commitment_id?: string | null
+          booking_status?: string
+          booking_requested_at?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          last_outcome?: string | null
+          last_call_at?: string | null
+          no_answer_count?: number
+          proposed_outcome?: string | null
+          proposed_date?: string | null
+          proposed_reason?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -2405,6 +2425,16 @@ export type Database = {
           cancelled_at?: string | null
           cancel_reason?: string | null
           covered_by_commitment_id?: string | null
+          booking_status?: string
+          booking_requested_at?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          last_outcome?: string | null
+          last_call_at?: string | null
+          no_answer_count?: number
+          proposed_outcome?: string | null
+          proposed_date?: string | null
+          proposed_reason?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -10179,6 +10209,18 @@ export type Database = {
           p_no_gst?: boolean | null
         }
         Returns: Json
+      }
+      get_service_visit: {
+        Args: { p_commitment_id: string }
+        Returns: Json
+      }
+      approve_service_visit: {
+        Args: { p_commitment_id: string; p_date: string; p_from: string; p_to: string; p_technician_id?: string | null; p_reason?: string | null }
+        Returns: Json
+      }
+      log_service_call: {
+        Args: { p_commitment_id: string; p_outcome: string; p_note?: string | null; p_date?: string | null; p_time?: string | null; p_assignee_id?: string | null }
+        Returns: undefined
       }
       reschedule_service_visit: {
         Args: { p_commitment_id: string; p_new_date: string; p_reason: string }

@@ -86,6 +86,8 @@ begin
   v_contract := (v_r ->> 'contract_id')::uuid;
   -- Since migration 20261022100000 a sale creates its visits UNASSIGNED and the daily job assigns them when due. These
   -- assertions are about scheduling and overlap once visits are assigned, so run the job as if every visit were due.
+  -- Since 20270402100000 a visit needs a confirmed booking before any technician is chosen; this test is about what follows.
+  update public.service_commitments set booking_status = 'confirmed' where ticket_id in (select id from public.service_tickets where contract_id = v_contract);
   perform public.assign_due_amc_visits(now() + interval '5 years');
   select count(*) into n from service_tickets where contract_id = v_contract;
   perform pg_temp.chk('3y x 2 visits = 6 visit tickets', n = 6, n::text);

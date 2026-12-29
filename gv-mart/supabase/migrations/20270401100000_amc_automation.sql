@@ -255,6 +255,36 @@ begin
   return v;
 end $$;
 
+-- makes the call of a visit, or moves the one it has. p_agreed null = the agreed date stays (the call only changes hands).
+create function public._amc_service_task(p_commitment uuid, p_due date, p_due_at timestamptz, p_assignee uuid, p_agreed date) returns uuid
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_id uuid;
+begin
+  update public.tasks t
+     set due_date = p_due, due_at = p_due_at, agreed_due_date = coalesce(p_agreed, t.agreed_due_date),
+         escalated_at = case when p_agreed is null then t.escalated_at end, status = 'open',
+         status_reason = case when t.status in ('done', 'cancelled') then 'The visit is open again' else t.status_reason end,
+         cancelled_at = null, cancelled_by = null, assignee_id = coalesce(p_assignee, t.assignee_id),
+         assigned_by = case when p_assignee is not null and p_assignee is distinct from t.assignee_id then auth.uid() else t.assigned_by end
+   where t.ref_type = 'service_visit' and t.ref_id = p_commitment
+   returning t.id into v_id;
+  if v_id is null then
+    insert into public.tasks (org_id, assignee_id, assigned_by, title, description, due_date, original_due_date, agreed_due_date, due_at, source, ref_type, ref_id)
+    select v.org_id, p_assignee, auth.uid(),
+           left(case when v.warranty_id is not null then 'Warranty'
+                     when exists (select 1 from public.service_commitments z where z.covered_by_commitment_id = v.id and z.status = 'pending') then 'AMC + Warranty'
+                     else 'AMC' end || ' service: ' || cu.name, 300),
+           concat_ws(' · ', p.name, 'visit ' || v.visit_no, 'due ' || to_char(v.current_due_date, 'DD Mon YYYY')),
+           p_due, v.current_due_date, coalesce(p_agreed, p_due), p_due_at, 'system', 'service_visit', v.id
+      from public.service_commitments v
+      left join public.amc_contracts c on c.id = v.contract_id left join public.warranties w on w.id = v.warranty_id
+      join public.customers cu on cu.id = coalesce(c.customer_id, w.customer_id) join public.products p on p.id = coalesce(c.product_id, w.product_id)
+     where v.id = p_commitment
+    returning id into v_id;
+  end if;
+  return v_id;
+end $$;
+
 -- ---------- service call task follows its visit ----------
 create function public._trg_amc_service_task_sync() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -334,13 +364,10 @@ begin
 
   -- 4. service calls: AMC and warranty visits of this week, of the next days (Settings), and late ones without a call
   for r in
-    select v.id, v.current_due_date, v.visit_no, coalesce(c.customer_id, w.customer_id) as customer_id, cu.name as customer, p.name as product,
-           greatest(v.current_due_date, v_start) as due,
-           case when v.warranty_id is not null then 'Warranty'
-                when exists (select 1 from public.service_commitments z where z.covered_by_commitment_id = v.id and z.status = 'pending') then 'AMC + Warranty' else 'AMC' end as kind
+    select v.id, v.current_due_date, cu.id as customer_id, greatest(v.current_due_date, v_start) as due
       from public.service_commitments v
       left join public.amc_contracts c on c.id = v.contract_id left join public.warranties w on w.id = v.warranty_id
-      join public.customers cu on cu.id = coalesce(c.customer_id, w.customer_id) join public.products p on p.id = coalesce(c.product_id, w.product_id)
+      join public.customers cu on cu.id = coalesce(c.customer_id, w.customer_id)
      where v.org_id = p_org and v.status = 'pending' and v.covered_by_commitment_id is null
        and v.current_due_date <= greatest(v_sunday, p_today + s.amc_service_call_days)
        and c.cancelled_at is null and w.voided_at is null and not cu.is_test
@@ -349,11 +376,7 @@ begin
   loop
     begin
       v_who := public._amc_call_pick(p_org, r.customer_id, r.due);
-      insert into public.tasks (org_id, assignee_id, title, description, due_date, original_due_date, agreed_due_date, source, ref_type, ref_id)
-      values (p_org, v_who, left(r.kind || ' service: ' || r.customer, 300),
-              concat_ws(' · ', r.product, 'visit ' || r.visit_no, 'due ' || to_char(r.current_due_date, 'DD Mon YYYY')),
-              r.due, r.current_due_date, r.current_due_date, 'system', 'service_visit', r.id)
-      returning id into v_id;
+      v_id := public._amc_service_task(r.id, r.due, null, v_who, r.current_due_date);
       v_new := v_new || v_id; v_got := v_got || v_who; n_service := n_service + 1;
     exception when others then v_err := concat_ws('; ', v_err, 'visit ' || r.id || ': ' || left(sqlerrm, 100)); end;
   end loop;
@@ -426,7 +449,7 @@ begin
 end $$;
 
 revoke all on function public._trg_profile_is_test_guard(), public._amc_renewal_task(uuid, date, timestamptz, uuid, text, boolean), public._amc_refresh_statuses(uuid, date),
-  public._amc_can_take_calls(public.profiles), public._amc_task_customer(text, uuid), public._amc_call_pick(uuid, uuid, date), public._trg_amc_service_task_sync(),
+  public._amc_can_take_calls(public.profiles), public._amc_task_customer(text, uuid), public._amc_call_pick(uuid, uuid, date), public._amc_service_task(uuid, date, timestamptz, uuid, date), public._trg_amc_service_task_sync(),
   public._amc_daily_run(uuid, date), public.amc_daily_tick() from public, anon, authenticated;
 revoke all on function public.run_amc_automation_now() from public, anon;
 grant execute on function public.run_amc_automation_now() to authenticated;

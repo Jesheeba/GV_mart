@@ -1,5 +1,10 @@
 # MEMORY — build-docs project memory
 
+## AMC and warranty bookings (2026-12-29)
+- No technician on an AMC or warranty visit before `booking_status = 'confirmed'`; the gate sits in `_auto_assign_ticket_internal`, so no caller can skip it. Putting a technician on the job by hand counts as the confirmation.
+- Moving a visit without a technician asks for a new confirmation.
+- Before merging, check main for the same migration number: accounts-upgrade and amc-automation both used 20270329100000.
+
 ## AMC renewal (2026-12-28)
 - Which AMC a sale renews is decided by the database trigger `aa_amc_renewal_link`, never by the app: same customer + product, at most 60 days left, open ones before declined, oldest first. `renew_amc_contract` names it exactly.
 - Renewal tasks are closed, cancelled and moved only through `log_amc_renewal_followup` or a renewal, so none ends without a result.

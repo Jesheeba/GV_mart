@@ -17,13 +17,14 @@ import { formatCurrency } from "@/lib/sale-calc"
 import type { OrgTask, PriorityLevel } from "@/services/tasks"
 import { cn, focusChoice } from "@/lib/utils"
 import { ChoiceSelect } from "@/components/shared/ChoiceSelect"
-import { AMC_RENEWAL_TASK } from "@/lib/amcRenewal"
+import { AMC_RENEWAL_TASK, AMC_SERVICE_TASK } from "@/lib/amcRenewal"
 import { canEditTaskPlan, isCallResultTask, isOpsActor } from "@/lib/task-rules"
 import { getIstNow } from "@/lib/ist"
 import { TaskActionsPanel, TaskProofsSection, TaskStageChip, TaskTimeline, useProofCount } from "@/app/admin/tasks/TaskLifecycle"
 import { hasLookupableContact, isCustomerNeedsReviewTask } from "@/lib/customerNeedsReviewTask"
 import { TaskWorkLog } from "@/app/admin/tasks/TaskWorkLog"
 import { AmcRenewalTaskPanel } from "@/app/admin/tasks/AmcRenewalTaskPanel"
+import { ServiceVisitTaskPanel } from "@/app/admin/tasks/ServiceVisitTaskPanel"
 import { WaterFollowupTaskPanel } from "@/app/admin/tasks/WaterFollowupTaskPanel"
 import { IssueReportPanel } from "@/app/admin/tasks/IssueReportPanel"
 import { isWaterFollowupTask } from "@/lib/waterFollowup"
@@ -300,6 +301,10 @@ export function TaskDetailDialog({
 
         {isWaterFollowup ? <WaterFollowupTaskPanel task={task} canAct={canEdit} onDone={onClose} /> : null}
 
+        {task.ref_type === AMC_SERVICE_TASK && task.ref_id ? (
+          <ServiceVisitTaskPanel commitmentId={task.ref_id} orgId={orgId} assigneeId={task.assignee_id} actor={actor} onDone={onClose} />
+        ) : null}
+
         {task.ref_type === AMC_RENEWAL_TASK && task.ref_id ? (
           <AmcRenewalTaskPanel
             contractId={task.ref_id}
@@ -371,7 +376,7 @@ export function TaskDetailDialog({
           <span className="font-medium">{t("tasks.assignDialog.proofRequired")}</span>
         </label>
 
-        <TaskWorkLog orgId={orgId} taskId={task.id} />
+        <TaskWorkLog orgId={orgId} taskId={task.id} isServiceCall={task.ref_type === AMC_SERVICE_TASK} />
 
         <div className="flex items-center justify-between gap-2 pt-1">
           {!canEdit ? <span className="text-xs text-text-muted">{t(isCancelled ? "tasks.detailDialog.cancelledReadOnly" : "tasks.detailDialog.readOnly")}</span> : <span />}

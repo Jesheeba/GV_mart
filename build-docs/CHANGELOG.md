@@ -1,6 +1,12 @@
 # CHANGELOG — Leads Dashboard Enhancement
 
-## 2026-12-28 — amc-automation (migration 20270329100000, NOT LIVE: goes live with features 4 and 5)
+## 2026-12-29 — amc-booking-gate (migration 20270402100000, NOT LIVE: goes live with features 3 and 5)
+- No technician is sent to an AMC or warranty visit until someone has called the customer and booked date, time and technician. Paid, installation, delivery and rental jobs are unchanged.
+- Task window for a visit: customer, history of the date, booking form, nine other call results. A sales person's "already serviced" / "not wanted" is confirmed by the operations manager.
+- AMC and warranty visits leave the My Day confirmation calls; the task replaces them.
+- Migrations of features 3 and 4 renumbered to 20270401100000 and 20270402100000: main already uses 20270329100000 for accounts-upgrade.
+
+## 2026-12-28 — amc-automation (migration 20270401100000, NOT LIVE: goes live with features 4 and 5)
 - Every night at 00:10 IST: renewal and service calls are added to My Tasks, shared between sales persons in turn, unfinished calls move to the next working day, late calls are reported to the operations manager. 06:30 check alerts the master when it did not run.
 - A moved call stays red: lateness counts from the agreed date (`tasks.agreed_due_date`).
 - Masters > Settings > AMC calls: three numbers and "Run now" (master). Test mark on staff accounts (`profiles.is_test`, master only).

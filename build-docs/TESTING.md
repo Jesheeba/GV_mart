@@ -1,5 +1,12 @@
 # TESTING — Leads Dashboard Enhancement
 
+## 2026-12-29 — amc-booking-gate
+- `supabase/tests/service_booking_gate.test.sql` (AC1-AC6, call results) on the local replay: 73 pass; `amc_automation` 48 pass; rollback restores the schema. Of the other 170 DB tests, 168 give the same result with and without the migration (many cannot run fully on the replay); the other two are below.
+- Three old tests changed, because the rule changed: `amc_and_test_flag` (45 pass) confirms its visits before it checks assignment. `amc_visits_unassigned_until_due` does the same, and now expects that a moved visit and visit 1 at sale wait for a booking (32 pass; the same 16 checks fail on the replay as before the change). `service_commitments` (53 pass) lets waiting triggers finish before it alters the table.
+- Found and fixed: a refused report stayed with the operations manager; it now returns to the person who made it.
+- App: vitest, tsc and build clean. Task window checked in a browser at 390 px with sample data, en + ta: booking, refusal by the server, missing time, missing note, choices per role.
+- Not done yet: practice run on the live database, and the whole path in the real app.
+
 ## 2026-12-28 — amc-automation
 - `supabase/tests/amc_automation.test.sql` (AC1-AC10) on the local replay: 48 pass; rollback restores the schema. The other 169 DB tests: same result with and without the migration (many cannot run fully on the replay).
 - Corrected test: "by hand" was compared after a run with a date weeks ahead, but "Run now" uses the real today, so its work was different. It is now pressed twice and the second press must create nothing. `amc_renewals.test.sql`: one expected message follows the new wording.

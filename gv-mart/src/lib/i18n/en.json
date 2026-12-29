@@ -74,6 +74,78 @@
       "note": "Write a note."
     }
   },
+  "serviceCall": {
+    "loadFailed": "Could not load this visit.",
+    "gone": "This visit no longer exists.",
+    "askedToBook": "The customer asked to book. Call to confirm.",
+    "confirmedOnWhatsapp": "The customer confirmed the date on WhatsApp.",
+    "visitOf": "{{kind}} {{no}} of {{total}}",
+    "firstDate": "first date {{date}}",
+    "noTechnicianYet": "Not chosen yet",
+    "openJob": "Open job",
+    "automatic": "Automatic",
+    "from": "From",
+    "to": "To",
+    "whyMoved": "Why another day?",
+    "doneOn": "Service done on",
+    "approve": "Book visit",
+    "bookedWith": "Visit booked with {{name}}",
+    "booked": "Visit booked.",
+    "logLine": "{{who}} saved a service call: {{result}}",
+    "kind": {
+      "amc": "AMC",
+      "warranty": "Warranty",
+      "both": "AMC + Warranty"
+    },
+    "fact": {
+      "product": "Product",
+      "visit": "Visit",
+      "due": "Due",
+      "time": "Time",
+      "technician": "Technician",
+      "bookedBy": "Booked by",
+      "lastCall": "Last call",
+      "otherVisits": "Also due"
+    },
+    "outcome": {
+      "confirm": "Confirmed: book the visit",
+      "confirmed": "Visit booked",
+      "another_day": "Wants another day",
+      "call_back": "Call back later",
+      "not_in_town": "Not in town until",
+      "no_answer": "No answer / busy / switched off",
+      "give_to": "Give to another person",
+      "wrong_number": "Wrong number",
+      "already_serviced": "Already serviced",
+      "not_wanted": "Does not want this visit",
+      "tap_mistake": "Tapped Book now by mistake",
+      "accept": "Confirm this report",
+      "refuse": "Do not confirm, call again"
+    },
+    "hint": {
+      "another_day": "The visit moves to the new day and the change is kept in its history.",
+      "call_back": "You will be reminded at this date and time. The visit's date does not change.",
+      "not_in_town": "Choose the day the customer is back. The visit moves to that day.",
+      "no_answer": "The call moves to the next working day. After three in a row the operations manager is told.",
+      "give_to": "The same call goes to the person you choose, for the same day.",
+      "wrong_number": "The operations manager gets this call, to correct the number.",
+      "already_serviced": "The visit is closed as done on this day. When a sales person saves this, the operations manager confirms it first.",
+      "not_wanted": "Only this visit is cancelled, later visits stay. When a sales person saves this, the operations manager confirms it first.",
+      "tap_mistake": "The visit waits for its own date again.",
+      "accept": "The visit is closed as reported.",
+      "refuse": "The call goes back to the person who reported it."
+    },
+    "proposed": {
+      "already_serviced": "Reported as already serviced on {{date}}:",
+      "not_wanted": "Reported: the customer does not want this visit."
+    },
+    "errors": {
+      "doneDate": "Choose the day the service was done, today or earlier.",
+      "sameDate": "The visit is already on this day. Choose another day.",
+      "window": "Choose a start time before the end time.",
+      "reason": "Write why the visit moves to another day."
+    }
+  },
   "deliveryHandover": {
     "title": "Delivery hand-over",
     "loadFailed": "Could not load the delivery hand-over.",
@@ -3215,6 +3287,8 @@
     },
     "assign": {
       "onBreak": "Technician is on a break.",
+      "awaitingConfirmation": "This AMC or warranty visit is not confirmed yet. Call the customer and book it from its task, or choose a technician here.",
+      "onLeave": "This technician is on leave that day.",
       "testMismatch": "Test/real mismatch: a test technician on a real customer's job (or a real technician on a test job). Use \"Force reassign\" only if this is deliberate.",
       "notYetDue": "This visit is more than a week away. It will be assigned automatically 7 days before.",
       "noneAvailable": "No technicians available for auto-assign.",
@@ -7982,6 +8056,7 @@
       }
     },
     "cannotFinish": {
+      "closes_with_job": "This task closes by itself when the job is done.",
       "needs_result": "Save the call result below. It closes this task or moves it to the next date.",
       "not_started": "Press Start first, then Complete when the work is done.",
       "not_assignee": "Only {{name}} can mark this finished.",

@@ -426,7 +426,7 @@ export function SettingsTab() {
       <AutoAssignLeadsCard />
       <AccountsOutstandingSettingsCard />
       <AppointmentSlotsCard />
-      {/* Hidden until migration 20270329100000 is on the database. */}
+      {/* Hidden until migration 20270401100000 is on the database. */}
       {"amc_renewal_task_days" in settings ? <AmcAutomationCard settings={settings} /> : null}
       {/* Hidden until migration 20270323100000 is on the database. */}
       {"quote_advance_type" in settings ? <QuoteDefaultsCard settings={settings} /> : null}

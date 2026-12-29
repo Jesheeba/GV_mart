@@ -1,4 +1,4 @@
--- DB tests for 20270329100000_amc_automation (build-docs/features/amc-automation.md AC1-AC10). Needs the rehearsal prelude. Ends in RAISE.
+-- DB tests for 20270401100000_amc_automation (build-docs/features/amc-automation.md AC1-AC10). Needs the rehearsal prelude. Ends in RAISE.
 -- _amc_daily_run takes the day, so weeks are played day by day from a fixed Monday far enough ahead.
 create function pg_temp.commit_now() returns void language plpgsql as $f$
 begin set constraints all immediate; set constraints all deferred; end $f$;

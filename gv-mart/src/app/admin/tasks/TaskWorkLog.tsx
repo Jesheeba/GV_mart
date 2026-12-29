@@ -11,7 +11,7 @@ import type { TaskLog } from "@/services/taskLogs"
 import { formatShortDateTime } from "@/lib/formatDate"
 import { FIELD_W } from "@/lib/fieldWidth"
 
-function describeEntry(log: TaskLog, t: TFunction): string {
+function describeEntry(log: TaskLog, t: TFunction, isServiceCall: boolean): string {
   const who = log.actor_name ?? t("tasks.log.system")
   if (log.kind === "reassigned") {
     return t("tasks.log.reassigned", { who, from: log.from_name ?? t("tasks.log.nobody"), to: log.to_name ?? t("tasks.log.nobody") })
@@ -29,6 +29,7 @@ function describeEntry(log: TaskLog, t: TFunction): string {
   if (log.kind === "due_moved") {
     return t("tasks.log.dueMoved", { who, from: log.from_value ?? "-", to: log.to_value ?? "-" })
   }
+  if (log.kind === "call" && isServiceCall) return t("serviceCall.logLine", { who, result: t(`serviceCall.outcome.${log.to_value ?? "call_back"}`) })
   if (log.kind === "call") {
     const line = t("amcRenewal.logLine", { who, result: t(`amcRenewal.outcome.${log.to_value ?? "call_back"}`) })
     const detail = log.to_value === "declined" ? t(`amcRenewal.reason.${log.from_value ?? "other"}`) : log.from_value
@@ -38,7 +39,7 @@ function describeEntry(log: TaskLog, t: TFunction): string {
 }
 
 /** Work log of one task: notes people wrote plus the automatic reassignment / status / due-date entries. Append-only. */
-export function TaskWorkLog({ orgId, taskId }: { orgId: string; taskId: string }) {
+export function TaskWorkLog({ orgId, taskId, isServiceCall = false }: { orgId: string; taskId: string; isServiceCall?: boolean }) {
   const { t } = useTranslation()
   const logs = useTaskLogs(taskId)
   const add = useAddTaskLog()
@@ -106,7 +107,7 @@ export function TaskWorkLog({ orgId, taskId }: { orgId: string; taskId: string }
                 </>
               ) : (
                 <>
-                  <p className="text-text-muted">{describeEntry(log, t)}</p>
+                  <p className="text-text-muted">{describeEntry(log, t, isServiceCall)}</p>
                   {log.kind === "call" && log.note ? <p className="text-text">{log.note}</p> : null}
                   {log.kind === "call" && log.next_planned_date ? <p className="text-text-muted">{t("tasks.log.next")}: {log.next_planned_date}</p> : null}
                 </>

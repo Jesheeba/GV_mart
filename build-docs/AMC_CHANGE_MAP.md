@@ -9,7 +9,7 @@ Paths under `gv-mart/`. Final migration numbers are set at apply time; live max 
 | 2 | `service_commitments` | ledger, delay log, triggers, backfill, reschedule / job / history RPCs, delete guard |
 | 3 | `amc_renewals` | renewal link, table, list / follow-up / renew RPCs |
 | 4 | `amc_automation` | `tasks.agreed_due_date`, unique indexes, run log, settings, call rotation, tick, guard, cron |
-| 5 | `service_booking_gate` | booking columns, approve / reject / call-ready RPCs, auto-assign re-issue |
+| 5 | `service_booking_gate` | booking columns, approve / call result / call-ready RPCs, auto-assign re-issue |
 | 6 | `amc_renew_links` | link tokens, drop-off marks |
 | 7 | `amc_renewal_payments` | orders, webhook function, payment method (after the gateway decision) |
 
@@ -19,7 +19,7 @@ Paths under `gv-mart/`. Final migration numbers are set at apply time; live max 
 | `list_amc_renewals`, `list_service_commitments`, `amc_view_counts` | staff |
 | `search_amc_customers` (feature 5; the ledger tables are read directly) | staff |
 | `log_amc_renewal_followup`, `renew_amc_contract` | assignee, ops, sales |
-| `reschedule_service_visit`, `approve_service_visit`, `reject_booking_request`, `create_service_visit_job` | per feature doc |
+| `reschedule_service_visit`, `approve_service_visit`, `log_service_call`, `get_service_visit`, `create_service_visit_job` | per feature doc |
 | `run_amc_automation_now` | master |
 | `mark_visit_call_ready`, `amc_daily_tick`, `finish_online_renewal` | server only |
 

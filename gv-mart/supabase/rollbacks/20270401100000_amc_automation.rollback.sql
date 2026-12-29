@@ -1,4 +1,4 @@
--- Rollback for 20270329100000_amc_automation.sql. Put the app back first. Existing call tasks stay; service tasks become normal tasks.
+-- Rollback for 20270401100000_amc_automation.sql. Put the app back first. Existing call tasks stay; service tasks become normal tasks.
 select cron.unschedule(jobid) from cron.job where jobname in ('amc-daily-tick', 'amc-daily-deadman');
 delete from public.cron_job_heartbeats where job_key = 'amc_daily_tick';
 drop trigger zz_amc_service_task_sync on public.service_commitments;
@@ -7,6 +7,7 @@ drop function public.run_amc_automation_now();
 drop function public.amc_daily_tick();
 drop function public._amc_daily_run(uuid, date);
 drop function public._trg_amc_service_task_sync();
+drop function public._amc_service_task(uuid, date, timestamptz, uuid, date);
 drop function public._amc_call_pick(uuid, uuid, date);
 drop function public._amc_task_customer(text, uuid);
 drop function public._amc_can_take_calls(public.profiles);

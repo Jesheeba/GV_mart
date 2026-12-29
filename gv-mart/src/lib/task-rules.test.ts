@@ -244,6 +244,12 @@ describe("a carried-over AMC call is late from its agreed date (amc-automation A
     expect(isTaskOverdue(at, "2026-12-29", NOW)).toBe(false)
     expect(isTaskOverdue(at, "2026-12-29", NOW + 5 * HOUR)).toBe(true)
   })
+  it("a booked visit is started and finished on its job: the technician's task has no buttons of its own (amc-booking-gate)", () => {
+    const booked = task({ ref_type: "service_visit" })
+    expect(canStartTask(booked, tech)).toBe(false)
+    expect(completeBlockReason(booked, tech)).toBe("closes_with_job")
+    expect(completeBlockReason(booked, ops)).toBe("needs_result")
+  })
   it("a service call is worked only through its result too", () => {
     expect(isCallResultTask({ ref_type: "service_visit" })).toBe(true)
     expect(isCallResultTask({ ref_type: "lead" })).toBe(false)

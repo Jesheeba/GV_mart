@@ -82,6 +82,8 @@ begin
   v_r := public.sell_amc_plan(v_org, v_c, v_prod, v_plan, v_today + 30, null, null);   -- visit 1 is 30 days out: nothing inside the window at sale
   perform pg_temp.as_pg();
   v_contract := (v_r ->> 'contract_id')::uuid;
+  -- Since 20270402100000 a visit needs a confirmed booking before any technician is chosen; this test is about what follows.
+  update public.service_commitments set booking_status = 'confirmed' where ticket_id in (select id from public.service_tickets where contract_id = v_contract);
   select count(*) into n from public.service_tickets where contract_id = v_contract;
   perform pg_temp.chk('1 a 3-year, 2-visits-a-year sale creates six visit tickets', n = 6, n::text);
   perform pg_temp.chk('1 every visit ticket is open, unassigned, with no SLA and no assigned_at',
@@ -153,7 +155,12 @@ begin
   perform pg_temp.chk('4 moved to 30 days from now: still outside the window, stays unassigned',
     (select technician_id is null from public.appointments where id = v_second));
   update public.appointments set scheduled_at = public._visit_start_ts(v_org, public._visit_working_day(v_org, v_today + 3)) where id = v_second;
-  perform pg_temp.chk('4 moved to 3 days from now: assigned immediately by the reschedule trigger',
+  -- Changed on purpose by 20270402100000: a moved visit has to be confirmed again, so nobody is sent straight away.
+  perform pg_temp.chk('4 moved to 3 days from now: stays unassigned until the new day is confirmed',
+    (select technician_id is null from public.appointments where id = v_second));
+  update public.service_commitments set booking_status = 'confirmed' where ticket_id = (select ticket_id from public.appointments where id = v_second);
+  perform public.assign_due_amc_visits(now());
+  perform pg_temp.chk('4 ...and once confirmed the daily job assigns it',
     (select technician_id is not null from public.appointments where id = v_second));
 
   -- ---------- 5. "not yet due" is excluded from the counts ----------
@@ -174,6 +181,7 @@ begin
   update public.appointments set scheduled_at = public._visit_start_ts(v_org, public._visit_working_day(v_org, v_today + 20)) where id = v_third;
   perform pg_temp.chk('5 20 days away with window 7: not yet due',
     public._ticket_is_future_amc_visit((select ticket_id from public.appointments where id = v_third)));
+  update public.service_commitments set booking_status = 'confirmed' where ticket_id = (select ticket_id from public.appointments where id = v_third);
   update settings set amc_assign_window_days = 30 where org_id = v_org;
   perform pg_temp.chk('5 window 30: the same visit is now due',
     not public._ticket_is_future_amc_visit((select ticket_id from public.appointments where id = v_third)));
@@ -211,9 +219,10 @@ begin
   -- These sales start today, so only visit 1 is inside the window: it was attempted at sale (assigned, or one "needs manual
   -- assignment" alert - which of the two depends on whether the test runs before or after closing time, because after closing
   -- the visit moves to tomorrow where attendance is not required). Visits 2..6 are months away: untouched, no alert.
-  perform pg_temp.chk('6 for all three generators visit 1 was attempted at sale and visits 2..6 are untouched',
+  -- Changed on purpose by 20270402100000: visit 1 is no longer tried at sale either, it waits for the customer's confirmation.
+  perform pg_temp.chk('6 for all three generators visit 1 waits for its booking and visits 2..6 are untouched',
     (select bool_and(
-        (a1.technician_id is not null or exists (select 1 from public.notifications nn where nn.type = 'ticket_unassigned' and nn.ref_id = t1.id))
+        (a1.technician_id is null and public._visit_awaits_booking(t1.id) and not exists (select 1 from public.notifications nn where nn.type = 'ticket_unassigned' and nn.ref_id = t1.id))
         and not exists (select 1 from public.appointments ax join public.service_tickets tx on tx.id = ax.ticket_id
                          where tx.contract_id = t1.contract_id and tx.visit_no > 1 and ax.technician_id is not null)
         and not exists (select 1 from public.notifications nn join public.service_tickets tx on tx.id = nn.ref_id
